@@ -392,13 +392,13 @@ extension ChatServiceMemoryDoors on ChatService {
   Future<void> unretireGrowthRing(GrowthRingData ring) =>
       realism.growthDesk.unretireGrowthRing(ring);
 
-  /// Hard-delete one ring.
-  Future<void> deleteGrowthRing(String ringId) =>
-      realism.growthDesk.deleteGrowthRing(ringId);
+  /// Hard-delete one ring; [caller] is stamped into its tombstone row.
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) =>
+      realism.growthDesk.deleteGrowthRing(ringId, caller: caller);
 
   /// Reset one owner's growth in this chat (rings and legacy blob).
-  Future<void> resetGrowthFor(String ownerId) =>
-      realism.growthDesk.resetGrowthFor(ownerId);
+  Future<void> resetGrowthFor(String ownerId, {required String caller}) =>
+      realism.growthDesk.resetGrowthFor(ownerId, caller: caller);
 
   /// Manual "Check now". Force-runs even on an empty window.
   Future<void> forceGrowthPass() => realism.growthDesk.forceGrowthPass();

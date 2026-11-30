@@ -141,6 +141,15 @@
 .growth-receipt {
   font-size: 0.62rem; font-weight: 600; color: var(--porch-amber);
   background: color-mix(in srgb, var(--porch-amber) 12%, transparent); border-radius: 4px; padding: 1px 4px;
+  border: none; line-height: 1.45;
+}
+/* A receipt that seeks the transcript is a real button; the box is the
+   span's, unchanged. Disabled is a read-only surface (no chat to scroll),
+   so it keeps the look and drops the pointer, as the desktop card does. */
+button.growth-receipt { cursor: pointer; }
+button.growth-receipt:disabled { cursor: default; }
+button.growth-receipt:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--porch-amber) 24%, transparent);
 }
 .growth-chip {
   font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;

@@ -36,12 +36,22 @@ import 'package:front_porch_ai/ui/widgets/porch_life_needs_gate.dart';
 /// Off freezes that member's rings — they stay visible and readable, but no
 /// fade, advance, roll or proposal runs, and nothing is deleted.
 class BbLine extends StatelessWidget {
-  const BbLine({super.key, required this.chat, this.member});
+  const BbLine({
+    super.key,
+    required this.chat,
+    this.member,
+    this.onJumpToMessage,
+  });
 
   final ChatService chat;
 
   /// The focused group member whose switch this is; null for the 1:1 host.
   final CharacterCard? member;
+
+  /// Receipts tap-to-jump. These are the same cards the Growth panel
+  /// renders, so their receipt chips have to seek the transcript here too
+  /// (null hides the affordance).
+  final ValueChanged<int>? onJumpToMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -145,8 +155,8 @@ class BbLine extends StatelessWidget {
   /// panel renders (BoonBogeyCard: kind, tier, meter, pin/cooldown meta,
   /// receipts, undo, menu) — the sidebar must not invent a blander second
   /// language for the same data (maintainer, 2026-11-22). The panel keeps
-  /// the full list and the jump-to-message taps; this is the same rows,
-  /// one owner, boons then bogies.
+  /// the full list; this is the same rows, one owner, boons then bogies,
+  /// receipt chips and their jump-to-message included.
   Widget _traits(BuildContext context, String ownerId) {
     final rings = ownerId.isEmpty
         ? const <GrowthRingData>[]
@@ -170,6 +180,7 @@ class BbLine extends StatelessWidget {
           rings: boons,
           chatService: chat,
           characterId: ownerId,
+          onJumpToMessage: onJumpToMessage,
         ),
         BoonBogeySection(
           title: 'Bogies',
@@ -177,6 +188,7 @@ class BbLine extends StatelessWidget {
           rings: bogies,
           chatService: chat,
           characterId: ownerId,
+          onJumpToMessage: onJumpToMessage,
         ),
       ],
     );

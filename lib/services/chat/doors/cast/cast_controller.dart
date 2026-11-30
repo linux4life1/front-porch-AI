@@ -201,7 +201,11 @@ class CastController {
     // A hard-removed member leaves no growth residue, and their journal
     // cards (keyed by this instance id) would never be read again.
     if (_session.currentSessionId != null) {
-      await _d.growthStore().deleteAllFor(_session.currentSessionId!, charId);
+      await _d.growthStore().deleteAllFor(
+        _session.currentSessionId!,
+        charId,
+        caller: 'cast-removal',
+      );
       await moveJournalCards(_session.currentSessionId!, charId, null);
       await _d.growthDesk().refreshCache();
     }

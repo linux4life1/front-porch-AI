@@ -110,7 +110,7 @@ class ChatToolsMemory {
         break;
       case 'delete':
         if (ring == null) return;
-        await _chat.deleteGrowthRing(ring.id);
+        await _chat.deleteGrowthRing(ring.id, caller: 'web-timeline');
         break;
       // Phase 7: the bogey's linked boon — a boon id, or null to unlink.
       case 'link':
@@ -129,7 +129,7 @@ class ChatToolsMemory {
         await _chat.growthReview.undoBoonBogey(sessionId, owner.id, ring.id);
         break;
       case 'reset':
-        await _chat.resetGrowthFor(owner.id);
+        await _chat.resetGrowthFor(owner.id, caller: 'web-reset');
         break;
       case 'check':
         await _chat.forceGrowthPass();

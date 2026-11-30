@@ -68,6 +68,13 @@ export function useChatFind(opts: {
     setReveal(null);
   }, []);
 
+  /** Reveal one message in the transcript from anywhere on the page: a Growth
+   * or Journal receipt pill. Same latch the find bar's own steps use, so a
+   * pill and a ⌘F hit scroll the transcript identically. */
+  const revealIndex = useCallback((index: number) => {
+    setReveal({ index, tick: (tick.current += 1) });
+  }, []);
+
   const scan = useCallback(async () => {
     if (!open) return;
     void transcriptVersion; // re-created identity is the re-scan trigger
@@ -201,5 +208,6 @@ export function useChatFind(opts: {
     close,
     surface,
     reveal,
+    revealIndex,
   };
 }

@@ -278,7 +278,9 @@ extension AppDatabaseChatQueries on AppDatabase {
     // biome spans used to be left as orphans (helpers existed but unused).
     await (delete(messages)..where((m) => m.sessionId.equals(id))).go();
     await (delete(journalMemories)..where((j) => j.sessionId.equals(id))).go();
-    await (delete(growthRings)..where((g) => g.sessionId.equals(id))).go();
+    await withGrowthDeleteCaller('session-delete', () async {
+      await (delete(growthRings)..where((g) => g.sessionId.equals(id))).go();
+    });
     await (delete(growthState)..where((g) => g.sessionId.equals(id))).go();
     await (delete(growthMoments)..where((g) => g.sessionId.equals(id))).go();
     await deleteEmbeddingsForSession(id);

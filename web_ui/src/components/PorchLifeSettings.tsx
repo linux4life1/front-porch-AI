@@ -552,7 +552,7 @@ export function PorchLifeSettings({
                   highlighted={highlightedId === 'bogey-rolls'}
                   onDependencyTap={() => jumpTo('boons-bogies')}
                   expandDetailsSignal={detailsSignal}
-                  blurb="A pressure gauge decides when a flaw shows up: never every turn, never twice in a row, but always eventually. Off leaves boons growing and bogies on record without letting one fire in the story."
+                  blurb="The story decides when a flaw shows up — a scene that invites it. A pressure gauge only sets the pace, so a flaw still rests between scenes. Off leaves boons growing and bogies on record without letting one fire in the story."
                   value={st.bogeyRollsEnabled}
                   onChange={(v) => set('bogeyRollsEnabled', v)}
                 />

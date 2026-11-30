@@ -189,11 +189,15 @@ export function ChatToolsMemory({
   focusedId,
   reloadKey,
   settings,
+  onJumpToMessage,
 }: {
   t: ToolsState;
   focusedId?: string | null;
   reloadKey: number;
   settings: ToolsSettings;
+  /** Receipt tap-to-jump, handed on to the Growth timeline and the Journal
+   *  cards, as the desktop sidebar does. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   // A group's switch only takes effect with the global Memory setting on; the
   // same wording as the desktop leaf (MemoryOffEverywhereNote).
@@ -245,7 +249,11 @@ export function ChatToolsMemory({
                 value={t.memory.journalReviewFirst ?? false}
                 onChange={(v) => settings({ journalReviewFirst: v })}
               />
-              <JournalPanel focusedId={focusedId} reloadKey={reloadKey} />
+              <JournalPanel
+            focusedId={focusedId}
+            reloadKey={reloadKey}
+            onJumpToMessage={onJumpToMessage}
+          />
             </>
           ) : (
             <p className="muted small">
@@ -284,7 +292,11 @@ export function ChatToolsMemory({
                 value={t.memory.growthReviewFirst}
                 onChange={(v) => settings({ growthReviewFirst: v })}
               />
-              <GrowthPanel focusedId={focusedId} reloadKey={reloadKey} />
+              <GrowthPanel
+            focusedId={focusedId}
+            reloadKey={reloadKey}
+            onJumpToMessage={onJumpToMessage}
+          />
             </>
           )}
         </div>

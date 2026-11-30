@@ -246,12 +246,9 @@ class SendTurn {
     // member's parked event — delivered ones rode THEIR regen, not a
     // stranger's.
     _chance.clearDeliveredPendingsAllOwners();
-    // Bogey nudges follow the same rule (§6): delivered ones rode their
-    // reply, and the next user turn releases the slot. Awaited: this turn's
-    // roll gate reads the slot, and a clear still in flight read as taken.
-    await _controls.bogeys.clearDeliveredAll();
-    // Clear Mafia force-ack only after a prior turn *showed* it and the user
-    // is now continuing (regen of that AI reply still re-injects until here).
+    // Bogey nudges are released by the roll itself (§6): rollTurn reads how
+    // the previous reply's beat landed, then clears the slot, so the beat
+    // survives until its judge has seen it.
     unawaited(_porchMemoryImport.clearAfterAcceptedUserTurn());
 
     // ── Direct-address turn routing (both cast surfaces) ─────────────────

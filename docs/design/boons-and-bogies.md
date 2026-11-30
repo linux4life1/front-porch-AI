@@ -20,6 +20,18 @@ Overcome offer, the link line on both surfaces, and links from the Growth
 pass with the user's override (§6, "Boon link").
 Ruling 18 (three-layer participation) and the §3 absence amendment are law
 for phases 4–5.
+
+**Amended on `feat/bogey-plot-trigger` (2026-11-29), and it supersedes §6's
+firing rule below.** Staging a flaw is now the plot's call: one judge read per
+reply names which flaw the moment invites and why, and the same read returns
+the verdict on the last reply's flaw — a falter advances the ladder, a hold
+wears it down, Master needs a run of faltering at stakes. Pressure and the
+cooldown stay, demoted to pace and punctuator, so "fire on a pressure roll"
+below reads as "pressure decides how often the scene is asked, not whether".
+Schema v75 adds ring tombstones (`growth_tombstones`, `growth_delete_context`,
+an `AFTER DELETE` trigger on `growth_rings`) so a vanished ring names the
+caller that removed it; every delete goes through `GrowthRingDeleter` with a
+required `caller`.
 v1 (2026-11-19) proposed
 the feature; a maintainer interview on 2026-11-20 replaced its approval model,
 its advancement physics and its rollout. Every "today" claim below names the

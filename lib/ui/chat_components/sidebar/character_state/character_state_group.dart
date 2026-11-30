@@ -74,6 +74,10 @@ class CharacterStateGroup extends StatefulWidget {
   /// The reorder grip when this accordion sits in the reorderable body.
   final Widget? dragHandle;
 
+  /// Receipts tap-to-jump, handed to the Boons & Bogies line so its chips
+  /// seek the transcript like the Growth panel's do (null in tests).
+  final ValueChanged<int>? onJumpToMessage;
+
   const CharacterStateGroup({
     super.key,
     required this.chat,
@@ -84,6 +88,7 @@ class CharacterStateGroup extends StatefulWidget {
     this.timeStripKey,
     this.moodLook = MoodLook.off,
     this.dragHandle,
+    this.onJumpToMessage,
   });
 
   @override
@@ -329,7 +334,11 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
           pulseInTrouble: widget.moodLook.portraitOn,
         );
       case 'boons_bogies':
-        return BbLine(chat: chat, member: widget.isGroup ? member : null);
+        return BbLine(
+          chat: chat,
+          member: widget.isGroup ? member : null,
+          onJumpToMessage: widget.onJumpToMessage,
+        );
       case 'ambitions':
         return AmbitionsLeaf(chat: chat, card: card!);
       case 'pockets':

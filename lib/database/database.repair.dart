@@ -204,6 +204,10 @@ extension AppDatabaseMaintenance on AppDatabase {
         '[DB] Schema repair (including new tables) completed in ${stopwatch.elapsedMilliseconds}ms total',
       );
     }
+    // v75: ring tombstones, re-checked on every open so a library last written
+    // by an older build — or one where a silent catch left growth_rings in its
+    // pre-v68 shape — still gets the trigger before the next delete.
+    await ensureGrowthTombstoneSchema();
     await _ensureMessageSessionIndex();
   }
 

@@ -194,7 +194,12 @@ class GrowthDesk {
   }
 
   /// Demote a ring to Past growth (user "retire" — reversible).
+  ///
+  /// A bogey asks first: retiring one is an Overcome moment, so it leaves
+  /// the panel on the same card a Master rung gets. A silent retire here is
+  /// exactly how a flaw used to vanish with nothing shown (2026-11-29).
   Future<void> retireGrowthRing(String ringId) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
     await _growthStore.retireRing(ringId);
     await refreshCache();
     notify();
@@ -208,19 +213,50 @@ class GrowthDesk {
   }
 
   /// Hard-delete one ring (timeline ⋯ menu on Past entries).
-  Future<void> deleteGrowthRing(String ringId) async {
-    await _growthStore.deleteRing(ringId);
+  ///
+  /// A bogey asks first, for the same reason [retireGrowthRing] does: a
+  /// delete is the one path that leaves no row behind, so a flaw taken this
+  /// way can never be announced or traced. [caller] is stamped into the
+  /// ring's tombstone row (lib/database/growth_tombstones.dart).
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) async {
+    if (await _proposeBogeyOvercome(ringId)) return;
+    await _growthStore.deleteRing(ringId, caller: caller);
     await refreshCache();
     notify();
+  }
+
+  /// Route a bogey's removal through the Overcome moment. True when the
+  /// moment was queued and the caller must stop. Falls through (false) for
+  /// boons, for a ring that is already gone, and for a host without
+  /// milestones (older unit tests), where removal stays as it was.
+  Future<bool> _proposeBogeyOvercome(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    if (sessionId == null || db == null) return false;
+    final milestones = _growthReview.getMilestones();
+    if (milestones == null) return false;
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBogey(ring)) continue;
+      await milestones.proposeOvercome(ring);
+      notify();
+      return true;
+    }
+    return false;
   }
 
   /// Reset one owner's growth in this chat: every ring (including the legacy
   /// archive) and any undistilled legacy blob are removed. The original card
   /// was never touched, so this fully restores the pre-growth character.
-  Future<void> resetGrowthFor(String ownerId) async {
+  Future<void> resetGrowthFor(
+    String ownerId, {
+    String caller = 'growth-reset',
+  }) async {
     final sessionId = _currentSessionId;
     if (sessionId == null) return;
-    await _growthStore.deleteAllFor(sessionId, ownerId);
+    await _growthStore.deleteAllFor(sessionId, ownerId, caller: caller);
     await _growthStore.discardLegacyBlob(
       sessionId,
       ownerId,

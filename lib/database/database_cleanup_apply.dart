@@ -44,10 +44,12 @@ Future<CleanupResult> _cleanOrphansImpl(AppDatabase db) async {
   // so orphan = session gone (character_id is a stableGroupId, not a
   // characters.id — do not check it against the characters table).
   removedCounts['journal_memories'] = await _deleteOrphanJournalMemories(db);
-  // audit P2.20 — growth + Living Worlds + dead-chat objectives
-  removedCounts['growth_rings'] = await _deleteOrphanBySession(
-    db,
-    'growth_rings',
+  // audit P2.20 — growth + Living Worlds + dead-chat objectives. Named for
+  // the tombstone trigger: a chat that went by another route takes its rings
+  // here, and the receipt says which pass did it.
+  removedCounts['growth_rings'] = await db.withGrowthDeleteCaller(
+    'orphan-cleanup',
+    () => _deleteOrphanBySession(db, 'growth_rings'),
   );
   removedCounts['growth_state'] = await _deleteOrphanBySession(
     db,
