@@ -185,7 +185,7 @@ void main() {
         kind: MilestoneKind.overcome,
         ringId: b.id,
       ))!;
-      await store.deleteRing(b.id);
+      await store.deleteRing(b.id, caller: 'test-delete');
       expect(
         await milestones.decide(id, accept: true),
         MilestoneOutcome.ringGone,
@@ -660,7 +660,8 @@ void main() {
         kind: MilestoneKind.masterBogey,
         ringId: liveMaster.id,
       ))!;
-      await store.deleteRing(boon.id); // the ring sweep removed it
+      // The ring sweep removed it.
+      await store.deleteRing(boon.id, caller: 'test-sweep');
 
       final dropped = await milestones.invalidatePendingFrom('s1', 6);
       expect(dropped.toSet(), {late, master});

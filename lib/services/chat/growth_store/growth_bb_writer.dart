@@ -90,16 +90,22 @@ class GrowthBbWriter {
   }
 
   /// One coping step: the fire count drops (floor 0) and strength follows it.
-  /// False when the ring cannot fade (pinned, or already at zero).
+  /// False when the ring cannot fade (already at zero).
   ///
   /// Reached only from a coping verdict the Growth pass cited
   /// ([GrowthBogeyStore.cope]). Silence is "not offered" and never lands
   /// here (§3 absence amendment): a flaw the story left alone holds.
   /// [steps] is the linked boon's pull (2 at Master, phase 7).
+  ///
+  /// A pinned flaw still wears down when the story meets it: the pin stops
+  /// silence and the timeline, never a scene the character actually met.
+  /// Without this, the authored flaws the pin protects (a Skilled bogey
+  /// defaults to pinned) could only ever leave through the Master-linked
+  /// offer, and "hold it to overcome it" did nothing for them.
   Future<bool> fadeBogey(GrowthRingData ring, {int steps = 1}) async {
     final db = getDb();
     if (db == null) return false;
-    if (ring.pinned || ring.advanceCount == 0) return false;
+    if (ring.advanceCount == 0) return false;
     final next = BoonsBogies.fadedBogeyAdvance(ring.advanceCount, steps: steps);
     await db.updateGrowthRing(
       ring.id,
@@ -228,6 +234,59 @@ class GrowthBbWriter {
         bogeyCooldown: Value(cooldown),
         advanceCount: Value(advance),
         strength: Value(BoonsBogies.bogeyStrength(advance)),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// A faltered beat: the flaw showed and cost something, so the tally steps
+  /// up one rung and strength moves with it, as it does for any count change.
+  /// The nudge and the gauge belong to the beat that staged them
+  /// ([fireBogey] / [recordBogeyGauge]); a verdict never re-parks a flaw, or
+  /// the same flaw would narrate the reply twice.
+  Future<void> stumbleBogey(
+    GrowthRingData ring, {
+    required int advance,
+  }) async {
+    final db = getDb();
+    if (db == null) return;
+    await db.updateGrowthRing(
+      ring.id,
+      GrowthRingsCompanion(
+        advanceCount: Value(advance),
+        strength: Value(BoonsBogies.bogeyStrength(advance)),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// The arc state of a flaw: the streak of faltered beats and whether a
+  /// cope has worn it down to quiet. Both ride the `metadata.bb` pouch, so
+  /// no migration. The streak is what makes Master ask for falling for the
+  /// flaw repeatedly rather than the plot merely visiting it, and quiet is
+  /// what lets an arc wind down while the flaw stays on record.
+  Future<void> setBogeyArc(
+    GrowthRingData ring, {
+    required int falterRun,
+    required bool quiet,
+  }) async {
+    final db = getDb();
+    if (db == null) return;
+    final bb = BoonsBogies.bbOf(ring);
+    if (falterRun <= 0) {
+      bb.remove(BoonsBogies.kFalterRunKey);
+    } else {
+      bb[BoonsBogies.kFalterRunKey] = falterRun;
+    }
+    if (quiet) {
+      bb[BoonsBogies.kQuietKey] = true;
+    } else {
+      bb.remove(BoonsBogies.kQuietKey);
+    }
+    await db.updateGrowthRing(
+      ring.id,
+      GrowthRingsCompanion(
+        metadata: Value(BoonsBogies.metadataWithBb(ring, bb)),
         updatedAt: Value(DateTime.now()),
       ),
     );

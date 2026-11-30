@@ -32,3 +32,4 @@ const String kWithUserToolName = 'report_with_user';
 const String kCastFeelingsToolName = 'report_cast_feelings';
 const String kPlaceMintTool = 'report_place_draft';
 const String kSkipReaderTool = 'report_time_skip';
+const String kBogeyBeatToolName = 'report_bogey_beat';

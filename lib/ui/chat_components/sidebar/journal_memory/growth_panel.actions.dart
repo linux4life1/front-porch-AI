@@ -277,6 +277,6 @@ Future<void> confirmGrowthReset(
     ),
   );
   if (confirmed == true) {
-    await chatService.resetGrowthFor(characterId);
+    await chatService.resetGrowthFor(characterId, caller: 'desktop-reset');
   }
 }

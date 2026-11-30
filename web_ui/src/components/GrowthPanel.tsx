@@ -176,7 +176,7 @@ export function GrowthRingRow({
         )}
         {!isPast ? (
           <>
-            <button className="icon-btn" title={r.pinned ? 'Unpin' : 'Pin (never fades)'} onClick={() => act?.('pin', { ringId: r.id })}>
+            <button className="icon-btn" title={r.pinned ? 'Unpin' : 'Pin (never fades on its own)'} onClick={() => act?.('pin', { ringId: r.id })}>
               {r.pinned ? '📍' : '📌'}
             </button>
             <button className="icon-btn" title="Edit wording" onClick={() => setEditor?.({ mode: 'edit', ring: r })}>✏️</button>

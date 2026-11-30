@@ -1,4 +1,4 @@
-// Copyright (C) 2026 Front Porch AI
+﻿// Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // This file is part of Front Porch AI.
@@ -18,6 +18,7 @@
 
 import 'dart:convert';
 
+
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:front_porch_ai/services/llm_service.dart';
@@ -29,10 +30,10 @@ import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/services/remote_model_info.dart';
 import 'package:front_porch_ai/services/remote_reachability.dart';
 
-// RemoteModelInfo lived here for years — re-export so importers keep working.
+// RemoteModelInfo lived here for years â€” re-export so importers keep working.
 export 'package:front_porch_ai/services/remote_model_info.dart';
 
-/// LLM backend for OpenAI-compatible APIs (OpenRouter, Nano-GPT, vLLM, …).
+/// LLM backend for OpenAI-compatible APIs (OpenRouter, Nano-GPT, vLLM, â€¦).
 class OpenRouterService extends LLMService implements LlmApiEndpoint {
   String _apiUrl;
   String _apiKey;
@@ -58,12 +59,12 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
 
   /// Local backends (oMLX, LM Studio, llama.cpp, vLLM on LAN / Tailscale)
   /// are usable without an API key. Same predicate the effort probe uses so
-  /// a 192.168 LM Studio still gets `enable_thinking` — the old
+  /// a 192.168 LM Studio still gets `enable_thinking` â€” the old
   /// `contains('localhost')` gate left those servers on the OpenRouter
   /// `reasoning` object, which they ignore.
   bool get _isLocalUrl => isLocalRemoteUrl(_apiUrl);
 
-  /// Thinking-off 400/422 → Kimi salvage for this model, any host phrasing.
+  /// Thinking-off 400/422 â†’ Kimi salvage for this model, any host phrasing.
   bool _thinkingOffRejected(int status, GenerationParams params, String err) =>
       openRouterThinkingOffRejected(
         modelName: modelName,
@@ -211,7 +212,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
   );
 
   /// Shared identification/auth headers for both request paths.
-  /// Auth is [remoteAuthHeaders] — the same map Check Connection sends.
+  /// Auth is [remoteAuthHeaders] â€” the same map Check Connection sends.
   Map<String, String> get _chatHeaders => {
     'Content-Type': 'application/json',
     ...remoteAuthHeaders(_apiKey),
@@ -250,10 +251,10 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     _clients.add(client, params);
     // Only wrap reasoning in <think> tags when the app explicitly requested it.
     // Some models (e.g. Qwen on LM Studio) send the entire response as
-    // reasoning_content even when reasoning wasn't requested — wrapping those
+    // reasoning_content even when reasoning wasn't requested â€” wrapping those
     // in <think> tags would hide the response entirely. The shared wrapper is
     // the same one the local KoboldCpp path uses (see streamOpenAiChat), so the
-    // two transports emit identical <think>…</think> framing.
+    // two transports emit identical <think>â€¦</think> framing.
     //
     // The arming condition here is bare `reasoningEnabled` (vs the local path's
     // `reasoningEnabled && reasoningMaxTokens != 0`), and that is correct, not an
@@ -286,7 +287,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
             _thinkingOffRejected(response.statusCode, params, errorMsg)) {
           rememberMandatoryReasoning(modelName);
           debugPrint(
-            '[RemoteAPI] $modelName cannot disable reasoning — retrying with '
+            '[RemoteAPI] $modelName cannot disable reasoning â€” retrying with '
             'Kimi salvage (remembered for this session)',
           );
           yield* generateStream(params, payloadRetries: payloadRetries + 1);
@@ -306,7 +307,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
             )) {
           debugPrint(
             '[RemoteAPI] $modelName rejected reasoning.effort '
-            '"${params.reasoningEffort}" — retrying with '
+            '"${params.reasoningEffort}" â€” retrying with '
             '"${wireReasoningEffort(modelName, params.reasoningEffort)}" '
             '(remembered for this session)',
           );
@@ -317,12 +318,18 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
           rememberCompletionsOnlyModel(_modelName);
           debugPrint(
             '[RemoteAPI] $_modelName is completions-only on this '
-            'server — retrying /v1/completions',
+            'server â€” retrying /v1/completions',
           );
           yield* _generateCompletionsStream(params);
           return;
         }
-        throw Exception('API error: $errorMsg');
+        throw Exception(
+          'API error: $errorMsg'
+          // Providers that answer with a shape we do not parse (a bare
+          // string, a nested detail) otherwise read as a bare "HTTP 400"
+          // and the real reason is lost. Keep a bounded copy of the body.
+          '${body.trim().isEmpty || body.trim() == errorMsg ? '' : ' Â· ${body.length > 400 ? body.substring(0, 400) : body.trim()}'}',
+        );
       }
 
       // Parse SSE stream. [DONE] and connection-close share one end check
@@ -337,7 +344,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
           finishReasonLength = true;
           debugPrint(
             '[RemoteAPI] $modelName hit max_tokens '
-            '(finish_reason=length) — response truncated',
+            '(finish_reason=length) â€” response truncated',
           );
         }
         final delta = rawChoice['delta'];
@@ -417,13 +424,13 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
         askedToDisableThinking: askedOff,
       );
       if (silentStarve) {
-        // Same key as the 400 path — OpenRouter ids are already
+        // Same key as the 400 path â€” OpenRouter ids are already
         // provider/model (not a bare slug).
         if (!reasoningCannotDisable(modelName)) {
           rememberMandatoryReasoning(modelName);
           debugPrint(
             '[RemoteAPI] $modelName silent mandatory-reasoning starve '
-            '(finish_reason=length, no content) — remembered for this session',
+            '(finish_reason=length, no content) â€” remembered for this session',
           );
         }
         if (params.mandatoryReasoningHeadroom && payloadRetries < 1) {

@@ -341,7 +341,9 @@ class BoonBogeyCard extends StatelessWidget {
       itemBuilder: (_) => [
         PopupMenuItem(
           value: 'pin',
-          child: Text(ring.pinned ? 'Unpin' : 'Pin (never fades)'),
+          child: Text(
+            ring.pinned ? 'Unpin' : 'Pin (never fades on its own)',
+          ),
         ),
         const PopupMenuItem(value: 'edit', child: Text('Edit wording')),
         const PopupMenuItem(value: 'retire', child: Text('Retire to past')),

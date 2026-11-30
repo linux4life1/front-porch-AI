@@ -68,7 +68,8 @@ class FakeBackendServer {
   /// Goal-check (objective completion) requests received.
   int objectiveCheckRequests = 0;
 
-  /// Each goal-check prompt, in call order.
+  /// Bogey-beat judge prompts served. Zero proves the gate skipped the call.
+  int bogeyBeatRequests = 0;  /// Each goal-check prompt, in call order.
   final List<String> objectiveCheckPrompts = [];
 
   /// The goal check's verdict text.
@@ -292,6 +293,19 @@ class FakeBackendServer {
       if (last is Map && last['content'] is String) {
         lastContent = last['content'] as String;
       }
+    }
+    // The bogey beat judge (plot-driven staging). It rides the tools door
+    // first, which this fake answers 404 to, so the text floor is what
+    // reaches here. A user line carrying NOFLAW is the quiet-scene case.
+    if (lastContent.contains('You are tracking the flaws of')) {
+      bogeyBeatRequests++;
+      final quiet = lastContent.contains('NOFLAW');
+      await _streamSse(req, [
+        quiet
+            ? '{"hook":"none","why":"none","beat":"none"}'
+            : '{"hook":"1","why":"the loose porch rail","beat":"faltered"}',
+      ]);
+      return;
     }
     // Journal maintenance pass — its prompt teaches the <memory> tag. Checked
     // before the JSON evals because the pass prompt can mention other terms.

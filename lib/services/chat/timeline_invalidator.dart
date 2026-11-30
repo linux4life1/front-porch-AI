@@ -167,6 +167,7 @@ class TimelineInvalidator {
       final removed = await _growthStore.invalidateRingsCitingFrom(
         sessionId,
         position,
+        caller: 'timeline-sweep',
       );
       if (_disposed) return;
       if (removed > 0) {

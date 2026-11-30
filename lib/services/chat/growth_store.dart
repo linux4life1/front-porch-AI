@@ -26,6 +26,7 @@ import 'growth_physics.dart';
 import 'growth_store/growth_bb_writer.dart';
 import 'growth_store/growth_bogey_store.dart';
 import 'growth_store/growth_ring_codec.dart';
+import 'growth_store/growth_ring_deleter.dart';
 import 'growth_store/growth_ring_writer.dart';
 
 /// Growth Rings — ring persistence (docs/design/boons-and-bogies.md) plus the
@@ -66,6 +67,8 @@ class GrowthStore {
     getDb: getDb,
     resolve: _resolved,
   );
+
+  late final GrowthRingDeleter _deleter = GrowthRingDeleter(getDb: getDb);
 
   String? _cacheSessionId;
   final Map<String, List<GrowthRingData>> _ringCache = {};
@@ -359,17 +362,20 @@ class GrowthStore {
   Future<void> setPinned(String id, bool pinned) =>
       _writer.setPinned(id, pinned);
 
-  /// See [GrowthRingWriter.deleteRing].
-  Future<void> deleteRing(String id) => _writer.deleteRing(id);
+  /// See [GrowthRingDeleter.deleteRing].
+  Future<void> deleteRing(String id, {required String caller}) =>
+      _deleter.deleteRing(id, caller: caller);
 
-  /// See [GrowthRingWriter.invalidateRingsCitingFrom].
+  /// See [GrowthRingDeleter.invalidateRingsCitingFrom].
   Future<int> invalidateRingsCitingFrom(
     String sessionId,
-    int fromPosition,
-  ) async {
-    final removed = await _writer.invalidateRingsCitingFrom(
+    int fromPosition, {
+    required String caller,
+  }) async {
+    final removed = await _deleter.invalidateRingsCitingFrom(
       sessionId,
       fromPosition,
+      caller: caller,
     );
     if (removed > 0 && _cacheValid(sessionId)) {
       // Drop cache so injection/timeline re-read DB without phantom rings.
@@ -378,9 +384,12 @@ class GrowthStore {
     return removed;
   }
 
-  /// See [GrowthRingWriter.deleteAllFor].
-  Future<void> deleteAllFor(String sessionId, String characterId) =>
-      _writer.deleteAllFor(sessionId, characterId);
+  /// See [GrowthRingDeleter.deleteAllFor].
+  Future<void> deleteAllFor(
+    String sessionId,
+    String characterId, {
+    required String caller,
+  }) => _deleter.deleteAllFor(sessionId, characterId, caller: caller);
 
   /// See [GrowthRingWriter.fadeUnreinforced].
   Future<void> fadeUnreinforced(

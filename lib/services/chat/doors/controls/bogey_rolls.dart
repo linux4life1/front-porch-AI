@@ -22,14 +22,26 @@ import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
 import 'package:front_porch_ai/services/chat/bogey_roll.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/controls_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
+import 'package:front_porch_ai/services/chat/growth_bogey_beat.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_link.dart';
+import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
+import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
+import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
-/// The turn-side half of bogey rolls (docs/design/boons-and-bogies.md §6):
-/// the scene gate, one roll per reply for the speaker only, and the parked
-/// nudge regen/swipe re-inject.
+/// The turn-side half of bogeys (docs/design/boons-and-bogies.md §6): the
+/// gates, the beat judge that reads the story, the parked line regen/swipe
+/// re-inject, and the verdict that moves the tally.
 ///
-/// The math is [BogeyRoll] (pure); this class owns the gates and the store
-/// writes. Chance Time's own gate and parking stay in [ChanceTime] — the
-/// two never share a pending slot.
+/// The math is [BogeyRoll] (pure) and the judge's wire format is [BogeyBeat]
+/// (pure); this class owns the gates, the one model call and the store
+/// writes. Chance Time's own gate and parking stay in [ChanceTime] — the two
+/// never share a pending slot.
+///
+/// The judge rides the text transport. It has no native tool arm yet, so a
+/// tool-preferring backend gets prose it must still be readable from and
+/// [BogeyBeat]'s parsers are what decide; folding `report_bogey_beat` into
+/// the prefix-sharing judge list is the follow-up that would also drop this
+/// call's cost to zero.
 class BogeyRolls {
   BogeyRolls(this._d, {Random? random}) : _random = random ?? Random();
 
@@ -57,23 +69,25 @@ class BogeyRolls {
   /// The Porch Life chain (Growth Rings → Boons & Bogies → Bogey rolls).
   bool Function()? globalEnabled;
 
-  /// The turn gate: may a bogey roll at all for [ownerId] right now?
+  /// The gate: may a flaw be staged at all for [ownerId] right now?
   ///
   /// - Any switch in the Porch Life chain off, or this member's: no.
   /// - Realism off, or no intensity read for THIS message (a judge that
-  ///   failed, a lite speaker): closed — no roll on an unknown scene. The
-  ///   one-shot call reads intensity too, so one-shot turns are known.
-  /// - A strong read: hold. A muted grief scene reads moderate and may
-  ///   fire; that is a known v1 limit (spec §6).
-  /// - A bogey already parked and undelivered: no second roll.
-  bool mayRollFor(String ownerId, List<GrowthRingData> activeRings) {
+  ///   failed, a lite speaker): closed — the story was never read, so
+  ///   nothing is known about what it invites.
+  ///
+  /// A parked line is no reason to close it: [rollTurn] releases the previous
+  /// reply's beat itself, after reading how it landed.
+  ///
+  /// A strong read no longer holds a flaw back. Under the timer it was a
+  /// courtesy; a heavy scene is now exactly where a flaw belongs, and the
+  /// read still decides one thing — whether a flaw worn to nothing may
+  /// surface again ([BogeyRoll.mayStageWorn]).
+  bool mayRollFor(String ownerId) {
     if (!(globalEnabled?.call() ?? false)) return false;
     if (!(bbEnabledFor?.call(ownerId) ?? true)) return false;
     if (!(judgeRuns?.call() ?? false)) return false;
-    if (_sceneRead.isEmpty || _sceneRead == 'strong') return false;
-    return !activeRings.any(
-      (r) => r.category == 'bogey' && r.bogeyPending != null,
-    );
+    return _sceneRead.isNotEmpty;
   }
 
   /// The owner a fresh user turn owes its one roll to (§6), or null. The
@@ -102,46 +116,157 @@ class BogeyRolls {
     return rollTurn(owner);
   }
 
-  /// One reply: tick every active bogey of [ownerId] through
-  /// [BogeyRoll.reply], persist the gauges, and fire the one it picks
-  /// (nudge parked, count advanced, cooldown started). Returns the fired
-  /// ring (null = quiet).
+  /// Whether this message reads as a scene with real stakes. The emotional
+  /// judge's raw answer for THIS message, never the mood it settled into.
+  bool get _highStakes => _sceneRead == 'strong';
+
+  /// One reply for [ownerId]: settle the beat the last reply was asked to
+  /// carry, then stage at most one flaw the story just invited. Returns the
+  /// staged ring (null = the story offered nothing this turn).
+  ///
+  /// One model call does both halves, and it is the only cost plot-driven
+  /// staging adds. Order matters: the verdict is written before the new
+  /// beat, so a flaw that just fell for itself cannot be staged twice on the
+  /// strength of the reply that proved it.
   Future<GrowthRingData?> rollTurn(String ownerId) async {
     final session = _d.session.currentSessionId;
     if (session == null) return null;
     final owned = _g.growthStore.activeRingsFor(session, ownerId);
     final rings = BogeyRoll.rollable(owned);
-    if (rings.isEmpty || !mayRollFor(ownerId, rings)) return null;
-
-    // Phase 7: each tier of a bogey's linked boon holds it back.
-    final reply = BogeyRoll.replyForRings(rings, owned, _random);
     final bogeys = _g.growthStore.bogeys;
-    final index = reply.fired;
+    final name = _nameFor(ownerId);
+    // The flaw the previous reply was told to carry. mayRollFor guarantees at
+    // most one is parked, and a delivered one is the only beat with an
+    // outcome to read. Captured before the release below empties the slot.
+    final GrowthRingData? tested = rings.cast<GrowthRingData?>().firstWhere(
+      (r) => r!.bogeyPending != null && r.bogeyDelivered,
+      orElse: () => null,
+    );
+    // Release every parked line now that its reply is written. This used to
+    // happen at the start of the user turn, which wiped the beat before the
+    // judge could read how it landed; the next prompt must not re-inject a
+    // moment that has passed either.
+    for (final r in rings) {
+      if (r.bogeyPending != null) await bogeys.clearDelivered(r);
+    }
+    if (rings.isEmpty || !mayRollFor(ownerId)) return null;
+
+    // The shared tools door: native call first, text floor after, one probe
+    // per backend per run — the same transport every other structured eval
+    // rides, so a tool-preferring backend is never asked twice in prose.
+    final raw = await _g.transport.structured(kBogeyBeatToolName, 'bogey_beat')(
+      debugLabel: 'bogey_beat',
+      tools: kBogeyBeatEvalTools,
+      buildPrompt: ({required bool toolsMode}) => BogeyBeat.prompt(
+        charName: name,
+        flaws: [for (final r in rings) r.content],
+        recent: recentExchange(
+          _g.evals.getMessages(),
+          take: BogeyBeat.kWindow,
+        ),
+        stagedFlaw: tested?.content,
+        toolsMode: toolsMode,
+      ),
+    );
+    final text = raw ?? '';
+
+    // The verdict moves the tally. An answer the judge did not give holds it
+    // exactly: an unknown outcome never wears a flaw down or crowns it.
+    final outcome = raw == null ? null : BogeyBeat.parseOutcome(text);
+    if (outcome != null && tested != null) {
+      if (outcome == BogeyOutcome.held) {
+        await bogeys.cope(session, ownerId, {tested.id});
+        // A met moment breaks the run, and a flaw worn to nothing goes
+        // quiet: from there it waits for a scene worth it. The count it
+        // lands on is computed here because cope() reports only the
+        // Master-linked ones.
+        final after = BoonsBogies.fadedBogeyAdvance(
+          tested.advanceCount,
+          steps: BoonLink.copeStepsFor(tested, owned),
+        );
+        await bogeys.setArc(tested, falterRun: 0, quiet: after == 0);
+      } else {
+        final run = BoonsBogies.falterRunOf(tested) + 1;
+        // The rung that would cross Master asks first (ruling 8), and only
+        // once the flaw has actually fallen for itself this many times in a
+        // row. Twelve scattered stumbles across a long story is the plot
+        // keeps visiting a flaw, not an arc that cost them anything.
+        if (run >= BogeyRoll.kMasterFalterRun) {
+          await _g.growthMilestones.proposeMasterIfCrossing(tested);
+        }
+        await bogeys.stumble(
+          tested,
+          advance: BogeyRoll.advanceForOutcome(
+            tested.advanceCount,
+            outcome: outcome,
+          ),
+        );
+        // A falter takes the flaw off its quiet shelf: the story just proved
+        // the thing still lands.
+        await bogeys.setArc(tested, falterRun: run, quiet: false);
+      }
+    }
+
+    // The invitation. An out-of-range number is a model that invented a
+    // roster row: it stages nothing, same as "none".
+    final hook = raw == null ? null : BogeyBeat.parseHook(text);
+    final invited = (hook == null || hook > rings.length) ? -1 : hook - 1;
+    final staging = BogeyRoll.stage(
+      gauges: [
+        for (final r in rings)
+          (pressure: r.bogeyPressure, cooldown: r.bogeyCooldown),
+      ],
+      hooked: [for (var i = 0; i < rings.length; i++) i == invited],
+      stageable: [
+        for (final r in rings)
+          BogeyRoll.mayStageWorn(
+            quiet: BoonsBogies.isQuietOf(r),
+            highStakes: _highStakes,
+          ),
+      ],
+      chancePercents: [for (final r in rings) BoonLink.chancePercentOf(r, owned)],
+      random: _random,
+    );
+
+    final index = staging.staged;
     for (var i = 0; i < rings.length; i++) {
       if (i == index) continue;
       await bogeys.recordGauge(
         rings[i],
-        pressure: reply.after[i].pressure,
-        cooldown: reply.after[i].cooldown,
+        pressure: staging.after[i].pressure,
+        cooldown: staging.after[i].cooldown,
       );
     }
-    GrowthRingData? fired;
+    GrowthRingData? staged;
     if (index != null) {
-      fired = rings[index];
-      // The twelfth fire asks (ruling 8); the count itself stays one short.
-      await _g.growthMilestones.proposeMasterIfCrossing(fired);
+      staged = rings[index];
+      final boon = BoonLink.linkedBoonOf(staged, owned);
+      // Being asked to show a flaw is not evidence about it, so the tally
+      // holds; only the next turn's verdict moves it.
       await bogeys.fire(
-        fired,
-        text: BogeyRoll.injectionText(fired, _nameFor(ownerId)),
-        cooldown: reply.after[index].cooldown,
-        advance: BogeyRoll.advanceAfterFire(fired.advanceCount),
+        staged,
+        text: BogeyRoll.injectionText(
+          staged,
+          name,
+          hook: BogeyBeat.parseSituation(text),
+          boon: boon?.content,
+        ),
+        cooldown: staging.after[index].cooldown,
+        advance: staged.advanceCount,
+      );
+      // fireBogey zeroes the gauge; the heat the beat earned goes back on it
+      // so the meter shows what the story just put on them.
+      await bogeys.recordGauge(
+        staged,
+        pressure: staging.after[index].pressure,
+        cooldown: staging.after[index].cooldown,
       );
     }
-    // The prompt reads rings from the desk's cache; a parked nudge and the
+    // The prompt reads rings from the desk's cache; a parked beat and the
     // new gauges must be visible to it before this reply is built.
     await _g.growthDesk.refreshCache();
     await _d.saveChat();
-    return fired;
+    return staged;
   }
 
   /// The owner's display name, for the nudge's sentence frame.
@@ -154,32 +279,5 @@ class BogeyRolls {
       if (_d.session.characterIdFor(c) == id) return c.name;
     }
     return 'the character';
-  }
-
-  /// The next user turn: every delivered bogey nudge of [ownerId] clears,
-  /// so the flaw can be rolled again later. Undelivered parks survive.
-  Future<void> clearDeliveredFor(String ownerId) async {
-    final session = _d.session.currentSessionId;
-    if (session == null) return;
-    for (final ring in _g.growthStore.activeRingsFor(session, ownerId)) {
-      if (ring.category == 'bogey' && ring.bogeyDelivered) {
-        await _g.growthStore.bogeys.clearDelivered(ring);
-      }
-    }
-  }
-
-  /// The chat-wide user-turn clear (the chaos twin): the host's and every
-  /// member's delivered nudges.
-  Future<void> clearDeliveredAll() async {
-    final ids = <String>{};
-    final active = _d.session.activeCharacter;
-    if (active != null) ids.add(_d.session.characterIdFor(active));
-    for (final c in _d.session.groupCharacters) {
-      ids.add(_d.session.characterIdFor(c));
-    }
-    for (final id in ids) {
-      if (id.isEmpty) continue;
-      await clearDeliveredFor(id);
-    }
   }
 }

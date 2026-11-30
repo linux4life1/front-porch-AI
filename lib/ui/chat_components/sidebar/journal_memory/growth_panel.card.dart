@@ -177,8 +177,9 @@ class GrowthRingCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: ring.strength.clamp(0.0, 1.0),
                       minHeight: 3,
-                      backgroundColor: AppColors.borderOf(context)
-                          .withValues(alpha: 0.4),
+                      backgroundColor: AppColors.borderOf(
+                        context,
+                      ).withValues(alpha: 0.4),
                       valueColor: AlwaysStoppedAnimation(
                         AppColors.porchAmberOf(context),
                       ),
@@ -202,8 +203,9 @@ class GrowthRingCard extends StatelessWidget {
                         vertical: 1.5,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.porchAmberOf(context)
-                            .withValues(alpha: 0.12),
+                        color: AppColors.porchAmberOf(
+                          context,
+                        ).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -261,7 +263,10 @@ class GrowthRingCard extends StatelessWidget {
             await chatService.unretireGrowthRing(ring);
             break;
           case 'delete':
-            await chatService.deleteGrowthRing(ring.id);
+            await chatService.deleteGrowthRing(
+              ring.id,
+              caller: 'desktop-timeline',
+            );
             break;
         }
       },

@@ -233,7 +233,7 @@ void main() {
       final ring = chat
           .growthRingsForOwner(chat.characterIdFor(mira))
           .singleWhere((r) => r.content == 'Able to use elven magical spells');
-      await chat.deleteGrowthRing(ring.id);
+      await chat.deleteGrowthRing(ring.id, caller: 'test-delete');
       await refresh();
       await refresh();
       expect(
@@ -268,8 +268,11 @@ void main() {
         "UPDATE growth_state SET kit_seen = NULL, kit_seed_state = 2 "
         "WHERE session_id = '$session'",
       );
+      // Cleared at the row level on purpose: a bogey delete now opens an
+      // Overcome moment and keeps its row (the panel asks before a flaw
+      // vanishes), and this assertion only needs a chat that owns no rings.
       for (final r in chat.growthRingsForOwner(chat.characterIdFor(mira))) {
-        await chat.deleteGrowthRing(r.id);
+        await db.deleteGrowthRing(r.id);
       }
       await refresh();
       expect(openRings(mira), isEmpty);

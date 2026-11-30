@@ -15,6 +15,7 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
     await _ensureMessageSessionIndex();
+    await ensureGrowthTombstoneSchema();
     // Seed the sync_meta row on fresh installs
     await customInsert(
       'INSERT OR IGNORE INTO sync_meta (id, version, last_modified_at) '
@@ -133,6 +134,15 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
       } catch (e) {
         debugPrint('[DB] v74 heat_level: $e (repair re-checks)');
       }
+    }
+    if (from < 75) {
+      // v74→v75: tombstones for vanished Growth Rings. Six rings went missing
+      // from a live library on 2026-11-28 with nothing to blame, because a
+      // deleted ring leaves no row and the app keeps no log file. Additive:
+      // one side table, one context row, and an AFTER DELETE trigger on
+      // growth_rings, so a delete names its caller even when no Dart path
+      // issued it. Idempotent, and re-run every open by the repair pass.
+      await ensureGrowthTombstoneSchema();
     }
   }
 }

@@ -227,6 +227,31 @@ class BoonsBogies {
 
   // ── Metadata pouch ─────────────────────────────────────────────────────
 
+  /// How many beats in a row this flaw was met by falling for it. Master
+  /// asks for a streak, so a flaw the plot keeps visiting without ever
+  /// costing anything cannot be crowned by the calendar
+  /// (`BogeyRoll.kMasterFalterRun`). A beat that is met resets it to zero.
+  static int falterRunOf(GrowthRingData ring) {
+    final raw = bbOf(ring)[kFalterRunKey];
+    if (raw is int) return raw < 0 ? 0 : raw;
+    if (raw is String) return int.tryParse(raw.trim()) ?? 0;
+    return 0;
+  }
+
+  /// The `metadata.bb` pouch key holding the falter streak.
+  static const String kFalterRunKey = 'falterRun';
+
+  /// Set once a cope has worn a flaw down to nothing: it then waits for a
+  /// scene with real stakes before it shows again
+  /// (`BogeyRoll.mayStageWorn`). A flaw the story has never tested is not
+  /// worn, so a freshly added or card-seeded flaw shows the moment the plot
+  /// invites it — only an arc that has actually turned goes quiet.
+  static const String kQuietKey = 'quiet';
+
+  /// Whether [ring]'s arc has turned far enough that it holds back for
+  /// ordinary scenes.
+  static bool isQuietOf(GrowthRingData ring) => bbOf(ring)[kQuietKey] == true;
+
   /// The decoded `metadata.bb` map (empty on null/garbage).
   static Map<String, dynamic> bbOf(GrowthRingData ring) {
     final bb = _decodeMap(ring.metadata)[kBbKey];

@@ -51,7 +51,23 @@ class GrowthBogeyStore {
     required int cooldown,
   }) => _writer.recordBogeyGauge(ring, pressure: pressure, cooldown: cooldown);
 
-  /// See [GrowthBbWriter.fireBogey] — a fire parks the nudge and counts.
+  /// See [GrowthBbWriter.setBogeyArc] — the falter streak and the quiet flag.
+  ///
+  /// No cache patch here on purpose: both live in the row's `metadata`, and
+  /// the turn that writes them refreshes the desk's cache before the reply is
+  /// built (`BogeyRolls.rollTurn`), so the next read sees the new arc.
+  /// Patching the ring this call started from would only re-cache the stale
+  /// metadata.
+  Future<void> setArc(
+    GrowthRingData ring, {
+    required int falterRun,
+    required bool quiet,
+  }) => _writer.setBogeyArc(ring, falterRun: falterRun, quiet: quiet);
+
+  /// See [GrowthBbWriter.fireBogey] — a staged beat parks its line.
+  ///
+  /// Plot-driven staging passes [advance] unchanged: being asked to show a
+  /// flaw is not evidence about it. [stumble] and [cope] move the tally.
   Future<void> fire(
     GrowthRingData ring, {
     required String text,
@@ -59,6 +75,19 @@ class GrowthBogeyStore {
     required int advance,
   }) =>
       _writer.fireBogey(ring, text: text, cooldown: cooldown, advance: advance);
+
+  /// See [GrowthBbWriter.stumbleBogey] — a beat that was met by falling for
+  /// the flaw steps the tally up. The cache moves with the row, or the
+  /// reply's own prompt reads the count that was true before the beat.
+  Future<void> stumble(GrowthRingData ring, {required int advance}) async {
+    await _writer.stumbleBogey(ring, advance: advance);
+    _patch(
+      ring.copyWith(
+        advanceCount: advance,
+        strength: BoonsBogies.bogeyStrength(advance),
+      ),
+    );
+  }
 
   /// The prompt builder consumed the parked nudge.
   Future<void> markDelivered(GrowthRingData ring) async {

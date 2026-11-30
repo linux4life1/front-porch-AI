@@ -28,6 +28,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/app_version.dart';
+import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/database/schema_repair_columns.dart';
 import 'package:front_porch_ai/services/group_seed_migration.dart';
 import 'package:front_porch_ai/database/session_gen_overrides_heal.dart';
@@ -284,7 +285,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 74;
+  int get schemaVersion => 75;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(

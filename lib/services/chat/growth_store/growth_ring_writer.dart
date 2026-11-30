@@ -213,56 +213,8 @@ class GrowthRingWriter {
     );
   }
 
-  /// Hard-delete a single ring (user action in the timeline).
-  Future<void> deleteRing(String id) async {
-    await getDb()?.deleteGrowthRing(id);
-  }
-
-  /// Timeline integrity (Journal twin, audit P1.9): content at/after
-  /// [fromPosition] was rewritten, so every ring CITING that region describes
-  /// discarded plot — delete them (pinned included). Rings with no receipts
-  /// (manual plants) are never touched. Sweeps all owners for the session.
-  Future<int> invalidateRingsCitingFrom(
-    String sessionId,
-    int fromPosition,
-  ) async {
-    final db = getDb();
-    if (db == null) return 0;
-    var removed = 0;
-    for (final ring in await db.getGrowthRingsForSession(sessionId)) {
-      final raw = ring.sourceMessageIds;
-      if (raw == null || raw.isEmpty) continue;
-      List<dynamic> positions;
-      try {
-        positions = jsonDecode(raw) as List<dynamic>;
-      } catch (_) {
-        continue;
-      }
-      final cites = positions.whereType<num>().any(
-        (p) => p.toInt() >= fromPosition,
-      );
-      if (cites) {
-        await db.deleteGrowthRing(ring.id);
-        removed++;
-      }
-    }
-    return removed;
-  }
-
-  /// Delete every ring for one owner in one chat (user Reset, or hard cast
-  /// removal). The original card was never touched, so this fully restores
-  /// the pre-growth character.
-  Future<void> deleteAllFor(String sessionId, String characterId) async {
-    final db = getDb();
-    if (db == null) return;
-    await db.deleteGrowthRingsForCharacter(sessionId, characterId);
-    // Boons & Bogies moments are per owner; a reset takes them too.
-    await (db.delete(db.growthMoments)..where(
-          (g) =>
-              g.sessionId.equals(sessionId) & g.characterId.equals(characterId),
-        ))
-        .go();
-  }
+  // The three ways a ring stops existing live in GrowthRingDeleter, which
+  // makes a caller name required so every delete leaves a named tombstone.
 
   /// Fade every active ring that was NOT reinforced this pass one step
   /// (established/pinned never fade — GrowthPhysics owns the numbers).

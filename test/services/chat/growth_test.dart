@@ -14,6 +14,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:front_porch_ai/database/database.dart';
+import 'package:front_porch_ai/database/database_cleanup.dart';
+import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
 import 'package:front_porch_ai/services/chat/growth_bb_link.dart';
@@ -437,7 +439,11 @@ Some prose the model wrote.
           category: 'habit',
           sourcePositions: [2, 3],
         );
-        final removed = await store.invalidateRingsCitingFrom('s1', 10);
+        final removed = await store.invalidateRingsCitingFrom(
+          's1',
+          10,
+          caller: 'test-sweep',
+        );
         expect(removed, 1);
         final left = await store.ringsFor('s1', 'c1');
         expect(left.map((r) => r.content).toSet(), {
@@ -1271,14 +1277,17 @@ Some prose the model wrote.
       expect(after.advanceCount, 2);
       expect(after.strength, closeTo(0.40, 1e-9));
       expect(BoonsBogies.undoOf(after), isNotNull);
-      // A pinned bogey never fades.
+      // A pinned bogey still wears down when the story meets it (2026-11-29).
+      // The pin stops silence and the timeline, never a met scene. Before
+      // this, every Skilled bogey (pinned by default) could only leave
+      // through the Master-linked offer, so holding it did nothing.
       await db.updateGrowthRing(
         ring.id,
         const GrowthRingsCompanion(pinned: Value(true)),
       );
       await store.bogeys.cope('s1', 'c1', {ring.id});
       final pinned = (await store.ringsFor('s1', 'c1')).single;
-      expect(pinned.advanceCount, 2);
+      expect(pinned.advanceCount, 1);
     });
 
     test('undo restores strength, count and text together', () async {
@@ -1844,7 +1853,7 @@ Some prose the model wrote.
     });
 
     test(
-      'a pinned Master-linked flaw never wears down, so the cope itself '
+      'a pinned Master-linked flaw still wears two steps, and the cope '
       'offers Overcome; a rewrite of the cited message drops the offer',
       () async {
         final boon = await masterBoon('Moves without a sound');
@@ -1865,7 +1874,11 @@ Some prose the model wrote.
           },
           milestones: milestones,
         );
-        expect((await ring('Knocks things over')).advanceCount, 6);
+        // The pin stops silence and the timeline, not a scene the character
+        // actually met (2026-11-29). A Skilled bogey is pinned by default,
+        // so before this the only way out was the Master-linked offer and
+        // "hold it to overcome it" did nothing. Master pulls two steps.
+        expect((await ring('Knocks things over')).advanceCount, 4);
         expect(await pendingOvercomes(), hasLength(1));
 
         await milestones.invalidatePendingFrom('s1', 3);
@@ -1895,6 +1908,160 @@ Some prose the model wrote.
       expect(BoonLink.linkOf(bogey), isNull);
       expect(BoonsBogies.isBogey(bogey), isTrue);
       expect(BoonsBogies.isKitSeeded(bogey), isTrue);
+    });
+  });
+
+  group('ring tombstones (v75): every delete names its caller', () {
+    late AppDatabase db;
+    late GrowthStore store;
+
+    setUp(() {
+      db = AppDatabase.forTesting(sameIsolate: true);
+      store = GrowthStore(getDb: () => db);
+    });
+
+    tearDown(() async => db.close());
+
+    Future<GrowthRingData> plant(
+      String content, {
+      String sessionId = 's1',
+      String characterId = 'c1',
+      String category = 'bogey',
+      List<int> receipts = const [],
+      bool pinned = false,
+      int advance = 6,
+    }) async {
+      await store.addRing(
+        sessionId: sessionId,
+        characterId: characterId,
+        content: content,
+        category: category,
+        sourcePositions: receipts,
+        pinned: pinned,
+        advanceCount: advance,
+        metadata: BoonsBogies.bogeyMetadata(),
+      );
+      return (await store.ringsFor(
+        sessionId,
+        characterId,
+      )).singleWhere((r) => r.content == content);
+    }
+
+    test(
+      'a named delete copies the ring and its caller into a receipt',
+      () async {
+        final bogey = await plant('is very inexperienced', pinned: true);
+        await store.deleteRing(bogey.id, caller: 'desktop-timeline');
+        expect(await store.ringsFor('s1', 'c1'), isEmpty);
+        final stones = await db.growthTombstonesFor(sessionId: 's1');
+        expect(stones, hasLength(1), reason: 'the delete left no receipt');
+        expect(stones.first.caller, 'desktop-timeline');
+        expect(stones.first.ringId, bogey.id);
+        expect(stones.first.content, 'is very inexperienced');
+        expect(stones.first.category, 'bogey');
+        expect(stones.first.pinned, isTrue);
+        expect(stones.first.advanceCount, 6);
+        expect(stones.first.ringRowid, greaterThan(0));
+        expect(stones.first.instanceId, isNotNull);
+      },
+    );
+
+    test(
+      'a delete no Dart path named is still recorded, unattributed',
+      () async {
+        // The older-build case: a delete issued by code that knows nothing about
+        // the caller stamp (or an external raw-SQL writer) must still be seen.
+        final ring = await plant('quiet habit', category: 'habit');
+        await db.deleteGrowthRing(ring.id);
+        final stones = await db.growthTombstonesFor(sessionId: 's1');
+        expect(stones.single.ringId, ring.id);
+        expect(stones.single.caller, kGrowthDeleteUnattributed);
+        expect(stones.single.instanceId, isNull);
+      },
+    );
+
+    test('the stamp does not outlive its delete', () async {
+      final first = await plant('named one', category: 'habit');
+      await store.deleteRing(first.id, caller: 'desktop-timeline');
+      final second = await plant('quiet two', category: 'habit');
+      await db.deleteGrowthRing(second.id);
+      final stones = await db.growthTombstonesFor(sessionId: 's1');
+      expect(stones, hasLength(2));
+      expect(stones.first.ringId, second.id, reason: 'newest receipt first');
+      expect(
+        stones.first.caller,
+        kGrowthDeleteUnattributed,
+        reason: 'a stale name would blame the last honest path',
+      );
+      expect(stones.last.caller, 'desktop-timeline');
+    });
+
+    test(
+      'the sweep stamps its position and leaves a receipt-less ring alone',
+      () async {
+        final cited = await plant('cited ring', receipts: const [43, 45]);
+        final bare = await plant('seeded bogey', pinned: true);
+        final removed = await store.invalidateRingsCitingFrom(
+          's1',
+          44,
+          caller: 'timeline-sweep',
+        );
+        expect(removed, 1);
+        expect((await store.ringsFor('s1', 'c1')).map((r) => r.id), [
+          bare.id,
+        ], reason: 'a ring with no receipts is never the sweep\'s victim');
+        final stones = await db.growthTombstonesFor(sessionId: 's1');
+        expect(stones.single.ringId, cited.id);
+        expect(stones.single.caller, 'timeline-sweep@pos=44');
+      },
+    );
+
+    test(
+      'a reset names itself and takes every ring of that owner only',
+      () async {
+        await plant('one', receipts: const [3]);
+        await plant('two', category: 'skill');
+        final keeper = await plant('other owner', characterId: 'c2');
+        await store.deleteAllFor('s1', 'c1', caller: 'web-reset');
+        final stones = await db.growthTombstonesFor(sessionId: 's1');
+        expect(stones, hasLength(2));
+        expect(stones.every((s) => s.caller == 'web-reset'), isTrue);
+        expect((await store.ringsFor('s1', 'c2')).map((r) => r.id), [
+          keeper.id,
+        ]);
+      },
+    );
+
+    test('deleting the chat names itself', () async {
+      await db.insertSession(
+        SessionsCompanion.insert(
+          id: 's1',
+          evolvedPersonality: const Value(''),
+          evolvedScenario: const Value(''),
+        ),
+      );
+      await plant('goes with the chat');
+      await db.deleteSessionById('s1');
+      final stones = await db.growthTombstonesFor(sessionId: 's1');
+      expect(stones.single.caller, 'session-delete');
+    });
+
+    test('the Settings cleanup names itself', () async {
+      await plant('orphaned ring', sessionId: 'gone-chat');
+      await DatabaseCleanup.cleanOrphans(db);
+      final stones = await db.growthTombstonesFor(sessionId: 'gone-chat');
+      expect(stones.single.caller, 'orphan-cleanup');
+    });
+
+    test('re-running the setup leaves one trigger, not two', () async {
+      final ring = await plant('single receipt');
+      await db.deleteGrowthRing(ring.id);
+      await db.ensureGrowthTombstoneSchema();
+      await db.ensureGrowthTombstoneSchema();
+      final other = await plant('second receipt');
+      await db.deleteGrowthRing(other.id);
+      final stones = await db.growthTombstonesFor(sessionId: 's1');
+      expect(stones, hasLength(2), reason: 'a doubled trigger writes two rows');
     });
   });
 }
