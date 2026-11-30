@@ -15,7 +15,7 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
   Future<void> _onCreateMigration(Migrator m) async {
     await m.createAll();
     await _ensureMessageSessionIndex();
-    await ensureGrowthTombstoneSchema();
+    await ensureGrowthTombstoneSchema(ringsAreCurrentShape: true);
     // Seed the sync_meta row on fresh installs
     await customInsert(
       'INSERT OR IGNORE INTO sync_meta (id, version, last_modified_at) '

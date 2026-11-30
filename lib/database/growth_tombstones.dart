@@ -124,12 +124,59 @@ Future<T> _serializedOnStampLock<T>(Future<T> Function() body) {
   return run;
 }
 
+/// The `AFTER DELETE` trigger body, kept apart so [GrowthTombstones
+/// .ensureGrowthTombstoneSchema] can leave it out of the batch when
+/// `growth_rings` is still in its pre-v68 shape.
+const _growthTombstoneTriggerDdl =
+    '''
+  CREATE TRIGGER IF NOT EXISTS growth_rings_tombstone
+  AFTER DELETE ON growth_rings
+  BEGIN
+    INSERT INTO growth_tombstones (
+      ring_rowid, ring_id, session_id, character_id, category, content,
+      strength, pinned, retired, advance_count, bogey_pending,
+      bogey_delivered, source_message_ids, metadata, caller,
+      instance_id, deleted_at)
+    VALUES (
+      OLD.rowid, OLD.id, OLD.session_id, OLD.character_id,
+      OLD.category, OLD.content, OLD.strength, OLD.pinned, OLD.retired,
+      OLD.advance_count, OLD.bogey_pending, OLD.bogey_delivered,
+      OLD.source_message_ids, OLD.metadata,
+      COALESCE(
+        (SELECT caller FROM growth_delete_context WHERE id = 1),
+        '$kGrowthDeleteUnattributed'),
+      (SELECT instance_id FROM growth_delete_context WHERE id = 1),
+      CAST(strftime('%s', 'now') AS INTEGER) * 1000);
+  END
+''';
+
 /// The receipt table, its context row, and the trigger that fills them.
 extension GrowthTombstones on DatabaseConnectionUser {
   /// Create the tombstone table, the caller-context row and the trigger.
   /// Idempotent, and safe on every open: an upgrade can re-enter a step that
   /// already ran, and an older binary can stamp `user_version` back down.
-  Future<void> ensureGrowthTombstoneSchema() async {
+  ///
+  /// One batched statement on purpose: this runs in the create path of every
+  /// fresh library and again on every launch through the repair pass, and the
+  /// round trips there sit in front of the first query the app answers.
+  /// [ringsAreCurrentShape] skips the shape probe for a caller that created
+  /// `growth_rings` itself in the same migration.
+  /// One statement each on purpose: Drift's `customStatement` prepares, so a
+  /// multi-statement string is a syntax error. [ringsAreCurrentShape] skips the
+  /// `pragma_table_info` probe, whose stream is the slow part of this on a
+  /// create path that just made `growth_rings` itself.
+  Future<void> ensureGrowthTombstoneSchema({
+    bool ringsAreCurrentShape = false,
+  }) async {
+    final mayStamp =
+        ringsAreCurrentShape ||
+        (await _growthRingColumns()).contains('advance_count');
+    if (!mayStamp) {
+      debugPrint(
+        '[Growth] tombstone trigger deferred: growth_rings has no '
+        'advance_count yet; retried on the next open',
+      );
+    }
     await customStatement('''
       CREATE TABLE IF NOT EXISTS growth_tombstones (
         ring_rowid INTEGER,
@@ -166,8 +213,23 @@ extension GrowthTombstones on DatabaseConnectionUser {
     await customStatement(
       'INSERT OR IGNORE INTO growth_delete_context (id) VALUES (1)',
     );
-    await _maybeInstallGrowthTombstoneTrigger();
-    await _pruneGrowthTombstones();
+    if (mayStamp) {
+      try {
+        await customStatement(_growthTombstoneTriggerDdl);
+      } catch (e) {
+        debugPrint('[Growth] ⚠ tombstone trigger not installed: $e');
+      }
+    }
+    try {
+      await customStatement('''
+        DELETE FROM growth_tombstones WHERE rowid NOT IN (
+          SELECT rowid FROM growth_tombstones
+          ORDER BY deleted_at DESC, rowid DESC LIMIT $kGrowthTombstoneKeep
+        )
+      ''');
+    } catch (e) {
+      debugPrint('[Growth] ⚠ tombstone prune skipped: $e');
+    }
   }
 
   /// Run [body] with [caller] named as the deleter of `growth_rings` rows, so
@@ -233,45 +295,6 @@ extension GrowthTombstones on DatabaseConnectionUser {
     ],
   );
 
-  /// The trigger names columns of `growth_rings`, and SQLite resolves them
-  /// when it is created — so it waits for the v68 shape and the always-on
-  /// repair pass retries it on the next open.
-  Future<void> _maybeInstallGrowthTombstoneTrigger() async {
-    final columns = await _growthRingColumns();
-    if (!columns.contains('advance_count')) {
-      debugPrint(
-        '[Growth] tombstone trigger deferred: growth_rings has no '
-        'advance_count yet; retried on the next open',
-      );
-      return;
-    }
-    try {
-      await customStatement('''
-        CREATE TRIGGER IF NOT EXISTS growth_rings_tombstone
-        AFTER DELETE ON growth_rings
-        BEGIN
-          INSERT INTO growth_tombstones (
-            ring_rowid, ring_id, session_id, character_id, category, content,
-            strength, pinned, retired, advance_count, bogey_pending,
-            bogey_delivered, source_message_ids, metadata, caller,
-            instance_id, deleted_at)
-          VALUES (
-            OLD.rowid, OLD.id, OLD.session_id, OLD.character_id,
-            OLD.category, OLD.content, OLD.strength, OLD.pinned, OLD.retired,
-            OLD.advance_count, OLD.bogey_pending, OLD.bogey_delivered,
-            OLD.source_message_ids, OLD.metadata,
-            COALESCE(
-              (SELECT caller FROM growth_delete_context WHERE id = 1),
-              '$kGrowthDeleteUnattributed'),
-            (SELECT instance_id FROM growth_delete_context WHERE id = 1),
-            CAST(strftime('%s', 'now') AS INTEGER) * 1000);
-        END
-      ''');
-    } catch (e) {
-      debugPrint('[Growth] ⚠ tombstone trigger not installed: $e');
-    }
-  }
-
   Future<Set<String>> _growthRingColumns() async {
     try {
       final rows = await customSelect(
@@ -281,19 +304,6 @@ extension GrowthTombstones on DatabaseConnectionUser {
     } catch (e) {
       debugPrint('[Growth] ⚠ growth_rings not readable for tombstones: $e');
       return const {};
-    }
-  }
-
-  Future<void> _pruneGrowthTombstones() async {
-    try {
-      await customStatement('''
-        DELETE FROM growth_tombstones WHERE rowid NOT IN (
-          SELECT rowid FROM growth_tombstones
-          ORDER BY deleted_at DESC, rowid DESC LIMIT $kGrowthTombstoneKeep
-        )
-      ''');
-    } catch (e) {
-      debugPrint('[Growth] ⚠ tombstone prune skipped: $e');
     }
   }
 

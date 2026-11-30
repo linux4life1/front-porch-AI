@@ -362,6 +362,7 @@ class _SidebarBodyState extends State<SidebarBody> {
               ui.setSidebarGroupExpanded('character_state', v),
           dragHandle: grip,
           timeStripKey: _timeStripKey,
+          onJumpToMessage: widget.onJumpToMessage,
         );
         // Group Dynamics rides under Character State: it moves with it, so
         // it always sits directly below, whatever order was saved.
