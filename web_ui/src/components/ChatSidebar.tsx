@@ -128,6 +128,7 @@ export function ChatSidebar({
   onEditCharacter,
   onChatSettings,
   onOpenOverlay,
+  onJumpToMessage,
   onModelSettings,
 }: {
   realism: Realism;
@@ -181,6 +182,10 @@ export function ChatSidebar({
   /** Opens the page-level Change model sheet (it lives outside the drawer so
    *  closing the drawer cannot hide it). */
   onModelSettings?: () => void;
+  /** Receipt tap-to-jump, handed to the Growth timeline, the Boons & Bogies
+   *  line and the Journal cards so their `#74` chips seek the transcript the
+   *  way the desktop app's do. Absent = the pill shows but does not act. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   // ── Tools snapshot (same plumbing as ChatTools.tsx) ──────────────────
   const [t, setT] = useState<ToolsState | null>(null);
@@ -737,6 +742,7 @@ export function ChatSidebar({
                                   ring={r}
                                   isPast={false}
                                   act={growthAct}
+                                  onJumpToMessage={onJumpToMessage}
                                 />
                               ))}
                             </div>
@@ -754,6 +760,7 @@ export function ChatSidebar({
                                   isPast={false}
                                   act={growthAct}
                                   boons={bbBoons}
+                                  onJumpToMessage={onJumpToMessage}
                                 />
                               ))}
                             </div>
@@ -1040,6 +1047,7 @@ export function ChatSidebar({
                 focusedId={focusedId}
                 reloadKey={toolsKey}
                 settings={settings}
+                onJumpToMessage={onJumpToMessage}
               />
               <details className="tool-section">
                 <summary>Promises 🤝</summary>

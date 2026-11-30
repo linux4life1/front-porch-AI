@@ -135,12 +135,17 @@ export function GrowthRingRow({
   act,
   setEditor,
   boons = [],
+  onJumpToMessage,
 }: {
   ring: GrowthRing;
   isPast: boolean;
   boons?: GrowthRing[];
   act?: (action: string, body?: Record<string, unknown>) => void;
   setEditor?: (v: { mode: 'edit'; ring: GrowthRing } | null) => void;
+  /** Receipt tap-to-jump. Absent leaves the pill as plain text, which is how
+   *  a read-only surface shows it; the desktop card hides the tap the same
+   *  way, so pass it wherever a transcript can be scrolled. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   const r = ring;
   const isBogey = r.kind === 'bogey';
@@ -204,7 +209,19 @@ export function GrowthRingRow({
           </div>
         )}
         {r.receipts.slice(0, 3).map((p) => (
-          <span key={p} className="growth-receipt" title={`Earned at message #${p + 1}`}>#{p + 1}</span>
+          <button
+            key={p}
+            className="growth-receipt"
+            disabled={!onJumpToMessage}
+            title={
+              onJumpToMessage
+                ? `Go to message #${p + 1}`
+                : `Earned at message #${p + 1}`
+            }
+            onClick={() => onJumpToMessage?.(p)}
+          >
+            #{p + 1}
+          </button>
         ))}
         {r.receipts.length > 3 && <span className="muted small">+{r.receipts.length - 3}</span>}
       </div>
@@ -215,9 +232,12 @@ export function GrowthRingRow({
 export function GrowthPanel({
   focusedId,
   reloadKey,
+  onJumpToMessage,
 }: {
   focusedId?: string | null;
   reloadKey: number;
+  /** Receipt tap-to-jump, handed to every ring card. */
+  onJumpToMessage?: (index: number) => void;
 }) {
   const [d, setD] = useState<GrowthData | null>(null);
   const [showPast, setShowPast] = useState(false);
@@ -256,8 +276,10 @@ export function GrowthPanel({
 
   const ringCard = (r: GrowthRing, isPast: boolean) => (
     <GrowthRingRow
+      key={r.id}
       ring={r}
       isPast={isPast}
+      onJumpToMessage={onJumpToMessage}
       act={act}
       setEditor={setEditor}
       boons={d.rings.filter((b) => b.kind === 'boon' && !b.retired)}

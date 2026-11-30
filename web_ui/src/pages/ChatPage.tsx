@@ -412,6 +412,14 @@ export function ChatPage() {
       onEditCharacter={editPath ? () => navigate(editPath) : undefined}
       onChatSettings={() => setShowTheme(true)}
       onOpenOverlay={() => setShowSidebar(false)}
+      // A Growth or Journal receipt pill seeking the transcript, as the
+      // desktop sidebar's chips do. Below 1024 the sidebar is a drawer over
+      // the chat, so the jump closes it — a seek the reader cannot see is
+      // not a seek. The desktop column stays open, like the app's does.
+      onJumpToMessage={(index) => {
+        find.revealIndex(index);
+        if (!isDesktop) setShowSidebar(false);
+      }}
       onModelSettings={() => setModelSheetSignal((n) => n + 1)}
     />
   ) : null;

@@ -112,7 +112,7 @@ const realism = {
   needs: {},
 };
 
-async function render() {
+async function render(onJumpToMessage?: (index: number) => void) {
   await act(async () => {
     root.render(
       createElement(ChatSidebar, {
@@ -131,6 +131,7 @@ async function render() {
         focusedName: 'Mira Vale',
         portraitName: 'Mira Vale',
         onChatSettings: vi.fn(),
+        ...(onJumpToMessage ? { onJumpToMessage } : {}),
       }),
     );
     await Promise.resolve();
@@ -200,5 +201,37 @@ describe('Boons & Bogies line', () => {
     await render();
     expect(heads()).toEqual([]);
     expect(container.textContent).toContain('Off in Porch Life');
+  });
+
+  // The desktop line's chips have been tappable since the Growth panel gave
+  // them the jump; the web line printed the same pills inert until the page
+  // callback was threaded through (maintainer, 2026-11-30).
+  it('hands both kinds\' receipt pills the page jump', async () => {
+    bb = {
+      rings: [
+        ring('b1', 'reads a room in one breath', 'boon', { receipts: [4, 9] }),
+        ring('g1', 'bad temper when cornered', 'bogey', { receipts: [7] }),
+      ],
+    };
+    const jumps: number[] = [];
+    await render((i) => jumps.push(i));
+
+    const pills = () =>
+      [...container.querySelectorAll<HTMLButtonElement>('.bb-group .growth-receipt')];
+    expect(pills().map((p) => p.textContent)).toEqual(['#5', '#10', '#8']);
+    expect(pills().every((p) => p.tagName === 'BUTTON' && !p.disabled)).toBe(true);
+
+    await act(async () => pills()[2].click());
+    await act(async () => pills()[0].click());
+    expect(jumps).toEqual([7, 4], 'receipts count from #1 over a 0-based store');
+  });
+
+  it('leaves a pill readable and inert when the page offers no jump', async () => {
+    bb = { rings: [ring('b1', 'reads a room in one breath', 'boon', { receipts: [4] })] };
+    await render();
+    const pill = container.querySelector<HTMLButtonElement>('.bb-group .growth-receipt')!;
+    expect(pill.textContent).toBe('#5');
+    expect(pill.disabled).toBe(true);
+    await act(async () => pill.click());
   });
 });
