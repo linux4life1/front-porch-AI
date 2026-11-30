@@ -231,10 +231,11 @@ class PorchLifeMemoryGroup extends StatelessWidget {
                   onDependencyTap: () => onJumpTo('boons-bogies'),
                   expandDetailsSignal: expandDetailsSignal,
                   blurb:
-                      'A pressure gauge decides when a flaw shows up: never '
-                      'every turn, never twice in a row, but always '
-                      'eventually. Off leaves boons growing and bogies on '
-                      'record without letting one fire in the story.',
+                      'The story decides when a flaw shows up — a scene that '
+                      'invites it. A pressure gauge only sets the pace, so a '
+                      'flaw still rests between scenes. Off leaves boons '
+                      'growing and bogies on record without letting one fire '
+                      'in the story.',
                   value: memory.bogeyRollsEnabled,
                   onChanged: memory.setBogeyRollsEnabled,
                 ),
