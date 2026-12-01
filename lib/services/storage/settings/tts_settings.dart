@@ -16,7 +16,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'dart:io';
+import 'package:front_porch_ai/services/cpu_topology.dart';
+
 import 'settings_base.dart';
 
 /// TTS engine, voice, speed, API keys, concurrency and related settings.
@@ -40,7 +41,10 @@ class TtsSettings with SettingsBase {
   bool _ttsNarrateQuotedOnly = false;
   bool _ttsIgnoreAsterisks = false;
   bool _ttsReplaceCurlyQuotes = false;
-  int _ttsConcurrency = Platform.numberOfProcessors.clamp(1, 8);
+  // Default workers from the CORES (see cpu_topology), not the thread count:
+  // each worker parallelises inside itself, so threads here double-booked
+  // every core on a hyper-threaded box (8 workers x 8 threads on 8 cores).
+  int _ttsConcurrency = ttsWorkerDefault();
   int _ttsAudioLookahead = 6;
   double _directorDelay = 15.0;
   int _directorTurnBudget = 0;
@@ -76,8 +80,7 @@ class TtsSettings with SettingsBase {
     _ttsAutoPlay = prefs?.getBool(k('tts_auto_play')) ?? false;
     _openaiTtsApiKey = prefs?.getString(k('openai_tts_api_key')) ?? '';
     _ttsConcurrency =
-        (prefs?.getInt(k('tts_concurrency')) ?? Platform.numberOfProcessors)
-            .clamp(1, 8);
+        (prefs?.getInt(k('tts_concurrency')) ?? ttsWorkerDefault()).clamp(1, 8);
     _ttsAudioLookahead = prefs?.getInt(k('tts_audio_lookahead')) ?? 6;
     _openaiTtsModel = prefs?.getString(k('openai_tts_model')) ?? 'tts-1';
     _openaiTtsBaseUrl =

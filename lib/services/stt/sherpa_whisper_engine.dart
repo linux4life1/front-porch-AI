@@ -179,7 +179,7 @@ class SherpaWhisperEngine {
         ),
         tokens: p.join(dir, '$size-tokens.txt'),
         modelType: 'whisper',
-        numThreads: math.max(1, Platform.numberOfProcessors ~/ 2),
+        numThreads: cpuWorkerThreads(),
         // sherpa defaults debug to TRUE, which dumps model internals to the
         // terminal on every transcription.
         debug: false,
