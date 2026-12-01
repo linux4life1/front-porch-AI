@@ -27,8 +27,9 @@ import 'growth_store/growth_bogey_store.dart' show MasterLinkedCope;
 
 /// "A linked Master makes overcome likely" (phase 7, maintainer ruling
 /// 2026-11-26): the app itself offers the Overcome milestone for a
-/// Master-linked bogey a cope wore down to nothing (or, for a pinned flaw
-/// that never wears down, on the cope itself). It is the same moment a
+/// Master-linked bogey a cope wore down to nothing (or, for a pinned flaw,
+/// on the cope itself — a pin does not stop a scene the story actually
+/// met). It is the same moment a
 /// model's retire proposes — the user still Accepts or Rejects.
 ///
 /// The offer cites the cope's messages, so a regen, swipe, delete or edit

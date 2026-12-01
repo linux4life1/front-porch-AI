@@ -244,10 +244,7 @@ class GrowthBbWriter {
   /// The nudge and the gauge belong to the beat that staged them
   /// ([fireBogey] / [recordBogeyGauge]); a verdict never re-parks a flaw, or
   /// the same flaw would narrate the reply twice.
-  Future<void> stumbleBogey(
-    GrowthRingData ring, {
-    required int advance,
-  }) async {
+  Future<void> stumbleBogey(GrowthRingData ring, {required int advance}) async {
     final db = getDb();
     if (db == null) return;
     await db.updateGrowthRing(
@@ -255,6 +252,48 @@ class GrowthBbWriter {
       GrowthRingsCompanion(
         advanceCount: Value(advance),
         strength: Value(BoonsBogies.bogeyStrength(advance)),
+        // The same one-step snapshot a cope stores, so a falter can be undone.
+        metadata: Value(BoonsBogies.metadataWithUndo(ring)),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// A rejected fade card puts a Boon back at Novice strength. The count
+  /// stays: the story still used it, it just is not established.
+  Future<void> restoreBoonNovice(GrowthRingData ring) async {
+    final db = getDb();
+    if (db == null) return;
+    await db.updateGrowthRing(
+      ring.id,
+      GrowthRingsCompanion(
+        strength: const Value(GrowthPhysics.kNewRingStrength),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  /// Merge a few `metadata.bb` keys onto the row as it is saved now.
+  ///
+  /// Callers often still hold the ring from before a cope or a stumble.
+  /// Rebuilding the pouch from that copy wipes the undo those writes just
+  /// stored. This reads the row and edits only what [edit] touches.
+  Future<void> patchBb(
+    String id,
+    void Function(Map<String, dynamic> bb) edit,
+  ) async {
+    final db = getDb();
+    if (db == null) return;
+    final row = await (db.select(
+      db.growthRings,
+    )..where((g) => g.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
+    final bb = BoonsBogies.bbOf(row);
+    edit(bb);
+    await db.updateGrowthRing(
+      id,
+      GrowthRingsCompanion(
+        metadata: Value(BoonsBogies.metadataWithBb(row, bb)),
         updatedAt: Value(DateTime.now()),
       ),
     );
@@ -269,10 +308,7 @@ class GrowthBbWriter {
     GrowthRingData ring, {
     required int falterRun,
     required bool quiet,
-  }) async {
-    final db = getDb();
-    if (db == null) return;
-    final bb = BoonsBogies.bbOf(ring);
+  }) => patchBb(ring.id, (bb) {
     if (falterRun <= 0) {
       bb.remove(BoonsBogies.kFalterRunKey);
     } else {
@@ -283,14 +319,7 @@ class GrowthBbWriter {
     } else {
       bb.remove(BoonsBogies.kQuietKey);
     }
-    await db.updateGrowthRing(
-      ring.id,
-      GrowthRingsCompanion(
-        metadata: Value(BoonsBogies.metadataWithBb(ring, bb)),
-        updatedAt: Value(DateTime.now()),
-      ),
-    );
-  }
+  });
 
   /// The prompt builder consumed the parked nudge: a second build (regen,
   /// swipe) still sees it, so only the flag moves.

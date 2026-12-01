@@ -60,6 +60,10 @@ class GrowthStore {
 
   GrowthStore({required this.getDb, this.resolveMacros});
 
+  /// Set by the live chat once milestones exist. Null in older tests, which
+  /// still silent-trim a Boon or Bogey that [GrowthPhysics.capVictim] picks.
+  BbCapHold? bbCapHold;
+
   String _resolved(String characterId, String text) =>
       resolveMacros == null ? text : resolveMacros!(characterId, text);
 
@@ -280,6 +284,7 @@ class GrowthStore {
     retired: retired,
     metadata: metadata,
     advanceCount: advanceCount,
+    onBbCap: bbCapHold,
   );
 
   /// See [GrowthRingWriter.reinforceBoon].
@@ -391,8 +396,9 @@ class GrowthStore {
     required String caller,
   }) => _deleter.deleteAllFor(sessionId, characterId, caller: caller);
 
-  /// See [GrowthRingWriter.fadeUnreinforced].
-  Future<void> fadeUnreinforced(
+  /// See [GrowthRingWriter.fadeUnreinforced]. The list is the Boons the
+  /// step would have retired; they are still active.
+  Future<List<GrowthRingData>> fadeUnreinforced(
     String sessionId,
     String characterId,
     Set<String> reinforcedIds,

@@ -34,7 +34,16 @@ enum MilestoneKind {
   newBogey('new_bogey'),
   masterBoon('master_boon'),
   masterBogey('master_bogey'),
-  overcome('overcome');
+  overcome('overcome'),
+
+  /// A Boon wore out, or someone asked to move it to Past.
+  boonFaded('boon_faded'),
+
+  /// A Bogey wore out to no fires. A model's retire stays [overcome].
+  bogeyFaded('bogey_faded'),
+
+  /// A rewrite deleted the trait. Already decided: the scene is gone.
+  sceneLeft('scene_left');
 
   const MilestoneKind(this.wire);
   final String wire;
@@ -311,7 +320,11 @@ class GrowthMilestones {
     for (final r in rings) {
       if (r.id == m.ringId) ring = r;
     }
-    final needsRing = kind.isMaster || kind == MilestoneKind.overcome;
+    final needsRing =
+        kind.isMaster ||
+        kind == MilestoneKind.overcome ||
+        kind == MilestoneKind.boonFaded ||
+        kind == MilestoneKind.bogeyFaded;
     if (needsRing && (ring == null || ring.retired)) {
       await _close(id, accepted: false);
       return MilestoneOutcome.ringGone;
@@ -319,6 +332,15 @@ class GrowthMilestones {
 
     if (!accept) {
       if (kind.isMaster) await store.bb.setMasterDeclined(ring!, true);
+      if (kind == MilestoneKind.boonFaded) {
+        await store.bb.restoreBoonNovice(ring!);
+      } else if (kind == MilestoneKind.bogeyFaded) {
+        await store.bb.setBogeyArc(
+          ring!,
+          falterRun: BoonsBogies.falterRunOf(ring),
+          quiet: true,
+        );
+      }
       await _close(id, accepted: false);
       return MilestoneOutcome.done;
     }
@@ -365,6 +387,12 @@ class GrowthMilestones {
         // The one deliberate exception to "pinned rings are never
         // AI-retired" (§3.2): the user just said yes.
         await store.retireRing(ring!.id);
+      case MilestoneKind.boonFaded:
+      case MilestoneKind.bogeyFaded:
+        // Same exception as overcome: Accept is the user letting a pin go.
+        await store.retireRing(ring!.id);
+      case MilestoneKind.sceneLeft:
+        break;
     }
     await _close(id, accepted: true);
     return MilestoneOutcome.done;

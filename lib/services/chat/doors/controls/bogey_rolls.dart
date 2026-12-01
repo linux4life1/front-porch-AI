@@ -22,9 +22,12 @@ import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
 import 'package:front_porch_ai/services/chat/bogey_roll.dart';
 import 'package:front_porch_ai/services/chat/doors/controls/controls_deps.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/growth_bogey_beat.dart';
 import 'package:front_porch_ai/services/chat/growth_bb_link.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
+import 'package:front_porch_ai/services/chat/growth_link_overcome.dart';
+import 'package:front_porch_ai/services/chat/growth_store/growth_bogey_store.dart';
 import 'package:front_porch_ai/services/chat/llm_eval_engine/eval_window.dart';
 import 'package:front_porch_ai/services/chat/realism_tools.dart';
 
@@ -160,10 +163,7 @@ class BogeyRolls {
       buildPrompt: ({required bool toolsMode}) => BogeyBeat.prompt(
         charName: name,
         flaws: [for (final r in rings) r.content],
-        recent: recentExchange(
-          _g.evals.getMessages(),
-          take: BogeyBeat.kWindow,
-        ),
+        recent: recentExchange(_g.evals.getMessages(), take: BogeyBeat.kWindow),
         stagedFlaw: tested?.content,
         toolsMode: toolsMode,
       ),
@@ -175,16 +175,32 @@ class BogeyRolls {
     final outcome = raw == null ? null : BogeyBeat.parseOutcome(text);
     if (outcome != null && tested != null) {
       if (outcome == BogeyOutcome.held) {
-        await bogeys.cope(session, ownerId, {tested.id});
-        // A met moment breaks the run, and a flaw worn to nothing goes
-        // quiet: from there it waits for a scene worth it. The count it
-        // lands on is computed here because cope() reports only the
-        // Master-linked ones.
-        final after = BoonsBogies.fadedBogeyAdvance(
-          tested.advanceCount,
-          steps: BoonLink.copeStepsFor(tested, owned),
-        );
-        await bogeys.setArc(tested, falterRun: 0, quiet: after == 0);
+        final at = _g.evals.getMessages().length - 1;
+        final already = at >= 0 && BoonsBogies.alreadyCoped(tested, [at]);
+        // The growth pass may already have worn this reply. A second cope
+        // would step a Master-linked flaw four times instead of two.
+        if (!already) {
+          final cope = await bogeys.cope(session, ownerId, {tested.id});
+          final after = _after(cope, tested.id, tested.advanceCount);
+          if (at >= 0) {
+            await bogeys.noteCoped(tested.id, [at], advance: after);
+          }
+          await bogeys.setArc(tested, falterRun: 0, quiet: after == 0);
+          final milestones = _g.growthMilestones;
+          if (cope.linked.isNotEmpty) {
+            await LinkedOvercome.offer(milestones, cope.linked, {
+              tested.id: at >= 0 ? [at] : const <int>[],
+            });
+          }
+          final linked = cope.linked.any((s) => s.ring.id == tested.id);
+          if (!linked && cope.toZero.any((s) => s.ring.id == tested.id)) {
+            await GrowthBbExpiry.offer(
+              milestones,
+              tested,
+              reason: GrowthBbExpiry.wear,
+            );
+          }
+        }
       } else {
         final run = BoonsBogies.falterRunOf(tested) + 1;
         // The rung that would cross Master asks first (ruling 8), and only
@@ -224,7 +240,9 @@ class BogeyRolls {
             highStakes: _highStakes,
           ),
       ],
-      chancePercents: [for (final r in rings) BoonLink.chancePercentOf(r, owned)],
+      chancePercents: [
+        for (final r in rings) BoonLink.chancePercentOf(r, owned),
+      ],
       random: _random,
     );
 
@@ -267,6 +285,13 @@ class BogeyRolls {
     await _g.growthDesk.refreshCache();
     await _d.saveChat();
     return staged;
+  }
+
+  int _after(CopeResult cope, String id, int fallback) {
+    for (final step in cope.steps) {
+      if (step.ring.id == id) return step.after;
+    }
+    return fallback;
   }
 
   /// The owner's display name, for the nudge's sentence frame.

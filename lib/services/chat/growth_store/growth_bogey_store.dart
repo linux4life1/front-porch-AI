@@ -108,25 +108,28 @@ class GrowthBogeyStore {
   /// included — one step, or two while its linked boon is Master (phase
   /// 7). Silence never reaches here — it holds the flaw.
   ///
-  /// Returns the Master-linked bogeys this cope touched, with their count
-  /// before it, for the caller to weigh an Overcome offer
-  /// ([BoonLink.overcomeRipe]). Empty when no cited flaw is Master-linked.
-  Future<List<MasterLinkedCope>> cope(
+  /// Returns every cited bogey with its count before and after, which of
+  /// those are Master-linked (the Overcome offer), and which crossed down
+  /// to zero fires (the fade card). A flaw born at 0 is in neither ask.
+  Future<CopeResult> cope(
     String sessionId,
     String characterId,
     Set<String> ringIds,
   ) async {
-    if (ringIds.isEmpty) return const [];
+    if (ringIds.isEmpty) return CopeResult.empty;
     final rings = await _ringsFor(sessionId, characterId);
-    final touched = <MasterLinkedCope>[];
+    final steps = <MasterLinkedCope>[];
+    final linked = <MasterLinkedCope>[];
+    final toZero = <MasterLinkedCope>[];
     for (final ring in rings) {
       if (ring.retired || !ringIds.contains(ring.id)) continue;
       if (!BoonsBogies.isBogey(ring)) continue;
-      final steps = BoonLink.copeStepsFor(ring, rings);
-      final faded = await _writer.fadeBogey(ring, steps: steps);
+      final n = BoonLink.copeStepsFor(ring, rings);
+      final before = ring.advanceCount;
+      final faded = await _writer.fadeBogey(ring, steps: n);
       final after = faded
-          ? BoonsBogies.fadedBogeyAdvance(ring.advanceCount, steps: steps)
-          : ring.advanceCount;
+          ? BoonsBogies.fadedBogeyAdvance(before, steps: n)
+          : before;
       // A declined Master re-arms once the flaw falls back below the re-arm
       // count; climbing to Master again then asks again (§3.2).
       if (faded &&
@@ -134,11 +137,32 @@ class GrowthBogeyStore {
           after < BoonsBogies.kBogeyMasterRearmBelow) {
         await _writer.setMasterDeclined(ring, false);
       }
-      if (BoonLink.masterLinked(ring, rings)) {
-        touched.add((ring: ring, before: ring.advanceCount, after: after));
-      }
+      final step = (ring: ring, before: before, after: after);
+      steps.add(step);
+      if (BoonLink.masterLinked(ring, rings)) linked.add(step);
+      if (before > 0 && after == 0) toZero.add(step);
     }
-    return touched;
+    return CopeResult(steps: steps, linked: linked, toZero: toZero);
+  }
+
+  /// Remember the message positions this cope already applied, and the fire
+  /// count it left, so the other wearer (the beat, or a later pass) does
+  /// not step the flaw again for the same reply.
+  Future<void> noteCoped(
+    String ringId,
+    List<int> positions, {
+    required int advance,
+  }) {
+    if (positions.isEmpty) return Future.value();
+    return _writer.patchBb(ringId, (bb) {
+      final prior = <int>{
+        for (final p in (bb[BoonsBogies.kCopeAtKey] as List? ?? const []))
+          if (p is num) p.toInt(),
+      }..addAll(positions);
+      final sorted = prior.toList()..sort();
+      bb[BoonsBogies.kCopeAtKey] = sorted;
+      bb[BoonsBogies.kCopeAdvanceKey] = advance;
+    });
   }
 
   /// The user's linked-boon pick for [ring] (null unlinks).
@@ -146,6 +170,21 @@ class GrowthBogeyStore {
       _writer.setBogeyLink(ring, boonRingId);
 }
 
-/// One Master-linked bogey a cope touched: the ring as it was, and its fire
-/// count before and after the cope.
+/// One bogey a cope touched: the ring as it was, and its fire count before
+/// and after the cope. Master-linked rows are the Overcome offer.
 typedef MasterLinkedCope = ({GrowthRingData ring, int before, int after});
+
+/// What one [GrowthBogeyStore.cope] did.
+class CopeResult {
+  const CopeResult({
+    required this.steps,
+    required this.linked,
+    required this.toZero,
+  });
+
+  static const empty = CopeResult(steps: [], linked: [], toZero: []);
+
+  final List<MasterLinkedCope> steps;
+  final List<MasterLinkedCope> linked;
+  final List<MasterLinkedCope> toZero;
+}

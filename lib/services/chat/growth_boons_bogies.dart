@@ -252,6 +252,34 @@ class BoonsBogies {
   /// ordinary scenes.
   static bool isQuietOf(GrowthRingData ring) => bbOf(ring)[kQuietKey] == true;
 
+  /// Message positions a cope has already worn this flaw for, and the fire
+  /// count that cope left. The beat and the growth pass both cope; the
+  /// second one sees the first's positions at the same count and does not
+  /// step the flaw again. A later fire moves the count, so a new scene may
+  /// cite an old message.
+  static const String kCopeAtKey = 'copeAt';
+  static const String kCopeAdvanceKey = 'copeAdvance';
+
+  static List<int> copePositionsOf(GrowthRingData ring) {
+    final raw = bbOf(ring)[kCopeAtKey];
+    if (raw is! List) return const [];
+    return [
+      for (final p in raw)
+        if (p is num) p.toInt(),
+    ];
+  }
+
+  /// True when any of [positions] was already applied as a cope and the
+  /// flaw is still at the fire count that cope left.
+  static bool alreadyCoped(GrowthRingData ring, List<int> positions) {
+    if (positions.isEmpty) return false;
+    final prior = copePositionsOf(ring).toSet();
+    if (!positions.any(prior.contains)) return false;
+    final stamped = bbOf(ring)[kCopeAdvanceKey];
+    if (stamped is! num) return true;
+    return ring.advanceCount == stamped.toInt();
+  }
+
   /// The decoded `metadata.bb` map (empty on null/garbage).
   static Map<String, dynamic> bbOf(GrowthRingData ring) {
     final bb = _decodeMap(ring.metadata)[kBbKey];

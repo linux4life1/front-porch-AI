@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/realism_graph.dart';
 import 'package:front_porch_ai/services/chat/doors/session/session_store.dart';
 import 'package:front_porch_ai/services/chat/prompt_injection/prompt_injection.dart';
@@ -144,41 +145,46 @@ extension RealismMemoryWiring on RealismGraph {
   // Trigger/cache/UI surface live in GrowthDesk (growth_desk.dart).
   GrowthStore buildGrowthStore() {
     return GrowthStore(
-      getDb: deps.services.db,
-      // Ring text is stored with real names, never {{char}}/{{user}} macros
-      // (the timeline displays it verbatim on both surfaces). {{char}} maps to
-      // the ring OWNER's name — active char, group member, or scene guest by
-      // stable id; unknown owners (departed cast) keep the macro rather than
-      // guessing, and {{user}} always resolves to the persona.
-      resolveMacros: (charId, text) {
-        String? name;
-        if (session.activeCharacter != null &&
-            session.characterIdFor(session.activeCharacter!) == charId) {
-          name = session.activeCharacter!.name;
-        }
-        if (name == null) {
-          for (final c in session.groupCharacters) {
-            if (session.characterIdFor(c) == charId) {
-              name = c.name;
-              break;
+        getDb: deps.services.db,
+        // Ring text is stored with real names, never {{char}}/{{user}} macros
+        // (the timeline displays it verbatim on both surfaces). {{char}} maps to
+        // the ring OWNER's name — active char, group member, or scene guest by
+        // stable id; unknown owners (departed cast) keep the macro rather than
+        // guessing, and {{user}} always resolves to the persona.
+        resolveMacros: (charId, text) {
+          String? name;
+          if (session.activeCharacter != null &&
+              session.characterIdFor(session.activeCharacter!) == charId) {
+            name = session.activeCharacter!.name;
+          }
+          if (name == null) {
+            for (final c in session.groupCharacters) {
+              if (session.characterIdFor(c) == charId) {
+                name = c.name;
+                break;
+              }
             }
           }
-        }
-        if (name == null) {
-          for (final g in _guestCards) {
-            if (session.characterIdFor(g) == charId) {
-              name = g.name;
-              break;
+          if (name == null) {
+            for (final g in _guestCards) {
+              if (session.characterIdFor(g) == charId) {
+                name = g.name;
+                break;
+              }
             }
           }
-        }
-        return resolveGrowthMacros(
-          text,
-          charName: name,
-          userName: deps.services.personas.persona.name,
-        );
-      },
-    );
+          return resolveGrowthMacros(
+            text,
+            charName: name,
+            userName: deps.services.personas.persona.name,
+          );
+        },
+      )
+      ..bbCapHold = (ring) => GrowthBbExpiry.offer(
+        growthMilestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
   }
 
   GrowthReview buildGrowthReview() {

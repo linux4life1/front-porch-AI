@@ -9,10 +9,11 @@
 // default OFF). Group-aware: every read/write is scoped to the focused
 // participant, so a member's timeline is identical to a 1:1 timeline.
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import { GrowthReviewModal } from './GrowthReviewModal';
 import { BogeyLinkLine } from './BogeyLinkLine';
+import { ConfirmDialog } from './library/LibraryDialogs';
 import { confirmDiscard, UnsavedPrompt } from '../hooks/useUnsavedChanges';
 
 export interface GrowthRing {
@@ -60,6 +61,74 @@ const TIER_LABEL: Record<string, string> = {
   skilled: 'Skilled',
   master: 'Master',
 };
+
+type ConfirmCopy = {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  then?: () => void;
+};
+
+/** The ring row's ⋯ menu. Closed until the button is pressed; a click
+ *  outside or Escape puts it away. */
+function RingMenu({
+  label,
+  items,
+}: {
+  label: string;
+  items: { label: string; onSelect: () => void }[];
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+  return (
+    <div className="growth-menu" ref={root}>
+      <button
+        type="button"
+        className="link-btn"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        ⋯
+      </button>
+      {open && (
+        <div className="growth-menu-pop" role="menu" aria-label={label}>
+          {items.map((it) => (
+            <button
+              key={it.label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                it.onSelect();
+              }}
+            >
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Small modal for planting/editing one ring (sentence + category). */
 function RingEditor({
@@ -164,6 +233,14 @@ export function GrowthRingRow({
   if (isBogey && (r.cooldown ?? 0) > 0) meta.push(`cooldown ${r.cooldown}`);
   if (isBogey && (r.cooldown ?? 0) === 0) meta.push(`${r.pressure ?? 0}%`);
   const meter = isBogey ? Math.min(100, r.pressure ?? 0) / 100 : r.strength;
+  const [confirm, setConfirm] = useState<ConfirmCopy | null>(null);
+  const ask = (copy: ConfirmCopy, then: () => void) => setConfirm({ ...copy, then });
+  const showMenu = act != null || setEditor != null;
+  const pinLabel = r.pinned
+    ? 'Unpin'
+    : isBoon || isBogey
+      ? 'Pin (never fades on its own)'
+      : 'Pin (never fades)';
   return (
     <div
       key={r.id}
@@ -175,29 +252,57 @@ export function GrowthRingRow({
         {r.pinned && <span className="growth-pin" title="Pinned — never fades">📌</span>}
         <span className="grow" />
         {!isPast && r.canUndo && (
-          <button className="link-btn growth-undo" title="Undo the last change" onClick={() => act?.('undoBb', { ringId: r.id })}>
+          <button
+            className="link-btn growth-undo"
+            title="Undo the last change"
+            onClick={() =>
+              ask(
+                {
+                  title: 'Undo the last change?',
+                  message: `This reverts "${r.content}" to the value it had before the last growth change. There is no redo.`,
+                  confirmLabel: 'Undo',
+                  cancelLabel: 'Keep it',
+                },
+                () => act?.('undoBb', { ringId: r.id }),
+              )
+            }
+          >
             Undo
           </button>
         )}
-        {!isPast ? (
-          <>
-            <button className="icon-btn" title={r.pinned ? 'Unpin' : 'Pin (never fades on its own)'} onClick={() => act?.('pin', { ringId: r.id })}>
-              {r.pinned ? '📍' : '📌'}
-            </button>
-            <button className="icon-btn" title="Edit wording" onClick={() => setEditor?.({ mode: 'edit', ring: r })}>✏️</button>
-            <button className="icon-btn" title="Retire to past" onClick={() => act?.('retire', { ringId: r.id })}>🕰️</button>
-          </>
-        ) : (
-          <>
-            <button className="icon-btn" title="Bring back" onClick={() => act?.('restore', { ringId: r.id })}>↩️</button>
-            <button
-              className="icon-btn"
-              title="Delete forever"
-              onClick={() => window.confirm('Delete this ring forever?') && act?.('delete', { ringId: r.id })}
-            >
-              🗑️
-            </button>
-          </>
+        {showMenu && (
+          <RingMenu
+            label="Ring actions"
+            items={
+              !isPast
+                ? [
+                    { label: pinLabel, onSelect: () => act?.('pin', { ringId: r.id }) },
+                    { label: 'Edit wording', onSelect: () => setEditor?.({ mode: 'edit', ring: r }) },
+                    { label: 'Retire to past', onSelect: () => act?.('retire', { ringId: r.id }) },
+                  ]
+                : [
+                    { label: 'Bring back', onSelect: () => act?.('restore', { ringId: r.id }) },
+                    {
+                      label: 'Delete forever',
+                      onSelect: () => {
+                        if (isBogey) {
+                          act?.('delete', { ringId: r.id });
+                          return;
+                        }
+                        ask(
+                          {
+                            title: 'Delete this ring forever?',
+                            message: 'This cannot be undone.',
+                            confirmLabel: 'Delete',
+                            danger: true,
+                          },
+                          () => act?.('delete', { ringId: r.id }),
+                        );
+                      },
+                    },
+                  ]
+            }
+          />
         )}
       </div>
       <div className="growth-ring-text">{r.content}</div>
@@ -225,6 +330,17 @@ export function GrowthRingRow({
         ))}
         {r.receipts.length > 3 && <span className="muted small">+{r.receipts.length - 3}</span>}
       </div>
+      {confirm && (
+        <ConfirmDialog
+          title={confirm.title}
+          message={confirm.message}
+          confirmLabel={confirm.confirmLabel}
+          cancelLabel={confirm.cancelLabel}
+          danger={confirm.danger}
+          onConfirm={() => confirm.then?.()}
+          onClose={() => setConfirm(null)}
+        />
+      )}
     </div>
   );
 }
@@ -247,6 +363,7 @@ export function GrowthPanel({
     | { mode: 'edit'; ring: GrowthRing }
     | null
   >(null);
+  const [resetAsk, setResetAsk] = useState(false);
 
   const q = focusedId ? `?participant=${encodeURIComponent(focusedId)}` : '';
 
@@ -342,15 +459,7 @@ export function GrowthPanel({
           <button className="small" onClick={() => act('kitAgain')}>Seed from card</button>
         )}
         <span className="grow" />
-        <button
-          className="small danger"
-          onClick={() =>
-            window.confirm(
-              `Remove every ring ${d.name} has grown in this chat (including past growth)? ` +
-                'The original character card is untouched. This cannot be undone.',
-            ) && act('reset')
-          }
-        >
+        <button className="small danger" onClick={() => setResetAsk(true)}>
           Reset
         </button>
       </div>
@@ -374,6 +483,20 @@ export function GrowthPanel({
             act('edit', { ringId: editor.ring.id, text, category });
             setEditor(null);
           }}
+        />
+      )}
+      {resetAsk && (
+        <ConfirmDialog
+          title={`Reset ${d.name}'s growth?`}
+          message={
+            'Every ring in this chat is removed — including past growth and ' +
+            'the pre-rings archive. The original character card is untouched. ' +
+            'This cannot be undone.'
+          }
+          confirmLabel="Reset"
+          danger
+          onConfirm={() => act('reset')}
+          onClose={() => setResetAsk(false)}
         />
       )}
       {showReview && (

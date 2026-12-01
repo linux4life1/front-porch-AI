@@ -125,6 +125,17 @@
 .growth-ring.emerging { border-style: dashed; }
 .growth-ring.past { opacity: 0.65; }
 .growth-ring-top { display: flex; align-items: center; gap: 4px; }
+.growth-menu { position: relative; }
+.growth-menu-pop {
+  position: absolute; right: 0; top: 100%; z-index: 5; min-width: 180px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+  padding: 4px; display: flex; flex-direction: column;
+}
+.growth-menu-pop button {
+  background: none; border: none; text-align: left; cursor: pointer;
+  color: var(--text); font-size: 0.78rem; padding: 6px 8px; border-radius: 6px;
+}
+.growth-menu-pop button:hover { background: var(--surface-2); }
 .growth-ring-top .grow { flex: 1; }
 .growth-ring-top .icon-btn { font-size: 0.72rem; padding: 1px 4px; }
 .growth-ring-text { font-size: 0.8rem; line-height: 1.35; color: var(--text); }
