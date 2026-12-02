@@ -176,6 +176,11 @@ class RealismStep extends StatelessWidget {
                     state.realismTraitKit = v;
                     state.notify();
                   },
+                  newChatEnabled: state.realismBoonsBogiesChoice ?? true,
+                  onNewChatEnabledChanged: (on) {
+                    state.realismBoonsBogiesChoice = on;
+                    state.notify();
+                  },
                 ),
                 planLines: state.realismPlanLines,
                 onPlanLinesChanged: (v) {

@@ -7,8 +7,9 @@
 // birthday always agrees with the Age field and bond/trust stay in band.
 
 import 'package:front_porch_ai/models/models.dart'
-    show CharacterCard, FrontPorchExtensions;
+    show CharacterCard, FrontPorchExtensions, TraitKitEntry;
 import 'package:front_porch_ai/services/chargen/char_macro.dart';
+import 'package:front_porch_ai/services/chargen/identity_facts_kit.dart';
 import 'package:front_porch_ai/services/chargen/porch_life_identity.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
     show formatWorkHoursRange, parseWorkHoursRange;
@@ -48,6 +49,7 @@ class IdentityFacts {
     this.shortTermBond = 0,
     this.trustLevel = 0,
     this.ambitions = const [],
+    this.traitKit = const [],
     this.planLines = const [],
     this.likes = const [],
     this.dislikes = const [],
@@ -73,6 +75,10 @@ class IdentityFacts {
   final int shortTermBond;
   final int trustLevel;
   final List<String> ambitions;
+
+  /// Starting boons and bogies, at the tier the model chose for this
+  /// character. Novice or Skilled. Master is stored as Skilled.
+  final List<TraitKitEntry> traitKit;
   final List<String> planLines;
   final List<String> likes;
   final List<String> dislikes;
@@ -87,6 +93,7 @@ class IdentityFacts {
       occupation.isEmpty &&
       currentTask.isEmpty &&
       ambitions.isEmpty &&
+      traitKit.isEmpty &&
       planLines.isEmpty &&
       likes.isEmpty &&
       dislikes.isEmpty &&
@@ -105,6 +112,7 @@ class IdentityFacts {
     'shortTermBond': shortTermBond,
     'trustLevel': trustLevel,
     'ambitions': ambitions,
+    'traitKit': [for (final e in traitKit) e.toJson()],
     'planLines': planLines,
     'likes': likes,
     'dislikes': dislikes,
@@ -135,6 +143,7 @@ class IdentityFacts {
       shortTermBond: n('shortTermBond'),
       trustLevel: n('trustLevel'),
       ambitions: l('ambitions'),
+      traitKit: TraitKitEntry.parse(j['traitKit']),
       planLines: l('planLines'),
       likes: l('likes'),
       dislikes: l('dislikes'),
@@ -218,6 +227,7 @@ IdentityFacts parseIdentityFacts(
     shortTermBond: band.$1,
     trustLevel: band.$2,
     ambitions: porchLifeChips(map['ambitions']),
+    traitKit: traitKitFromFactLists(map['boons'], map['bogies']),
     planLines: porchLifeChips(map['plan_lines'], cap: 6, maxLen: 160),
     likes: porchLifeChips(map['likes']),
     dislikes: porchLifeChips(map['dislikes']),
@@ -313,6 +323,22 @@ List<Map<String, dynamic>> identityFactsToolSchema({required bool nsfw}) {
     'items': {'type': 'string'},
     'description': d,
   };
+  Map<String, dynamic> _kitList(String d) => {
+    'type': 'array',
+    'description': d,
+    'items': {
+      'type': 'object',
+      'properties': {
+        'text': str('Short phrase. Plain words. No {{char}} or {{user}}.'),
+        'tier': {
+          'type': 'string',
+          'enum': ['Novice', 'Skilled'],
+          'description': 'How far along this character already is.',
+        },
+      },
+      'required': ['text', 'tier'],
+    },
+  };
   return [
     {
       'type': 'function',
@@ -321,7 +347,8 @@ List<Map<String, dynamic>> identityFactsToolSchema({required bool nsfw}) {
         'description':
             'Record the facts this character profile implies: birthday, '
             'work, what they are doing as the story opens, how they stand '
-            'with {{user}}, their wants and tastes, and a short pitch.',
+            'with {{user}}, their wants, tastes, starting boons and bogies, '
+            'and a short pitch.',
         'parameters': {
           'type': 'object',
           'properties': {
@@ -348,6 +375,15 @@ List<Map<String, dynamic>> identityFactsToolSchema({required bool nsfw}) {
               'enum': kRelationshipWarmths,
             },
             'ambitions': chips('2-4 long-term goals across the whole story.'),
+            'boons': _kitList(
+              '2-3 strengths. Novice if it is only a knack, Skilled if '
+              'this life has already earned it.',
+            ),
+            'bogies': _kitList(
+              '1-2 flaws that can show up anywhere, not one tied to a '
+              'single place or object. Novice if it barely shows, Skilled '
+              'if it already runs deep.',
+            ),
             'plan_lines': chips('2-4 short sentences: how they mean to go on.'),
             'likes': chips('3-6 small specific things they warm to.'),
             'dislikes': chips('2-4 things that make them bristle.'),
@@ -366,6 +402,8 @@ List<Map<String, dynamic>> identityFactsToolSchema({required bool nsfw}) {
             'current_task',
             'relationship_warmth',
             'ambitions',
+            'boons',
+            'bogies',
             'likes',
             'dislikes',
             'creator_notes',
@@ -402,6 +440,9 @@ void applyIdentityFacts(
     shortTermBond: f.shortTermBond,
     trustLevel: f.trustLevel,
     ambitions: keepList(f.ambitions, base.ambitions),
+    traitKit: f.traitKit.isEmpty
+        ? base.traitKit
+        : List<TraitKitEntry>.unmodifiable(f.traitKit),
     planLines: keepList(f.planLines, base.planLines),
     likes: keepList(f.likes, base.likes),
     dislikes: keepList(f.dislikes, base.dislikes),

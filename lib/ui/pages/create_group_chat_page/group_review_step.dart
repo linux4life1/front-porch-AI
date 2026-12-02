@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:front_porch_ai/models/character/trait_kit.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
@@ -179,6 +180,15 @@ class GroupReviewStep extends StatelessWidget {
                       : AppColors.textSecondary(context),
                 ),
               ),
+              for (final c in d.members)
+                if (TraitKitEntry.groupWizardLine(
+                      c.frontPorchExtensions?.traitKit ?? const [],
+                    )
+                    case final kitLine?)
+                  Text(
+                    '${c.name}: $kitLine',
+                    style: TextStyle(color: AppColors.textSecondary(context)),
+                  ),
             ],
           ),
         ),

@@ -594,6 +594,38 @@ export const SEED_TIER_NAMES: Record<string, string> = {
   established: 'Skilled',
 };
 
+/** Same sentence as `TraitKitEntry.reviewLine`. Null when the kit is empty. */
+export function kitReviewLine(kit: TraitKitEntry[]): string | null {
+  if (kit.length === 0) return null;
+  const parts = kit.map((e) => {
+    const kind = e.kind === 'bogey' ? 'Bogey' : 'Boon';
+    const tier = SEED_TIER_NAMES[e.tier] ?? 'Novice';
+    return `${kind} ${e.text} (${tier})`;
+  });
+  return `Boons & Bogies: ${parts.join('; ')}`;
+}
+
+/** Same sentence as `TraitKitEntry.groupWizardLine`. */
+export function kitGroupLine(kit: TraitKitEntry[]): string | null {
+  if (kit.length === 0) return null;
+  const bogies = kit.filter((e) => e.kind === 'bogey').length;
+  const boons = kit.length - bogies;
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  return `Boons & Bogies: ${count(boons, 'boon', 'boons')}, ${count(bogies, 'bogey', 'bogies')} — edit in the character editor`;
+}
+
+/** Same sentence as `TraitKitEntry.newChatsOffLine`. */
+export const NEW_CHATS_OFF_LINE = 'New chats start with Boons & Bogies off.';
+
+/** The form keeps `boonsBogiesChoice` (the parity marker). The server
+ *  reads `boonsBogiesEnabled`. */
+export function withBoonsBogiesWire<T extends { boonsBogiesChoice?: boolean | null }>(
+  v: T,
+): Omit<T, 'boonsBogiesChoice'> & { boonsBogiesEnabled: boolean | null } {
+  const { boonsBogiesChoice = null, ...rest } = v;
+  return { ...rest, boonsBogiesEnabled: boonsBogiesChoice };
+}
+
 // ── Relationship tier names (mirror realism_form_section.dart) ──────────────
 export function shortTermTier(score: number): string {
   if (score >= 80) return 'Devoted';

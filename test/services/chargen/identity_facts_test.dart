@@ -301,4 +301,86 @@ void main() {
       );
     });
   });
+
+  group('boons and bogies', () {
+    test('the facts tool asks for both lists', () {
+      final schema = identityFactsToolSchema(nsfw: false).single;
+      final params =
+          (schema['function'] as Map)['parameters'] as Map<String, dynamic>;
+      expect(params['required'], containsAll(['boons', 'bogies']));
+    });
+
+    test('tier follows what the model said for this character', () {
+      final f = _parse({
+        'boons': [
+          {'text': 'reads a room', 'tier': 'Skilled'},
+          {'text': 'steady hands', 'tier': 'Novice'},
+        ],
+        'bogies': [
+          {'text': 'a short fuse', 'tier': 'Skilled'},
+        ],
+      });
+      expect(f.traitKit.map((e) => e.tier), [
+        'developing',
+        'emerging',
+        'developing',
+      ]);
+      expect(f.traitKit.last.pinned, isTrue);
+    });
+
+    test(
+      'a phrase with no tier is Novice, and Master is stored as Skilled',
+      () {
+        final f = _parse({
+          'boons': ['steady hands', 'Skilled: a lifetime at the bench'],
+          'bogies': [
+            {'text': 'already a master of hiding it', 'tier': 'Master'},
+          ],
+        });
+        expect(f.traitKit.map((e) => (e.text, e.tier)), [
+          ('steady hands', 'emerging'),
+          ('a lifetime at the bench', 'developing'),
+          ('already a master of hiding it', 'developing'),
+        ]);
+      },
+    );
+
+    test('a fourth bogey is dropped and a macro phrase is dropped', () {
+      final f = _parse({
+        'boons': ['{{char}} hears everything'],
+        'bogies': ['one', 'two', 'three', 'four'],
+      });
+      expect(f.traitKit.map((e) => e.text), ['one', 'two', 'three']);
+    });
+
+    test('a long phrase is cut on a word', () {
+      final words = List.filled(16, 'thirteenchars');
+      final f = _parse({
+        'boons': [words.join(' ')],
+      });
+      expect(f.traitKit.single.text.split(' '), everyElement('thirteenchars'));
+      expect(f.traitKit.single.text.length, lessThanOrEqualTo(160));
+    });
+
+    test('the kit round-trips and an empty read keeps the card kit', () {
+      final f = _parse({
+        'boons': ['steady hands'],
+        'bogies': ['a short fuse'],
+      });
+      expect(IdentityFacts.fromJson(f.toJson()).traitKit, hasLength(2));
+      final card = CharacterCard(
+        name: 'Mira',
+        frontPorchExtensions: FrontPorchExtensions(
+          traitKit: [TraitKitEntry(kind: 'boon', text: 'already there')],
+        ),
+      );
+      applyIdentityFacts(card, _parse(const {}));
+      expect(card.frontPorchExtensions!.traitKit.single.text, 'already there');
+      applyIdentityFacts(card, f);
+      expect(card.frontPorchExtensions!.traitKit.map((e) => e.text), [
+        'steady hands',
+        'a short fuse',
+      ]);
+    });
+  });
 }

@@ -51,6 +51,9 @@ CharacterCard profileCardNow(CreatorState s) {
     trustLevel: s.realismTrustLevel,
     ambitions: s.realismAmbitions,
     traitKit: s.realismTraitKit,
+    // Null keeps the paused card's choice: copyWith cannot store a null
+    // over a value, and a wizard that never touched the switch has null.
+    boonsBogiesChoice: s.realismBoonsBogiesChoice,
     planLines: s.realismPlanLines,
     likes: s.realismLikes,
     dislikes: s.realismDislikes,
