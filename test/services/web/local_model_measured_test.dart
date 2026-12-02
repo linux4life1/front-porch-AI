@@ -18,6 +18,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/backend_facade.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import '../../helpers/grow_model_file.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
@@ -84,9 +85,8 @@ void main() {
     model = p.join(dir.path, 'Llama-3.1-8B-Instruct-Q4_K_M.gguf');
     final raf = await File(model).open(mode: FileMode.write);
     await raf.writeFrom(File('$fx.gguf').readAsBytesSync());
-    await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-    await raf.writeByte(0);
     await raf.close();
+    await growModelFile(model, side['fixture_file_bytes'] as int);
     await storage.backendSettings.setBackendType('kobold');
     await storage.backendSettings.setLastUsedModelPath(model);
     await storage.backendSettings.setContextSize(32768);

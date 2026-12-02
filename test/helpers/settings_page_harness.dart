@@ -26,6 +26,7 @@ import 'package:front_porch_ai/services/web/web_server_host.dart';
 import 'package:front_porch_ai/ui/pages/pages.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import 'grow_model_file.dart';
 import '../golden/support/fakes.dart';
 import '../golden/support/fakes_services.dart';
 import '../golden/support/fakes_storage.dart';
@@ -261,6 +262,10 @@ class SettingsPageRig {
 }
 
 /// A model file grown to its real size from a real GGUF header fixture.
+///
+/// The logical length is the real model size. The hole is not allocated:
+/// Windows fills a seek past the end, which wrote 20 GB files and filled
+/// the disk, so that platform marks the file sparse before the extend.
 Future<String> writeGgufModel(
   Directory dir,
   String fixture,
@@ -271,9 +276,8 @@ Future<String> writeGgufModel(
   final model = p.join(dir.path, name);
   final raf = await File(model).open(mode: FileMode.write);
   await raf.writeFrom(File('$fx.gguf').readAsBytesSync());
-  await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-  await raf.writeByte(0);
   await raf.close();
+  await growModelFile(model, side['fixture_file_bytes'] as int);
   return model;
 }
 

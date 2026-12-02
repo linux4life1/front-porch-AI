@@ -22,6 +22,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/kcpps_editor/kcpps_editor.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import '../../helpers/grow_model_file.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
 
@@ -59,9 +60,8 @@ void main() {
     model = p.join(bin.path, 'Llama-3.2-3B-Instruct-Q4_K_M.gguf');
     final raf = await File(model).open(mode: FileMode.write);
     await raf.writeFrom(await File('$fx.gguf').readAsBytes());
-    await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-    await raf.writeByte(0);
     await raf.close();
+    await growModelFile(model, side['fixture_file_bytes'] as int);
     read = (
       info: await GGUFParser.getModelArchitectureInfo(model),
       bytes: await File(model).length(),
