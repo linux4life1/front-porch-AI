@@ -47,7 +47,8 @@ class GenIdentityFacts {
       final resp = await _state.llm.generateWithTools(
         GenerationParams(
           prompt: prompt,
-          maxLength: 768,
+          // Room for the kit lists after the other facts. 768 cut them off.
+          maxLength: 1536,
           minLength: 16,
           temperature: 0.5,
           reasoningEnabled: false,
@@ -68,7 +69,7 @@ class GenIdentityFacts {
     }
     raw ??= await _llm.call(
       prompt,
-      maxLen: 1024,
+      maxLen: 1536,
       minLen: 16,
       isJsonMode: true,
       onProgress: onProgress,
@@ -84,7 +85,8 @@ class GenIdentityFacts {
     debugPrint(
       'CharacterGen: identity facts read birthday=${facts.birthday} '
       'job=${facts.occupation} warmth=${facts.warmth} '
-      'ambitions=${facts.ambitions.length} likes=${facts.likes.length}',
+      'ambitions=${facts.ambitions.length} likes=${facts.likes.length} '
+      'kit=${facts.traitKit.length}',
     );
     return facts.isEmpty ? null : facts;
   }
@@ -142,6 +144,8 @@ $yearLine- "occupation": their job, or "" when the profile implies none. Never i
 - "current_task": what they are doing or after as the story opens, one sentence in their own voice
 - "relationship_warmth": how they stand with {{user}} as it opens: strangers, warm, guarded or cold
 - "ambitions": 2-4 long-term goals across the whole story, not today's to-do
+- "boons": 2-3 strengths. Each item is {"text": "short phrase", "tier": "Novice" or "Skilled"}. Novice if it is only a knack. Skilled if this life has already earned it. Never Master
+- "bogies": 1-2 flaws that can show up anywhere, not one tied to a single place or object. Same shape as boons. Novice if it barely shows, Skilled if it already runs deep
 - "plan_lines": 2-4 short sentences on how they mean to get there
 - "likes": 3-6 small specific things they warm to
 - "dislikes": 2-4 things that make them bristle

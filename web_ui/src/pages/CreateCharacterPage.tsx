@@ -19,7 +19,7 @@ import { RealismFormSection } from '../components/realism/RealismFormSection';
 import { useAdultFlags } from '../components/realism/useAdultThemes';
 import { usePassageOfTime } from '../components/realism/usePassageOfTime';
 import { NeedsFormSection } from '../components/realism/NeedsFormSection';
-import { type RealismValues, REALISM_DEFAULTS, compactGreetingPairs, inventoryToChips } from '../components/realism/realismTypes';
+import { type RealismValues, REALISM_DEFAULTS, NEW_CHATS_OFF_LINE, compactGreetingPairs, inventoryToChips, kitReviewLine, withBoonsBogiesWire } from '../components/realism/realismTypes';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 
 interface Draft extends RealismValues {
@@ -93,13 +93,13 @@ export function CreateCharacterPage() {
     setError('');
     try {
       const paired = compactGreetingPairs(d.alternateGreetings, d.greetingSeeds);
-      const res = await api.post<{ id: string; name: string }>('/api/characters/create', {
+      const res = await api.post<{ id: string; name: string }>('/api/characters/create', withBoonsBogiesWire({
         ...d,
         tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
         alternateGreetings: paired.greetings,
         greetingSeeds: paired.seeds,
         ...(personaSeed?.hasPortrait ? { portraitPersonaId: personaSeed.personaId } : {}),
-      });
+      }));
       leaveWithoutAsking();
       // Open the new character so creation is verifiable end-to-end.
       try {
@@ -218,7 +218,8 @@ export function CreateCharacterPage() {
                 d.realismEnabled ? `Engine on · bond ${d.shortTermBond}` : 'Engine off',
                 d.chaosModeEnabled ? 'Chaos' : null,
                 d.ambitions.length ? `ambitions ${d.ambitions.length}` : null,
-                d.traitKit.length ? `kit ${d.traitKit.length}` : null,
+                kitReviewLine(d.traitKit),
+                d.boonsBogiesChoice === false ? NEW_CHATS_OFF_LINE : null,
                 d.occupation.trim() ? d.occupation : null,
                 d.likes.length ? `likes ${d.likes.length}` : null,
                 inventoryToChips(d.inventory).worn.length

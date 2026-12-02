@@ -156,4 +156,45 @@ void main() {
       expect(back.traitKit.last.pinned, isTrue);
     });
   });
+
+  group('ruling 18 card default across the web bridge', () {
+    test('the wire key opts a new card out', () {
+      expect(
+        frontPorchFromFields(const {
+          'boonsBogiesEnabled': false,
+        }).boonsBogiesChoice,
+        isFalse,
+      );
+    });
+
+    test('the form key opts out too, so a missed rename still saves', () {
+      expect(
+        frontPorchFromFields(const {
+          'boonsBogiesChoice': false,
+        }).boonsBogiesChoice,
+        isFalse,
+      );
+    });
+
+    test('the wire key wins when both are sent', () {
+      expect(
+        frontPorchFromFields(const {
+          'boonsBogiesEnabled': true,
+          'boonsBogiesChoice': false,
+        }).boonsBogiesChoice,
+        isTrue,
+      );
+    });
+
+    test('an omitted key keeps null, and a base choice survives', () {
+      expect(frontPorchFromFields(const {}).boonsBogiesChoice, isNull);
+      expect(
+        frontPorchFromFields(
+          const {},
+          base: FrontPorchExtensions(boonsBogiesChoice: false),
+        ).boonsBogiesChoice,
+        isFalse,
+      );
+    });
+  });
 }

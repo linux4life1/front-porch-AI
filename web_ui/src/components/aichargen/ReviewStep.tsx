@@ -28,6 +28,7 @@ import {
   stopReviewRewrite,
   type Review,
 } from './profileApi';
+import { NEW_CHATS_OFF_LINE, kitReviewLine } from '../realism/realismTypes';
 import { loadReviewDetail, saveFields, type ReviewDetail } from './reviewApi';
 
 export type ReviewStepHandle = { flush: () => Promise<void> };
@@ -332,6 +333,7 @@ export const ReviewStep = forwardRef<
   }
 
   const busy = writing !== null;
+  const kitLine = kitReviewLine(detail.traitKit);
   const handEdited = review.lorebook.map((r) => r.handEdited);
   const loreEditing =
     editingLore !== null && detail.lorebook[editingLore] ? editingLore : null;
@@ -364,6 +366,10 @@ export const ReviewStep = forwardRef<
           dialogue and the lorebook take the same line of direction as the rest.
         </p>
         {saveError && <p className="error">{saveError}</p>}
+        {kitLine && <p className="muted small">{kitLine}</p>}
+        {detail.boonsBogiesChoice === false && (
+          <p className="muted small">{NEW_CHATS_OFF_LINE}</p>
+        )}
         <div className="cg-r-cards">
           {TEXT_CARDS.map((card) => (
             <ReviewTextCard

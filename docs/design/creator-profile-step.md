@@ -84,6 +84,7 @@ Writes onto `FrontPorchExtensions`:
 | `currentTask` | the opening task, in the character's voice |
 | `shortTermBond`, `trustLevel` | from the relationship: strangers 0 / 0; warm +10..+20; guarded 0; cold or betrayed negative |
 | `ambitions`, `planLines` | long-term wants across the whole story |
+| `traitKit` | 2-3 boons and 1-2 bogies. The model picks Novice or Skilled from this character. Master is stored as Skilled. At most 3 bogies. The Realism step shows them; the manual creator still types its own |
 | `likes`, `dislikes` | small specific things they warm to / that make them bristle |
 | `intimateInto`, `intimateNotInto` | only when 18+ is on |
 | `creatorNotes` | a two or three sentence pitch; no personal names |

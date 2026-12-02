@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:front_porch_ai/models/character/trait_kit.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/avatar_creation/avatar_generation_panel.dart';
 import 'package:front_porch_ai/ui/character_creator/character_creator.dart';
@@ -172,6 +173,29 @@ class ReviewStep extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                if (TraitKitEntry.reviewLine(state.realismTraitKit)
+                    case final line?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      line,
+                      style: TextStyle(
+                        color: StudioColors.mutedOf(context),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                if (state.realismBoonsBogiesChoice == false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      TraitKitEntry.newChatsOffLine,
+                      style: TextStyle(
+                        color: StudioColors.mutedOf(context),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 // One spec card per section, 16px apart.
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,

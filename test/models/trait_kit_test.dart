@@ -231,4 +231,33 @@ void main() {
       expect(bogey.kindLabel, 'Bogey');
     });
   });
+
+  group('creator review sentences', () {
+    test('the full list names kind, text and seed tier', () {
+      expect(
+        TraitKitEntry.reviewLine([
+          TraitKitEntry(kind: 'boon', text: 'steady hands'),
+          TraitKitEntry(kind: 'bogey', text: 'bad temper', tier: 'developing'),
+        ]),
+        'Boons & Bogies: Boon steady hands (Novice); '
+        'Bogey bad temper (Skilled)',
+      );
+    });
+
+    test('an empty kit omits the row', () {
+      expect(TraitKitEntry.reviewLine(const []), isNull);
+      expect(TraitKitEntry.groupWizardLine(const []), isNull);
+    });
+
+    test('the group wizard counts and points at the character editor', () {
+      expect(
+        TraitKitEntry.groupWizardLine([
+          TraitKitEntry(kind: 'boon', text: 'a'),
+          TraitKitEntry(kind: 'boon', text: 'b'),
+          TraitKitEntry(kind: 'bogey', text: 'c'),
+        ]),
+        'Boons & Bogies: 2 boons, 1 bogey — edit in the character editor',
+      );
+    });
+  });
 }

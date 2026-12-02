@@ -215,6 +215,7 @@ extension CreatorEngine on CreatorState {
         enjoysLowHygiene: realismEnjoysLowHygiene,
         ambitions: realismAmbitions,
         traitKit: realismTraitKit,
+        boonsBogiesChoice: realismBoonsBogiesChoice,
         planLines: realismPlanLines,
         currentTask: realismCurrentTask,
         occupation: realismOccupation,

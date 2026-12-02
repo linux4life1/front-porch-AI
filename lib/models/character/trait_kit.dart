@@ -186,4 +186,27 @@ class TraitKitEntry {
 
   /// Display label for the kind chip (editors and Stoop share it).
   String get kindLabel => isBogey ? 'Bogey' : 'Boon';
+
+  /// The manual and AI creator review line. Null when the kit is empty, so
+  /// the row is omitted. Web twin: `kitReviewLine` in realismTypes.ts.
+  static String? reviewLine(List<TraitKitEntry> kit) {
+    if (kit.isEmpty) return null;
+    return 'Boons & Bogies: ${kit.map((e) => '${e.kindLabel} ${e.text} (${e.seedTierName})').join('; ')}';
+  }
+
+  /// Group wizard only names the kit. Editing it is the character editor.
+  /// Web twin: `kitGroupLine` in realismTypes.ts.
+  static String? groupWizardLine(List<TraitKitEntry> kit) {
+    if (kit.isEmpty) return null;
+    final bogies = kit.where((e) => e.isBogey).length;
+    final boons = kit.length - bogies;
+    String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
+    return 'Boons & Bogies: ${count(boons, 'boon', 'boons')}, '
+        '${count(bogies, 'bogey', 'bogies')} — edit in the character editor';
+  }
+
+  /// Shown when the card opts new chats out (an explicit false).
+  /// Web twin: `NEW_CHATS_OFF_LINE`.
+  static const String newChatsOffLine =
+      'New chats start with Boons & Bogies off.';
 }

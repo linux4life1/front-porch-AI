@@ -16,6 +16,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/backend_facade.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
+import '../../helpers/grow_model_file.dart';
 import '../../golden/support/fakes.dart';
 import '../../golden/support/fakes_services.dart';
 import '../../golden/support/fakes_storage.dart';
@@ -78,9 +79,8 @@ void main() {
     final side = jsonDecode(File('$fx.json').readAsStringSync()) as Map;
     final raf = await File(path).open(mode: FileMode.write);
     await raf.writeFrom(File('$fx.gguf').readAsBytesSync());
-    await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-    await raf.writeByte(0);
     await raf.close();
+    await growModelFile(path, side['fixture_file_bytes'] as int);
   }
 
   test('a model file that is gone says so, and is read again when it is '

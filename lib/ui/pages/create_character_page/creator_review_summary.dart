@@ -19,6 +19,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:front_porch_ai/models/character/trait_kit.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'create_character_draft.dart';
@@ -187,11 +188,11 @@ class CreatorReviewSummary extends StatelessWidget {
                       'Ambitions: ${d.realismAmbitions.join(', ')}',
                       style: tertiary11,
                     ),
-                  if (d.realismTraitKit.isNotEmpty)
-                    Text(
-                      'Boons & Bogies: ${d.realismTraitKit.map((e) => '${e.kindLabel} ${e.text} (${e.seedTierName})').join('; ')}',
-                      style: tertiary11,
-                    ),
+                  if (TraitKitEntry.reviewLine(d.realismTraitKit)
+                      case final line?)
+                    Text(line, style: tertiary11),
+                  if (d.realismBoonsBogiesChoice == false)
+                    Text(TraitKitEntry.newChatsOffLine, style: tertiary11),
                   if (d.realismLikes.isNotEmpty)
                     Text(
                       'Likes: ${d.realismLikes.join(', ')}',

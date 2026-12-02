@@ -11,12 +11,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
-import type { RealismValues } from '../../components/realism/realismTypes';
+import {
+  traitKitFromDetail,
+  type RealismValues,
+  type TraitKitEntry,
+} from '../../components/realism/realismTypes';
 import { memberRealismFromCard, type MemberRealism } from './groupDraft';
 
 export interface MemberCardSeeds {
   /** Library id → that member's card seed, once it has loaded. */
   seeds: Record<string, MemberRealism>;
+  /** Library id → the card's Boons & Bogies kit. The wizard only displays it. */
+  kits: Record<string, TraitKitEntry[]>;
   /** Library id → the card's own Starts Away switch (false unless it asks). */
   startsAway: Record<string, boolean>;
   /** Library ids whose card could not be read. */
@@ -27,6 +33,7 @@ export interface MemberCardSeeds {
 
 export function useMemberCardSeeds(ids: string[]): MemberCardSeeds {
   const [seeds, setSeeds] = useState<Record<string, MemberRealism>>({});
+  const [kits, setKits] = useState<Record<string, TraitKitEntry[]>>({});
   const [startsAway, setStartsAway] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState<string[]>([]);
   const asked = useRef(new Set<string>());
@@ -38,6 +45,7 @@ export function useMemberCardSeeds(ids: string[]): MemberCardSeeds {
       .get<{ realism?: Partial<RealismValues> | null }>(`/api/characters/${encodeURIComponent(id)}/detail`)
       .then((d) => {
         setSeeds((s) => ({ ...s, [id]: memberRealismFromCard(d?.realism) }));
+        setKits((s) => ({ ...s, [id]: traitKitFromDetail(d?.realism?.traitKit) }));
         setStartsAway((s) => ({ ...s, [id]: d?.realism?.startsAway === true }));
       })
       .catch((e) => {
@@ -50,5 +58,5 @@ export function useMemberCardSeeds(ids: string[]): MemberCardSeeds {
     for (const id of ids) if (!asked.current.has(id)) load(id);
   }, [ids, load]);
 
-  return { seeds, startsAway, failed, retry: load };
+  return { seeds, kits, startsAway, failed, retry: load };
 }

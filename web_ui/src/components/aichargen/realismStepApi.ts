@@ -8,7 +8,7 @@
 // moment earlier stay as they are.
 
 import { api } from '../../api/client';
-import { type RealismValues, realismFromDetail } from '../realism/realismTypes';
+import { type RealismValues, realismFromDetail, withBoonsBogiesWire } from '../realism/realismTypes';
 
 const enc = encodeURIComponent;
 
@@ -22,7 +22,7 @@ export async function loadRealism(id: string): Promise<RealismValues> {
 export function saveRealism(id: string, v: RealismValues): Promise<unknown> {
   const { greetingSeeds: _seeds, ...realism } = v;
   void _seeds;
-  return api.post(`/api/characters/${enc(id)}`, realism);
+  return api.post(`/api/characters/${enc(id)}`, withBoonsBogiesWire(realism));
 }
 
 /** The outfit hint (#370): the first message changed since the outfit was

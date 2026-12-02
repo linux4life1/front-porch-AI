@@ -174,10 +174,14 @@ FrontPorchExtensions frontPorchFromFields(
     currentTask: asStr('currentTask', b.currentTask),
     ambitions: asStrList('ambitions', b.ambitions),
     traitKit: asTraitKit('traitKit', b.traitKit),
-    // Ruling 18's card default; absent keeps the base (null = follow the
-    // global), like needsSimEnabled above.
+    // Ruling 18's card default; absent keeps the base. The wire key is
+    // boonsBogiesEnabled. boonsBogiesChoice is the form's state name; a
+    // post that still sends it opts out the same way. The wire key wins
+    // when both arrive.
     boonsBogiesChoice: fields['boonsBogiesEnabled'] is bool
         ? fields['boonsBogiesEnabled'] as bool
+        : fields['boonsBogiesChoice'] is bool
+        ? fields['boonsBogiesChoice'] as bool
         : b.boonsBogiesChoice,
     planLines: asStrList('planLines', b.planLines),
     occupation: asStr('occupation', b.occupation),

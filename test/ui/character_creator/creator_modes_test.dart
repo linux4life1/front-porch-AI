@@ -50,7 +50,9 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/backend_manager.dart';
 import 'package:front_porch_ai/services/character_gen/character_gen.dart';
 import 'package:front_porch_ai/services/character_gen_service.dart';
+import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/chargen.dart';
+import 'package:front_porch_ai/services/web/facade/chargen/chargen_jobs.dart';
 import 'package:front_porch_ai/services/chat/chat.dart'
     show parseWorkHoursRange;
 import 'package:front_porch_ai/services/kobold_service.dart';
@@ -129,10 +131,10 @@ _FakeLLMProvider _makeProvider(LLMService svc, StorageService storage) {
 String _cannedCardJson({String sentinel = 'ZZSENTINELZZ'}) => jsonEncode({
   'description':
       '$sentinel {{char}} is a wandering cartographer who maps the drowned '
-          'coast, sketching ruins the tide reveals at dawn.',
+      'coast, sketching ruins the tide reveals at dawn.',
   'personality':
       '$sentinel Curious, meticulous, quietly brave; speaks in measured, '
-          'vivid observations and never leaves a map unfinished.',
+      'vivid observations and never leaves a map unfinished.',
   'scenario':
       '{{user}} finds {{char}} pinning a half-drawn chart to a tavern wall.',
   'first_message':
@@ -160,80 +162,80 @@ void main() {
   setupPathProviderMock();
 
   group('CreatorEngine.generateFromMode — guided assembler', () {
-    test(
-      'guided mode joins labeled fields into the concept and OMITS NSFW '
-      'labels when NSFW is off',
-      () async {
-        final storage = await makeGoldenStorage();
-        final llm = _ScriptedLlm(_cannedCardJson());
-        final provider = _makeProvider(llm, storage);
-        addTearDown(provider.dispose);
-        final persona = await _makePersonaService();
+    test('guided mode joins labeled fields into the concept and OMITS NSFW '
+        'labels when NSFW is off', () async {
+      final storage = await makeGoldenStorage();
+      final llm = _ScriptedLlm(_cannedCardJson());
+      final provider = _makeProvider(llm, storage);
+      addTearDown(provider.dispose);
+      final persona = await _makePersonaService();
 
-        final state = CreatorState();
-        addTearDown(state.dispose);
-        state.creatorMode = CreatorMode.guided;
-        state.nameController.text = 'Wren Ashby';
-        state.guidedAppearanceController.text = "toned swimmer's build";
-        state.guidedRaceController.text = 'half-elf';
-        state.generationDetail = 'Detailed';
-        state.nsfwEnabled = false;
-        state.guidedNsfwKinksController.text = 'should never appear';
+      final state = CreatorState();
+      addTearDown(state.dispose);
+      state.creatorMode = CreatorMode.guided;
+      state.nameController.text = 'Wren Ashby';
+      state.guidedAppearanceController.text = "toned swimmer's build";
+      state.guidedRaceController.text = 'half-elf';
+      state.generationDetail = 'Detailed';
+      state.nsfwEnabled = false;
+      state.guidedNsfwKinksController.text = 'should never appear';
 
-        await state.generateFromMode(
-          llmProvider: provider,
-          storage: storage,
-          personaService: persona,
-        );
+      await state.generateFromMode(
+        llmProvider: provider,
+        storage: storage,
+        personaService: persona,
+      );
 
-        expect(
-          llm.callCount,
-          greaterThan(0),
-          reason: 'guided generation must actually drive the model',
-        );
-        expect(llm.capturedPrompts, isNotEmpty);
-        final basePrompt = llm.capturedPrompts.first;
+      expect(
+        llm.callCount,
+        greaterThan(0),
+        reason: 'guided generation must actually drive the model',
+      );
+      expect(llm.capturedPrompts, isNotEmpty);
+      final basePrompt = llm.capturedPrompts.first;
 
-        // The field-labeling + '. '-join in _generateGuided's `parts` list
-        // (Cluster C) flows straight into `Concept: $concept` in the base
-        // prompt (character_gen_prompts.dart) — a copy/paste slip while
-        // moving this into the modes part would change or drop the label.
-        expect(
-          basePrompt,
-          contains("Physical build: toned swimmer's build"),
-          reason: 'the guided appearance field must reach the concept '
-              'under its labeled form',
-        );
-        expect(
-          basePrompt,
-          contains('Race/Species: half-elf'),
-          reason: 'the guided race field must reach the concept',
-        );
+      // The field-labeling + '. '-join in _generateGuided's `parts` list
+      // (Cluster C) flows straight into `Concept: $concept` in the base
+      // prompt (character_gen_prompts.dart) — a copy/paste slip while
+      // moving this into the modes part would change or drop the label.
+      expect(
+        basePrompt,
+        contains("Physical build: toned swimmer's build"),
+        reason:
+            'the guided appearance field must reach the concept '
+            'under its labeled form',
+      );
+      expect(
+        basePrompt,
+        contains('Race/Species: half-elf'),
+        reason: 'the guided race field must reach the concept',
+      );
 
-        // NSFW-gated fields must be absent when nsfwEnabled is false — the
-        // `if (nsfwEnabled) { add(...) }` block in _generateGuided.
-        expect(
-          basePrompt,
-          isNot(contains('should never appear')),
-          reason: 'NSFW-only guided fields must not leak into the concept '
-              'when NSFW is off',
-        );
+      // NSFW-gated fields must be absent when nsfwEnabled is false — the
+      // `if (nsfwEnabled) { add(...) }` block in _generateGuided.
+      expect(
+        basePrompt,
+        isNot(contains('should never appear')),
+        reason:
+            'NSFW-only guided fields must not leak into the concept '
+            'when NSFW is off',
+      );
 
-        // generationDetail: 'Detailed' resolves through the STATIC
-        // `CreatorState.generationDetailOptions` map (H5) into
-        // descriptionDetail, which only shows up in the base prompt when
-        // generateDescription is true (guided always passes true).
-        expect(
-          basePrompt,
-          contains('3-4 paragraphs (300-500 words max)'),
-          reason: 'generationDetail must resolve through the static options '
-              'map into the description-length instruction',
-        );
+      // generationDetail: 'Detailed' resolves through the STATIC
+      // `CreatorState.generationDetailOptions` map (H5) into
+      // descriptionDetail, which only shows up in the base prompt when
+      // generateDescription is true (guided always passes true).
+      expect(
+        basePrompt,
+        contains('3-4 paragraphs (300-500 words max)'),
+        reason:
+            'generationDetail must resolve through the static options '
+            'map into the description-length instruction',
+      );
 
-        expect(state.isGenerating, isFalse);
-        expect(state.currentStep, 4);
-      },
-    );
+      expect(state.isGenerating, isFalse);
+      expect(state.currentStep, 4);
+    });
 
     test('guided mode includes labeled NSFW fields when NSFW is on', () async {
       final storage = await makeGoldenStorage();
@@ -319,7 +321,8 @@ void main() {
         expect(
           card!.description,
           expectedEnriched,
-          reason: 'automated mode must overwrite the model-authored '
+          reason:
+              'automated mode must overwrite the model-authored '
               'description with the user-assembled appearance/NSFW text — '
               'the model never gets the final say on description in this '
               'mode',
@@ -327,7 +330,8 @@ void main() {
         expect(
           card.description,
           isNot(contains(sentinel)),
-          reason: 'the post-hoc override must fully replace the model '
+          reason:
+              'the post-hoc override must fully replace the model '
               'output, not merely append to it',
         );
 
@@ -370,7 +374,8 @@ void main() {
           card!.description,
           'A wandering elf ranger.. Physical appearance: Elf race/species, '
           'Athletic build',
-          reason: 'NSFW appearance/trait fragments must be excluded from '
+          reason:
+              'NSFW appearance/trait fragments must be excluded from '
               'the assembled description while NSFW is off',
         );
       },
@@ -378,50 +383,48 @@ void main() {
   });
 
   group('CreatorEngine.randomizeName — JSON repair leaf', () {
-    test(
-      'recovers the name when an earlier field has a stray unescaped quote '
-      '(stage 1 direct-parse AND stage 2 newline/comma repair both fail — '
-      'only the stage 3 local regex fallback can)',
-      () async {
-        final storage = await makeGoldenStorage();
-        // The "description" value above contains an unescaped internal
-        // quote ("cursed"), so:
-        //  - stage 1 (json.decode) throws: after the stray quote the parser
-        //    hits the bare word `cursed` where a comma/brace was expected.
-        //  - stage 2 (escape raw newlines + strip trailing commas, then
-        //    retry json.decode) changes nothing here — there are no raw
-        //    newlines or trailing commas to fix — so it hits the SAME
-        //    FormatException.
-        //  - stage 3 (regex `"name"\s*:\s*"` + local char scan for the
-        //    closing quote) never looks at the broken "description" field at
-        //    all; it only has to be right about "name", which is clean.
-        const malformed = '''
+    test('recovers the name when an earlier field has a stray unescaped quote '
+        '(stage 1 direct-parse AND stage 2 newline/comma repair both fail — '
+        'only the stage 3 local regex fallback can)', () async {
+      final storage = await makeGoldenStorage();
+      // The "description" value above contains an unescaped internal
+      // quote ("cursed"), so:
+      //  - stage 1 (json.decode) throws: after the stray quote the parser
+      //    hits the bare word `cursed` where a comma/brace was expected.
+      //  - stage 2 (escape raw newlines + strip trailing commas, then
+      //    retry json.decode) changes nothing here — there are no raw
+      //    newlines or trailing commas to fix — so it hits the SAME
+      //    FormatException.
+      //  - stage 3 (regex `"name"\s*:\s*"` + local char scan for the
+      //    closing quote) never looks at the broken "description" field at
+      //    all; it only has to be right about "name", which is clean.
+      const malformed = '''
 Sure! Here's a name for your character:
 ```json
 {"description": "A drifter with a "cursed" locket", "name": "Elandra Duskwhisper"}
 ```
 ''';
-        final llm = _ScriptedLlm(malformed);
-        final provider = _makeProvider(llm, storage);
-        addTearDown(provider.dispose);
+      final llm = _ScriptedLlm(malformed);
+      final provider = _makeProvider(llm, storage);
+      addTearDown(provider.dispose);
 
-        final state = CreatorState();
-        addTearDown(state.dispose);
-        state.selectedArchetype = 'wandering rogue';
+      final state = CreatorState();
+      addTearDown(state.dispose);
+      state.selectedArchetype = 'wandering rogue';
 
-        await state.randomizeName(llmProvider: provider, storage: storage);
+      await state.randomizeName(llmProvider: provider, storage: storage);
 
-        expect(llm.callCount, greaterThan(0));
-        expect(
-          state.nameController.text,
-          'Elandra Duskwhisper',
-          reason: 'only the stage-3 regex fallback in the JSON extractor '
-              '(future chargen_json.dart leaf) can recover a value next to '
-              'malformed JSON elsewhere in the same object',
-        );
-        expect(state.isRandomizing, isFalse);
-      },
-    );
+      expect(llm.callCount, greaterThan(0));
+      expect(
+        state.nameController.text,
+        'Elandra Duskwhisper',
+        reason:
+            'only the stage-3 regex fallback in the JSON extractor '
+            '(future chargen_json.dart leaf) can recover a value next to '
+            'malformed JSON elsewhere in the same object',
+      );
+      expect(state.isRandomizing, isFalse);
+    });
   });
 
   group('Interview transcript reaches every reader whole', () {
@@ -638,10 +641,7 @@ Sure! Here's a name for your character:
       final paused = await CharacterGenService(
         llm,
       ).generateProfile(inputs: inputs);
-      expect(
-        llm.sent('Read the facts this character profile implies'),
-        isTrue,
-      );
+      expect(llm.sent('Read the facts this character profile implies'), isTrue);
       expect(paused!.facts, isNull);
 
       await CharacterGenService(llm).completeCharacter(paused: paused);
@@ -976,6 +976,105 @@ Sure! Here's a name for your character:
       expect(rewrite, isNull);
       expect(gen.isAborted, isTrue);
       expect(gen.lastFailure, isNull);
+    });
+  });
+
+  group('Boons and bogies in the identity facts pass', () {
+    const inputs = GenRunInputs(
+      name: 'Mira Holt',
+      concept: 'A cartographer of drowned coasts.',
+      age: '29',
+      relationship: 'old friend',
+      altGreetingCount: 0,
+      generateLorebook: false,
+    );
+
+    test('the facts prompt asks for boons and bogies and a tier', () async {
+      final llm = MarkerChargenLlm();
+      await CharacterGenService(llm).generateProfile(inputs: inputs);
+      final prompt = llm.promptWith(
+        'Read the facts this character profile implies',
+      );
+      expect(prompt, contains('"boons"'));
+      expect(prompt, contains('"bogies"'));
+      expect(prompt, contains('Novice'));
+      expect(prompt, contains('Skilled'));
+    });
+
+    test('a mixed-tier tool answer lands on the paused card', () async {
+      final llm = MarkerChargenLlm(
+        toolAnswers: {
+          kIdentityFactsToolName: {
+            'ambitions': ['map the drowned city'],
+            'boons': [
+              {'text': 'reads a room', 'tier': 'Skilled'},
+            ],
+            'bogies': [
+              {'text': 'a short fuse', 'tier': 'Novice'},
+            ],
+          },
+        },
+      );
+      final paused = await CharacterGenService(
+        llm,
+      ).generateProfile(inputs: inputs);
+      final kit = paused!.card.frontPorchExtensions!.traitKit;
+      expect(kit.map((e) => (e.kind, e.text, e.tier)), [
+        ('boon', 'reads a room', 'developing'),
+        ('bogey', 'a short fuse', 'emerging'),
+      ]);
+      final snap = identityFactsOfCard(paused.card);
+      expect(snap.traitKit.map((e) => e.text), [
+        'reads a room',
+        'a short fuse',
+      ]);
+      final library = CharacterCard(name: 'Mira Holt');
+      writeEditedFacts(library, IdentityFacts.fromJson(snap.toJson()));
+      expect(library.frontPorchExtensions!.traitKit.map((e) => e.text), [
+        'reads a room',
+        'a short fuse',
+      ]);
+    });
+
+    test('a text-floor answer lands on the paused card', () async {
+      final llm = MarkerChargenLlm(
+        textAnswers: {
+          'Read the facts this character profile implies':
+              '{"ambitions":["map the drowned city"],'
+              '"boons":[{"text":"steady hands","tier":"Skilled"}],'
+              '"bogies":["Novice: a short fuse"]}',
+        },
+      );
+      final paused = await CharacterGenService(
+        llm,
+      ).generateProfile(inputs: inputs);
+      expect(paused!.card.frontPorchExtensions!.traitKit.map((e) => e.tier), [
+        'developing',
+        'emerging',
+      ]);
+    });
+
+    test('an omitted kit does not clear one the card already has', () {
+      final card = CharacterCard(
+        name: 'Mira Holt',
+        frontPorchExtensions: FrontPorchExtensions(
+          traitKit: [
+            TraitKitEntry(
+              kind: 'boon',
+              text: 'already there',
+              tier: 'developing',
+            ),
+          ],
+        ),
+      );
+      writeEditedFacts(
+        card,
+        IdentityFacts.fromJson({
+          'ambitions': ['a boat'],
+        }),
+      );
+      expect(card.frontPorchExtensions!.traitKit.single.text, 'already there');
+      expect(card.frontPorchExtensions!.ambitions, ['a boat']);
     });
   });
 }

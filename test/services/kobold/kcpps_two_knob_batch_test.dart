@@ -20,6 +20,7 @@ import 'package:front_porch_ai/services/kobold/kobold.dart';
 import 'package:front_porch_ai/services/kobold_launch_args.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
+import '../../helpers/grow_model_file.dart';
 import '../kobold_service_test.dart'
     show createStorageService, setupPathProviderMock;
 
@@ -156,9 +157,8 @@ void main() {
       final file = File(p.join(dir.path, '$fixture.gguf'));
       final raf = await file.open(mode: FileMode.write);
       await raf.writeFrom(File('$fx/$fixture.gguf').readAsBytesSync());
-      await raf.setPosition((side['fixture_file_bytes'] as int) - 1);
-      await raf.writeByte(0);
       await raf.close();
+      await growModelFile(file.path, side['fixture_file_bytes'] as int);
       return file.path;
     }
 

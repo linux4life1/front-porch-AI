@@ -14,8 +14,12 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_KIT_ENTRIES,
   MAX_KIT_TEXT_CHARS,
+  NEW_CHATS_OFF_LINE,
+  kitGroupLine,
+  kitReviewLine,
   realismFromDetail,
   traitKitFromDetail,
+  withBoonsBogiesWire,
   SEED_TIER_NAMES,
 } from './realismTypes';
 
@@ -122,5 +126,50 @@ describe('SEED_TIER_NAMES — ruling 2 vocabulary, never the wire value', () => 
     for (const wire of ['emerging', 'developing', 'established']) {
       expect(SEED_TIER_NAMES[wire].toLowerCase()).not.toBe(wire);
     }
+  });
+});
+
+describe('creator review sentences match the desktop', () => {
+  it('lists kind, text and seed tier', () => {
+    expect(
+      kitReviewLine([
+        { kind: 'boon', text: 'steady hands', tier: 'emerging', pinned: false },
+        { kind: 'bogey', text: 'bad temper', tier: 'developing', pinned: true },
+      ]),
+    ).toBe('Boons & Bogies: Boon steady hands (Novice); Bogey bad temper (Skilled)');
+  });
+
+  it('counts a group kit and points at the character editor', () => {
+    expect(
+      kitGroupLine([
+        { kind: 'boon', text: 'a', tier: 'emerging', pinned: false },
+        { kind: 'boon', text: 'b', tier: 'emerging', pinned: false },
+        { kind: 'bogey', text: 'c', tier: 'emerging', pinned: false },
+      ]),
+    ).toBe('Boons & Bogies: 2 boons, 1 bogey — edit in the character editor');
+  });
+
+  it('omits an empty kit', () => {
+    expect(kitReviewLine([])).toBeNull();
+    expect(kitGroupLine([])).toBeNull();
+  });
+});
+
+describe('the new-chats choice posts under the server key', () => {
+  it('renames boonsBogiesChoice and drops the form key', () => {
+    const wire = withBoonsBogiesWire({
+      name: 'Ada',
+      boonsBogiesChoice: false,
+    });
+    expect(wire).toEqual({ name: 'Ada', boonsBogiesEnabled: false });
+    expect(wire).not.toHaveProperty('boonsBogiesChoice');
+  });
+
+  it('sends null when the card made no choice', () => {
+    expect(withBoonsBogiesWire({ boonsBogiesChoice: null }).boonsBogiesEnabled).toBeNull();
+  });
+
+  it('uses the same off sentence as the desktop review', () => {
+    expect(NEW_CHATS_OFF_LINE).toBe('New chats start with Boons & Bogies off.');
   });
 });

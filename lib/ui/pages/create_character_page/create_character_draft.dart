@@ -64,6 +64,7 @@ class CreateCharacterDraft {
     realismEnjoysLowHygiene,
     realismAmbitions,
     realismTraitKit,
+    realismBoonsBogiesChoice,
     realismPlanLines,
     realismOccupation,
     realismOccupationBrief,
@@ -159,6 +160,9 @@ class CreateCharacterDraft {
 
   /// Boons & Bogies kit (docs/design/boons-and-bogies.md §4).
   List<TraitKitEntry> realismTraitKit = const [];
+
+  /// Card default for new chats. Null means the card made no choice.
+  bool? realismBoonsBogiesChoice;
   List<String> realismPlanLines = const [];
   String realismOccupation = '';
   String realismOccupationBrief = '';
@@ -302,6 +306,7 @@ class CreateCharacterDraft {
     realismEnjoysLowHygiene = false;
     realismAmbitions = const [];
     realismTraitKit = const [];
+    realismBoonsBogiesChoice = null;
     realismPlanLines = const [];
     realismOccupation = '';
     realismOccupationBrief = '';
