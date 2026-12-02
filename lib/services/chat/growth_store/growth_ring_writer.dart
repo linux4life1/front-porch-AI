@@ -32,6 +32,10 @@ import 'growth_ring_codec.dart';
 
 /// The DB half of [GrowthStore]: every ring write and the legacy-blob column
 /// edits. Holds no cache — the store does.
+/// Told when the 12-ring cap's victim is a Boon or a Bogey. The insert
+/// does not land and the victim is not retired; the listener queues the ask.
+typedef BbCapHold = Future<void> Function(GrowthRingData victim);
+
 class GrowthRingWriter {
   final AppDatabase? Function() getDb;
 
@@ -63,6 +67,7 @@ class GrowthRingWriter {
     bool retired = false,
     String? metadata,
     int advanceCount = 0,
+    BbCapHold? onBbCap,
   }) async {
     final db = getDb();
     if (db == null) return;
@@ -74,6 +79,15 @@ class GrowthRingWriter {
       final story = active.where((r) => !BoonsBogies.isKitSeeded(r)).toList();
       if (story.length >= GrowthPhysics.kMaxActiveRings) {
         final victim = GrowthPhysics.capVictim(story);
+        // A Boon or Bogey is not the silent victim. The caller asks first
+        // and the new ring waits. No listener (older tests) keeps the
+        // old retire so those tests still trim.
+        if (victim != null &&
+            onBbCap != null &&
+            BoonsBogies.isBoonOrBogey(victim)) {
+          await onBbCap(victim);
+          return;
+        }
         if (victim != null) await _retire(db, victim.id);
       }
     }
@@ -218,20 +232,42 @@ class GrowthRingWriter {
 
   /// Fade every active ring that was NOT reinforced this pass one step
   /// (established/pinned never fade — GrowthPhysics owns the numbers).
-  /// A ring faded to 0 retires to Past growth.
-  Future<void> fadeUnreinforced(
+  /// An ordinary ring faded to 0 retires to Past growth.
+  ///
+  /// A Boon is the exception: only a crowned Master or a pin is permanent.
+  /// Strength at or above 0.80 still steps down, and the step that would
+  /// hit 0 does not retire. Those rings are returned so the caller can
+  /// queue the fade card. The row stays at its last strength above 0.
+  Future<List<GrowthRingData>> fadeUnreinforced(
     String sessionId,
     String characterId,
     Set<String> reinforcedIds,
   ) async {
     final db = getDb();
-    if (db == null) return;
+    if (db == null) return const [];
+    final held = <GrowthRingData>[];
     for (final ring in await db.getGrowthRings(sessionId, characterId)) {
       if (ring.retired || reinforcedIds.contains(ring.id)) continue;
       // Silence is "not offered" for a flaw and holds it (§3 absence
       // amendment): only a cited coping verdict wears one down
       // (GrowthBogeyStore.cope), and never the ordinary fade-to-retire.
       if (BoonsBogies.isBogey(ring)) continue;
+      if (BoonsBogies.isBoon(ring)) {
+        if (ring.pinned || BoonsBogies.tierOf(ring) == 'master') continue;
+        final next = (ring.strength - GrowthPhysics.kFadePerPass).clamp(
+          0.0,
+          1.0,
+        );
+        if (next <= 0.0) {
+          held.add(ring);
+          continue;
+        }
+        await db.updateGrowthRing(
+          ring.id,
+          GrowthRingsCompanion(strength: Value(next)),
+        );
+        continue;
+      }
       final faded = GrowthPhysics.fadedStrength(ring);
       if (faded == ring.strength) continue; // established or pinned
       if (faded <= 0.0) {
@@ -243,6 +279,7 @@ class GrowthRingWriter {
         );
       }
     }
+    return held;
   }
 
   /// Clear one owner's legacy evolved fields WITHOUT archiving (user Reset).

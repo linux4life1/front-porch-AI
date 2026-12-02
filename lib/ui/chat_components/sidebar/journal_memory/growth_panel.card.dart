@@ -22,6 +22,7 @@ import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
+import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 import '../sidebar_tokens.dart';
 import 'growth_panel.actions.dart';
@@ -263,6 +264,32 @@ class GrowthRingCard extends StatelessWidget {
             await chatService.unretireGrowthRing(ring);
             break;
           case 'delete':
+            // A bogey's delete is the Overcome card. A second confirm would
+            // promise an erase the server does not do.
+            if (!BoonsBogies.isBogey(ring)) {
+              final ok = await showWarmDialog<bool>(
+                context,
+                title: 'Delete this ring forever?',
+                content: Text(
+                  'This cannot be undone.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textSecondary(context),
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: const Text('Delete'),
+                  ),
+                ],
+              );
+              if (ok != true) break;
+            }
             await chatService.deleteGrowthRing(
               ring.id,
               caller: 'desktop-timeline',

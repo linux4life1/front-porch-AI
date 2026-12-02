@@ -135,8 +135,9 @@ abstract final class BoonLink {
   /// Whether a cope on a Master-linked bogey should offer Overcome.
   ///
   /// [before] / [after] are the fire counts around the cope. A flaw that
-  /// can wear down offers once it reaches zero; a pinned flaw never wears
-  /// down (the pin's promise), so the cope itself is the moment. After a
+  /// can wear down offers once it reaches zero. A pin does not stop a scene
+  /// the story actually met, so a pinned flaw offers on the cope itself.
+  /// After a
   /// Reject ([declinedAt] = the count the rejected offer was made at), the
   /// app asks again only once the flaw has fired since — a count above the
   /// declined one — so a no is never re-asked on the very next pass.

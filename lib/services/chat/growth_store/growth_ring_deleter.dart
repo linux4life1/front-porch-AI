@@ -27,9 +27,12 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/database/growth_tombstones.dart';
+import '../growth_boons_bogies.dart';
+import '../milestone_proposal.dart';
 
 /// The delete half of [GrowthStore]. Holds no cache — the store does.
 class GrowthRingDeleter {
@@ -75,6 +78,33 @@ class GrowthRingDeleter {
           (p) => p.toInt() >= fromPosition,
         );
         if (cites) {
+          if (BoonsBogies.isBoonOrBogey(ring)) {
+            // The scene is already gone, so this is not a yes/no. The
+            // Moments list tells the user the trait left with it.
+            await db
+                .into(db.growthMoments)
+                .insert(
+                  GrowthMomentsCompanion.insert(
+                    id: const Uuid().v4(),
+                    sessionId: ring.sessionId,
+                    characterId: ring.characterId,
+                    ringId: Value(ring.id),
+                    kind: 'scene_left',
+                    status: const Value('noted'),
+                    seen: const Value(false),
+                    payload: Value(
+                      MilestoneProposal(
+                        text: ring.content,
+                        category: ring.category,
+                        sourcePositions: [
+                          for (final p in positions)
+                            if (p is num) p.toInt(),
+                        ],
+                      ).encode(),
+                    ),
+                  ),
+                );
+          }
           await db.deleteGrowthRing(ring.id);
           removed++;
         }

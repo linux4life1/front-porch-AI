@@ -18,6 +18,7 @@ import 'package:front_porch_ai/database/database_cleanup.dart';
 import 'package:front_porch_ai/database/growth_tombstones.dart';
 import 'package:front_porch_ai/models/character_card.dart';
 import 'package:front_porch_ai/models/chat_message.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/growth_bb_link.dart';
 import 'package:front_porch_ai/services/chat/growth_bb_pass.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
@@ -1908,6 +1909,317 @@ Some prose the model wrote.
       expect(BoonLink.linkOf(bogey), isNull);
       expect(BoonsBogies.isBogey(bogey), isTrue);
       expect(BoonsBogies.isKitSeeded(bogey), isTrue);
+    });
+
+    Future<List<GrowthMomentData>> pendingKind(String wire) async => [
+      for (final m in await milestones.momentsFor('s1', characterId: 'mira'))
+        if (m.kind == wire && m.status == 'pending') m,
+    ];
+
+    test('a boon that would hit zero stays active and asks; a habit '
+        'beside it still retires', () async {
+      await store.addRing(
+        sessionId: 's1',
+        characterId: 'mira',
+        content: 'Keeps a spare key',
+        category: 'skill',
+        strength: 0.05,
+        advanceCount: 2,
+        metadata: BoonsBogies.boonMetadata(),
+        sourcePositions: const [4],
+      );
+      await seed('Locks the door', category: 'habit', strength: 0.05);
+      await applyGrowthPassPhysics(
+        store,
+        's1',
+        'mira',
+        ops: const [],
+        held: const {},
+        copes: const {},
+        milestones: milestones,
+      );
+
+      final boon = await ring('Keeps a spare key');
+      expect(boon.retired, isFalse);
+      expect(boon.strength, closeTo(0.05, 1e-9));
+      expect((await ring('Locks the door')).retired, isTrue);
+      final asks = await pendingKind(MilestoneKind.boonFaded.wire);
+      expect(asks, hasLength(1));
+      expect(
+        MilestoneProposal.decode(asks.single.payload)!.reason,
+        GrowthBbExpiry.wear,
+      );
+      expect(asks.single.ringId, boon.id);
+
+      await applyGrowthPassPhysics(
+        store,
+        's1',
+        'mira',
+        ops: const [],
+        held: const {},
+        copes: const {},
+        milestones: milestones,
+      );
+      expect((await ring('Keeps a spare key')).strength, closeTo(0.05, 1e-9));
+      expect(await pendingKind(MilestoneKind.boonFaded.wire), hasLength(1));
+
+      await milestones.invalidatePendingFrom('s1', 4);
+      expect(await pendingKind(MilestoneKind.boonFaded.wire), isEmpty);
+      expect((await ring('Keeps a spare key')).retired, isFalse);
+    });
+
+    test('an unpinned boon past the old floor keeps fading, and only the '
+        'zero step asks', () async {
+      await seed(
+        'Reads the room',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.90,
+        advance: 3,
+      );
+      await applyGrowthPassPhysics(
+        store,
+        's1',
+        'mira',
+        ops: const [],
+        held: const {},
+        copes: const {},
+        milestones: milestones,
+      );
+      final faded = await ring('Reads the room');
+      expect(faded.retired, isFalse);
+      expect(faded.strength, closeTo(0.85, 1e-9));
+      expect(await pendingKind(MilestoneKind.boonFaded.wire), isEmpty);
+    });
+
+    test('a crowned Master boon and a pinned boon do not fade', () async {
+      await masterBoon('Moves without a sound');
+      await seed(
+        'Keeps a spare key',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.40,
+        pinned: true,
+      );
+      await applyGrowthPassPhysics(
+        store,
+        's1',
+        'mira',
+        ops: const [],
+        held: const {},
+        copes: const {},
+        milestones: milestones,
+      );
+      expect((await ring('Moves without a sound')).strength, 1.0);
+      expect((await ring('Keeps a spare key')).strength, closeTo(0.40, 1e-9));
+      expect(await pendingKind(MilestoneKind.boonFaded.wire), isEmpty);
+    });
+
+    test('a bogey worn to no fires asks and stays; one born at zero does '
+        'not ask', () async {
+      final worn = await seed(
+        'Drops the glass',
+        category: 'bogey',
+        metadata: BoonsBogies.bogeyMetadata(),
+        strength: BoonsBogies.bogeyStrength(1),
+        advance: 1,
+      );
+      await seed(
+        'Born quiet',
+        category: 'bogey',
+        metadata: BoonsBogies.bogeyMetadata(),
+        strength: BoonsBogies.bogeyStrength(0),
+        advance: 0,
+      );
+      await applyGrowthPassPhysics(
+        store,
+        's1',
+        'mira',
+        ops: const [],
+        held: const {},
+        copes: {
+          worn.id: [2],
+          (await ring('Born quiet')).id: [2],
+        },
+        milestones: milestones,
+      );
+      final after = await ring('Drops the glass');
+      expect(after.retired, isFalse);
+      expect(after.advanceCount, 0);
+      expect(BoonsBogies.isQuietOf(after), isTrue);
+      expect((await ring('Born quiet')).advanceCount, 0);
+      final asks = await pendingKind(MilestoneKind.bogeyFaded.wire);
+      expect(asks, hasLength(1));
+      expect(asks.single.ringId, worn.id);
+      expect(
+        MilestoneProposal.decode(asks.single.payload)!.reason,
+        GrowthBbExpiry.wear,
+      );
+      expect(await pendingOvercomes(), isEmpty);
+    });
+
+    test(
+      'a Master-linked cope that reaches zero queues Overcome only',
+      () async {
+        final boon = await masterBoon('Moves without a sound');
+        final bogey = await linkedBogey('Knocks things over', boon, advance: 2);
+        await applyGrowthPassPhysics(
+          store,
+          's1',
+          'mira',
+          ops: const [],
+          held: const {},
+          copes: {
+            bogey.id: [3],
+          },
+          milestones: milestones,
+        );
+        expect((await ring('Knocks things over')).retired, isFalse);
+        expect(await pendingOvercomes(), hasLength(1));
+        expect(await pendingKind(MilestoneKind.bogeyFaded.wire), isEmpty);
+      },
+    );
+
+    test('a cope then the arc write keeps the undo snapshot', () async {
+      final bogey = await seed(
+        'Drops the glass',
+        category: 'bogey',
+        metadata: BoonsBogies.bogeyMetadata(),
+        strength: BoonsBogies.bogeyStrength(3),
+        advance: 3,
+      );
+      await store.bogeys.cope('s1', 'mira', {bogey.id});
+      final worn = await ring('Drops the glass');
+      expect(BoonsBogies.undoOf(worn)?.advance, 3);
+      await store.bogeys.setArc(worn, falterRun: 0, quiet: false);
+      final after = await ring('Drops the glass');
+      expect(BoonsBogies.undoOf(after)?.advance, 3);
+      expect(
+        BoonsBogies.undoOf(after)?.strength,
+        closeTo(BoonsBogies.bogeyStrength(3), 1e-9),
+      );
+    });
+
+    test('a falter then the arc write keeps the undo snapshot', () async {
+      final bogey = await seed(
+        'Drops the glass',
+        category: 'bogey',
+        metadata: BoonsBogies.bogeyMetadata(),
+        strength: BoonsBogies.bogeyStrength(2),
+        advance: 2,
+      );
+      await store.bogeys.stumble(bogey, advance: 3);
+      await store.bogeys.setArc(bogey, falterRun: 1, quiet: false);
+      final after = await ring('Drops the glass');
+      expect(after.advanceCount, 3);
+      expect(BoonsBogies.falterRunOf(after), 1);
+      expect(BoonsBogies.undoOf(after)?.advance, 2);
+    });
+
+    test(
+      'the cap still retires a habit in silence when a boon would have asked',
+      () async {
+        store.bbCapHold = (victim) => GrowthBbExpiry.offer(
+          milestones,
+          victim,
+          reason: GrowthBbExpiry.request,
+        );
+        for (var i = 0; i < 11; i++) {
+          await seed('Plain habit $i', category: 'habit', strength: 0.5);
+        }
+        await seed('The weak habit', category: 'habit', strength: 0.31);
+        await seed('The new habit', category: 'habit', strength: 0.5);
+        final rings = await store.ringsFor('s1', 'mira');
+        expect(rings.where((r) => !r.retired), hasLength(12));
+        expect(
+          rings.firstWhere((r) => r.content == 'The weak habit').retired,
+          isTrue,
+        );
+        expect(
+          rings.any((r) => r.content == 'The new habit' && !r.retired),
+          isTrue,
+        );
+        expect(await milestones.momentsFor('s1', characterId: 'mira'), isEmpty);
+      },
+    );
+
+    test('the cap asks before retiring a boon and does not insert', () async {
+      store.bbCapHold = (victim) => GrowthBbExpiry.offer(
+        milestones,
+        victim,
+        reason: GrowthBbExpiry.request,
+      );
+      for (var i = 0; i < 11; i++) {
+        await seed('Settled habit $i', category: 'habit', strength: 0.9);
+      }
+      await seed(
+        'Keeps a spare key',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.31,
+        advance: 1,
+      );
+      await store.addRing(
+        sessionId: 's1',
+        characterId: 'mira',
+        content: 'One ring too many',
+        category: 'habit',
+        strength: 0.5,
+      );
+      final held = await store.ringsFor('s1', 'mira');
+      expect(held.where((r) => !r.retired), hasLength(12));
+      expect(held.any((r) => r.content == 'One ring too many'), isFalse);
+      expect(
+        held.firstWhere((r) => r.content == 'Keeps a spare key').retired,
+        isFalse,
+      );
+      final asks = await pendingKind(MilestoneKind.boonFaded.wire);
+      expect(asks, hasLength(1));
+      expect(
+        MilestoneProposal.decode(asks.single.payload)!.reason,
+        GrowthBbExpiry.request,
+      );
+    });
+
+    test('the model\'s retire of a boon asks and leaves it active', () async {
+      final boon = await seed(
+        'Keeps a spare key',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.55,
+        advance: 2,
+      );
+      final review = GrowthReview(
+        store: store,
+        getSessionId: () => 's1',
+        getIsGroup: () => false,
+        getBoonsBogiesEnabled: () => true,
+        onApplied: () async {},
+        onNotify: () {},
+        getMilestones: () => milestones,
+      );
+      await review.applyOwnerProposals(
+        's1',
+        GrowthOwnerProposals(
+          ownerId: 'mira',
+          ownerName: 'Mira',
+          ops: [
+            GrowthProposedOp(
+              action: GrowthOpAction.retire,
+              ringId: boon.id,
+              oldContent: boon.content,
+            ),
+          ],
+        ),
+      );
+      final after = await ring('Keeps a spare key');
+      expect(after.retired, isFalse);
+      final asks = await pendingKind(MilestoneKind.boonFaded.wire);
+      expect(asks, hasLength(1));
+      expect(
+        MilestoneProposal.decode(asks.single.payload)!.reason,
+        GrowthBbExpiry.request,
+      );
     });
   });
 

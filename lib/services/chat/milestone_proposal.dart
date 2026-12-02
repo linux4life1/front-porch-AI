@@ -30,6 +30,7 @@ class MilestoneProposal {
     required this.category,
     this.sourcePositions = const [],
     this.linkedBoon,
+    this.reason,
   });
 
   final String text;
@@ -40,11 +41,16 @@ class MilestoneProposal {
   /// payload without the key reads as unlinked.
   final String? linkedBoon;
 
+  /// Why a fade card was queued (`wear` or `request`). Null on every other
+  /// kind, and on a fade card written before the field existed.
+  final String? reason;
+
   String encode() => jsonEncode({
     'text': text,
     'category': category,
     'src': sourcePositions,
     'linkedBoon': ?linkedBoon,
+    'reason': ?reason,
   });
 
   static MilestoneProposal? decode(String? raw) {
@@ -52,6 +58,7 @@ class MilestoneProposal {
     try {
       final m = jsonDecode(raw) as Map<String, dynamic>;
       final link = m['linkedBoon'];
+      final reason = m['reason'];
       return MilestoneProposal(
         text: '${m['text'] ?? ''}',
         category: '${m['category'] ?? ''}',
@@ -60,6 +67,7 @@ class MilestoneProposal {
             if (p is int) p,
         ],
         linkedBoon: link is String && link.isNotEmpty ? link : null,
+        reason: reason is String && reason.isNotEmpty ? reason : null,
       );
     } catch (e) {
       debugPrint('[Milestones] unreadable payload: $e');

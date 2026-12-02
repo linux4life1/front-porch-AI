@@ -20,6 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/database/database.dart';
 
+import 'growth_bb_expiry.dart';
 import 'growth_boons_bogies.dart';
 import 'growth_milestones.dart';
 import 'growth_ops.dart';
@@ -285,7 +286,8 @@ class GrowthReview {
             // A second reinforce for the same bogey in one pass adds no
             // evidence — the roll is the only other writer.
             if (advancedThisPass.contains(ring.id)) continue;
-            await getMilestones()?.proposeMasterIfCrossing(ring);
+            // Master for a bogey is the beat's three-falter run, not a
+            // growth-pass fire count. The pass must not ask from the count.
             await store.reinforceBogey(
               ring,
               advanceCount: BoonsBogies.nextBogeyAdvance(ring.advanceCount),
@@ -327,6 +329,17 @@ class GrowthReview {
           if (BoonsBogies.isBogey(ring)) {
             await getMilestones()?.proposeOvercome(ring);
             continue;
+          }
+          if (BoonsBogies.isBoon(ring)) {
+            final milestones = getMilestones();
+            if (milestones != null) {
+              await GrowthBbExpiry.offer(
+                milestones,
+                ring,
+                reason: GrowthBbExpiry.request,
+              );
+              continue;
+            }
           }
           await store.retireRing(op.ringId!);
           retired++;

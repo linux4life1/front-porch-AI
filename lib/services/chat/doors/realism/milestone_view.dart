@@ -18,6 +18,7 @@
 
 import 'package:front_porch_ai/database/database.dart'
     show GrowthMomentData, GrowthRingData;
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_milestones.dart';
 import 'package:front_porch_ai/services/chat/growth_store.dart';
@@ -57,9 +58,13 @@ class MilestoneView {
     final bogey = switch (kind) {
       MilestoneKind.newBogey ||
       MilestoneKind.masterBogey ||
-      MilestoneKind.overcome => true,
+      MilestoneKind.overcome ||
+      MilestoneKind.bogeyFaded => true,
+      MilestoneKind.sceneLeft =>
+        proposal?.category == BoonsBogies.kCategoryBogey,
       _ => false,
     };
+    final requested = proposal?.reason == GrowthBbExpiry.request;
     final name = ownerName.isEmpty ? 'They' : ownerName;
     final text = proposal?.text ?? ring?.content ?? '';
     final receipts =
@@ -76,6 +81,9 @@ class MilestoneView {
         MilestoneKind.masterBoon => 'Master · boon',
         MilestoneKind.masterBogey => 'Master · bogey',
         MilestoneKind.overcome => 'Bogey overcome',
+        MilestoneKind.boonFaded => 'Boon faded',
+        MilestoneKind.bogeyFaded => 'Bogey faded',
+        MilestoneKind.sceneLeft => 'Left with the scene',
         null => 'Milestone',
       },
       pill: bogey ? 'BOGEY' : 'BOON',
@@ -85,13 +93,17 @@ class MilestoneView {
           'Skilled → Master · used in ${BoonsBogies.kBoonMasterPasses} scenes',
         MilestoneKind.masterBogey =>
           'Skilled → Master · fired ${BoonsBogies.kBogeyMasterFires} times',
-        MilestoneKind.overcome || null =>
+        MilestoneKind.overcome ||
+        MilestoneKind.boonFaded ||
+        MilestoneKind.bogeyFaded ||
+        null =>
           ring == null
               ? ''
               : [
                   _tierWord(BoonsBogies.tierOf(ring)),
                   if (ring.pinned) 'pinned',
                 ].join(' · '),
+        MilestoneKind.sceneLeft => 'The scene it was earned in was rewritten.',
       },
       text: text,
       receipt: receiptLine(receipts, coped: kind == MilestoneKind.overcome),
@@ -101,6 +113,14 @@ class MilestoneView {
         MilestoneKind.masterBogey =>
           'This has become part of who $name is. Make it permanent?',
         MilestoneKind.overcome => '$name has overcome this. Let it go?',
+        MilestoneKind.boonFaded =>
+          requested
+              ? 'Move this boon to Past?'
+              : '$name has let this go. Let it expire?',
+        MilestoneKind.bogeyFaded =>
+          requested
+              ? 'Move this bogey to Past?'
+              : 'This flaw has worn away. Let it expire?',
         _ => '',
       },
       ownerName: ownerName,

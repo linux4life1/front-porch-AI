@@ -14,6 +14,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/doors/realism/milestone_surface.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
+import 'package:front_porch_ai/services/chat/growth_physics.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_milestones.dart';
 import 'package:front_porch_ai/services/chat/growth_ops.dart';
@@ -390,9 +392,13 @@ void main() {
           ),
       ]);
       final moments = await milestones.momentsFor('s1');
+      // A bogey's Master ask is the beat's three-falter run. A growth-pass
+      // reinforce used to queue it from the fire count alone, which crowned
+      // a flaw the story had merely visited. The count still holds one
+      // short of Master; the moment does not.
       expect(
         {for (final m in moments) m.ringId: m.kind},
-        {boon.id: 'master_boon', bogey.id: 'master_bogey'},
+        {boon.id: 'master_boon'},
       );
       expect((await ring('Steady hands')).advanceCount, 7);
       expect((await ring('Bad temper')).advanceCount, 11);
@@ -668,5 +674,147 @@ void main() {
       final left = {for (final m in await milestones.momentsFor('s1')) m.id};
       expect(left, {early, decided, kept});
     });
+  });
+
+  group('a boon or bogey asks before it leaves', () {
+    test('Accept moves it to Past, even when pinned; Reject puts a boon '
+        'back at Novice and leaves a bogey quiet', () async {
+      final boon = await seed(
+        'Keeps a spare key',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.05,
+        advance: 4,
+        pinned: true,
+      );
+      await GrowthBbExpiry.offer(milestones, boon, reason: GrowthBbExpiry.wear);
+      final boonAsk = (await milestones.momentsFor(
+        's1',
+      )).singleWhere((m) => m.kind == MilestoneKind.boonFaded.wire);
+      final wear = MilestoneView.of(
+        boonAsk,
+        ring: boon,
+        ownerName: 'Mira',
+        inGroup: false,
+      );
+      expect(wear.title, 'Boon faded');
+      expect(wear.ask, 'Mira has let this go. Let it expire?');
+      expect(
+        await milestones.decide(boonAsk.id, accept: false),
+        MilestoneOutcome.done,
+      );
+      final kept = await ring('Keeps a spare key');
+      expect(kept.retired, isFalse);
+      expect(kept.strength, closeTo(GrowthPhysics.kNewRingStrength, 1e-9));
+      expect(kept.advanceCount, 4);
+
+      final requested = await seed(
+        'Reads the room',
+        category: 'skill',
+        metadata: BoonsBogies.boonMetadata(),
+        strength: 0.6,
+      );
+      await GrowthBbExpiry.offer(
+        milestones,
+        requested,
+        reason: GrowthBbExpiry.request,
+      );
+      final move = (await milestones.momentsFor(
+        's1',
+      )).singleWhere((m) => m.ringId == requested.id);
+      expect(
+        MilestoneView.of(
+          move,
+          ring: requested,
+          ownerName: 'Mira',
+          inGroup: false,
+        ).ask,
+        'Move this boon to Past?',
+      );
+      expect(
+        await milestones.decide(move.id, accept: true),
+        MilestoneOutcome.done,
+      );
+      expect((await ring('Reads the room')).retired, isTrue);
+
+      final bogey = await seed(
+        'Drops the glass',
+        category: 'bogey',
+        metadata: BoonsBogies.bogeyMetadata(),
+        strength: BoonsBogies.bogeyStrength(0),
+        advance: 0,
+      );
+      await GrowthBbExpiry.offer(
+        milestones,
+        bogey,
+        reason: GrowthBbExpiry.wear,
+      );
+      final bogeyAsk = (await milestones.momentsFor(
+        's1',
+      )).singleWhere((m) => m.kind == MilestoneKind.bogeyFaded.wire);
+      expect(
+        MilestoneView.of(
+          bogeyAsk,
+          ring: bogey,
+          ownerName: 'Mira',
+          inGroup: false,
+        ).ask,
+        'This flaw has worn away. Let it expire?',
+      );
+      expect(
+        await milestones.decide(bogeyAsk.id, accept: false),
+        MilestoneOutcome.done,
+      );
+      final quiet = await ring('Drops the glass');
+      expect(quiet.retired, isFalse);
+      expect(quiet.advanceCount, 0);
+      expect(BoonsBogies.isQuietOf(quiet), isTrue);
+    });
+
+    test(
+      'a rewrite that deletes a boon leaves one noted Moments row',
+      () async {
+        await store.addRing(
+          sessionId: 's1',
+          characterId: 'mira',
+          content: 'Keeps a spare key',
+          category: 'skill',
+          metadata: BoonsBogies.boonMetadata(),
+          sourcePositions: const [4],
+        );
+        await store.addRing(
+          sessionId: 's1',
+          characterId: 'mira',
+          content: 'Locks the door',
+          category: 'habit',
+          sourcePositions: const [4],
+        );
+        final removed = await store.invalidateRingsCitingFrom(
+          's1',
+          4,
+          caller: 'rewrite',
+        );
+        expect(removed, 2);
+        expect(await store.ringsFor('s1', 'mira'), isEmpty);
+        final notes = [
+          for (final m in await milestones.momentsFor('s1'))
+            if (m.kind == MilestoneKind.sceneLeft.wire) m,
+        ];
+        expect(notes, hasLength(1));
+        final note = notes.single;
+        expect(note.status, 'noted');
+        expect(note.seen, isFalse);
+        final view = MilestoneView.of(note, ownerName: 'Mira', inGroup: false);
+        expect(view.title, 'Left with the scene');
+        expect(view.ask, isEmpty);
+        expect(view.tierLine, 'The scene it was earned in was rewritten.');
+        expect(view.statusLabel, isEmpty);
+        expect(view.pill, 'BOON');
+        expect(
+          await milestones.decide(note.id, accept: true),
+          MilestoneOutcome.alreadyDecided,
+        );
+      },
+    );
   });
 }

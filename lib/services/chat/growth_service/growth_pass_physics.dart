@@ -16,6 +16,10 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
+
+import '../growth_bb_expiry.dart';
+import '../growth_boons_bogies.dart';
 import '../growth_link_overcome.dart';
 import '../growth_milestones.dart';
 import '../growth_ops.dart';
@@ -54,13 +58,91 @@ Future<void> applyGrowthPassPhysics(
         ?op.ringId,
     ...held,
   };
-  await store.fadeUnreinforced(sessionId, ownerId, engaged);
-  final touched = await store.bogeys.cope(
-    sessionId,
-    ownerId,
-    copes.keys.toSet(),
-  );
-  if (milestones != null && touched.isNotEmpty) {
-    await LinkedOvercome.offer(milestones, touched, copes);
+  // A fade card the user has not answered yet holds the ring. Another
+  // pass must not wear it down or retire it under the open ask.
+  final pendingFade = await _pendingFadeIds(milestones, sessionId, ownerId);
+  engaged.addAll(pendingFade);
+  final heldBoons = await store.fadeUnreinforced(sessionId, ownerId, engaged);
+  final fresh = await _copesNotYetWorn(store, sessionId, ownerId, copes);
+  fresh.removeWhere((id, _) => pendingFade.contains(id));
+  final cope = await store.bogeys.cope(sessionId, ownerId, fresh.keys.toSet());
+  for (final entry in fresh.entries) {
+    var after = 0;
+    for (final step in cope.steps) {
+      if (step.ring.id == entry.key) after = step.after;
+    }
+    await store.bogeys.noteCoped(entry.key, entry.value, advance: after);
   }
+  if (milestones == null) return;
+  for (final ring in heldBoons) {
+    await GrowthBbExpiry.offer(milestones, ring, reason: GrowthBbExpiry.wear);
+  }
+  if (cope.linked.isNotEmpty) {
+    await LinkedOvercome.offer(milestones, cope.linked, fresh);
+  }
+  final linkedIds = {for (final step in cope.linked) step.ring.id};
+  for (final step in cope.toZero) {
+    if (linkedIds.contains(step.ring.id)) continue;
+    await store.bogeys.setArc(step.ring, falterRun: 0, quiet: true);
+    final current = await _ring(store, sessionId, ownerId, step.ring.id);
+    await GrowthBbExpiry.offer(
+      milestones,
+      current ?? step.ring,
+      reason: GrowthBbExpiry.wear,
+    );
+  }
+}
+
+/// Ring ids with a fade card still waiting on the user.
+Future<Set<String>> _pendingFadeIds(
+  GrowthMilestones? milestones,
+  String sessionId,
+  String ownerId,
+) async {
+  if (milestones == null) return const {};
+  final ids = <String>{};
+  for (final moment in await milestones.momentsFor(
+    sessionId,
+    characterId: ownerId,
+  )) {
+    if (moment.status != 'pending' || moment.ringId == null) continue;
+    if (moment.kind != MilestoneKind.boonFaded.wire &&
+        moment.kind != MilestoneKind.bogeyFaded.wire) {
+      continue;
+    }
+    ids.add(moment.ringId!);
+  }
+  return ids;
+}
+
+/// Drop copes whose positions the beat (or an earlier pass) already wore
+/// at this fire count, so one reply cannot step a flaw twice.
+Future<Map<String, List<int>>> _copesNotYetWorn(
+  GrowthStore store,
+  String sessionId,
+  String ownerId,
+  Map<String, List<int>> copes,
+) async {
+  final byId = {
+    for (final ring in await store.ringsFor(sessionId, ownerId)) ring.id: ring,
+  };
+  final fresh = <String, List<int>>{};
+  for (final entry in copes.entries) {
+    final ring = byId[entry.key];
+    if (ring != null && BoonsBogies.alreadyCoped(ring, entry.value)) continue;
+    fresh[entry.key] = entry.value;
+  }
+  return fresh;
+}
+
+Future<GrowthRingData?> _ring(
+  GrowthStore store,
+  String sessionId,
+  String ownerId,
+  String id,
+) async {
+  for (final ring in await store.ringsFor(sessionId, ownerId)) {
+    if (ring.id == id) return ring;
+  }
+  return null;
 }

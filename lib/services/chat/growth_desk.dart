@@ -15,6 +15,7 @@ import 'package:front_porch_ai/database/database.dart' show GrowthRingData;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/growth_ops.dart';
 import 'package:front_porch_ai/services/chat/growth_physics.dart';
+import 'package:front_porch_ai/services/chat/growth_bb_expiry.dart';
 import 'package:front_porch_ai/services/chat/growth_boons_bogies.dart';
 import 'package:front_porch_ai/services/chat/growth_review.dart';
 import 'package:front_porch_ai/services/chat/growth_kit_seed.dart';
@@ -200,6 +201,7 @@ class GrowthDesk {
   /// exactly how a flaw used to vanish with nothing shown (2026-11-29).
   Future<void> retireGrowthRing(String ringId) async {
     if (await _proposeBogeyOvercome(ringId)) return;
+    if (await _proposeBoonFaded(ringId)) return;
     await _growthStore.retireRing(ringId);
     await refreshCache();
     notify();
@@ -241,6 +243,30 @@ class GrowthDesk {
     for (final ring in rows) {
       if (ring.id != ringId || !BoonsBogies.isBogey(ring)) continue;
       await milestones.proposeOvercome(ring);
+      notify();
+      return true;
+    }
+    return false;
+  }
+
+  /// A Boon's "Retire to past" asks with the fade card and does not retire
+  /// until Accept. False for anything that is not a Boon, and for a host
+  /// without milestones (older tests), where the retire still happens.
+  Future<bool> _proposeBoonFaded(String ringId) async {
+    final sessionId = _currentSessionId;
+    final db = _growthStore.getDb();
+    final milestones = _growthReview.getMilestones();
+    if (sessionId == null || db == null || milestones == null) return false;
+    final rows = await (db.select(
+      db.growthRings,
+    )..where((g) => g.sessionId.equals(sessionId))).get();
+    for (final ring in rows) {
+      if (ring.id != ringId || !BoonsBogies.isBoon(ring)) continue;
+      await GrowthBbExpiry.offer(
+        milestones,
+        ring,
+        reason: GrowthBbExpiry.request,
+      );
       notify();
       return true;
     }
