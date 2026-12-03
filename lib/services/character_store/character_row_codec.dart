@@ -18,14 +18,8 @@ String toBasename(String path) {
 
 String mediaFolderName(String characterName) => characterName.replaceAll(RegExp(r'[^\w\s\-]'), '').replaceAll(' ', '_');
 
-AvatarImage avatarFromRow(rows.AvatarImage a) => AvatarImage(
-  id: a.id,
-  characterId: a.characterId,
-  filename: a.filename,
-  label: a.label,
-  displayOrder: a.displayOrder,
-  createdAt: a.createdAt,
-);
+AvatarImage avatarFromRow(rows.AvatarImage a) =>
+    AvatarImage(id: a.id, characterId: a.characterId, filename: a.filename, label: a.label, displayOrder: a.displayOrder, createdAt: a.createdAt);
 
 CharactersCompanion characterCompanion(CharacterCard card, {required String? dbImagePath}) {
   return CharactersCompanion(

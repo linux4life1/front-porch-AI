@@ -62,15 +62,7 @@ class StoopCommentThread extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StoopCommentRow(
-          comment: comment,
-          user: user,
-          cardOwnerId: cardOwnerId,
-          canModerate: canModerate,
-          now: now,
-          onDelete: onDelete,
-          onReport: onReport,
-        ),
+        StoopCommentRow(comment: comment, user: user, cardOwnerId: cardOwnerId, canModerate: canModerate, now: now, onDelete: onDelete, onReport: onReport),
         if (reply != null)
           Padding(
             padding: const EdgeInsets.only(left: 42, top: 8),

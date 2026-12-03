@@ -86,11 +86,7 @@ class SessionSeed {
       _realismChatSwitch = extSeed.realismEnabled || settings.realismDefault;
       _bbChatSwitch = extSeed.boonsBogiesChoice ?? true;
       _relationshipService.resetForFreshChat();
-      _relationshipService.seedFromCardV2OrExt(
-        shortTermBond: extSeed.shortTermBond,
-        longTermBond: extSeed.longTermBond,
-        trustLevel: extSeed.trustLevel,
-      );
+      _relationshipService.seedFromCardV2OrExt(shortTermBond: extSeed.shortTermBond, longTermBond: extSeed.longTermBond, trustLevel: extSeed.trustLevel);
       _s.expression().resetForFreshChat();
       _s.lorebook().resetLorebookTriggerState();
       _timeService.seedFromV2OrExt(
@@ -141,10 +137,7 @@ class SessionSeed {
         }
         _groupStore.members = groupStartMembers(_activeGroup!, _session.groupCharacters, _session.characterIdFor);
         await _h.rekeyGroupStores();
-        _chaosModeService.seedFromGroupOrExt(
-          _activeGroup!.chaosModeEnabled || settings.chaosModeDefault,
-          _activeGroup!.chaosNsfwEnabled,
-        );
+        _chaosModeService.seedFromGroupOrExt(_activeGroup!.chaosModeEnabled || settings.chaosModeDefault, _activeGroup!.chaosNsfwEnabled);
       }
       _nsfwService.resetForFreshChat();
       _s.lorebook().resetLorebookTriggerState();
@@ -211,10 +204,7 @@ class SessionSeed {
       'refractory_opened': _nsfwService.refractoryOpened,
       if (_nsfwService.refractory.soft) 'refractory_soft': true,
       if (_nsfwService.refractory.peaks.isNotEmpty) 'refractory_peaks': _nsfwService.refractory.peaks,
-      if (_nsfwService.refractory.tail case final tail?) ...{
-        'refractory_tail_minutes': tail.minutes,
-        'refractory_tail_total': tail.total,
-      },
+      if (_nsfwService.refractory.tail case final tail?) ...{'refractory_tail_minutes': tail.minutes, 'refractory_tail_total': tail.total},
       'time_of_day': _timeService.timeOfDay,
       'day_count': _timeService.dayCount,
       'start_day_of_week': _timeService.startDayOfWeekAnchor,
@@ -225,8 +215,7 @@ class SessionSeed {
       'chaos_nsfw_enabled': _chaosModeService.chaosNsfwEnabled,
       'needs_vector': Map<String, int>.from(_needsSimulation.vector),
       if (pockets != null) 'pockets': pockets.toJson(),
-      if (_activeGroup != null)
-        'group_realism_state': {for (final e in _groupStore.members.entries) e.key: e.value.toJson()},
+      if (_activeGroup != null) 'group_realism_state': {for (final e in _groupStore.members.entries) e.key: e.value.toJson()},
     };
     return head;
   }
@@ -268,12 +257,7 @@ class SessionSeed {
       );
     }
     if (state.isNotEmpty) {
-      final synth = ChatMessage(
-        text: '',
-        sender: _session.activeCharacter?.name ?? '',
-        isUser: false,
-        metadata: {'realism_state': state},
-      );
+      final synth = ChatMessage(text: '', sender: _session.activeCharacter?.name ?? '', isUser: false, metadata: {'realism_state': state});
       _nsfwService.carry(() => _s.graph().restores.fromMessage(synth, restoreClock: false));
     }
     _s.clockWriter().syncLoadedSlotClocks();
@@ -341,9 +325,5 @@ Map<String, dynamic> _headRealismState(Map<String, dynamic> head) => <String, dy
   if (head['story_start_date'] != null) 'storyStartDate': head['story_start_date'],
   if (head['pockets'] is Map) 'pockets': head['pockets'],
   if (head['needs_vector'] is Map)
-    'needs': {
-      'vector': Map<String, int>.from(
-        (head['needs_vector'] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
-      ),
-    },
+    'needs': {'vector': Map<String, int>.from((head['needs_vector'] as Map).map((k, v) => MapEntry(k.toString(), (v as num).toInt())))},
 };

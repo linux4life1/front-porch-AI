@@ -67,10 +67,7 @@ class PreferencesInjection with SpeakerCardResolver {
     final lines = <String>[];
 
     if (likes.isNotEmpty || dislikes.isNotEmpty) {
-      final parts = [
-        if (likes.isNotEmpty) 'drawn to ${likes.join(', ')}',
-        if (dislikes.isNotEmpty) 'put off by ${dislikes.join(', ')}',
-      ];
+      final parts = [if (likes.isNotEmpty) 'drawn to ${likes.join(', ')}', if (dislikes.isNotEmpty) 'put off by ${dislikes.join(', ')}'];
       lines.add(
         'Tastes: ${parts.join('; ')} — these colour how they react to what '
         'is already happening; never steer the scene toward them.',
@@ -78,10 +75,7 @@ class PreferencesInjection with SpeakerCardResolver {
     }
 
     if (into.isNotEmpty || notInto.isNotEmpty) {
-      final parts = [
-        if (into.isNotEmpty) 'warms to ${into.join(', ')}',
-        if (notInto.isNotEmpty) 'not interested in ${notInto.join(', ')}',
-      ];
+      final parts = [if (into.isNotEmpty) 'warms to ${into.join(', ')}', if (notInto.isNotEmpty) 'not interested in ${notInto.join(', ')}'];
       lines.add(
         (getIntimateAgencyEnabled?.call() ?? false)
             ? 'In intimate moments: ${parts.join('; ')} — theirs to ACT on, not '

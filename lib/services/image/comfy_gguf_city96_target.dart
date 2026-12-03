@@ -26,12 +26,7 @@ const String _kNoListeners =
 typedef City96Target = ({File? loader, int? pid, String? refused});
 
 bool _desktopRelativeMain(ComfyProcessSnapshot proc, bool isWindows) =>
-    isWindows &&
-    proc.cwd == null &&
-    splitCommandLine(
-          proc.command,
-        ).where((arg) => p.windows.normalize(arg).toLowerCase() == r'comfyui\main.py').length ==
-        1;
+    isWindows && proc.cwd == null && splitCommandLine(proc.command).where((arg) => p.windows.normalize(arg).toLowerCase() == r'comfyui\main.py').length == 1;
 
 bool _desktopEnv(String? executable) {
   if (executable == null) return false;
@@ -39,11 +34,7 @@ bool _desktopEnv(String? executable) {
   return parts.contains('standalone-env') || parts.contains('.venv');
 }
 
-Future<List<String?>> city96LoaderDirs(
-  ComfyProcessSnapshot proc, {
-  bool? isWindows,
-  Future<bool> Function(String)? exists,
-}) async {
+Future<List<String?>> city96LoaderDirs(ComfyProcessSnapshot proc, {bool? isWindows, Future<bool> Function(String)? exists}) async {
   final hints = comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable);
   if (_desktopRelativeMain(proc, isWindows ?? Platform.isWindows) && _desktopEnv(proc.executable)) {
     return [await _desktopMainDir(proc, exists ?? (path) => File(path).exists())];
@@ -69,11 +60,7 @@ Future<String?> _desktopMainDir(ComfyProcessSnapshot proc, Future<bool> Function
   return found.length == 1 ? found.single : null;
 }
 
-Future<City96Target> city96TargetForUrl(
-  String comfyUrl, {
-  List<ComfyProcessSnapshot>? processes,
-  ComfyProcessProbe probe = const ComfyProcessProbe(),
-}) async {
+Future<City96Target> city96TargetForUrl(String comfyUrl, {List<ComfyProcessSnapshot>? processes, ComfyProcessProbe probe = const ComfyProcessProbe()}) async {
   final port = comfyUrlPort(comfyUrl);
   final procs = processes ?? await scanComfyProcesses();
   String? me;
@@ -122,10 +109,7 @@ Future<City96Target> city96TargetForUrl(
   return (loader: null, pid: null, refused: unverified);
 }
 
-Future<File?> city96LoaderForUrl(
-  String comfyUrl, {
-  List<ComfyProcessSnapshot>? processes,
-  ComfyProcessProbe probe = const ComfyProcessProbe(),
-}) async => (await city96TargetForUrl(comfyUrl, processes: processes, probe: probe)).loader;
+Future<File?> city96LoaderForUrl(String comfyUrl, {List<ComfyProcessSnapshot>? processes, ComfyProcessProbe probe = const ComfyProcessProbe()}) async =>
+    (await city96TargetForUrl(comfyUrl, processes: processes, probe: probe)).loader;
 
 Future<int?> city96PidForUrl(String comfyUrl) async => (await city96TargetForUrl(comfyUrl)).pid;

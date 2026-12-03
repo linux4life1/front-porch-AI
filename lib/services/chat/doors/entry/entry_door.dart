@@ -89,8 +89,7 @@ class EntryDoor {
           _session.activeCharacter = card;
         }
       }
-    } else if (_session.activeCharacter != null &&
-        (_session.activeCharacter!.dbId == null || _session.activeCharacter!.dbId == card.dbId)) {
+    } else if (_session.activeCharacter != null && (_session.activeCharacter!.dbId == null || _session.activeCharacter!.dbId == card.dbId)) {
       _session.activeCharacter = card;
     }
     _d.services.controls().refreshEnjoysLowHygieneFromActiveCharacter();

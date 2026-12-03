@@ -31,13 +31,7 @@ class GrowthActionsRow extends StatelessWidget {
   final String characterName;
   final Color accent;
 
-  const GrowthActionsRow({
-    super.key,
-    required this.chatService,
-    required this.characterId,
-    required this.characterName,
-    required this.accent,
-  });
+  const GrowthActionsRow({super.key, required this.chatService, required this.characterId, required this.characterName, required this.accent});
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +61,7 @@ class GrowthActionsRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            onPressed: () =>
-                plantGrowthRing(context, chatService, characterId: characterId, characterName: characterName),
+            onPressed: () => plantGrowthRing(context, chatService, characterId: characterId, characterName: characterName),
             icon: Icon(Icons.spa, size: 13, color: AppColors.iconSecondary(context)),
             label: Text('Plant a ring', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
           ),
@@ -78,8 +71,7 @@ class GrowthActionsRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            onPressed: () =>
-                confirmGrowthReset(context, chatService, characterId: characterId, characterName: characterName),
+            onPressed: () => confirmGrowthReset(context, chatService, characterId: characterId, characterName: characterName),
             child: Text('Reset', style: TextStyle(fontSize: 11, color: AppColors.negativeAccentOf(context))),
           ),
           if (chatService.growthKitReplayAvailable && chatService.growthKitOffer == null)
@@ -113,10 +105,7 @@ void showGrowthSettingsDialog(BuildContext context, StorageService storage) {
             contentPadding: EdgeInsets.zero,
             value: storage.memorySettings.growthReviewFirst,
             activeTrackColor: AppColors.porchHoneyOf(context),
-            title: Text(
-              'Review growth before it applies',
-              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-            ),
+            title: Text('Review growth before it applies', style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
             subtitle: Text(
               'Off (default): characters grow on their own. On: proposed '
               'rings wait for your approval.',
@@ -134,35 +123,20 @@ void showGrowthSettingsDialog(BuildContext context, StorageService storage) {
   );
 }
 
-Future<void> plantGrowthRing(
-  BuildContext context,
-  ChatService chatService, {
-  required String characterId,
-  required String characterName,
-}) async {
+Future<void> plantGrowthRing(BuildContext context, ChatService chatService, {required String characterId, required String characterName}) async {
   final draft = await GrowthRingEditorDialog.show(context, title: 'Plant a ring for $characterName');
   if (draft == null) return;
   await chatService.plantGrowthRingFor(characterId, draft.$1, category: draft.$2);
 }
 
 Future<void> editGrowthRing(BuildContext context, ChatService chatService, GrowthRingData ring) async {
-  final draft = await GrowthRingEditorDialog.show(
-    context,
-    title: 'Edit ring',
-    initialContent: ring.content,
-    initialCategory: ring.category,
-  );
+  final draft = await GrowthRingEditorDialog.show(context, title: 'Edit ring', initialContent: ring.content, initialCategory: ring.category);
   if (draft == null) return;
   final category = BoonsBogies.isBoonOrBogey(ring) ? ring.category : draft.$2;
   await chatService.editGrowthRing(ring, text: draft.$1, category: category);
 }
 
-Future<void> confirmGrowthReset(
-  BuildContext context,
-  ChatService chatService, {
-  required String characterId,
-  required String characterName,
-}) async {
+Future<void> confirmGrowthReset(BuildContext context, ChatService chatService, {required String characterId, required String characterName}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(

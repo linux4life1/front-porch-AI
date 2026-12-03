@@ -32,8 +32,7 @@ class LiveGenerationStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Consumer<ChatService>(
-    builder: (context, chat, _) =>
-        chat.isGenerating ? RepaintBoundary(child: GenerationStatusBar(chatService: chat)) : const SizedBox.shrink(),
+    builder: (context, chat, _) => chat.isGenerating ? RepaintBoundary(child: GenerationStatusBar(chatService: chat)) : const SizedBox.shrink(),
   );
 }
 
@@ -68,32 +67,12 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
     final phase = cs.generationPhase;
 
     final (String label, Color accentColor, IconData icon, bool showMetrics) = switch (phase) {
-      GenerationPhase.preparing => (
-        'Assembling prompt...',
-        ChatColors.preparingOf(context),
-        Icons.build_rounded,
-        false,
-      ),
+      GenerationPhase.preparing => ('Assembling prompt...', ChatColors.preparingOf(context), Icons.build_rounded, false),
       GenerationPhase.prefilling => _prefillLabel(cs),
       GenerationPhase.thinking => _thinkingLabel(cs),
-      GenerationPhase.buffering => (
-        'Buffering tokens...',
-        ChatColors.bufferingOf(context),
-        Icons.hourglass_top_rounded,
-        true,
-      ),
-      GenerationPhase.generating => (
-        'Generating response...',
-        ChatColors.generatingOf(context),
-        Icons.bolt_rounded,
-        true,
-      ),
-      GenerationPhase.impersonating => (
-        'Writing your reply…',
-        AppColors.porchAmberOf(context),
-        Icons.auto_fix_high,
-        false,
-      ),
+      GenerationPhase.buffering => ('Buffering tokens...', ChatColors.bufferingOf(context), Icons.hourglass_top_rounded, true),
+      GenerationPhase.generating => ('Generating response...', ChatColors.generatingOf(context), Icons.bolt_rounded, true),
+      GenerationPhase.impersonating => ('Writing your reply…', AppColors.porchAmberOf(context), Icons.auto_fix_high, false),
       GenerationPhase.idle => ('Idle', AppColors.textTertiary(context), Icons.check_rounded, false),
     };
 
@@ -119,23 +98,14 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(
-                    color: accentColor.withValues(alpha: 0.9),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: accentColor.withValues(alpha: 0.9), fontSize: 12, fontWeight: FontWeight.w600),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (showMetrics) ...[
                 Text(
                   '${cs.tokensPerSecond.toStringAsFixed(1)} t/s',
-                  style: TextStyle(
-                    color: ChatColors.speedOf(context),
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'monospace',
-                  ),
+                  style: TextStyle(color: ChatColors.speedOf(context), fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
                 ),
                 const SizedBox(width: 10),
                 Text(
@@ -163,24 +133,14 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
         value: cs.generationProgress,
         minHeight: 4,
         backgroundColor: AppColors.borderOf(context).withValues(alpha: 0.08),
-        valueColor: AlwaysStoppedAnimation<Color>(
-          Color.lerp(accentColor, ChatColors.generatingOf(context), cs.generationProgress)!,
-        ),
+        valueColor: AlwaysStoppedAnimation<Color>(Color.lerp(accentColor, ChatColors.generatingOf(context), cs.generationProgress)!),
       );
     }
     if (phase == GenerationPhase.prefilling) {
       final live = cs.activeLiveProgress;
-      final estimated = live?.estimatedPromptFraction(
-        tokensPerSecond: _prefillSpeed(cs),
-        requestElapsed: _ownRequestElapsed(cs),
-      );
+      final estimated = live?.estimatedPromptFraction(tokensPerSecond: _prefillSpeed(cs), requestElapsed: _ownRequestElapsed(cs));
       if (live != null && estimated != null) {
-        return PromptProgressBar(
-          confirmed: live.confirmedFraction() ?? 0,
-          estimated: estimated,
-          passEpoch: live.passEpoch,
-          color: accentColor,
-        );
+        return PromptProgressBar(confirmed: live.confirmedFraction() ?? 0, estimated: estimated, passEpoch: live.passEpoch, color: accentColor);
       }
     }
     return LinearProgressIndicator(
@@ -196,9 +156,7 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
     final color = ChatColors.prefillingOf(context);
 
     final live = cs.activeLiveProgress;
-    final String? busyWith = cs.isSummaryGenerating
-        ? 'journal pass'
-        : (cs.isGrowthPassRunning ? 'growth pass' : live?.heldBy);
+    final String? busyWith = cs.isSummaryGenerating ? 'journal pass' : (cs.isGrowthPassRunning ? 'growth pass' : live?.heldBy);
     final queueNote = (live != null && live.isFresh && live.waitingCount > 0)
         ? ' — ${live.waitingCount} request${live.waitingCount == 1 ? '' : 's'} queued'
         : '';
@@ -209,17 +167,10 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
       final pct = (confirmed * 100).toInt();
       final counts = '${_fmtExact(live.promptConfirmed)} / ${_fmtExact(live.promptTotal)} tokens';
       final left = busyWith == null
-          ? _fmtLeft(
-              live.estimatedPromptSecondsLeft(
-                tokensPerSecond: _prefillSpeed(cs),
-                requestElapsed: _ownRequestElapsed(cs),
-              ),
-            )
+          ? _fmtLeft(live.estimatedPromptSecondsLeft(tokensPerSecond: _prefillSpeed(cs), requestElapsed: _ownRequestElapsed(cs)))
           : '';
       if (busyWith != null) {
-        final stage = live.genTotal > 0
-            ? 'writing (${live.genCurrent} tokens)'
-            : (rawDone ? 'finishing up' : 'reading $counts ($pct%)');
+        final stage = live.genTotal > 0 ? 'writing (${live.genCurrent} tokens)' : (rawDone ? 'finishing up' : 'reading $counts ($pct%)');
         return ('Waiting — $busyWith is using the model: $stage$elapsedStr', color, Icons.hourglass_top_rounded, false);
       }
       if (!rawDone) {
@@ -236,9 +187,7 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
     }
 
     if (!cs.prefillMetricsAreMeasured) {
-      final label = busyWith != null
-          ? 'Waiting — $busyWith is using the model$elapsedStr'
-          : 'Processing prompt$elapsedStr$queueNote';
+      final label = busyWith != null ? 'Waiting — $busyWith is using the model$elapsedStr' : 'Processing prompt$elapsedStr$queueNote';
       return (label, color, Icons.memory_rounded, false);
     }
     final promptTokens = cs.prefillPromptTokens;
@@ -259,9 +208,7 @@ class _GenerationStatusBarState extends State<GenerationStatusBar> {
     }
     final parts = <String>[if (tokenStr.isNotEmpty) tokenStr, if (speedStr.isNotEmpty) speedStr];
     final detail = parts.isNotEmpty ? ' — ${parts.join(', ')}' : '';
-    final label = busyWith != null
-        ? 'Waiting — $busyWith is using the model$elapsedStr'
-        : 'Processing prompt$elapsedStr$detail';
+    final label = busyWith != null ? 'Waiting — $busyWith is using the model$elapsedStr' : 'Processing prompt$elapsedStr$detail';
     return (label, color, Icons.memory_rounded, false);
   }
 

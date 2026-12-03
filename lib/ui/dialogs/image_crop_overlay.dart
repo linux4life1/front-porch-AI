@@ -48,13 +48,7 @@ class CropFillBasePainter extends CustomPainter {
 }
 
 class CropOverlayPainter extends CustomPainter {
-  const CropOverlayPainter({
-    required this.cropVp,
-    required this.accent,
-    required this.scrim,
-    required this.showEdgeHandles,
-    required this.circleGuide,
-  });
+  const CropOverlayPainter({required this.cropVp, required this.accent, required this.scrim, required this.showEdgeHandles, required this.circleGuide});
 
   final Rect cropVp;
   final Color accent;
@@ -64,11 +58,7 @@ class CropOverlayPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final outside = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(Offset.zero & size),
-      Path()..addRect(cropVp),
-    );
+    final outside = Path.combine(PathOperation.difference, Path()..addRect(Offset.zero & size), Path()..addRect(cropVp));
     canvas.drawPath(outside, Paint()..color = scrim);
 
     final border = Paint()
@@ -107,9 +97,5 @@ class CropOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CropOverlayPainter old) =>
-      old.cropVp != cropVp ||
-      old.accent != accent ||
-      old.scrim != scrim ||
-      old.showEdgeHandles != showEdgeHandles ||
-      old.circleGuide != circleGuide;
+      old.cropVp != cropVp || old.accent != accent || old.scrim != scrim || old.showEdgeHandles != showEdgeHandles || old.circleGuide != circleGuide;
 }

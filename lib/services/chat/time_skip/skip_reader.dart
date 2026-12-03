@@ -16,13 +16,7 @@ import 'package:front_porch_ai/services/chat/story_clock.dart';
 import 'package:front_porch_ai/services/chat/time_skip/skip_verdict.dart';
 
 class SkipReader {
-  const SkipReader({
-    required this.fireLLMEval,
-    required this.stripThinkBlocks,
-    this.fireToolEval,
-    this.probe,
-    this.getBackendIdentity,
-  });
+  const SkipReader({required this.fireLLMEval, required this.stripThinkBlocks, this.fireToolEval, this.probe, this.getBackendIdentity});
 
   final Future<String?> Function(String prompt) fireLLMEval;
   final String Function(String text) stripThinkBlocks;

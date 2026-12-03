@@ -80,13 +80,7 @@ class StoopFollowedCreator {
   final String? verification;
   final int followers;
   final String? avatarAssetId;
-  const StoopFollowedCreator({
-    required this.id,
-    required this.displayName,
-    this.verification,
-    required this.followers,
-    this.avatarAssetId,
-  });
+  const StoopFollowedCreator({required this.id, required this.displayName, this.verification, required this.followers, this.avatarAssetId});
 
   factory StoopFollowedCreator.fromJson(Map<String, dynamic> j) => StoopFollowedCreator(
     id: j['id'] as String? ?? '',

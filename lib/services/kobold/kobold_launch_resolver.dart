@@ -74,12 +74,7 @@ KoboldLaunch resolveKoboldLaunch(StorageService storage, {String? pickedModel, S
 
   final picked = pickedModel?.trim() ?? '';
   final model = owned ?? (picked.isNotEmpty ? picked : b.lastUsedModelPath?.trim() ?? '');
-  return KoboldLaunch(
-    modelPath: model,
-    kcppsPath: preset,
-    mmprojPath: model.isEmpty ? null : storage.presetSettings.modelMmprojMap[model],
-    note: note,
-  );
+  return KoboldLaunch(modelPath: model, kcppsPath: preset, mmprojPath: model.isEmpty ? null : storage.presetSettings.modelMmprojMap[model], note: note);
 }
 
 Future<String?> koboldLaunchProblem(StorageService storage, {String? pickedModel}) async {

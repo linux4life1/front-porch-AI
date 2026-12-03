@@ -85,13 +85,7 @@ class TtsSpeaker {
     final speed = _c.storage.ttsSettings.ttsSpeechRate;
 
     final textHash = sanitized.hashCode;
-    final cached = _c.cache.hit(
-      messageId: messageId,
-      textHash: textHash,
-      voice: voice,
-      engine: _c.storage.ttsSettings.ttsEngine,
-      speed: speed,
-    );
+    final cached = _c.cache.hit(messageId: messageId, textHash: textHash, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
     if (cached != null) {
       print('TTS: cache hit for message $messageId');
       _c.state.isSpeaking = true;
@@ -116,9 +110,7 @@ class TtsSpeaker {
       _c.cache.clear();
     }
 
-    print(
-      'TTS: engine=${_c.storage.ttsSettings.ttsEngine}, voice=$voice, text="${sanitized.substring(0, sanitized.length.clamp(0, 60))}..."',
-    );
+    print('TTS: engine=${_c.storage.ttsSettings.ttsEngine}, voice=$voice, text="${sanitized.substring(0, sanitized.length.clamp(0, 60))}..."');
     _c.state.isSpeaking = true;
     _c.state.isGenerating = true;
     _c.state.generationProgress = 0.0;
@@ -170,8 +162,7 @@ class TtsSpeaker {
             return;
           }
 
-          final bool readEverythingMode =
-              !_c.storage.ttsSettings.ttsIgnoreAsterisks && !_c.storage.ttsSettings.ttsNarrateQuotedOnly;
+          final bool readEverythingMode = !_c.storage.ttsSettings.ttsIgnoreAsterisks && !_c.storage.ttsSettings.ttsNarrateQuotedOnly;
 
           final List<KokoroChunk> chunks;
           if (readEverythingMode) {
@@ -185,15 +176,7 @@ class TtsSpeaker {
               chunkSize: KokoroChunker.verbatimChunkSize,
             );
           } else {
-            chunks = KokoroChunker.split(
-              text: sanitized,
-              voice: voice,
-              speed: speed,
-              lang: 'en-us',
-              modelPath: '',
-              voicesPath: '',
-              maxChars: 450,
-            );
+            chunks = KokoroChunker.split(text: sanitized, voice: voice, speed: speed, lang: 'en-us', modelPath: '', voicesPath: '', maxChars: 450);
           }
 
           final total = chunks.length;
@@ -292,9 +275,7 @@ class TtsSpeaker {
         _audioCollector = OrderedAudioCollector(maxLookahead: _c.storage.ttsSettings.ttsAudioLookahead);
         _audioCollector!.reset(); // Ensure clean state for new utterance
 
-        debugPrint(
-          '[TtsService] Starting parallel generation of ${sentences.length} sentences (concurrency=$maxConcurrency)',
-        );
+        debugPrint('[TtsService] Starting parallel generation of ${sentences.length} sentences (concurrency=$maxConcurrency)');
 
         for (int batchStart = 0; batchStart < sentences.length; batchStart += maxConcurrency) {
           if (!mine()) break;
@@ -354,14 +335,7 @@ class TtsSpeaker {
       }
 
       if (audioFile != null && mine()) {
-        _c.cache.store(
-          audioFile,
-          messageId: messageId,
-          textHash: sanitized.hashCode,
-          voice: voice,
-          engine: _c.storage.ttsSettings.ttsEngine,
-          speed: speed,
-        );
+        _c.cache.store(audioFile, messageId: messageId, textHash: sanitized.hashCode, voice: voice, engine: _c.storage.ttsSettings.ttsEngine, speed: speed);
         await _c.player.play(audioFile);
       }
     } on ElevenLabsApiException catch (e) {

@@ -27,16 +27,10 @@ import 'package:front_porch_ai/ui/pages/worlds/worlds.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-Future<String?> showClimateEditorDialog(
-  BuildContext context, {
-  required String worldName,
-  String? existingBiomeJson,
-  required bool fahrenheit,
-}) {
+Future<String?> showClimateEditorDialog(BuildContext context, {required String worldName, String? existingBiomeJson, required bool fahrenheit}) {
   return showDialog<String?>(
     context: context,
-    builder: (_) =>
-        _ClimateEditorDialog(worldName: worldName, existingBiomeJson: existingBiomeJson, fahrenheit: fahrenheit),
+    builder: (_) => _ClimateEditorDialog(worldName: worldName, existingBiomeJson: existingBiomeJson, fahrenheit: fahrenheit),
   );
 }
 
@@ -62,12 +56,8 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
     for (final s in kSeasons) s: [for (var i = 0; i < kWeatherConditions.length; i++) TextEditingController()],
   };
   final Map<String, SkinDraft> _skins = {for (final c in kWeatherConditions) c: SkinDraft()};
-  final Map<String, TextEditingController> _skinLabelCtls = {
-    for (final c in kWeatherConditions) c: TextEditingController(),
-  };
-  final Map<String, TextEditingController> _skinFlavourCtls = {
-    for (final c in kWeatherConditions) c: TextEditingController(),
-  };
+  final Map<String, TextEditingController> _skinLabelCtls = {for (final c in kWeatherConditions) c: TextEditingController()};
+  final Map<String, TextEditingController> _skinFlavourCtls = {for (final c in kWeatherConditions) c: TextEditingController()};
   double _diurnal = 1.0;
   BiomePreview? _preview;
   List<String> _ids = List<String>.from(kSeasons);
@@ -186,15 +176,13 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
       displayName: widget.worldName.trim().isEmpty ? 'Custom climate' : widget.worldName.trim(),
       description: 'Custom climate for ${widget.worldName}',
       weights: {
-        for (final s in _ids)
-          s: [for (final ctl in _weightCtls[s]!) (int.tryParse(ctl.text.trim()) ?? 0).clamp(0, 999)],
+        for (final s in _ids) s: [for (final ctl in _weightCtls[s]!) (int.tryParse(ctl.text.trim()) ?? 0).clamp(0, 999)],
       },
       baseTemp: {for (final s in _ids) s: _seasonBand[s]!.index},
       bandRange: range,
       displayAnchorsC: {
         for (final s in _ids)
-          if (_needsAnchor(s) && int.tryParse(_anchorCtls[s]!.text.trim()) != null)
-            s: _fromDisplay(int.parse(_anchorCtls[s]!.text.trim())).clamp(-273, 2000),
+          if (_needsAnchor(s) && int.tryParse(_anchorCtls[s]!.text.trim()) != null) s: _fromDisplay(int.parse(_anchorCtls[s]!.text.trim())).clamp(-273, 2000),
       },
       diurnalAmplitude: _diurnal,
       seasonLabels: {
@@ -305,11 +293,7 @@ class _ClimateEditorDialogState extends State<_ClimateEditorDialog> {
                 ),
               ),
               Divider(height: 1, color: AppColors.borderOf(context)),
-              ClimateEditorFooter(
-                canSave: errors.isEmpty,
-                onCancel: () => Navigator.maybePop(context),
-                onSave: () => Navigator.pop(context, _draftJson),
-              ),
+              ClimateEditorFooter(canSave: errors.isEmpty, onCancel: () => Navigator.maybePop(context), onSave: () => Navigator.pop(context, _draftJson)),
             ],
           ),
         ),

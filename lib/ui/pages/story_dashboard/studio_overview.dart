@@ -31,13 +31,7 @@ class StudioOverview extends StatelessWidget {
   final StoryStudioActions actions;
   final ValueChanged<StudioSection> onOpen;
 
-  const StudioOverview({
-    super.key,
-    required this.project,
-    required this.pipeline,
-    required this.actions,
-    required this.onOpen,
-  });
+  const StudioOverview({super.key, required this.project, required this.pipeline, required this.actions, required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +67,7 @@ class StudioOverview extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          StudioUpNextCard(
-            project: project,
-            pipeline: pipeline,
-            actions: actions,
-            onRead: () => onOpen(StudioSection.read),
-          ),
+          StudioUpNextCard(project: project, pipeline: pipeline, actions: actions, onRead: () => onOpen(StudioSection.read)),
           const SizedBox(height: 12),
           if (wide)
             Row(
@@ -125,11 +114,7 @@ class StudioBibleCard extends StatelessWidget {
             Expanded(
               child: Text(label, style: StudioType.ui(context, weight: FontWeight.w600)),
             ),
-            StoryIconButton(
-              Icons.edit_outlined,
-              tooltip: 'Edit $label',
-              onPressed: () => actions.editBibleField(project, label, value, set),
-            ),
+            StoryIconButton(Icons.edit_outlined, tooltip: 'Edit $label', onPressed: () => actions.editBibleField(project, label, value, set)),
           ],
         ),
         Text(
@@ -156,11 +141,7 @@ class StudioBibleCard extends StatelessWidget {
                       icon: Icons.timeline,
                       onPressed: running ? null : () => actions.rewriteArc(project),
                     ),
-                  StoryButton.ghost(
-                    'Regenerate…',
-                    icon: Icons.refresh,
-                    onPressed: running ? null : () => actions.regenerateBible(project),
-                  ),
+                  StoryButton.ghost('Regenerate…', icon: Icons.refresh, onPressed: running ? null : () => actions.regenerateBible(project)),
                 ],
               ),
             ),

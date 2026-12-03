@@ -34,11 +34,7 @@ String studioNoModelWords(String backend) {
   }
 }
 
-String studioUnfilledWords({
-  required Set<String>? unfilled,
-  required List<ComfyModelSlot> slots,
-  String primaryFile = '',
-}) {
+String studioUnfilledWords({required Set<String>? unfilled, required List<ComfyModelSlot> slots, String primaryFile = ''}) {
   if (unfilled == null) return kStudioGraphUnreadable;
   if (isQwenImage21(primaryFile) && unfilled.contains('%MODEL_CLIP%')) {
     return 'this model needs the Qwen3-VL 8B text encoder. Choose it for '
@@ -74,12 +70,7 @@ String studioNothingListedWords(String backend) {
       '$name, then press Refresh models.';
 }
 
-String studioNotReadyLine({
-  required StudioReadiness readiness,
-  required String backendName,
-  String primaryFile = '',
-  bool loaderNoteShown = false,
-}) {
+String studioNotReadyLine({required StudioReadiness readiness, required String backendName, String primaryFile = '', bool loaderNoteShown = false}) {
   final message = readiness.message?.trim() ?? '';
   switch (readiness.kind) {
     case StudioReady.ready:

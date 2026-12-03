@@ -35,10 +35,7 @@ class CallModelSwap {
 
   void enter() {
     if (_callEvalModelOriginal != null) return; // already parked this turn
-    if (!_callMode ||
-        _storageService.sttSettings.callModelName.isEmpty ||
-        _llmProvider == null ||
-        _llmProvider!.isLocal) {
+    if (!_callMode || _storageService.sttSettings.callModelName.isEmpty || _llmProvider == null || _llmProvider!.isLocal) {
       return;
     }
     _callEvalModelOriginal = _llmProvider!.openRouterService.modelName;

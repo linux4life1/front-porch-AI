@@ -58,10 +58,7 @@ class GroupMembersStep extends StatelessWidget {
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 6),
-        Text(
-          'Build your roster. At least 2 characters required.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Build your roster. At least 2 characters required.', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 16),
 
         Row(
@@ -74,10 +71,7 @@ class GroupMembersStep extends StatelessWidget {
               const SizedBox(width: 12),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                decoration: BoxDecoration(
-                  color: StatusColors.dangerWashOf(context, 0.15),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                decoration: BoxDecoration(color: StatusColors.dangerWashOf(context, 0.15), borderRadius: BorderRadius.circular(4)),
                 child: Text(
                   'Minimum 2 required',
                   style: TextStyle(color: StatusColors.dangerOf(context), fontSize: 12, fontWeight: FontWeight.w600),
@@ -125,11 +119,7 @@ class GroupMembersStep extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         'Starts away',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
                       Text(pickState, style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                     ],

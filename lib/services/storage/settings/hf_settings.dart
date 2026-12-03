@@ -24,8 +24,7 @@ class HfSettings with SettingsBase {
   String get token => _token;
   bool get hasToken => _token.isNotEmpty;
 
-  Map<String, String> headersFor(Uri url, String hfHost) =>
-      hasToken && url.host == hfHost ? {'Authorization': 'Bearer $_token'} : const {};
+  Map<String, String> headersFor(Uri url, String hfHost) => hasToken && url.host == hfHost ? {'Authorization': 'Bearer $_token'} : const {};
 
   void load() {
     _token = prefs?.getString(k('hf_token'))?.trim() ?? '';

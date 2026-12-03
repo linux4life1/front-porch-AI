@@ -78,12 +78,7 @@ class KcppsDraft {
 
   String get chatTemplatePath => kcppsChatTemplatePath(extras);
 
-  factory KcppsDraft.fromConfig(
-    String name,
-    KoboldLaunchConfig c, {
-    bool recurrent = false,
-    Map<String, dynamic>? raw,
-  }) {
+  factory KcppsDraft.fromConfig(String name, KoboldLaunchConfig c, {bool recurrent = false, Map<String, dynamic>? raw}) {
     final swa = c.contextMode == ContextManagementMode.slidingWindowAttention;
     return KcppsDraft(
       name: name,
@@ -98,14 +93,7 @@ class KcppsDraft {
       manual: !c.layersAreAutomatic,
       gpuLayers: c.layersAreAutomatic ? 0 : c.gpuLayers,
       moeCpuLayers: c.moeExpertsOnCpu ? c.moeCpuLayers ?? 999 : 0,
-      slots: swa
-          ? 0
-          : koboldSmartCacheSlots(
-              asked: c.smartCacheSlots,
-              recurrent: recurrent,
-              fastForward: true,
-              contextShift: c.contextShift,
-            ),
+      slots: swa ? 0 : koboldSmartCacheSlots(asked: c.smartCacheSlots, recurrent: recurrent, fastForward: true, contextShift: c.contextShift),
       slidingWindow: swa,
       swaLeftAsWritten: raw != null && kcppsLeavesSwaToKobold(raw)
           ? {
@@ -163,13 +151,7 @@ class KcppsDraft {
       useMtp: useMtp,
       cudaOptions: cudaOptions,
       extras: extras,
-    ).copyWith(
-      mmprojOnCpu: mmprojOnCpu,
-      threads: threads,
-      moreGpuIds: moreGpuIds,
-      logicalBatchSize: logicalBatchSize,
-      measured: measured,
-    );
+    ).copyWith(mmprojOnCpu: mmprojOnCpu, threads: threads, moreGpuIds: moreGpuIds, logicalBatchSize: logicalBatchSize, measured: measured);
   }
 
   Map<String, dynamic> toMap({
@@ -258,11 +240,7 @@ class KcppsDraft {
 
   KcppsDraft editedFrom(KcppsDraft was) {
     final m = measured;
-    final changed =
-        batchSize != was.batchSize ||
-        logicalBatchSize != was.logicalBatchSize ||
-        flashAttention != was.flashAttention ||
-        mmq != was.mmq;
+    final changed = batchSize != was.batchSize || logicalBatchSize != was.logicalBatchSize || flashAttention != was.flashAttention || mmq != was.mmq;
     return m != null && identical(m, was.measured) && changed ? copyWith(unmeasured: true) : this;
   }
 }

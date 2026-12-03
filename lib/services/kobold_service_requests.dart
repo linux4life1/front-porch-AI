@@ -167,12 +167,7 @@ extension KoboldServiceRequests on KoboldService {
       if (!touched || chat == null) {
         done();
       } else {
-        unawaited(
-          _keeper
-              .chatEnd(chat, ok: sent && !broken)
-              .catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e'))
-              .whenComplete(done),
-        );
+        unawaited(_keeper.chatEnd(chat, ok: sent && !broken).catchError((Object e) => debugPrint('[Kobold] saving the chat failed: $e')).whenComplete(done));
       }
     }
   }

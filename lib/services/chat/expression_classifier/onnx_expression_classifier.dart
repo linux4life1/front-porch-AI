@@ -58,9 +58,7 @@ class OnnxExpressionClassifier {
       return _label ?? EmotionLabels.nuancedToStandard[lower] ?? 'neutral';
     }
 
-    if ((_cachedForEmotion != lower || messageCount != _lastMessageCount || lastAiMsgText != _lastMessageText) &&
-        !_classifying &&
-        _debounce == null) {
+    if ((_cachedForEmotion != lower || messageCount != _lastMessageCount || lastAiMsgText != _lastMessageText) && !_classifying && _debounce == null) {
       _debounce = Timer(const Duration(milliseconds: 500), () {
         _debounce = null;
         classify(lower);

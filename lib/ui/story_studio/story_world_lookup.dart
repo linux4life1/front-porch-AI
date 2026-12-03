@@ -52,8 +52,7 @@ String? storyWorldLine(StoryProject p, WorldRepository? worlds) {
 
 String storyWorldBriefLine(StoryWorldBrief brief) => StoryWorldSummary.of(brief).briefLine;
 
-bool storySceneIsNewPlace(StoryProject p, StoryScene s) =>
-    (p.worldId?.isNotEmpty ?? false) && s.placeId.isEmpty && s.location.trim().isNotEmpty;
+bool storySceneIsNewPlace(StoryProject p, StoryScene s) => (p.worldId?.isNotEmpty ?? false) && s.placeId.isEmpty && s.location.trim().isNotEmpty;
 
 class StoryWorldPick {
   const StoryWorldPick({required this.placeId, required this.worldName, required this.detail, this.fromChat = false});
@@ -72,12 +71,7 @@ StoryWorldPick? storyWorldPickFor(World chosen, WorldRepository worlds, {bool fr
   final brief = worldBriefFrom(worlds, start.id);
   if (brief.isEmpty) return null;
   final summary = StoryWorldSummary.of(brief);
-  return StoryWorldPick(
-    placeId: summary.placeId,
-    worldName: summary.worldName,
-    detail: summary.detail(brief),
-    fromChat: fromChat,
-  );
+  return StoryWorldPick(placeId: summary.placeId, worldName: summary.worldName, detail: summary.detail(brief), fromChat: fromChat);
 }
 
 StoryWorldPick? storyWorldPickFromProject(StoryProject p, WorldRepository? worlds) {
@@ -85,11 +79,7 @@ StoryWorldPick? storyWorldPickFromProject(StoryProject p, WorldRepository? world
   if (id == null || id.isEmpty) return null;
   final place = worlds?.worldById(id);
   if (place == null || worlds == null) {
-    return StoryWorldPick(
-      placeId: id,
-      worldName: p.worldName,
-      detail: worlds == null || worlds.isLoading ? '' : 'no longer in the library',
-    );
+    return StoryWorldPick(placeId: id, worldName: p.worldName, detail: worlds == null || worlds.isLoading ? '' : 'no longer in the library');
   }
   return storyWorldPickFor(place, worlds);
 }

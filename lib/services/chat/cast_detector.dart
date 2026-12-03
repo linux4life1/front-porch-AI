@@ -202,8 +202,7 @@ class CastDetector {
     return ta.any(tb.contains);
   }
 
-  Set<String> _significantTokens(String lowerName) =>
-      lowerName.split(RegExp(r'[^a-z0-9]+')).where((t) => t.length >= 3 && !_nameStopwords.contains(t)).toSet();
+  Set<String> _significantTokens(String lowerName) => lowerName.split(RegExp(r'[^a-z0-9]+')).where((t) => t.length >= 3 && !_nameStopwords.contains(t)).toSet();
 
   static const Set<String> _nameStopwords = {
     'the',

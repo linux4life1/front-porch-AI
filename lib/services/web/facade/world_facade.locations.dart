@@ -29,8 +29,7 @@ class WorldLocationsRelay {
   List<Map<String, dynamic>> parentCandidates(String forNameOrId) {
     final self = forNameOrId.isEmpty ? null : _worlds.resolveWorld(forNameOrId);
     return [
-      for (final c in parentPickCandidates(self, _worlds.placeWorlds, _worlds.worldById))
-        {'id': c.id, 'name': c.name, 'parentWorldId': c.parentWorldId},
+      for (final c in parentPickCandidates(self, _worlds.placeWorlds, _worlds.worldById)) {'id': c.id, 'name': c.name, 'parentWorldId': c.parentWorldId},
     ];
   }
 

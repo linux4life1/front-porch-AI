@@ -96,28 +96,15 @@ class BurstParticle {
 }
 
 class MilestoneBurst {
-  MilestoneBurst._(this.kind, this.seed, this.particles)
-    : duration = particles.fold(0, (d, p) => max(d, p.delay + p.life));
+  MilestoneBurst._(this.kind, this.seed, this.particles) : duration = particles.fold(0, (d, p) => max(d, p.delay + p.life));
 
   factory MilestoneBurst.plan(BurstKind kind, int seed) {
     final rng = Mulberry32(seed);
     double r(double lo, double hi) => lo + (hi - lo) * rng.next();
     final ps = <BurstParticle>[];
 
-    void glow(int color, double vy) => ps.add(
-      BurstParticle(
-        shape: BurstShape.glow,
-        color: color,
-        x: 0,
-        y: 0,
-        vx: 0,
-        vy: vy,
-        size: 0.5,
-        grow: 0.4,
-        delay: 0,
-        life: 1.4,
-      ),
-    );
+    void glow(int color, double vy) =>
+        ps.add(BurstParticle(shape: BurstShape.glow, color: color, x: 0, y: 0, vx: 0, vy: vy, size: 0.5, grow: 0.4, delay: 0, life: 1.4));
 
     void radial(
       BurstShape shape,
@@ -210,19 +197,7 @@ class MilestoneBurst {
         glow(BurstColor.gold, -0.08);
         radial(BurstShape.spark, 48, gold, speedLo: 0.9, speedHi: 1.8);
       case BurstKind.newBogey:
-        radial(
-          BurstShape.smoke,
-          16,
-          bogey,
-          speedLo: 0.1,
-          speedHi: 0.35,
-          radius: 0.25,
-          sizeLo: 0.12,
-          sizeHi: 0.22,
-          lifeLo: 1.4,
-          lifeHi: 2.2,
-          grow: 0.12,
-        );
+        radial(BurstShape.smoke, 16, bogey, speedLo: 0.1, speedHi: 0.35, radius: 0.25, sizeLo: 0.12, sizeHi: 0.22, lifeLo: 1.4, lifeHi: 2.2, grow: 0.12);
         radial(
           BurstShape.shard,
           14,
@@ -254,31 +229,8 @@ class MilestoneBurst {
           lifeHi: 1.8,
         );
       case BurstKind.overcome:
-        radial(
-          BurstShape.smoke,
-          18,
-          bogey,
-          speedLo: 0.1,
-          speedHi: 0.3,
-          radius: 0.3,
-          sizeLo: 0.12,
-          sizeHi: 0.22,
-          lifeLo: 0.8,
-          lifeHi: 1.1,
-          grow: 0.16,
-        );
-        radial(
-          BurstShape.ember,
-          10,
-          const [BurstColor.gold],
-          speedLo: 0.2,
-          speedHi: 0.5,
-          radius: 0.3,
-          sizeLo: 0.008,
-          sizeHi: 0.014,
-          lifeLo: 0.7,
-          lifeHi: 0.9,
-        );
+        radial(BurstShape.smoke, 18, bogey, speedLo: 0.1, speedHi: 0.3, radius: 0.3, sizeLo: 0.12, sizeHi: 0.22, lifeLo: 0.8, lifeHi: 1.1, grow: 0.16);
+        radial(BurstShape.ember, 10, const [BurstColor.gold], speedLo: 0.2, speedHi: 0.5, radius: 0.3, sizeLo: 0.008, sizeHi: 0.014, lifeLo: 0.7, lifeHi: 0.9);
         fountain(72, const [BurstColor.overcome, BurstColor.gold, BurstColor.pink], delayLo: 0.55, delayHi: 0.85);
     }
     final burst = MilestoneBurst._(kind, seed, ps);

@@ -11,11 +11,9 @@ import 'kobold.dart';
 
 const kChatTemplateMaxBytes = 64 * 1024;
 
-String kcppsChatTemplatePath(Map<String, dynamic> config) =>
-    config['jinjatemplate'] is String ? config['jinjatemplate'] as String : '';
+String kcppsChatTemplatePath(Map<String, dynamic> config) => config['jinjatemplate'] is String ? config['jinjatemplate'] as String : '';
 
-String kcppsChatTemplateFile(Map<String, dynamic> config, String engineDir) =>
-    kcppsPathIn(kcppsChatTemplatePath(config), engineDir);
+String kcppsChatTemplateFile(Map<String, dynamic> config, String engineDir) => kcppsPathIn(kcppsChatTemplatePath(config), engineDir);
 
 bool kcppsIsTemplateKey(String key) => key == 'jinjatemplate' || key == 'jinja';
 
@@ -61,24 +59,12 @@ Future<void> saveUploadedKoboldTemplate({
   if (latest.read is! KcppsOk) {
     throw const FormatException('The preset could not be read.');
   }
-  await stageKoboldConfig(
-    engineDir,
-    p.basename(preset),
-    encodeKcpps(kcppsWithChatTemplate((latest.read as KcppsOk).raw, template)),
-  );
+  await stageKoboldConfig(engineDir, p.basename(preset), encodeKcpps(kcppsWithChatTemplate((latest.read as KcppsOk).raw, template)));
 }
 
-Future<String> copyKoboldChatTemplate({
-  required String engineDir,
-  required String? name,
-  required String content,
-}) async {
+Future<String> copyKoboldChatTemplate({required String engineDir, required String? name, required String content}) async {
   final bytes = utf8.encode(content);
-  if (name == null ||
-      p.extension(name).toLowerCase() != '.jinja' ||
-      bytes.isEmpty ||
-      bytes.length > kChatTemplateMaxBytes ||
-      content.contains('\u0000')) {
+  if (name == null || p.extension(name).toLowerCase() != '.jinja' || bytes.isEmpty || bytes.length > kChatTemplateMaxBytes || content.contains('\u0000')) {
     throw const FormatException('Choose a nonempty .jinja text file up to 64 KiB.');
   }
   final uploadName = p.basename(name);

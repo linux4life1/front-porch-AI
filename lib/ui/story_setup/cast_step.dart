@@ -54,12 +54,7 @@ class CastStep extends StatelessWidget {
             Row(
               children: [
                 const Expanded(child: StoryKeyLabel('From your characters')),
-                StoryButton(
-                  'Add from library',
-                  key: const ValueKey('story-add-cast'),
-                  icon: Icons.add,
-                  onPressed: () => _addFromLibrary(context, chars),
-                ),
+                StoryButton('Add from library', key: const ValueKey('story-add-cast'), icon: Icons.add, onPressed: () => _addFromLibrary(context, chars)),
               ],
             ),
             if (picked.isEmpty && members.isEmpty)
@@ -87,9 +82,7 @@ class CastStep extends StatelessWidget {
             for (final c in picked)
               _CastRow(
                 name: c.name,
-                detail: chat?.characterId == c.dbId
-                    ? 'From the chat · the card and the chat are canon'
-                    : 'Library card',
+                detail: chat?.characterId == c.dbId ? 'From the chat · the card and the chat are canon' : 'Library card',
                 imagePath: c.imagePath,
                 role: draft.characterRoles[c.dbId!] ?? 'Supporting',
                 onRole: (r) {
@@ -164,10 +157,7 @@ class CastStep extends StatelessWidget {
       title: 'Add from library',
       width: 460,
       body: available.isEmpty
-          ? Text(
-              'Every character is already in the cast.',
-              style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-            )
+          ? Text('Every character is already in the cast.', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)))
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -195,9 +185,7 @@ class CastStep extends StatelessWidget {
     );
     if (chosen == null) return;
     draft.selectedCharacterIds.add(chosen.dbId!);
-    draft.characterRoles[chosen.dbId!] = draft.characterRoles.values.any((r) => r == 'Protagonist')
-        ? 'Supporting'
-        : 'Protagonist';
+    draft.characterRoles[chosen.dbId!] = draft.characterRoles.values.any((r) => r == 'Protagonist') ? 'Supporting' : 'Protagonist';
     onChanged();
   }
 }
@@ -233,11 +221,7 @@ class _CastRow extends StatelessWidget {
             Text(name, style: StudioType.ui(context, weight: FontWeight.w600)),
             Text(detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
             const SizedBox(height: 6),
-            SetupChipRow(
-              options: {for (final r in storyRoleOptions) r: r},
-              selected: {role},
-              onToggle: (r, _) => onRole(r),
-            ),
+            SetupChipRow(options: {for (final r in storyRoleOptions) r: r}, selected: {role}, onToggle: (r, _) => onRole(r)),
           ],
         ),
       ),

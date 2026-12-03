@@ -61,10 +61,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
       return;
     }
     if (widget.rules.any((r) => r.find == find && r.replace == replace)) return;
-    widget.onRulesChanged([
-      ...widget.rules,
-      OutputSanitizerRule(id: _nextId(widget.rules), find: find, replace: replace),
-    ]);
+    widget.onRulesChanged([...widget.rules, OutputSanitizerRule(id: _nextId(widget.rules), find: find, replace: replace)]);
     _findController.clear();
     _replaceController.clear();
     setState(() => _findError = false);
@@ -85,12 +82,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
   void _toggleStopAfterMatch(int index) {
     final list = [...widget.rules];
     final old = list[index];
-    list[index] = OutputSanitizerRule(
-      id: old.id,
-      find: old.find,
-      replace: old.replace,
-      stopAfterMatch: !old.stopAfterMatch,
-    );
+    list[index] = OutputSanitizerRule(id: old.id, find: old.find, replace: old.replace, stopAfterMatch: !old.stopAfterMatch);
     widget.onRulesChanged(list);
   }
 
@@ -127,29 +119,18 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                           border: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: _findError ? AppColors.negativeAccentOf(context) : AppColors.borderOf(context),
-                            ),
+                            borderSide: BorderSide(color: _findError ? AppColors.negativeAccentOf(context) : AppColors.borderOf(context)),
                           ),
                           enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: _findError ? AppColors.negativeAccentOf(context) : AppColors.borderOf(context),
-                            ),
+                            borderSide: BorderSide(color: _findError ? AppColors.negativeAccentOf(context) : AppColors.borderOf(context)),
                           ),
                           focusedBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(
-                              color: _findError ? AppColors.negativeAccentOf(context) : AppColors.formAccentOf(context),
-                            ),
+                            borderSide: BorderSide(color: _findError ? AppColors.negativeAccentOf(context) : AppColors.formAccentOf(context)),
                           ),
                         ),
                       ),
                     ),
-                    Container(
-                      width: 1,
-                      height: 24,
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      color: AppColors.borderOf(context),
-                    ),
+                    Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 8), color: AppColors.borderOf(context)),
                     Expanded(
                       child: TextField(
                         controller: _replaceController,
@@ -160,12 +141,8 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                           border: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.borderOf(context))),
-                          enabledBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(color: AppColors.borderOf(context)),
-                          ),
-                          focusedBorder: UnderlineInputBorder(
-                            borderSide: BorderSide(color: AppColors.formAccentOf(context)),
-                          ),
+                          enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.borderOf(context))),
+                          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.formAccentOf(context))),
                         ),
                       ),
                     ),
@@ -207,9 +184,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                                 child: Icon(
                                   Icons.stop_circle,
                                   size: 18,
-                                  color: rule.stopAfterMatch
-                                      ? AppColors.formAccentOf(context)
-                                      : AppColors.textTertiary(context),
+                                  color: rule.stopAfterMatch ? AppColors.formAccentOf(context) : AppColors.textTertiary(context),
                                 ),
                               ),
                             ),
@@ -219,11 +194,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                                 message:
                                     'This pattern may cause lag — nested quantifiers '
                                     'in capture groups can trigger catastrophic backtracking',
-                                child: Icon(
-                                  Icons.warning_amber_rounded,
-                                  size: 18,
-                                  color: AppColors.porchHoneyOf(context),
-                                ),
+                                child: Icon(Icons.warning_amber_rounded, size: 18, color: AppColors.porchHoneyOf(context)),
                               ),
                             if (dangerousRuleIds.contains(rule.id)) const SizedBox(width: 4),
                             Expanded(
@@ -235,9 +206,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                                       text: rule.find,
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: dangerousRuleIds.contains(rule.id)
-                                            ? AppColors.porchHoneyOf(context)
-                                            : null,
+                                        color: dangerousRuleIds.contains(rule.id) ? AppColors.porchHoneyOf(context) : null,
                                       ),
                                     ),
                                     const TextSpan(text: ' → '),
@@ -247,11 +216,7 @@ class _OutputSanitizerRuleEditorState extends State<OutputSanitizerRuleEditor> {
                               ),
                             ),
                             IconButton(
-                              icon: Icon(
-                                Icons.remove_circle_outline,
-                                color: AppColors.negativeAccentOf(context),
-                                size: 22,
-                              ),
+                              icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 22),
                               onPressed: () => _removeRule(i),
                             ),
                           ],

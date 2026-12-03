@@ -140,11 +140,8 @@ SceneMoveFrame sceneMoveFrame(SceneMoveKind kind, double p) {
 
 typedef SceneFogBank = ({bool left, double y, double r});
 
-List<SceneFogBank> sceneFogBanks(double Function() r) => [
-  for (var i = 0; i < 6; i++) (left: i.isEven, y: 0.1 + r() * 0.8, r: 0.35 + r() * 0.25),
-];
+List<SceneFogBank> sceneFogBanks(double Function() r) => [for (var i = 0; i < 6; i++) (left: i.isEven, y: 0.1 + r() * 0.8, r: 0.35 + r() * 0.25)];
 
-double sceneFogBankX(SceneFogBank bank, double cover) =>
-    bank.left ? -bank.r + cover * (0.4 + bank.r) : 1 + bank.r - cover * (0.4 + bank.r);
+double sceneFogBankX(SceneFogBank bank, double cover) => bank.left ? -bank.r + cover * (0.4 + bank.r) : 1 + bank.r - cover * (0.4 + bank.r);
 
 double sceneFogWash(double cover) => 0.9 * cover * cover;

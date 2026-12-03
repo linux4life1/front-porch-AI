@@ -55,16 +55,7 @@ PackBaseVerdict inspectPackBase(Uint8List raw) {
 String _fourcc(Uint8List b, int at) => String.fromCharCodes(b, at, at + 4);
 int _u32be(Uint8List b, int at) => (b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3];
 
-bool _isPng(Uint8List b) =>
-    b.length > 8 &&
-    b[0] == 137 &&
-    b[1] == 80 &&
-    b[2] == 78 &&
-    b[3] == 71 &&
-    b[4] == 13 &&
-    b[5] == 10 &&
-    b[6] == 26 &&
-    b[7] == 10;
+bool _isPng(Uint8List b) => b.length > 8 && b[0] == 137 && b[1] == 80 && b[2] == 78 && b[3] == 71 && b[4] == 13 && b[5] == 10 && b[6] == 26 && b[7] == 10;
 
 const _channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4};
 const _depths = {

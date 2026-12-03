@@ -16,19 +16,25 @@ extension _AppDatabaseMigrationLate on AppDatabase {
       try {
         await customStatement('ALTER TABLE worlds ADD COLUMN place_traits TEXT');
         debugPrint('[DB] v41: added worlds.place_traits');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 43) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN worlds_initialized INTEGER NOT NULL DEFAULT 0');
         debugPrint('[DB] v43: added sessions.worlds_initialized');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 42) {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN folder_id TEXT');
         debugPrint('[DB] v42: added groups.folder_id');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 44) {
       await migrateSessionsContextBudgetV44(this);
@@ -37,49 +43,63 @@ extension _AppDatabaseMigrationLate on AppDatabase {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN objectives_enabled INTEGER NOT NULL DEFAULT 1');
         debugPrint('[DB] v45: added sessions.objectives_enabled');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 46) {
       try {
         await customStatement('ALTER TABLE objectives ADD COLUMN served_ambition TEXT');
         debugPrint('[DB] v46: added objectives.served_ambition');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 47) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN pockets TEXT');
         debugPrint('[DB] v47: added sessions.pockets');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 48) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN today_objective_id TEXT');
         debugPrint('[DB] v48: added sessions.today_objective_id');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 49) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN with_user INTEGER');
         debugPrint('[DB] v49: added sessions.with_user');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 50) {
       try {
         await customStatement('ALTER TABLE personas ADD COLUMN birthday TEXT');
         debugPrint('[DB] v50: added personas.birthday');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (from < 51) {
       try {
         await customStatement('ALTER TABLE worlds ADD COLUMN climate_enabled INTEGER NOT NULL DEFAULT 1');
         debugPrint('[DB] v51: added worlds.climate_enabled');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 52) {
       final addedNow = await _tryAddChatWorldsIsPrimary();
@@ -99,7 +119,9 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           'passage_of_time_gate_migrated INTEGER NOT NULL DEFAULT 0',
         );
         debugPrint('[DB] v53: added sessions.passage_of_time_gate_migrated');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 54) {
       await customStatement('''
@@ -142,7 +164,9 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         try {
           await customStatement(ddl);
           debugPrint('[DB] v55: $ddl');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     if (from < 56) {
@@ -152,7 +176,9 @@ extension _AppDatabaseMigrationLate on AppDatabase {
           'chaos_nsfw_enabled INTEGER NOT NULL DEFAULT 0',
         );
         debugPrint('[DB] v56: added sessions.chaos_nsfw_enabled');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 57) {
       for (final ddl in const [
@@ -163,7 +189,9 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         try {
           await customStatement(ddl);
           debugPrint('[DB] v57: $ddl');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     if (from < 58) {
@@ -175,7 +203,9 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         try {
           await customStatement(ddl);
           debugPrint('[DB] v58: $ddl');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       await customStatement(
         "UPDATE objectives SET origin = CASE WHEN served_ambition IS NOT NULL "
@@ -183,14 +213,13 @@ extension _AppDatabaseMigrationLate on AppDatabase {
       );
     }
     if (from < 59) {
-      for (final ddl in const [
-        'ALTER TABLE sessions ADD COLUMN refractory_soft INTEGER',
-        'ALTER TABLE sessions ADD COLUMN refractory_peaks TEXT',
-      ]) {
+      for (final ddl in const ['ALTER TABLE sessions ADD COLUMN refractory_soft INTEGER', 'ALTER TABLE sessions ADD COLUMN refractory_peaks TEXT']) {
         try {
           await customStatement(ddl);
           debugPrint('[DB] v59: $ddl');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     if (from < 60) {
@@ -201,44 +230,58 @@ extension _AppDatabaseMigrationLate on AppDatabase {
         try {
           await customStatement(ddl);
           debugPrint('[DB] v60: $ddl');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     if (from < 61) {
       try {
         await customStatement('ALTER TABLE worlds ADD COLUMN parent_world_id TEXT');
         debugPrint('[DB] v61: added worlds.parent_world_id');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 62) {
       try {
         await customStatement('ALTER TABLE groups ADD COLUMN lore_world_ids TEXT');
         debugPrint('[DB] v62: added groups.lore_world_ids');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 63) {
       try {
         await customStatement('ALTER TABLE characters ADD COLUMN lore_world_names TEXT');
         debugPrint('[DB] v63: added characters.lore_world_names');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 64) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN pockets_enabled INTEGER');
         debugPrint('[DB] v64: added sessions.pockets_enabled');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 65) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN composer_draft TEXT');
         debugPrint('[DB] v65: added sessions.composer_draft');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 66) {
       for (final c in kGroupEditorColumnsV66) {
         try {
           await customStatement('ALTER TABLE groups ADD COLUMN $c');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
   }

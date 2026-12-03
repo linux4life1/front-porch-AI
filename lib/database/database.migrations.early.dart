@@ -46,12 +46,16 @@ extension _AppDatabaseMigrationEarly on AppDatabase {
       );
       try {
         await customStatement("ALTER TABLE characters ADD COLUMN memory_sources TEXT NOT NULL DEFAULT '[]'");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 6) {
       try {
         await customStatement("ALTER TABLE personas ADD COLUMN learned_facts TEXT NOT NULL DEFAULT '[]'");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 7) {
       await customStatement(
@@ -83,18 +87,26 @@ extension _AppDatabaseMigrationEarly on AppDatabase {
     if (from < 9) {
       try {
         await customStatement("ALTER TABLE objectives ADD COLUMN injection_depth INTEGER NOT NULL DEFAULT 4");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 10) {
       try {
         await customStatement("ALTER TABLE characters ADD COLUMN evolved_personality TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE characters ADD COLUMN evolved_scenario TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE characters ADD COLUMN evolution_count INTEGER NOT NULL DEFAULT 0");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 11) {
       await customStatement(
@@ -111,106 +123,164 @@ extension _AppDatabaseMigrationEarly on AppDatabase {
     if (from < 12) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN affection_score INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN relationship_tier INTEGER NOT NULL DEFAULT 2');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN relationship_enabled INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 13) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN realism_enabled INTEGER NOT NULL DEFAULT 0');
         await customStatement('UPDATE sessions SET realism_enabled = relationship_enabled');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN short_term_mood INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN mood_decay_counter INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN character_emotion TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN emotion_intensity TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN time_of_day TEXT NOT NULL DEFAULT 'morning'");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN day_count INTEGER NOT NULL DEFAULT 1');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN nsfw_cooldown_enabled INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN cooldown_turns_remaining INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 14) {
       try {
         await customStatement('ALTER TABLE messages ADD COLUMN metadata TEXT');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE messages ADD COLUMN swipe_metadata TEXT');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 15) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN arousal_level INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 16) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN long_term_score INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN long_term_tier INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN turns_since_long_term_check INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN short_term_deltas_summary INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 17) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN trust_level INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN active_fixation TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN fixation_lifespan INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN spatial_stance TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 18) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN trust_repair_pending INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 19) {
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN evolved_personality TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN evolved_scenario TEXT NOT NULL DEFAULT ''");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN evolution_count INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN group_evolved_personalities TEXT NOT NULL DEFAULT '{}'");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement("ALTER TABLE sessions ADD COLUMN group_evolved_scenarios TEXT NOT NULL DEFAULT '{}'");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         final evolvedChars = await customSelect(
           "SELECT id, evolved_personality, evolved_scenario, evolution_count "
@@ -238,30 +308,42 @@ extension _AppDatabaseMigrationEarly on AppDatabase {
     if (from < 20) {
       try {
         await customStatement('ALTER TABLE objectives ADD COLUMN is_primary INTEGER NOT NULL DEFAULT 1');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 21) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN chaos_mode_enabled INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN chaos_pressure INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 22) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN generation_settings TEXT');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 23) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN passage_of_time_enabled INTEGER NOT NULL DEFAULT 1');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 24) {
       try {
         await customStatement("ALTER TABLE characters ADD COLUMN prime_avatar_index INTEGER NOT NULL DEFAULT 1");
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       await customStatement(
         'CREATE TABLE IF NOT EXISTS avatar_images ('
         'id TEXT NOT NULL, '
@@ -276,15 +358,17 @@ extension _AppDatabaseMigrationEarly on AppDatabase {
     if (from < 25) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN user_persona_id TEXT');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 26) {
       try {
-        await customStatement(
-          "UPDATE personas SET persona = COALESCE(NULLIF(persona, ''), description) WHERE description != ''",
-        );
+        await customStatement("UPDATE personas SET persona = COALESCE(NULLIF(persona, ''), description) WHERE description != ''");
         await customStatement('ALTER TABLE personas DROP COLUMN description');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 }

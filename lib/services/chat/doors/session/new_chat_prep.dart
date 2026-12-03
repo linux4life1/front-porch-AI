@@ -39,12 +39,7 @@ class NewChatPrep {
   SessionServices get _s => _d.services;
   SessionShellHooks get _h => _d.hooks;
 
-  Future<void> startFreshChatWith({
-    CharacterCard? character,
-    GroupChat? group,
-    GroupChatRepository? groupRepo,
-    required String personaId,
-  }) async {
+  Future<void> startFreshChatWith({CharacterCard? character, GroupChat? group, GroupChatRepository? groupRepo, required String personaId}) async {
     if (character == null && (group == null || groupRepo == null)) return;
     _h.beginSessionLoad();
     try {
@@ -68,10 +63,7 @@ class NewChatPrep {
   Future<void> refreshCharacterForNewChat() async {
     final repository = _s.characters();
     if (_session.activeCharacter != null && repository != null) {
-      final freshChar = repository.characters.cast<CharacterCard?>().firstWhere(
-        (c) => c!.dbId == _session.activeCharacter!.dbId,
-        orElse: () => null,
-      );
+      final freshChar = repository.characters.cast<CharacterCard?>().firstWhere((c) => c!.dbId == _session.activeCharacter!.dbId, orElse: () => null);
       if (freshChar != null) {
         final existingExt = _session.activeCharacter!.frontPorchExtensions;
         final existingRaw = _session.activeCharacter!.rawExtensions;
@@ -137,10 +129,7 @@ class NewChatPrep {
     _store.summaryLastIndex = 0;
     _store.selectedLooks.clear();
     _store.genSettings = ChatGenerationSettings();
-    _s
-        .prompts()
-        .source
-        .armPickerIfDue(); // prompt-picker SOW: new 1:1 with a card prompt asks (or applies the remembered choice)
+    _s.prompts().source.armPickerIfDue(); // prompt-picker SOW: new 1:1 with a card prompt asks (or applies the remembered choice)
     _s.prompts().budget.clear();
     _store.summaryPaused = false;
     _store.isSummaryGenerating = false;
@@ -163,9 +152,7 @@ class NewChatPrep {
 
     if (_session.activeCharacter?.dbId != null) {
       try {
-        await _s.db().updateCharacter(
-          CharactersCompanion(id: drift.Value(_session.activeCharacter!.dbId!), memorySources: drift.Value('[]')),
-        );
+        await _s.db().updateCharacter(CharactersCompanion(id: drift.Value(_session.activeCharacter!.dbId!), memorySources: drift.Value('[]')));
         debugPrint('[startNewChat] Cleared memory sources from DB');
       } catch (e) {
         debugPrint('[startNewChat] Failed to clear memory sources: $e');

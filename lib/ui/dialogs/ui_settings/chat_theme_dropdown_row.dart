@@ -37,19 +37,7 @@ const kChatThemeFontOptions = [
   'Source Code Pro',
 ];
 
-const kChatThemeBorderStyles = [
-  'scalloped',
-  'dualLine',
-  'grid',
-  'wavy',
-  'shadow',
-  'vine',
-  'wave',
-  'glitch',
-  'floral',
-  'gear',
-  'greekKey',
-];
+const kChatThemeBorderStyles = ['scalloped', 'dualLine', 'grid', 'wavy', 'shadow', 'vine', 'wave', 'glitch', 'floral', 'gear', 'greekKey'];
 
 class ChatThemeDropdownRow extends StatelessWidget {
   final String label;
@@ -83,10 +71,7 @@ class ChatThemeDropdownRow extends StatelessWidget {
           const Spacer(),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerOf(context),
-              borderRadius: BorderRadius.circular(6),
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(6)),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: value,

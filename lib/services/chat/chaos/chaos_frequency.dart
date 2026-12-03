@@ -28,6 +28,5 @@ enum ChaosFrequency {
   final int cooldown;
   final String label;
 
-  static ChaosFrequency fromName(String? name) =>
-      ChaosFrequency.values.firstWhere((f) => f.name == name, orElse: () => ChaosFrequency.normal);
+  static ChaosFrequency fromName(String? name) => ChaosFrequency.values.firstWhere((f) => f.name == name, orElse: () => ChaosFrequency.normal);
 }

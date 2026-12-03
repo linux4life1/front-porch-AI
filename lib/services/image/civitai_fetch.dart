@@ -173,7 +173,9 @@ Future<String> downloadCivitaiPlan(
     if (out != null) {
       try {
         await out.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (ownsPart && await part.exists()) await part.delete();
     if (e is CivitaiDownloadException) rethrow;
@@ -204,13 +206,7 @@ CivitaiDownloadException _statusFailure(int status) {
   return CivitaiDownloadException(CivitaiFailure.http, 'CivitAI answered HTTP $status.');
 }
 
-Future<void> _checkTarget(
-  CivitaiDownloadPlan plan,
-  String path,
-  int? expected,
-  CivitaiFreeBytes freeBytes,
-  String? home,
-) async {
+Future<void> _checkTarget(CivitaiDownloadPlan plan, String path, int? expected, CivitaiFreeBytes freeBytes, String? home) async {
   final problem = await _folderProblem(plan, p.dirname(path), home);
   if (problem != null) throw problem;
   _throwIfTaken(path, expected);
@@ -226,8 +222,7 @@ Future<CivitaiDownloadException?> _folderProblem(CivitaiDownloadPlan plan, Strin
   final root = plan.root;
   final rootReal = root == null ? null : await civitaiRealFolder(root);
   final trusted = [...plan.trustedRoots, if (plan.trustedRoots.isEmpty && rootReal != null) rootReal];
-  if (!await civitaiFolderIsSafe(folder, home: home, roots: trusted) ||
-      (root != null && !await civitaiFolderIsSafe(root, home: home, roots: trusted))) {
+  if (!await civitaiFolderIsSafe(folder, home: home, roots: trusted) || (root != null && !await civitaiFolderIsSafe(root, home: home, roots: trusted))) {
     return const CivitaiDownloadException(CivitaiFailure.unsafe, _kUnsafeFolder);
   }
   if (root == null || civitaiFolderInRoots(folder, [root])) return null;
@@ -264,11 +259,7 @@ Future<String> _moveIntoPlace(CivitaiDownloadPlan plan, File part, String path, 
 
 const Duration kCivitaiPartStaleAfter = Duration(hours: 1);
 
-Future<int> sweepCivitaiParts(
-  String root, {
-  Duration olderThan = kCivitaiPartStaleAfter,
-  Map<String, String> typeFolders = const {},
-}) async {
+Future<int> sweepCivitaiParts(String root, {Duration olderThan = kCivitaiPartStaleAfter, Map<String, String> typeFolders = const {}}) async {
   var removed = 0;
   final cutoff = DateTime.now().subtract(olderThan);
   final dirs = {
@@ -309,7 +300,9 @@ Future<bool> _sweepOne(File part, DateTime cutoff) async {
   } finally {
     try {
       await handle?.close();
-    } on FileSystemException { /* no-op */ }
+    } on FileSystemException {
+      /* no-op */
+    }
   }
 }
 

@@ -109,13 +109,7 @@ class ChatToolsMemoryBank {
     switch (body['action']) {
       case 'add':
         if (title.isEmpty || content.isEmpty) return null;
-        await db.insertDataBankEntry(
-          DataBankEntriesCompanion(
-            characterId: drift.Value(owner.id),
-            title: drift.Value(title),
-            content: drift.Value(content),
-          ),
-        );
+        await db.insertDataBankEntry(DataBankEntriesCompanion(characterId: drift.Value(owner.id), title: drift.Value(title), content: drift.Value(content)));
       case 'edit':
         if (target == null || title.isEmpty || content.isEmpty) return null;
         await db.updateDataBankEntry(
@@ -152,18 +146,13 @@ class ChatToolsMemoryBank {
       if (vector == null) continue;
       final bytes = Float32List.fromList(vector.map((d) => d.toDouble()).toList());
       await db.updateDataBankEntry(
-        DataBankEntriesCompanion(
-          id: drift.Value(e.id),
-          embedding: drift.Value(Uint8List.view(bytes.buffer)),
-          dimensions: drift.Value(vector.length),
-        ),
+        DataBankEntriesCompanion(id: drift.Value(e.id), embedding: drift.Value(Uint8List.view(bytes.buffer)), dimensions: drift.Value(vector.length)),
       );
     }
     return null;
   }
 
-  static const kEmbeddingUnavailable =
-      'Embedding service not available. Start the ONNX server or enable an API source.';
+  static const kEmbeddingUnavailable = 'Embedding service not available. Start the ONNX server or enable an API source.';
 
   Future<String?> _import(AppDatabase db, String ownerId, Map<String, dynamic> body) async {
     final name = body['fileName']?.toString() ?? '';

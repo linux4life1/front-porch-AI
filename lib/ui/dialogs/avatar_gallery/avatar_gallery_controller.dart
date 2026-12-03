@@ -29,13 +29,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 enum WardrobeMode { library, inChat }
 
 class AvatarGalleryController extends ChangeNotifier {
-  AvatarGalleryController({
-    required this.libraryCard,
-    required this.repository,
-    required this.storage,
-    required this.mode,
-    this.chat,
-  });
+  AvatarGalleryController({required this.libraryCard, required this.repository, required this.storage, required this.mode, this.chat});
 
   final CharacterCard libraryCard;
   final CharacterRepository repository;
@@ -184,12 +178,7 @@ class AvatarGalleryController extends ChangeNotifier {
   Future<void> replacePortrait(Uint8List bytes) => _run(() async {
     final metadataSourcePath = portraitFile()?.path;
     final target = portraitWriteTarget(card: libraryCard, storage: storage);
-    await V2CardService().replacePortraitPixels(
-      fallbackCard: libraryCard,
-      outputPath: target.path,
-      pixels: bytes,
-      metadataSourcePath: metadataSourcePath,
-    );
+    await V2CardService().replacePortraitPixels(fallbackCard: libraryCard, outputPath: target.path, pixels: bytes, metadataSourcePath: metadataSourcePath);
     await evictPortraitImage(target);
     await repository.updateCharacterImagePathOnly(libraryCard, notify: false);
     await _evictPortraitImage();

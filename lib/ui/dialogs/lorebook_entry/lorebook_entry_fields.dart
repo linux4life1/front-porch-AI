@@ -35,12 +35,7 @@ class LoreSectionHeader extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.8,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.textTertiary(context)),
           ),
         ],
       ),
@@ -65,8 +60,7 @@ class LoreFieldRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
-                if (subtitle != null)
-                  Text(subtitle!, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
+                if (subtitle != null) Text(subtitle!, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
               ],
             ),
           ),

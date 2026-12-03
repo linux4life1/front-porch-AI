@@ -60,8 +60,7 @@ class WorldChatRecord {
   bool get hasChat => lines.isNotEmpty;
 
   List<List<WorldChatLine>> get chunks => [
-    for (var i = 0; i < lines.length; i += kWorldSkimChunk)
-      lines.sublist(i, (i + kWorldSkimChunk).clamp(0, lines.length)),
+    for (var i = 0; i < lines.length; i += kWorldSkimChunk) lines.sublist(i, (i + kWorldSkimChunk).clamp(0, lines.length)),
   ];
 
   StoryChatMemory memory() => StoryChatMemory.place(
@@ -96,7 +95,9 @@ class WorldChatRecord {
           tasks.add(t['completed'] == true ? '$desc (done)' : desc);
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return '(${o.active ? 'active' : 'done'}) ${o.objective.trim()}'
         '${tasks.isEmpty ? '' : ' — tasks: ${tasks.join(', ')}'}';
   }
@@ -137,11 +138,7 @@ String worldPersonaToMacro(String text, String userName) {
   return text.replaceAll(re, kWorldUserMacro);
 }
 
-Future<WorldChatRecord> loadWorldChatRecord(
-  AppDatabase db, {
-  required CharacterCard card,
-  required String sessionId,
-}) async {
+Future<WorldChatRecord> loadWorldChatRecord(AppDatabase db, {required CharacterCard card, required String sessionId}) async {
   final stableId = stableGroupIdFrom(card.imagePath, card.name);
   if (sessionId.trim().isEmpty) {
     return WorldChatRecord(characterName: card.name, characterId: stableId);

@@ -54,10 +54,7 @@ Future<shelf.Response> handleGrowthPost({
     return JsonResponse.badRequest('Unknown growth action: $action');
   }
   await facade.growthAction(participant, action, body);
-  return JsonResponse.ok({
-    ...facade.growth(participant),
-    if (action == 'milestoneAnswer') 'milestoneOutcome': facade.lastMilestoneOutcome,
-  });
+  return JsonResponse.ok({...facade.growth(participant), if (action == 'milestoneAnswer') 'milestoneOutcome': facade.lastMilestoneOutcome});
 }
 
 Future<shelf.Response> handleMomentsGet({required shelf.Request request, required ChatToolsFacade facade}) async =>

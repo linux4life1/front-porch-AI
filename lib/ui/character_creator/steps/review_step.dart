@@ -44,10 +44,7 @@ class ReviewStep extends StatelessWidget {
           children: [
             Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
             const SizedBox(height: 16),
-            Text(
-              'Generation failed. The LLM did not produce valid output.',
-              style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16),
-            ),
+            Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
@@ -56,10 +53,7 @@ class ReviewStep extends StatelessWidget {
               },
               icon: const Icon(Icons.arrow_back),
               label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _accent(context),
-                foregroundColor: StudioColors.amberInkOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: _accent(context), foregroundColor: StudioColors.amberInkOf(context)),
             ),
           ],
         ),
@@ -140,38 +134,16 @@ class ReviewStep extends StatelessWidget {
                 if (state.realismBoonsBogiesChoice == false)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      TraitKitEntry.newChatsOffLine,
-                      style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 14),
-                    ),
+                    child: Text(TraitKitEntry.newChatsOffLine, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 14)),
                   ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 16,
                   children: [
-                    CreatorTextCard(
-                      title: 'Description',
-                      subtitle: 'Who they are, as the card will carry it',
-                      controller: state.descController,
-                      maxLines: 6,
-                    ),
-                    CreatorTextCard(
-                      title: 'Personality',
-                      subtitle: 'How they act and speak',
-                      controller: state.personalityController,
-                      maxLines: 4,
-                    ),
-                    CreatorTextCard(
-                      title: 'Scenario',
-                      subtitle: 'Where the first chat starts',
-                      controller: state.scenarioController,
-                    ),
-                    CreatorTextCard(
-                      title: 'First Message',
-                      subtitle: 'Opens every new chat',
-                      controller: state.firstMessageController,
-                      maxLines: 6,
-                    ),
+                    CreatorTextCard(title: 'Description', subtitle: 'Who they are, as the card will carry it', controller: state.descController, maxLines: 6),
+                    CreatorTextCard(title: 'Personality', subtitle: 'How they act and speak', controller: state.personalityController, maxLines: 4),
+                    CreatorTextCard(title: 'Scenario', subtitle: 'Where the first chat starts', controller: state.scenarioController),
+                    CreatorTextCard(title: 'First Message', subtitle: 'Opens every new chat', controller: state.firstMessageController, maxLines: 6),
                     for (final (idx, alt) in state.altGreetingControllers.indexed)
                       CreatorTextCard(
                         title: 'Alternate greeting ${idx + 1}',

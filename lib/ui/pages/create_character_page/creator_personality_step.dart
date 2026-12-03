@@ -38,28 +38,13 @@ class CreatorPersonalityStep extends StatelessWidget {
         const CreatorStepLead('Define who your character is and the world they inhabit.'),
         const SizedBox(height: 32),
 
-        CreatorExpandableField(
-          'Description',
-          draft.descriptionController,
-          hint: 'Physical appearance, backstory, key traits...',
-          maxLines: 4,
-        ),
+        CreatorExpandableField('Description', draft.descriptionController, hint: 'Physical appearance, backstory, key traits...', maxLines: 4),
         const SizedBox(height: 20),
 
-        CreatorExpandableField(
-          'Personality',
-          draft.personalityController,
-          hint: 'How they act, speak, think...',
-          maxLines: 3,
-        ),
+        CreatorExpandableField('Personality', draft.personalityController, hint: 'How they act, speak, think...', maxLines: 3),
         const SizedBox(height: 20),
 
-        CreatorExpandableField(
-          'Scenario',
-          draft.scenarioController,
-          hint: 'The setting, situation, or context...',
-          maxLines: 3,
-        ),
+        CreatorExpandableField('Scenario', draft.scenarioController, hint: 'The setting, situation, or context...', maxLines: 3),
         const SizedBox(height: 24),
 
         Theme(
@@ -70,10 +55,7 @@ class CreatorPersonalityStep extends StatelessWidget {
               children: [
                 Icon(Icons.settings_suggest, size: 18, color: AppColors.iconSecondary(context)),
                 const SizedBox(width: 8),
-                Text(
-                  'Advanced Prompts (optional)',
-                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14),
-                ),
+                Text('Advanced Prompts (optional)', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
               ],
             ),
             children: [

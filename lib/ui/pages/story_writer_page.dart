@@ -39,14 +39,7 @@ class StoryWriterPage extends StatefulWidget {
   final bool embedded;
   final void Function(int act, int scene)? onPickScene;
 
-  const StoryWriterPage({
-    super.key,
-    required this.projectId,
-    required this.actIndex,
-    required this.sceneIndex,
-    this.embedded = false,
-    this.onPickScene,
-  });
+  const StoryWriterPage({super.key, required this.projectId, required this.actIndex, required this.sceneIndex, this.embedded = false, this.onPickScene});
 
   @override
   State<StoryWriterPage> createState() => _StoryWriterPageState();

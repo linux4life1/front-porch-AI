@@ -60,13 +60,7 @@ class ExpressionPackSetup extends StatefulWidget {
   final Set<String> existingEmotions;
 
   final VoidCallback onCancel;
-  final void Function({
-    required bool fullSet,
-    required double denoise,
-    required bool replaceExisting,
-    required bool skipExisting,
-  })
-  onStart;
+  final void Function({required bool fullSet, required double denoise, required bool replaceExisting, required bool skipExisting}) onStart;
 
   @override
   State<ExpressionPackSetup> createState() => _ExpressionPackSetupState();
@@ -128,10 +122,7 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
           ),
         ],
         const SizedBox(height: 16),
-        if (ImageGenBackend.fromKey(
-              (widget.storage ?? context.read<StorageService>()).imageGenSettings.imageGenBackend,
-            ) ==
-            ImageGenBackend.comfyUi) ...[
+        if (ImageGenBackend.fromKey((widget.storage ?? context.read<StorageService>()).imageGenSettings.imageGenBackend) == ImageGenBackend.comfyUi) ...[
           Text(
             'On ComfyUI the pack runs your Edit graph (chosen on the Image '
             'Studio desk, under Edit). If it is not ready the pack stops and '
@@ -203,10 +194,7 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
             ),
             SizedBox(
               width: 36,
-              child: Text(
-                _denoise.toStringAsFixed(2),
-                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
-              ),
+              child: Text(_denoise.toStringAsFixed(2), style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12)),
             ),
           ],
         ),
@@ -232,15 +220,9 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Replace old images when an emotion is regenerated',
-                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12.5),
-                  ),
+                  Text('Replace old images when an emotion is regenerated', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12.5)),
                   const SizedBox(height: 2),
-                  Text(
-                    'Off adds the new one alongside the old.',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                  Text('Off adds the new one alongside the old.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ],
               ),
             ),
@@ -265,18 +247,10 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
             ElevatedButton.icon(
               onPressed: widget.busy || _effectiveCount == 0
                   ? null
-                  : () => widget.onStart(
-                      fullSet: _fullSet,
-                      denoise: _denoise,
-                      replaceExisting: _replaceExisting,
-                      skipExisting: _skipExisting,
-                    ),
+                  : () => widget.onStart(fullSet: _fullSet, denoise: _denoise, replaceExisting: _replaceExisting, skipExisting: _skipExisting),
               icon: const Icon(Icons.auto_awesome, size: 16),
               label: Text('Start ($_effectiveCount)'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.formAccentOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
             ),
           ],
         ),
@@ -309,11 +283,7 @@ class _ExpressionPackSetupState extends State<ExpressionPackSetup> {
           children: [
             Row(
               children: [
-                Icon(
-                  selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                  size: 16,
-                  color: selected ? accent : AppColors.iconSecondary(context),
-                ),
+                Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: selected ? accent : AppColors.iconSecondary(context)),
                 const SizedBox(width: 8),
                 Text(
                   title,

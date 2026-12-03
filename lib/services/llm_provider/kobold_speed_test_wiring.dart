@@ -85,13 +85,7 @@ class KoboldSpeedTestWiring {
   }
 
   Future<Map<String, dynamic>> _mapFor(KoboldKnobs? knobs) async {
-    final staged = await _hosts.stageRole(
-      role: kKoboldChatRole,
-      model: '',
-      kcpps: '',
-      trial: knobs,
-      asName: kSpeedTrialConfig,
-    );
+    final staged = await _hosts.stageRole(role: kKoboldChatRole, model: '', kcpps: '', trial: knobs, asName: kSpeedTrialConfig);
     return (jsonDecode(staged.key) as Map).cast<String, dynamic>();
   }
 
@@ -107,14 +101,7 @@ class KoboldSpeedTestWiring {
     } on FileSystemException {
       return null;
     }
-    final gpu = koboldBackendFor(
-      hardware: hardware,
-      cublas: b.useCublas,
-      vulkan: b.useVulkan,
-      rocm: b.useRocm,
-      metal: b.useMetal,
-      gpuId: b.gpuId,
-    );
+    final gpu = koboldBackendFor(hardware: hardware, cublas: b.useCublas, vulkan: b.useVulkan, rocm: b.useRocm, metal: b.useMetal, gpuId: b.gpuId);
     final now = readKcpps(jsonEncode(await _mapFor(null)));
     if (now is! KcppsOk) return null;
     final c = now.config;

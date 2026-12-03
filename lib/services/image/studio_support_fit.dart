@@ -11,11 +11,7 @@ bool supportFileFits({required String primary, required String file, required St
   final encoder = role.toLowerCase().contains('text') || role.toLowerCase().contains('clip');
   final vae = role.toLowerCase().contains('vae');
   final named = ImageModelFamily.detectFromName(file);
-  final encoderAlias =
-      name.contains('t5') ||
-      name.contains('clip_l') ||
-      name.contains('clip-l') ||
-      (encoder && named == ModelFamily.qwen);
+  final encoderAlias = name.contains('t5') || name.contains('clip_l') || name.contains('clip-l') || (encoder && named == ModelFamily.qwen);
   if (!encoderAlias && named != ModelFamily.unknown && !_shares(model, named)) {
     return false;
   }
@@ -171,10 +167,7 @@ bool _promptEnhancer(String file) {
 bool _klein(String primary) => primary.toLowerCase().contains('klein');
 
 bool _checkpoint(ModelFamily family) {
-  return family == ModelFamily.sd15 ||
-      family == ModelFamily.sdxl ||
-      family == ModelFamily.pony ||
-      family == ModelFamily.sd3;
+  return family == ModelFamily.sd15 || family == ModelFamily.sdxl || family == ModelFamily.pony || family == ModelFamily.sd3;
 }
 
 bool _shares(ModelFamily model, ModelFamily file) {

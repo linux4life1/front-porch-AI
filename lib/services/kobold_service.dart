@@ -138,8 +138,7 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
   @override
   String get backendName => 'KoboldCPP';
 
-  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe})
-    : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
+  KoboldService(this._storageService, {SystemRoleProbe? systemRoleProbe}) : _systemRole = KoboldSystemRole(probe: systemRoleProbe) {
     _purgeLogs();
     WidgetsBinding.instance.addObserver(this);
     reconnectIfAlive();
@@ -171,7 +170,9 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
           await killOrphanedKoboldProcesses(_addLog, binDir: _storageService.binDir.path);
         }
       }
-    } catch (_) { /* no-op */ } finally {
+    } catch (_) {
+      /* no-op */
+    } finally {
       client.close();
     }
   }
@@ -230,12 +231,13 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
       if (_storageService.rootPath != null) {
         _logFile.writeAsStringSync(data, mode: FileMode.append);
       }
-    } catch (e) { /* no-op */ }
+    } catch (e) {
+      /* no-op */
+    }
   }
 
   @override
-  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) =>
-      _generateWithTools(params, tools);
+  Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) => _generateWithTools(params, tools);
 
   @override
   Stream<String> generateStream(GenerationParams params) => _generateStream(params);
@@ -259,13 +261,13 @@ class KoboldService extends ChangeNotifier with WidgetsBindingObserver implement
     try {
       final client = http.Client();
       try {
-        await client
-            .post(Uri.parse('$_baseUrl/api/extra/abort'), headers: {'Content-Type': 'application/json'})
-            .timeout(const Duration(seconds: 30));
+        await client.post(Uri.parse('$_baseUrl/api/extra/abort'), headers: {'Content-Type': 'application/json'}).timeout(const Duration(seconds: 30));
       } finally {
         client.close();
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> waitForIdle() => _waitForIdle();

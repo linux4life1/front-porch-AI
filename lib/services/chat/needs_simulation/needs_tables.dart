@@ -19,15 +19,7 @@
 abstract final class NeedsTables {
   static const List<String> needKeys = ['hunger', 'bladder', 'energy', 'social', 'fun', 'hygiene', 'comfort'];
 
-  static const Map<String, int> needDefaults = {
-    'hunger': 75,
-    'bladder': 80,
-    'energy': 80,
-    'social': 65,
-    'fun': 65,
-    'hygiene': 75,
-    'comfort': 70,
-  };
+  static const Map<String, int> needDefaults = {'hunger': 75, 'bladder': 80, 'energy': 80, 'social': 65, 'fun': 65, 'hygiene': 75, 'comfort': 70};
 
   static const Map<String, List<String>> needSteppedText = {
     'hunger': [

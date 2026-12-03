@@ -37,11 +37,7 @@ class HomeDropImport {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(plan.rejectMessage!)));
     }
     if (plan.isMixed) {
-      await HomeBulkImport(context).importBatch(
-        title: 'Import dropped files',
-        pngs: [for (final path in plan.pngPaths) File(path)],
-        byafs: plan.byafPaths,
-      );
+      await HomeBulkImport(context).importBatch(title: 'Import dropped files', pngs: [for (final path in plan.pngPaths) File(path)], byafs: plan.byafPaths);
     } else {
       if (plan.pngPaths.isNotEmpty) {
         await HomeCardImport(context).importFiles([for (final path in plan.pngPaths) File(path)]);

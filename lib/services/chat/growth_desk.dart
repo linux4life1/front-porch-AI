@@ -92,8 +92,7 @@ class GrowthDesk {
 
   List<GrowthRingData> growthRingsForOwner(String ownerId) => _growthStore.allRingsFor(_currentSessionId, ownerId);
 
-  int growthRingCountFor(CharacterCard card) =>
-      _growthStore.activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card)).length;
+  int growthRingCountFor(CharacterCard card) => _growthStore.activeRingsFor(_currentSessionId, _getCharacterIdFromCard(card)).length;
 
   bool hasLegacyGrowthBlobFor(String ownerId) => _growthStore.legacyBlobFor(_currentSessionId, ownerId) != null;
 
@@ -117,11 +116,7 @@ class GrowthDesk {
 
   Future<void> editGrowthRing(GrowthRingData ring, {required String text, String? category}) async {
     if (text.trim().isEmpty) return;
-    await _growthStore.reviseRing(
-      ring,
-      content: text.trim(),
-      category: category == null ? null : normalizeGrowthCategory(category),
-    );
+    await _growthStore.reviseRing(ring, content: text.trim(), category: category == null ? null : normalizeGrowthCategory(category));
     await refreshCache();
     notify();
   }

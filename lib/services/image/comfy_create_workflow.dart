@@ -68,11 +68,7 @@ class ComfyCreateRequest {
 
 const String kComfyCheckpointToken = '%MODEL_CHECKPOINT%';
 
-Map<String, dynamic> applyCreateImg2Img(
-  Map<String, dynamic> template, {
-  required String vaeNodeId,
-  int vaeOutputIndex = 0,
-}) {
+Map<String, dynamic> applyCreateImg2Img(Map<String, dynamic> template, {required String vaeNodeId, int vaeOutputIndex = 0}) {
   final out = substituteComfyWorkflow(template, const {});
   String? latentId;
   for (final e in out.entries) {

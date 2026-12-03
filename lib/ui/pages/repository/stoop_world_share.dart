@@ -185,12 +185,7 @@ class _StoopWorldsPickSectionState extends State<StoopWorldsPickSection> {
                       decoration: BoxDecoration(gradient: stoopAmberGradient, borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         badge,
-                        style: const TextStyle(
-                          color: AppColors.stoopAmberInk,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
+                        style: const TextStyle(color: AppColors.stoopAmberInk, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5),
                       ),
                     ),
                   ],

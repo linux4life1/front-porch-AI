@@ -217,9 +217,7 @@ class CharacterRepository extends ChangeNotifier {
     try {
       await _writer.persistUpdate(card);
 
-      final index = _characters.indexWhere(
-        (c) => (card.dbId != null && c.dbId == card.dbId) || (card.imagePath != null && c.imagePath == card.imagePath),
-      );
+      final index = _characters.indexWhere((c) => (card.dbId != null && c.dbId == card.dbId) || (card.imagePath != null && c.imagePath == card.imagePath));
       if (index != -1) {
         _characters[index] = card;
       }
@@ -262,8 +260,7 @@ class CharacterRepository extends ChangeNotifier {
 
   Future<List<String>> getMemorySources(String characterDbId) => _writer.memorySources(characterDbId);
 
-  Future<void> setMemorySources(String characterDbId, List<String> sources) =>
-      _writer.setMemorySources(characterDbId, sources);
+  Future<void> setMemorySources(String characterDbId, List<String> sources) => _writer.setMemorySources(characterDbId, sources);
 
   Future<CharacterCard?> importCharacter(File file, {CharacterCard? forceReplaceTarget}) =>
       _whileLoading(() => _importer.importFile(file, forceReplaceTarget: forceReplaceTarget));
@@ -272,8 +269,7 @@ class CharacterRepository extends ChangeNotifier {
     List<File> files, {
     void Function(int current, int total, String name, String? error)? onProgress,
     bool Function()? isCancelled,
-  }) =>
-      CharacterImporter.importAll(files, importOne: importCharacter, onProgress: onProgress, isCancelled: isCancelled);
+  }) => CharacterImporter.importAll(files, importOne: importCharacter, onProgress: onProgress, isCancelled: isCancelled);
 
   Future<CharacterCard?> duplicateCharacter(
     CharacterCard card, {
@@ -312,8 +308,7 @@ class CharacterRepository extends ChangeNotifier {
   Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label) =>
       _media.addAvatar(characterId, characterName, imageBytes, label);
 
-  Future<String> addLook(String characterId, String characterName, Uint8List imageBytes) =>
-      _media.addLook(characterId, characterName, imageBytes);
+  Future<String> addLook(String characterId, String characterName, Uint8List imageBytes) => _media.addLook(characterId, characterName, imageBytes);
 
   Future<void> clearGalleryLooks(String characterId) async {
     for (final img in await getAvatarImages(characterId)) {
@@ -327,13 +322,8 @@ class CharacterRepository extends ChangeNotifier {
 
   Future<void> updateAvatarLabel(String avatarId, String label) => _media.updateAvatarLabel(avatarId, label);
 
-  Future<String> deletePortraitPromotingLook(CharacterCard card) => promoteLookOverPortrait(
-    card: card,
-    storage: _storage,
-    updateCharacter: updateCharacter,
-    removeAvatar: removeAvatar,
-    addLook: addLook,
-  );
+  Future<String> deletePortraitPromotingLook(CharacterCard card) =>
+      promoteLookOverPortrait(card: card, storage: _storage, updateCharacter: updateCharacter, removeAvatar: removeAvatar, addLook: addLook);
 }
 
 extension CharacterRepositoryUpdate on CharacterRepository {

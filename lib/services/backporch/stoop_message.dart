@@ -13,8 +13,7 @@ class StoopMessageCard {
   final String name;
   const StoopMessageCard({required this.id, required this.name});
 
-  factory StoopMessageCard.fromJson(Map<String, dynamic> j) =>
-      StoopMessageCard(id: (j['id'] ?? '') as String, name: (j['name'] ?? '') as String);
+  factory StoopMessageCard.fromJson(Map<String, dynamic> j) => StoopMessageCard(id: (j['id'] ?? '') as String, name: (j['name'] ?? '') as String);
 }
 
 class StoopMessage {
@@ -26,14 +25,7 @@ class StoopMessage {
   final StoopMessageCard? character;
   final DateTime createdAt;
 
-  const StoopMessage({
-    required this.id,
-    required this.fromMod,
-    this.kind = 'CHAT',
-    required this.body,
-    required this.character,
-    required this.createdAt,
-  });
+  const StoopMessage({required this.id, required this.fromMod, this.kind = 'CHAT', required this.body, required this.character, required this.createdAt});
 
   bool get isSystem {
     final k = kind.trim().toUpperCase();
@@ -49,9 +41,7 @@ class StoopMessage {
       body: _stoopBody(j),
       character: characterRaw is Map ? StoopMessageCard.fromJson(Map<String, dynamic>.from(characterRaw)) : null,
       createdAt:
-          DateTime.tryParse(
-            _stoopString(j['createdAt']).isNotEmpty ? _stoopString(j['createdAt']) : _stoopString(j['created_at']),
-          )?.toLocal() ??
+          DateTime.tryParse(_stoopString(j['createdAt']).isNotEmpty ? _stoopString(j['createdAt']) : _stoopString(j['created_at']))?.toLocal() ??
           DateTime.fromMillisecondsSinceEpoch(0),
     );
   }

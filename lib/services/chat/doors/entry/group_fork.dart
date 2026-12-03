@@ -101,9 +101,7 @@ class GroupFork {
         if (seenMemberIds.add(_getCharacterIdFromCard(c))) c,
     ];
 
-    final name = groupName?.isNotEmpty == true
-        ? groupName!
-        : [_session.activeCharacter!.name, ...arrivals.map((c) => c.name)].join(' & ');
+    final name = groupName?.isNotEmpty == true ? groupName! : [_session.activeCharacter!.name, ...arrivals.map((c) => c.name)].join(' & ');
 
     final group = GroupChat(
       id: 'group_${DateTime.now().millisecondsSinceEpoch}',
@@ -228,9 +226,7 @@ class GroupFork {
                 _d.notify();
               }
             } else {
-              _session.messages.add(
-                ChatMessage(text: text, sender: resolved.name, isUser: false, characterId: resolvedId),
-              );
+              _session.messages.add(ChatMessage(text: text, sender: resolved.name, isUser: false, characterId: resolvedId));
               await _store.save();
               _d.notify();
             }
@@ -261,17 +257,10 @@ class GroupFork {
         group.defaultMemberRealismState = blobs.defaultMemberJson;
         group.baselineRealismState = blobs.baselineJson;
       }
-      group.defaultMemberRealismState = withGroupAfterglow(
-        group.defaultMemberRealismState,
-        hostState['nsfwCooldownEnabled'] as bool? ?? true,
-      );
+      group.defaultMemberRealismState = withGroupAfterglow(group.defaultMemberRealismState, hostState['nsfwCooldownEnabled'] as bool? ?? true);
       group.chaosModeEnabled = hostState['chaosModeEnabled'] as bool? ?? false;
       group.chaosNsfwEnabled = hostState['chaosNsfwEnabled'] as bool? ?? false;
-      final worlds = groupWorldChoiceFromChat(
-        primaryId: _places.primaryId,
-        loreIds: _places.loreIds,
-        lookup: _s.worlds.worldById,
-      );
+      final worlds = groupWorldChoiceFromChat(primaryId: _places.primaryId, loreIds: _places.loreIds, lookup: _s.worlds.worldById);
       if (worlds != null) {
         group.worldIds = worlds.fields.worldIds;
         group.loreWorldIds = worlds.fields.loreWorldIds;

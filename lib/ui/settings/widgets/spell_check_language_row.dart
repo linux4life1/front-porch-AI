@@ -77,10 +77,7 @@ class _SpellCheckLanguageRowState extends State<SpellCheckLanguageRow> {
     final found = await DesktopSpellCheckService.availableLanguages();
     if (!mounted) return;
     setState(() {
-      _languages = sortedByLabel([
-        ...found,
-        if (DesktopSpellCheckService.activeLanguage != kSpellCheckOff) DesktopSpellCheckService.activeLanguage,
-      ]);
+      _languages = sortedByLabel([...found, if (DesktopSpellCheckService.activeLanguage != kSpellCheckOff) DesktopSpellCheckService.activeLanguage]);
       _loading = false;
     });
   }
@@ -100,8 +97,7 @@ class _SpellCheckLanguageRowState extends State<SpellCheckLanguageRow> {
                 items: [
                   const DropdownMenuItem(value: kSpellCheckOff, child: Text('Off')),
                   for (final tag in _languages) DropdownMenuItem(value: tag, child: Text(spellCheckLanguageLabel(tag))),
-                  if (Platform.isLinux)
-                    const DropdownMenuItem(value: _kAddDictionary, child: Text('Load a dictionary file…')),
+                  if (Platform.isLinux) const DropdownMenuItem(value: _kAddDictionary, child: Text('Load a dictionary file…')),
                 ],
                 onChanged: (value) {
                   if (value == null) return;
@@ -146,11 +142,7 @@ class _SpellCheckLanguageRowState extends State<SpellCheckLanguageRow> {
                   children: [
                     Text(
                       'Spell Check Language',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 2),
                     Text(

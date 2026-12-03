@@ -47,12 +47,7 @@ WaifuPorchConsent? waifuPorchConsentFromMap(Map<dynamic, dynamic> map) {
   return WaifuPorchConsent(pathMode: pathMode, honestyAccepted: true);
 }
 
-bool waifuCanSitDown({
-  required bool honestyAccepted,
-  required bool toolsSupported,
-  required bool hasFolder,
-  required bool hasCoworker,
-}) {
+bool waifuCanSitDown({required bool honestyAccepted, required bool toolsSupported, required bool hasFolder, required bool hasCoworker}) {
   return honestyAccepted && toolsSupported && hasFolder && hasCoworker;
 }
 

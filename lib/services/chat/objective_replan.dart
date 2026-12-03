@@ -36,11 +36,7 @@ class ObjectiveSyncStamp {
     if (raw is! Map) return null;
     final day = raw['day'];
     if (day is! num) return null;
-    return ObjectiveSyncStamp(
-      charId: raw['char'] as String? ?? '',
-      day: day.toInt(),
-      clockIso: raw['clock'] as String? ?? '',
-    );
+    return ObjectiveSyncStamp(charId: raw['char'] as String? ?? '', day: day.toInt(), clockIso: raw['clock'] as String? ?? '');
   }
 }
 

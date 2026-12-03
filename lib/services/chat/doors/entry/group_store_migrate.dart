@@ -127,8 +127,7 @@ class GroupStoreMigrate {
         if (sid != null) {
           await _db.rekeyObjectiveCharacterId(legacy, dest, chatId: sid);
         }
-        final clash =
-            _s.characters()?.characters.any((c) => c.stableGroupId == legacy && c.dbId != member.dbId) ?? false;
+        final clash = _s.characters()?.characters.any((c) => c.stableGroupId == legacy && c.dbId != member.dbId) ?? false;
         if (!clash) {
           await _db.rekeyObjectiveCharacterId(legacy, dest);
         }

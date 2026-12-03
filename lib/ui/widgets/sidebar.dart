@@ -72,10 +72,7 @@ class Sidebar extends StatelessWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(
-                'FRONT PORCH AI',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 1.2),
-              ),
+              child: Text('FRONT PORCH AI', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
             ),
           ),
           Expanded(
@@ -89,20 +86,12 @@ class Sidebar extends StatelessWidget {
                     isSelected: appState.selectedIndex == 0,
                     onTap: () => _goTo(context, appState, 0),
                   ),
-                  SidebarNavigationItem(
-                    icon: Icons.auto_awesome,
-                    label: 'Image Studio',
-                    isSelected: false,
-                    onTap: () => showHomeImageStudio(context),
-                  ),
+                  SidebarNavigationItem(icon: Icons.auto_awesome, label: 'Image Studio', isSelected: false, onTap: () => showHomeImageStudio(context)),
                   InkWell(
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RepositoryPage())),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      decoration: BoxDecoration(
-                        color: NavColors.stoopWashOf(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      decoration: BoxDecoration(color: NavColors.stoopWashOf(context), borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(vertical: 12.0, horizontal: 12.0),
                       margin: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 4.0),
                       child: Row(
@@ -149,8 +138,7 @@ class Sidebar extends StatelessWidget {
                     onTap: () => _goTo(context, appState, 1),
                   ),
                   InkWell(
-                    onTap: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateGroupChatPage())),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CreateGroupChatPage())),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
                       decoration: BoxDecoration(color: NavColors.groupChatWash, borderRadius: BorderRadius.circular(8)),
@@ -272,9 +260,7 @@ class Sidebar extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 6, 16, 6),
             child: Consumer<UpdateService>(
               builder: (context, updateService, _) {
-                final version = updateService.currentVersion.isNotEmpty
-                    ? updateService.displayCurrentVersion
-                    : 'v0.0.0';
+                final version = updateService.currentVersion.isNotEmpty ? updateService.displayCurrentVersion : 'v0.0.0';
                 return Row(
                   children: [
                     Flexible(child: VersionChip(version: version)),

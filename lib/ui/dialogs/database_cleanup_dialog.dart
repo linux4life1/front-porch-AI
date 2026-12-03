@@ -124,10 +124,7 @@ class _DatabaseCleanupDialogState extends State<DatabaseCleanupDialog> {
             'Database Cleanup',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
-          if (_cleaning) ...[
-            const SizedBox(width: 12),
-            const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
-          ],
+          if (_cleaning) ...[const SizedBox(width: 12), const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))],
           const Spacer(),
           IconButton(
             icon: Icon(Icons.close, color: AppColors.iconSecondary(context), size: 20),
@@ -169,14 +166,8 @@ class _DatabaseCleanupDialogState extends State<DatabaseCleanupDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            total > 0
-                ? 'Found $total item${total == 1 ? '' : 's'} needing attention:'
-                : 'Database is clean — no orphaned records found.',
-            style: TextStyle(
-              color: total > 0 ? StatusColors.warningOf(context) : StatusColors.successOf(context),
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            total > 0 ? 'Found $total item${total == 1 ? '' : 's'} needing attention:' : 'Database is clean — no orphaned records found.',
+            style: TextStyle(color: total > 0 ? StatusColors.warningOf(context) : StatusColors.successOf(context), fontSize: 13, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 12),
           ..._buildOrphanCategoryList(theme, report),
@@ -202,11 +193,7 @@ class _DatabaseCleanupDialogState extends State<DatabaseCleanupDialog> {
           const SizedBox(height: 12),
           Row(
             children: [
-              TextButton.icon(
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Re-scan'),
-                onPressed: _scanning || _cleaning ? null : _runScan,
-              ),
+              TextButton.icon(icon: const Icon(Icons.refresh, size: 16), label: const Text('Re-scan'), onPressed: _scanning || _cleaning ? null : _runScan),
               const Spacer(),
               TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
             ],
@@ -268,11 +255,7 @@ class _DatabaseCleanupDialogState extends State<DatabaseCleanupDialog> {
             ),
             child: Text(
               '$count',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: count > 0 ? StatusColors.warningOf(context) : AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: count > 0 ? StatusColors.warningOf(context) : AppColors.textTertiary(context)),
             ),
           ),
         ],

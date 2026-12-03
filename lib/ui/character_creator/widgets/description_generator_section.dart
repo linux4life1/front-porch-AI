@@ -39,18 +39,11 @@ class DescriptionGeneratorSection extends StatelessWidget {
                     SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(
-                        value: state.conceptGenProgress > 0 ? state.conceptGenProgress : null,
-                        strokeWidth: 2,
-                        color: accent,
-                      ),
+                      child: CircularProgressIndicator(value: state.conceptGenProgress > 0 ? state.conceptGenProgress : null, strokeWidth: 2, color: accent),
                     ),
                     if (state.conceptGenProgress > 0) ...[
                       const SizedBox(width: 6),
-                      Text(
-                        '${(state.conceptGenProgress * 100).toInt()}%',
-                        style: TextStyle(color: accent, fontSize: 11),
-                      ),
+                      Text('${(state.conceptGenProgress * 100).toInt()}%', style: TextStyle(color: accent, fontSize: 11)),
                     ],
                   ],
                 ),
@@ -72,9 +65,7 @@ class DescriptionGeneratorSection extends StatelessWidget {
             CreatorHintField(
               state: state,
               controller: state.conceptController,
-              hint: state.conceptGenerated
-                  ? 'Edit the generated description...'
-                  : 'Tap ✨ above to generate a description from your selections',
+              hint: state.conceptGenerated ? 'Edit the generated description...' : 'Tap ✨ above to generate a description from your selections',
               maxLines: null,
               minLines: 4,
               readOnly: !state.conceptGenerated,

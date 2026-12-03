@@ -37,11 +37,9 @@ extension AppDatabaseWorldQueries on AppDatabase {
     await bumpSyncVersion();
   }
 
-  Future<World?> getWorldByName(String name) =>
-      (select(worlds)..where((w) => w.name.equals(name) & w.deletedAt.isNull())).getSingleOrNull();
+  Future<World?> getWorldByName(String name) => (select(worlds)..where((w) => w.name.equals(name) & w.deletedAt.isNull())).getSingleOrNull();
 
-  Future<World?> getWorldById(String id) =>
-      (select(worlds)..where((w) => w.id.equals(id) & w.deletedAt.isNull())).getSingleOrNull();
+  Future<World?> getWorldById(String id) => (select(worlds)..where((w) => w.id.equals(id) & w.deletedAt.isNull())).getSingleOrNull();
 
   Future<List<String>> getWorldIdsForChat(String chatId) async {
     final slots = await getChatWorldAttachments(chatId);
@@ -75,27 +73,15 @@ extension AppDatabaseWorldQueries on AppDatabase {
     await transaction(() async {
       await (delete(chatWorlds)..where((t) => t.chatId.equals(chatId))).go();
       if (primary != null) {
-        await into(chatWorlds).insert(
-          ChatWorldsCompanion.insert(
-            id: _uuid.v4(),
-            chatId: chatId,
-            worldId: primary,
-            sortOrder: const Value(-1),
-            isPrimary: const Value(true),
-          ),
-        );
+        await into(
+          chatWorlds,
+        ).insert(ChatWorldsCompanion.insert(id: _uuid.v4(), chatId: chatId, worldId: primary, sortOrder: const Value(-1), isPrimary: const Value(true)));
       }
       var order = 0;
       for (final wid in cleanLore) {
-        await into(chatWorlds).insert(
-          ChatWorldsCompanion.insert(
-            id: _uuid.v4(),
-            chatId: chatId,
-            worldId: wid,
-            sortOrder: Value(order++),
-            isPrimary: const Value(false),
-          ),
-        );
+        await into(
+          chatWorlds,
+        ).insert(ChatWorldsCompanion.insert(id: _uuid.v4(), chatId: chatId, worldId: wid, sortOrder: Value(order++), isPrimary: const Value(false)));
       }
     });
     await bumpSyncVersion();
@@ -150,11 +136,7 @@ extension AppDatabaseWorldQueries on AppDatabase {
       final rawLore = row.data['lore_world_ids']?.toString();
       final nextLore = rawLore == null ? null : _filterWorldRefJson(rawLore, ids: ids, names: names);
       if (next == null && nextLore == null) continue;
-      await customStatement('UPDATE groups SET world_ids = ?, lore_world_ids = ? WHERE id = ?', [
-        next ?? raw,
-        nextLore ?? rawLore,
-        id,
-      ]);
+      await customStatement('UPDATE groups SET world_ids = ?, lore_world_ids = ? WHERE id = ?', [next ?? raw, nextLore ?? rawLore, id]);
       touched++;
     }
     if (touched > 0) await bumpSyncVersion();
@@ -191,23 +173,12 @@ extension AppDatabaseWorldQueries on AppDatabase {
     return [for (final r in rows) r.data['chat_id'].toString()];
   }
 
-  Future<void> insertBiomeSpan({
-    required String chatId,
-    required int effectiveFromDay,
-    required String biomeJson,
-  }) async {
+  Future<void> insertBiomeSpan({required String chatId, required int effectiveFromDay, required String biomeJson}) async {
     await transaction(() async {
-      await (delete(
+      await (delete(chatBiomeSpans)..where((t) => t.chatId.equals(chatId) & t.effectiveFromDay.equals(effectiveFromDay))).go();
+      await into(
         chatBiomeSpans,
-      )..where((t) => t.chatId.equals(chatId) & t.effectiveFromDay.equals(effectiveFromDay))).go();
-      await into(chatBiomeSpans).insert(
-        ChatBiomeSpansCompanion.insert(
-          id: _uuid.v4(),
-          chatId: chatId,
-          effectiveFromDay: effectiveFromDay,
-          biomeJson: biomeJson,
-        ),
-      );
+      ).insert(ChatBiomeSpansCompanion.insert(id: _uuid.v4(), chatId: chatId, effectiveFromDay: effectiveFromDay, biomeJson: biomeJson));
       await bumpSyncVersion();
     });
   }

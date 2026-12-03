@@ -53,8 +53,7 @@ class SendGates {
     if (words == null) return null;
     final lookup = parseLookupForce(text);
     final outbound = lookup.accepted ? lookup.userText : text;
-    final command =
-        !lookup.accepted && !withImage && outbound.trim().startsWith('/') && _s.deps.services.characters() != null;
+    final command = !lookup.accepted && !withImage && outbound.trim().startsWith('/') && _s.deps.services.characters() != null;
     return command ? null : words;
   }
 

@@ -22,10 +22,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-Future<({bool importChats, bool applySettings})?> showHomeBulkByafConfirm(
-  BuildContext context,
-  List<String> paths,
-) async {
+Future<({bool importChats, bool applySettings})?> showHomeBulkByafConfirm(BuildContext context, List<String> paths) async {
   bool importChats = true;
   bool applySettings = true;
   final confirmed = await showDialog<bool>(
@@ -42,10 +39,7 @@ Future<({bool importChats, bool applySettings})?> showHomeBulkByafConfirm(
             Icon(Icons.library_add, color: AppColors.porchHoneyOf(ctx)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                'Import ${paths.length} Backyard AI characters?',
-                style: TextStyle(color: AppColors.textPrimary(ctx)),
-              ),
+              child: Text('Import ${paths.length} Backyard AI characters?', style: TextStyle(color: AppColors.textPrimary(ctx))),
             ),
           ],
         ),
@@ -95,11 +89,7 @@ Future<({bool importChats, bool applySettings})?> showHomeBulkByafConfirm(
   return (importChats: importChats, applySettings: applySettings);
 }
 
-Future<(bool, bool, bool, bool)?> showHomeFolderImportDialog(
-  BuildContext context,
-  List<File> pngFiles,
-  List<File> byafFiles,
-) {
+Future<(bool, bool, bool, bool)?> showHomeFolderImportDialog(BuildContext context, List<File> pngFiles, List<File> byafFiles) {
   bool importPng = pngFiles.isNotEmpty;
   bool importByaf = byafFiles.isNotEmpty;
   bool importChats = true;
@@ -163,10 +153,7 @@ Future<(bool, bool, bool, bool)?> showHomeFolderImportDialog(
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       'also import their chat history',
-                      style: TextStyle(
-                        color: importByaf ? AppColors.textSecondary(ctx) : AppColors.textTertiary(ctx),
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: importByaf ? AppColors.textSecondary(ctx) : AppColors.textTertiary(ctx), fontSize: 13),
                     ),
                   ),
                 ),
@@ -180,10 +167,7 @@ Future<(bool, bool, bool, bool)?> showHomeFolderImportDialog(
                     controlAffinity: ListTileControlAffinity.leading,
                     title: Text(
                       'apply their Backyard model settings',
-                      style: TextStyle(
-                        color: importByaf ? AppColors.textSecondary(ctx) : AppColors.textTertiary(ctx),
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: importByaf ? AppColors.textSecondary(ctx) : AppColors.textTertiary(ctx), fontSize: 13),
                     ),
                   ),
                 ),
@@ -195,9 +179,7 @@ Future<(bool, bool, bool, bool)?> showHomeFolderImportDialog(
               child: Text('Cancel', style: TextStyle(color: AppColors.textTertiary(ctx))),
             ),
             ElevatedButton(
-              onPressed: count == 0
-                  ? null
-                  : () => Navigator.pop(ctx, (importPng, importByaf, importChats, applySettings)),
+              onPressed: count == 0 ? null : () => Navigator.pop(ctx, (importPng, importByaf, importChats, applySettings)),
               child: Text('Import $count'),
             ),
           ],

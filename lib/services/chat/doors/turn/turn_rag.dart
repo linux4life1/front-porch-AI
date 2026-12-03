@@ -54,8 +54,7 @@ class TurnRag {
   Future<void> _awaitHistoryHydrated() => _sessions.window.awaitHistoryHydrated();
 
   Future<void> retrieve(GenTurn t) async {
-    final effectiveRagEnabled =
-        _storageService.memorySettings.ragEnabled && (_activeGroup == null || _members.groupRagEnabled);
+    final effectiveRagEnabled = _storageService.memorySettings.ragEnabled && (_activeGroup == null || _members.groupRagEnabled);
 
     if (_isNewChat) {
       debugPrint('[RAG:Chat] Skipping memory retrieval - new chat in progress');
@@ -79,11 +78,7 @@ class TurnRag {
         final queryMessages = t.ragQuery;
         final reaching = isReachingForQuote(lastSpokenLineFromMessages(_session.messages));
         final skipCueLess = !shouldRetrieveRag(
-          hasCues: ragHasCues(
-            emotion: _characterEmotion,
-            fixation: _relationshipService.activeFixation,
-            hotJournalLine: t.ragHotJournalLine,
-          ),
+          hasCues: ragHasCues(emotion: _characterEmotion, fixation: _relationshipService.activeFixation, hotJournalLine: t.ragHotJournalLine),
           reachingForQuote: reaching,
         );
 
@@ -93,9 +88,7 @@ class TurnRag {
 
         final sessionScoped = packed.sessionScoped;
 
-        final retrievalLimit = _activeGroup != null
-            ? _members.groupRetrievalCount
-            : _storageService.memorySettings.ragRetrievalCount;
+        final retrievalLimit = _activeGroup != null ? _members.groupRetrievalCount : _storageService.memorySettings.ragRetrievalCount;
 
         final List<RetrievedMemory> rawMemories;
         if (skipCueLess) {
@@ -120,11 +113,7 @@ class TurnRag {
                     if (m.sessionId != thisChat || readable.contains(m.characterId)) m,
                 ].take(retrievalLimit == 0 ? 9999 : retrievalLimit).toList();
         }
-        final afterExpand = RetrievedMemory.excludingPositions(
-          rawMemories,
-          t.expandedJournalPositions,
-          currentSessionId: _session.currentSessionId ?? '',
-        );
+        final afterExpand = RetrievedMemory.excludingPositions(rawMemories, t.expandedJournalPositions, currentSessionId: _session.currentSessionId ?? '');
         final uncovered = dropCoveredRagWindows(afterExpand, t.journalCoverLines);
         final memories = capRagWindows(uncovered, reachingForQuote: reaching);
         if (memories.length < rawMemories.length) {
@@ -165,42 +154,30 @@ class TurnRag {
             status: kRagReceiptNotOperational,
           );
         } else if (memories.isNotEmpty) {
-          final contextSize = _storageService.backendSettings.promptContext(
-            _storageService.backendSettings.contextSize,
-          );
+          final contextSize = _storageService.backendSettings.promptContext(_storageService.backendSettings.contextSize);
           final budgetFraction = _activeGroup != null ? (_members.groupMemoryBudgetPercent / 100.0) : 0.10;
           final memoryBudget = math.min((contextSize * budgetFraction).round(), kRagMemoryBudgetCapTokens);
           final sessionForStamps = _session.currentSessionId ?? '';
           final days = <RetrievedMemory, int?>{
             for (final m in memories)
-              m: m.sessionId == sessionForStamps
-                  ? storyDayAt(_session.messages, m.positionStart, m.positionEnd, basePosition: _history.basePosition)
-                  : null,
+              m: m.sessionId == sessionForStamps ? storyDayAt(_session.messages, m.positionStart, m.positionEnd, basePosition: _history.basePosition) : null,
           };
           final today = _clockRunning ? _timeService.dayCount : null;
-          String lineFor(RetrievedMemory m) =>
-              formatRagLine(m.content, day: days[m], otherChat: m.sessionId != sessionForStamps, today: today);
+          String lineFor(RetrievedMemory m) => formatRagLine(m.content, day: days[m], otherChat: m.sessionId != sessionForStamps, today: today);
           final included = <RetrievedMemory>[];
           int usedTokens = 0;
           for (final m in memories) {
             final memTokens = (lineFor(m).length / 4).ceil();
             if (usedTokens + memTokens > memoryBudget && included.isNotEmpty) {
-              debugPrint(
-                '[RAG:Chat] ⚠ Trimmed ${memories.length - included.length} memories to fit budget ($memoryBudget tokens)',
-              );
+              debugPrint('[RAG:Chat] ⚠ Trimmed ${memories.length - included.length} memories to fit budget ($memoryBudget tokens)');
               break;
             }
             usedTokens += memTokens;
             included.add(m);
           }
           if (included.isNotEmpty) {
-            String buildBlock(List<RetrievedMemory> mems) => buildRagMemoriesBlock(
-              memories: mems,
-              currentSessionId: sessionForStamps,
-              days: days,
-              reachingForQuote: reaching,
-              today: today,
-            );
+            String buildBlock(List<RetrievedMemory> mems) =>
+                buildRagMemoriesBlock(memories: mems, currentSessionId: sessionForStamps, days: days, reachingForQuote: reaching, today: today);
             t.memoriesBlock = buildBlock(included);
 
             int memTokens = await _transcript.countTokens(t.memoriesBlock);
@@ -210,17 +187,11 @@ class TurnRag {
               memTokens = t.memoriesBlock.isEmpty ? 0 : await _transcript.countTokens(t.memoriesBlock);
             }
             if (memTokens > 0) {
-              final rebudget = await _transcript.buildChatHistoryWithBudget(
-                t.historyBudget - memTokens,
-                depthLore: t.loreDepth,
-                splitLatestTurn: true,
-              );
+              final rebudget = await _transcript.buildChatHistoryWithBudget(t.historyBudget - memTokens, depthLore: t.loreDepth, splitLatestTurn: true);
               t.history = rebudget.history;
               t.latestTurn = rebudget.latestTurn;
               t.droppedMessages = rebudget.droppedCount;
-              debugPrint(
-                '[RAG:Chat] ✅ Injecting ${included.length}/${memories.length} memories ($memTokens tokens real, budget: $memoryBudget)',
-              );
+              debugPrint('[RAG:Chat] ✅ Injecting ${included.length}/${memories.length} memories ($memTokens tokens real, budget: $memoryBudget)');
             } else {
               debugPrint(
                 '[RAG:Chat] ⚠ Dropped all ${memories.length} memories — no '

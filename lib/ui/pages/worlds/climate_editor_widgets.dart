@@ -80,17 +80,9 @@ class ClimateSectionHeader extends StatelessWidget {
       children: [
         Text(
           title.toUpperCase(),
-          style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w700,
-            color: AppColors.porchAmberOf(context),
-          ),
+          style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w700, color: AppColors.porchAmberOf(context)),
         ),
-        if (hint != null) ...[
-          const SizedBox(height: 3),
-          Text(hint!, style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textTertiary(context))),
-        ],
+        if (hint != null) ...[const SizedBox(height: 3), Text(hint!, style: TextStyle(fontSize: 11, height: 1.4, color: AppColors.textTertiary(context)))],
         const SizedBox(height: 10),
       ],
     );
@@ -153,11 +145,7 @@ class SeasonCard extends StatelessWidget {
                   decoration: InputDecoration(
                     isDense: true,
                     hintText: kSeasons.contains(season) ? season[0].toUpperCase() + season.substring(1) : 'New season',
-                    hintStyle: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    hintStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context)),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -210,12 +198,7 @@ class SeasonCard extends StatelessWidget {
                         controller: anchorController,
                         keyboardType: const TextInputType.numberWithOptions(signed: true),
                         textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: amber,
-                          fontFamily: kMonoFallback.first,
-                          fontFamilyFallback: kMonoFallback,
-                        ),
+                        style: TextStyle(fontSize: 13, color: amber, fontFamily: kMonoFallback.first, fontFamilyFallback: kMonoFallback),
                         decoration: InputDecoration(
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -301,10 +284,7 @@ class WeightsGrid extends StatelessWidget {
           for (final season in seasons)
             TableRow(
               children: [
-                Text(
-                  seasonDisplayName(season, labels),
-                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
-                ),
+                Text(seasonDisplayName(season, labels), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context))),
                 for (final ctl in controllers[season]!)
                   Padding(
                     padding: const EdgeInsets.all(2.5),
@@ -312,9 +292,7 @@ class WeightsGrid extends StatelessWidget {
                       valueListenable: ctl,
                       builder: (context, value, _) {
                         final n = int.tryParse(value.text.trim()) ?? 0;
-                        final rowMax = controllers[season]!
-                            .map((c) => int.tryParse(c.text.trim()) ?? 0)
-                            .fold(0, (a, b) => a > b ? a : b);
+                        final rowMax = controllers[season]!.map((c) => int.tryParse(c.text.trim()) ?? 0).fold(0, (a, b) => a > b ? a : b);
                         final isMax = n > 0 && n == rowMax;
                         return TextField(
                           controller: ctl,
@@ -382,12 +360,7 @@ class SwingSlider extends StatelessWidget {
           child: Text(
             '${value.toStringAsFixed(1)}× Earth',
             textAlign: TextAlign.right,
-            style: TextStyle(
-              fontSize: 13,
-              color: amber,
-              fontFamily: kMonoFallback.first,
-              fontFamilyFallback: kMonoFallback,
-            ),
+            style: TextStyle(fontSize: 13, color: amber, fontFamily: kMonoFallback.first, fontFamilyFallback: kMonoFallback),
           ),
         ),
       ],

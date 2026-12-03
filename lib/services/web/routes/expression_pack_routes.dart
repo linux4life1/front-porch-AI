@@ -35,12 +35,7 @@ class ExpressionPackRoutes {
       return _refused(const DeskRefused('too_large', 'That is too long to work from.', 413));
     }
     try {
-      return JsonResponse.ok({
-        'prompt': await image.craftPackPrompt(
-          '${body['characterId'] ?? ''}',
-          instruction: instruction.isEmpty ? null : instruction,
-        ),
-      });
+      return JsonResponse.ok({'prompt': await image.craftPackPrompt('${body['characterId'] ?? ''}', instruction: instruction.isEmpty ? null : instruction)});
     } on DeskRefused catch (e) {
       return _refused(e);
     }

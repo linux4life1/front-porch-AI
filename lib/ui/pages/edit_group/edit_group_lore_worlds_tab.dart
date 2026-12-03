@@ -83,13 +83,7 @@ class EditGroupLorebookTab extends StatelessWidget {
 }
 
 class EditGroupWorldsTab extends StatelessWidget {
-  const EditGroupWorldsTab({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.suggestedBy,
-    required this.legacyWorldCount,
-  });
+  const EditGroupWorldsTab({super.key, required this.value, required this.onChanged, required this.suggestedBy, required this.legacyWorldCount});
 
   final GroupWorldChoice value;
   final ValueChanged<GroupWorldChoice> onChanged;
@@ -109,11 +103,7 @@ class EditGroupWorldsTab extends StatelessWidget {
   }
 }
 
-Future<bool?> keepUnreadableGroupLorebook(
-  BuildContext context, {
-  required bool bookUnreadable,
-  required bool hasEntries,
-}) async {
+Future<bool?> keepUnreadableGroupLorebook(BuildContext context, {required bool bookUnreadable, required bool hasEntries}) async {
   if (!bookUnreadable) return false;
   if (!hasEntries) return true;
   final replace = await showWarmDialog<bool>(

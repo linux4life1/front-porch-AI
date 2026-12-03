@@ -46,9 +46,7 @@ class SegmentPlan {
 
   factory SegmentPlan.split(int total, int count) {
     final size = total ~/ count;
-    return SegmentPlan(total, [
-      for (var i = 0; i < count; i++) Segment(i * size, i == count - 1 ? total : (i + 1) * size),
-    ]);
+    return SegmentPlan(total, [for (var i = 0; i < count; i++) Segment(i * size, i == count - 1 ? total : (i + 1) * size)]);
   }
 
   Map<String, dynamic> toJson() => {
@@ -63,9 +61,7 @@ class SegmentPlan {
     if (!await file.exists()) return null;
     try {
       final map = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-      return SegmentPlan(map['total'] as int, [
-        for (final s in map['segments'] as List) Segment(s[0] as int, s[1] as int, s[2] as int),
-      ]);
+      return SegmentPlan(map['total'] as int, [for (final s in map['segments'] as List) Segment(s[0] as int, s[1] as int, s[2] as int)]);
     } catch (e) {
       await file.delete();
       throw FormatException('Unreadable download state: $e');
@@ -76,13 +72,7 @@ class SegmentPlan {
 }
 
 class SegmentedTransfer {
-  SegmentedTransfer({
-    required this.task,
-    required this.plan,
-    required this.send,
-    required this.onProgress,
-    required this.progressEvery,
-  });
+  SegmentedTransfer({required this.task, required this.plan, required this.send, required this.onProgress, required this.progressEvery});
 
   final DownloadTask task;
   final SegmentPlan plan;
@@ -187,10 +177,7 @@ class SegmentedTransfer {
     }
     if (_saving == null && now.difference(_lastSave) >= const Duration(seconds: 1)) {
       _lastSave = now;
-      _saving = plan
-          .save(task.segmentsPath)
-          .catchError((Object e) => _failure ??= e)
-          .whenComplete(() => _saving = null);
+      _saving = plan.save(task.segmentsPath).catchError((Object e) => _failure ??= e).whenComplete(() => _saving = null);
     }
   }
 }

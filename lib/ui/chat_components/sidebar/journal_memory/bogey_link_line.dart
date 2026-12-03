@@ -49,21 +49,14 @@ class BogeyLinkLine extends StatelessWidget {
       padding: const EdgeInsets.only(top: 4),
       child: Row(
         children: [
-          Icon(
-            linked == null ? Icons.link_off : Icons.shield_outlined,
-            size: 11,
-            color: linked == null ? AppColors.textTertiary(context) : honey,
-          ),
+          Icon(linked == null ? Icons.link_off : Icons.shield_outlined, size: 11, color: linked == null ? AppColors.textTertiary(context) : honey),
           const SizedBox(width: 4),
           Expanded(
             child: Text(
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                color: linked == null ? AppColors.textTertiary(context) : AppColors.textSecondary(context),
-              ),
+              style: TextStyle(fontSize: 10, color: linked == null ? AppColors.textTertiary(context) : AppColors.textSecondary(context)),
             ),
           ),
           if (boons.isNotEmpty)
@@ -100,12 +93,7 @@ class BogeyLinkLine extends StatelessWidget {
           Text('"${ring.content}"', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
           for (final b in boons)
-            _option(
-              context,
-              label: '${b.content} (${_tierName(BoonsBogies.tierOf(b))})',
-              selected: linked?.id == b.id,
-              pick: _LinkPick(b.id),
-            ),
+            _option(context, label: '${b.content} (${_tierName(BoonsBogies.tierOf(b))})', selected: linked?.id == b.id, pick: _LinkPick(b.id)),
           _option(context, label: 'No boon', selected: linked == null, pick: const _LinkPick(null)),
         ],
       ),
@@ -124,11 +112,7 @@ class BogeyLinkLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Row(
           children: [
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              size: 16,
-              color: selected ? honey : AppColors.iconSecondary(context),
-            ),
+            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 16, color: selected ? honey : AppColors.iconSecondary(context)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary(context))),

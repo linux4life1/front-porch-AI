@@ -60,9 +60,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
             context,
             title: 'Past moments per reply',
             valueLabel: count == 0 ? 'All' : '$count',
-            hint: count == 0
-                ? 'Bring back every strong match (can get long).'
-                : 'How many old moments to weave into each reply.',
+            hint: count == 0 ? 'Bring back every strong match (can get long).' : 'How many old moments to weave into each reply.',
           ),
           SliderTheme(
             data: _sliderTheme(context),
@@ -129,12 +127,7 @@ class _RagSettingsWellState extends State<RagSettingsWell> {
     );
   }
 
-  Widget _sliderHeader(
-    BuildContext context, {
-    required String title,
-    required String valueLabel,
-    required String hint,
-  }) {
+  Widget _sliderHeader(BuildContext context, {required String title, required String valueLabel, required String hint}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

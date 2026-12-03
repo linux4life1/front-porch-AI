@@ -36,18 +36,13 @@ abstract final class StudioParse {
       }
     }
     final head = text.split(RegExp(r'[—–|:.\n]')).first.trim();
-    return head.isNotEmpty && head.split(' ').length <= 3
-        ? (role: head, rest: text.substring(head.length).trim())
-        : (role: 'Supporting', rest: text);
+    return head.isNotEmpty && head.split(' ').length <= 3 ? (role: head, rest: text.substring(head.length).trim()) : (role: 'Supporting', rest: text);
   }
 
   static bool _placeholder(String name) =>
-      name.isEmpty ||
-      name.length > 60 ||
-      RegExp(r'^(name|full name|character name|only if)', caseSensitive: false).hasMatch(name);
+      name.isEmpty || name.length > 60 || RegExp(r'^(name|full name|character name|only if)', caseSensitive: false).hasMatch(name);
 
-  static List<String> _threadIds(String block, String parent) =>
-      StoryXml.list(block, parent, 'thread').map((t) => t.split(' ').first).toList();
+  static List<String> _threadIds(String block, String parent) => StoryXml.list(block, parent, 'thread').map((t) => t.split(' ').first).toList();
 
   static String? checkFoundation(String text) {
     if (StoryXml.tag(text, 'status_quo').isEmpty) {
@@ -74,11 +69,7 @@ abstract final class StudioParse {
     final kept = {for (final c in p.cast) c.name.toLowerCase(): c};
     final cast = <StoryCastMember>[
       for (final snap in p.characterCardSnapshots)
-        StoryCastMember(
-          name: snap['name'] ?? 'Unknown',
-          role: snap['role'] ?? 'Supporting',
-          description: snap['description'] ?? snap['personality'] ?? '',
-        ),
+        StoryCastMember(name: snap['name'] ?? 'Unknown', role: snap['role'] ?? 'Supporting', description: snap['description'] ?? snap['personality'] ?? ''),
     ];
     StoryCastMember? find(String name) {
       final wanted = name.toLowerCase();
@@ -136,8 +127,7 @@ abstract final class StudioParse {
     ]);
   }
 
-  static String? checkInterview(String text) =>
-      StoryXml.tag(text, 'interview').length < 200 ? 'The <interview> is missing or far too short.' : null;
+  static String? checkInterview(String text) => StoryXml.tag(text, 'interview').length < 200 ? 'The <interview> is missing or far too short.' : null;
 
   static void applyInterview(StoryCastMember member, String text) {
     member.interview = StoryXml.tag(text, 'interview');
@@ -159,17 +149,13 @@ abstract final class StudioParse {
     return null;
   }
 
-  static bool arcMissing(StoryProject p) =>
-      p.cast.isNotEmpty && p.statusQuo.trim().isNotEmpty && p.incitingIncident.trim().isEmpty && p.threads.isEmpty;
+  static bool arcMissing(StoryProject p) => p.cast.isNotEmpty && p.statusQuo.trim().isNotEmpty && p.incitingIncident.trim().isEmpty && p.threads.isEmpty;
 
   static void applyArc(StoryProject p, String text) {
     final argument = StoryXml.tag(text, 'core_thematic_argument');
     final from = StoryXml.tag(text, 'starting_value_state');
     final to = StoryXml.tag(text, 'ending_value_state');
-    p.themes = [
-      argument,
-      if (from.isNotEmpty || to.isNotEmpty) 'From: $from\nTo: $to',
-    ].where((s) => s.isNotEmpty).join('\n');
+    p.themes = [argument, if (from.isNotEmpty || to.isNotEmpty) 'From: $from\nTo: $to'].where((s) => s.isNotEmpty).join('\n');
     p.incitingIncident = StoryXml.tag(text, 'inciting_incident');
     p.twists = StoryXml.tag(text, 'major_surprises_and_twists');
 
@@ -179,13 +165,7 @@ abstract final class StudioParse {
       final name = StoryXml.tag(t, 'name');
       if (name.isEmpty) continue;
       final id = StoryXml.tag(t, 'thread_id');
-      threads.add(
-        StoryThread(
-          id: id.isEmpty ? 'T${threads.length + 1}' : id,
-          name: name,
-          description: StoryXml.tag(t, 'description'),
-        ),
-      );
+      threads.add(StoryThread(id: id.isEmpty ? 'T${threads.length + 1}' : id, name: name, description: StoryXml.tag(t, 'description')));
     }
     if (threads.isNotEmpty) p.threads = threads;
 
@@ -228,10 +208,7 @@ abstract final class StudioParse {
             if (statuses.isNotEmpty) 'Threads at the end: $statuses',
           ].join('\n\n'),
           focusThreadIds: _threadIds(a, 'threads'),
-          knots: [
-            for (final k in StoryXml.all(a, 'knot'))
-              StoryKnot(description: StoryXml.tag(k, 'description'), interaction: StoryXml.tag(k, 'interaction')),
-          ],
+          knots: [for (final k in StoryXml.all(a, 'knot')) StoryKnot(description: StoryXml.tag(k, 'description'), interaction: StoryXml.tag(k, 'interaction'))],
         ),
       );
     }
@@ -283,23 +260,11 @@ abstract final class StudioParse {
     return bad == -1 ? null : 'Scene ${bad + 1} needs both a <title> and a <description>.';
   }
 
-  static List<StoryScene> scenes(
-    StoryProject p,
-    String text, {
-    required int sequence,
-    required int max,
-    StoryWorldBrief? world,
-  }) {
+  static List<StoryScene> scenes(StoryProject p, String text, {required int sequence, required int max, StoryWorldBrief? world}) {
     for (final c in StoryXml.all(StoryXml.all(text, 'new_characters', limit: 1).firstOrNull ?? '', 'character')) {
       final name = StoryXml.tag(c, 'name');
       if (_placeholder(name) || p.castByName(name) != null) continue;
-      p.cast.add(
-        StoryCastMember(
-          name: name,
-          role: splitRole(StoryXml.tag(c, 'role')).role,
-          description: StoryXml.tag(c, 'description'),
-        ),
-      );
+      p.cast.add(StoryCastMember(name: name, role: splitRole(StoryXml.tag(c, 'role')).role, description: StoryXml.tag(c, 'description')));
     }
 
     final known = {for (final l in StoryLenses.forProject(p)) l.id};
@@ -317,11 +282,7 @@ abstract final class StudioParse {
         title: StoryXml.tag(s, 'title'),
         description: StoryXml.tag(s, 'description'),
         location: StoryXml.firstTag(s, const ['setting', 'setting_anchor']),
-        castNames: StoryXml.list(
-          s,
-          'characters_present',
-          'character',
-        ).map((n) => p.castByName(n)?.name ?? n).toSet().toList(),
+        castNames: StoryXml.list(s, 'characters_present', 'character').map((n) => p.castByName(n)?.name ?? n).toSet().toList(),
         activeThreadIds: _threadIds(s, 'threads_advanced'),
         tension: tension == 0 ? 1 : tension,
         valence: (tension == 0 ? 1 : tension) * 5,

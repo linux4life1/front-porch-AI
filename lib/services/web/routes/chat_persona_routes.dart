@@ -109,10 +109,7 @@ Future<shelf.Response> _exportPersona(ChatFacade facade, shelf.Request request, 
     return JsonResponse.error(500, 'Export failed');
   }
   if (out == null) return JsonResponse.error(404, 'Persona not found');
-  return shelf.Response.ok(
-    out.bytes,
-    headers: {'content-type': 'application/json', 'content-disposition': 'attachment; filename="${out.filename}"'},
-  );
+  return shelf.Response.ok(out.bytes, headers: {'content-type': 'application/json', 'content-disposition': 'attachment; filename="${out.filename}"'});
 }
 
 Future<shelf.Response> _exportAllPersonas(ChatFacade facade, shelf.Request request) async {
@@ -123,10 +120,7 @@ Future<shelf.Response> _exportAllPersonas(ChatFacade facade, shelf.Request reque
     return JsonResponse.error(500, 'Export failed');
   }
   if (out == null) return JsonResponse.error(503, 'Unavailable');
-  return shelf.Response.ok(
-    out.bytes,
-    headers: {'content-type': 'application/json', 'content-disposition': 'attachment; filename="${out.filename}"'},
-  );
+  return shelf.Response.ok(out.bytes, headers: {'content-type': 'application/json', 'content-disposition': 'attachment; filename="${out.filename}"'});
 }
 
 Future<shelf.Response> _personaAvatar(ChatFacade facade, shelf.Request request, String id) async {

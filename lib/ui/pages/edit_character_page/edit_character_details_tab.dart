@@ -95,10 +95,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (member != null)
-                groupMemberNotice(_memberName, member!.groupName)
-              else
-                characterInGroupsNote(_memberName, inGroups),
+              if (member != null) groupMemberNotice(_memberName, member!.groupName) else characterInGroupsNote(_memberName, inGroups),
               Builder(
                 builder: (context) {
                   final cover = editCharacterAvatarFile(context, character);
@@ -109,35 +106,16 @@ class EditCharacterDetailsTab extends StatelessWidget {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20),
                         color: AppColors.cardOf(context),
-                        border: Border.all(
-                          color: AppColors.borderOf(
-                            context,
-                          ).withValues(alpha: 0.45),
-                        ),
-                        image: cover != null
-                            ? DecorationImage(
-                                image: FileImage(cover),
-                                fit: BoxFit.cover,
-                              )
-                            : null,
+                        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.45)),
+                        image: cover != null ? DecorationImage(image: FileImage(cover), fit: BoxFit.cover) : null,
                       ),
                       child: cover == null
                           ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.person,
-                                  size: 56,
-                                  color: InkColors.washOf(context, 0.15, 0.15),
-                                ),
+                                Icon(Icons.person, size: 56, color: InkColors.washOf(context, 0.15, 0.15)),
                                 const SizedBox(height: 4),
-                                Text(
-                                  'No avatar',
-                                  style: TextStyle(
-                                    color: AppColors.textTertiary(context),
-                                    fontSize: 11,
-                                  ),
-                                ),
+                                Text('No avatar', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                               ],
                             )
                           : null,
@@ -168,26 +146,12 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   kit.styledField(controller: d.nameController, label: 'Name'),
                   const SizedBox(height: 16),
                   if (member == null) ...[
-                    kit.styledField(
-                      controller: d.titleController,
-                      label: 'Title',
-                      hint: kCardTitleHint,
-                    ),
+                    kit.styledField(controller: d.titleController, label: 'Title', hint: kCardTitleHint),
                     const SizedBox(height: 6),
-                    Text(
-                      kCardTitleHelp,
-                      style: TextStyle(
-                        color: AppColors.textTertiary(context),
-                        fontSize: 11,
-                      ),
-                    ),
+                    Text(kCardTitleHelp, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                     const SizedBox(height: 16),
                   ],
-                  EditorTagsField(
-                    tags: d.tags,
-                    controller: d.tagController,
-                    onChanged: onChanged,
-                  ),
+                  EditorTagsField(tags: d.tags, controller: d.tagController, onChanged: onChanged),
                 ],
               ),
               const SizedBox(height: 20),
@@ -199,10 +163,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 children: [
                   kit.fieldLabel('Text-to-speech voice'),
                   const SizedBox(height: 8),
-                  CharacterVoicePicker(
-                    value: d.ttsVoice,
-                    onChanged: (v) => _edit(() => d.ttsVoice = v),
-                  ),
+                  CharacterVoicePicker(value: d.ttsVoice, onChanged: (v) => _edit(() => d.ttsVoice = v)),
                   const SizedBox(height: 6),
                   Text(
                     d.ttsVoice.isEmpty
@@ -213,10 +174,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                         : 'This character speaks in their own voice — the '
                               'Settings voice does not apply to them. Choose '
                               '"Use the global voice" to follow Settings again.',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
                   ),
                 ],
               ),
@@ -286,25 +244,21 @@ class EditCharacterDetailsTab extends StatelessWidget {
                   values: d.traitKit,
                   onChanged: (v) => _edit(() => d.traitKit = v),
                   newChatEnabled: d.boonsBogiesChoice ?? true,
-                  onNewChatEnabledChanged: (on) =>
-                      _edit(() => d.boonsBogiesChoice = on),
+                  onNewChatEnabledChanged: (on) => _edit(() => d.boonsBogiesChoice = on),
                 ),
                 planLines: d.planLines,
                 onPlanLinesChanged: (v) => _edit(() => d.planLines = v),
                 occupation: d.occupation,
                 onOccupationChanged: (v) => _edit(() => d.occupation = v),
                 occupationBrief: d.occupationBrief,
-                onOccupationBriefChanged: (v) =>
-                    _edit(() => d.occupationBrief = v),
+                onOccupationBriefChanged: (v) => _edit(() => d.occupationBrief = v),
                 hours: d.hours,
                 onHoursChanged: (v) => _edit(() => d.hours = v),
                 workDays: d.workDays,
                 onWorkDaysChanged: (v) => _edit(() => d.workDays = v),
                 birthday: d.birthday,
                 onBirthdayChanged: (v) => _edit(() => d.birthday = v),
-                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(
-                  d.realismStoryStartDate,
-                ),
+                birthdayAgeAsOf: BirthdayMath.ageAsOfStory(d.realismStoryStartDate),
                 likes: d.likes,
                 onLikesChanged: (v) => _edit(() => d.likes = v),
                 dislikes: d.dislikes,
@@ -312,8 +266,7 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 intimateInto: d.intimateInto,
                 onIntimateIntoChanged: (v) => _edit(() => d.intimateInto = v),
                 intimateNotInto: d.intimateNotInto,
-                onIntimateNotIntoChanged: (v) =>
-                    _edit(() => d.intimateNotInto = v),
+                onIntimateNotIntoChanged: (v) => _edit(() => d.intimateNotInto = v),
                 showIntimate: adultThemesEnabledOf(context),
                 worn: d.worn,
                 onWornChanged: (v) => _edit(() => d.worn = v),
@@ -334,16 +287,9 @@ class EditCharacterDetailsTab extends StatelessWidget {
                 lite: member != null && character.isLite,
               ),
 
-              if (member != null &&
-                  memberValues != null &&
-                  onMemberValuesChanged != null) ...[
+              if (member != null && memberValues != null && onMemberValuesChanged != null) ...[
                 const SizedBox(height: 20),
-                GroupMemberSection(
-                  mode: member!,
-                  memberName: _memberName,
-                  values: memberValues!,
-                  onChanged: onMemberValuesChanged!,
-                ),
+                GroupMemberSection(mode: member!, memberName: _memberName, values: memberValues!, onChanged: onMemberValuesChanged!),
               ],
 
               const SizedBox(height: 80), // Space for token badge

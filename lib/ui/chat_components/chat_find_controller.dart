@@ -12,13 +12,11 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class FindHighlightScope extends InheritedNotifier<Listenable> {
-  FindHighlightScope({super.key, required this.controller, required super.child})
-    : super(notifier: controller.highlights);
+  FindHighlightScope({super.key, required this.controller, required super.child}) : super(notifier: controller.highlights);
 
   final ChatFindController controller;
 
-  static ChatFindController? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<FindHighlightScope>()?.controller;
+  static ChatFindController? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<FindHighlightScope>()?.controller;
 }
 
 class FindLeafSplit {
@@ -47,11 +45,7 @@ class FindLeafSplit {
         TextSpan(
           text: text.substring(from, to),
           style: r.start == activeStart
-              ? (base ?? const TextStyle()).copyWith(
-                  backgroundColor: honey,
-                  color: AppColors.inkOn(honey),
-                  fontWeight: FontWeight.w600,
-                )
+              ? (base ?? const TextStyle()).copyWith(backgroundColor: honey, color: AppColors.inkOn(honey), fontWeight: FontWeight.w600)
               : (base ?? const TextStyle()).copyWith(backgroundColor: honey.withValues(alpha: 0.25)),
         ),
       );
@@ -85,9 +79,7 @@ class FindLeafState {
           body: body[i] ?? const [],
           sender: sender[i] ?? const [],
           activeBodyStart: active?.messageIndex == i && active?.region == findRegionBody ? active!.startInRegion : null,
-          activeSenderStart: active?.messageIndex == i && active?.region == findRegionSender
-              ? active!.startInRegion
-              : null,
+          activeSenderStart: active?.messageIndex == i && active?.region == findRegionSender ? active!.startInRegion : null,
         ),
     };
   }

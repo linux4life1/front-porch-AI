@@ -78,7 +78,9 @@ Future<RemotePingResult> pingRemoteModels({
           msg = err;
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return RemotePingResult(ok: false, message: 'Connection failed: $msg');
   } catch (e) {
     return RemotePingResult(ok: false, message: 'Connection failed: $e');
@@ -125,12 +127,7 @@ class RemoteApiHealth {
     }
   }
 
-  Future<String> testConnection({
-    required String liveUrl,
-    required String liveKey,
-    String? apiUrl,
-    String? apiKey,
-  }) async {
+  Future<String> testConnection({required String liveUrl, required String liveKey, String? apiUrl, String? apiKey}) async {
     final url = apiUrl ?? liveUrl;
     final key = apiKey ?? liveKey;
     final client = _newClient();

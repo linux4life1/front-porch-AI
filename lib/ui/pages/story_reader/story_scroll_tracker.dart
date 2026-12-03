@@ -43,9 +43,8 @@ class StoryScrollTracker {
     return true;
   }
 
-  int get percent => controller.hasClients && controller.position.maxScrollExtent > 0
-      ? (controller.offset / controller.position.maxScrollExtent * 100).round()
-      : 0;
+  int get percent =>
+      controller.hasClients && controller.position.maxScrollExtent > 0 ? (controller.offset / controller.position.maxScrollExtent * 100).round() : 0;
 
   int visibleChapter() {
     var visible = 0;

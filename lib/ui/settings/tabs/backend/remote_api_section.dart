@@ -60,18 +60,12 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
     final remote = Provider.of<OpenRouterService>(context);
     final theme = Theme.of(context);
     final accent = AppColors.porchAmberOf(context);
-    final kind = resolveRemoteProviderKind(
-      backendType: storageService.backendSettings.backendType,
-      url: storageService.backendSettings.remoteApiUrl,
-    );
+    final kind = resolveRemoteProviderKind(backendType: storageService.backendSettings.backendType, url: storageService.backendSettings.remoteApiUrl);
     final showUrl = remoteProviderShowsUrlField(kind);
     final needsKey = remoteProviderNeedsApiKey(kind);
     final isXai = kind == RemoteProviderKind.xai;
     final superGrok = isXai ? Provider.of<LLMProvider>(context).superGrok : null;
-    final showKey =
-        needsKey &&
-        (superGrok == null ||
-            (!superGrok.isSignedIn && (_xaiKeyOpen || storageService.backendSettings.remoteApiKey.isNotEmpty)));
+    final showKey = needsKey && (superGrok == null || (!superGrok.isSignedIn && (_xaiKeyOpen || storageService.backendSettings.remoteApiKey.isNotEmpty)));
 
     final fields = <Widget>[
       RemoteReadyBadge(service: remote),
@@ -103,9 +97,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
           controller: widget.apiKeyController,
           obscureText: true,
           decoration: InputDecoration(
-            hintText: storageService.backendSettings.remoteApiKey.isNotEmpty
-                ? '•••••• (leave blank to keep)'
-                : 'paste your API key',
+            hintText: storageService.backendSettings.remoteApiKey.isNotEmpty ? '•••••• (leave blank to keep)' : 'paste your API key',
             filled: true,
             fillColor: theme.scaffoldBackgroundColor,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -137,12 +129,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
       ),
       const SizedBox(height: 20),
       KeyedSubtree(
-        key: ValueKey(
-          remoteModelSlot(
-            backend: storageService.backendSettings.backendType,
-            url: storageService.backendSettings.remoteApiUrl,
-          ),
-        ),
+        key: ValueKey(remoteModelSlot(backend: storageService.backendSettings.backendType, url: storageService.backendSettings.remoteApiUrl)),
         child: RemoteModelPickerField(
           availableModels: widget.availableModels,
           selectedId: storageService.backendSettings.remoteModelName,
@@ -164,10 +151,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
         ),
         ModelGenPresetPicker(
           modelKey: ChatModelId.remote(
-            remoteModelSlot(
-              backend: storageService.backendSettings.backendType,
-              url: storageService.backendSettings.remoteApiUrl,
-            ),
+            remoteModelSlot(backend: storageService.backendSettings.backendType, url: storageService.backendSettings.remoteApiUrl),
             storageService.backendSettings.remoteModelName.trim(),
           ).key,
         ),
@@ -203,10 +187,7 @@ class _RemoteApiSectionState extends State<RemoteApiSection> {
     setState(() => _isCheckingConnection = true);
     final openRouter = Provider.of<OpenRouterService>(context, listen: false);
     final storageService = Provider.of<StorageService>(context, listen: false);
-    final result = await openRouter.testConnection(
-      apiUrl: storageService.backendSettings.remoteApiUrl,
-      apiKey: storageService.backendSettings.remoteApiKey,
-    );
+    final result = await openRouter.testConnection(apiUrl: storageService.backendSettings.remoteApiUrl, apiKey: storageService.backendSettings.remoteApiKey);
     if (!mounted) return;
     setState(() => _isCheckingConnection = false);
     final isSuccess = result.contains('successful');

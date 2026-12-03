@@ -264,5 +264,4 @@ String sanitizeOutputCompiled(String text, List<CompiledSanitizerRule> compiled)
   return result;
 }
 
-String sanitizeOutput(String text, List<OutputSanitizerRule> rules) =>
-    sanitizeOutputCompiled(text, compileSanitizerRules(rules));
+String sanitizeOutput(String text, List<OutputSanitizerRule> rules) => sanitizeOutputCompiled(text, compileSanitizerRules(rules));

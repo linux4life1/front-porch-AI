@@ -56,13 +56,7 @@ class AdaptedComfyGraph {
   }
 }
 
-const _kPromptTextNodes = {
-  'CLIPTextEncode',
-  'CLIPTextEncodeFlux',
-  'TextEncodeQwenImageEditPlus',
-  'TextEncodeQwenImage21',
-  'TextGenerate',
-};
+const _kPromptTextNodes = {'CLIPTextEncode', 'CLIPTextEncodeFlux', 'TextEncodeQwenImageEditPlus', 'TextEncodeQwenImage21', 'TextGenerate'};
 
 const _kPromptKeys = {'text', 'prompt'};
 
@@ -112,9 +106,7 @@ AdaptedComfyGraph adaptComfyApiWorkflow(Map<String, dynamic> api) {
     void slot(String token, String loader, String input, String label, String folder) {
       _tokenIfLiteral(ins, input, token);
       if (!slots.any((s) => s.token == token)) {
-        slots.add(
-          ComfyModelSlot(token: token, loaderClass: loader, inputName: input, label: label, folderHint: folder),
-        );
+        slots.add(ComfyModelSlot(token: token, loaderClass: loader, inputName: input, label: label, folderHint: folder));
       }
     }
 
@@ -138,13 +130,7 @@ AdaptedComfyGraph adaptComfyApiWorkflow(Map<String, dynamic> api) {
           clipNodeId = e.key;
           clipFromCheckpoint = false;
         }
-        slot(
-          clipN == 1 ? '%MODEL_CLIP%' : '%MODEL_CLIP_$clipN%',
-          classType,
-          'clip_name',
-          clipN == 1 ? 'Text encoder' : 'Text encoder $clipN',
-          'text_encoders',
-        );
+        slot(clipN == 1 ? '%MODEL_CLIP%' : '%MODEL_CLIP_$clipN%', classType, 'clip_name', clipN == 1 ? 'Text encoder' : 'Text encoder $clipN', 'text_encoders');
       case 'DualCLIPLoader':
       case 'DualCLIPLoaderGGUF':
       case 'TripleCLIPLoaderGGUF':
@@ -163,22 +149,14 @@ AdaptedComfyGraph adaptComfyApiWorkflow(Map<String, dynamic> api) {
             '%MODEL_CLIP$i%',
             classType,
             'clip_name$i',
-            classType == 'DualCLIPLoader'
-                ? (i == 1 ? 'Text encoder 1 (CLIP-L)' : 'Text encoder 2 (T5-XXL)')
-                : 'Text encoder $i',
+            classType == 'DualCLIPLoader' ? (i == 1 ? 'Text encoder 1 (CLIP-L)' : 'Text encoder 2 (T5-XXL)') : 'Text encoder $i',
             'text_encoders',
           );
         }
       case 'VAELoader':
         vaeN++;
         vaeNodeId = vaeNodeId.isEmpty ? e.key : vaeNodeId;
-        slot(
-          vaeN == 1 ? '%MODEL_VAE%' : '%MODEL_VAE_$vaeN%',
-          'VAELoader',
-          'vae_name',
-          vaeN == 1 ? 'VAE' : 'VAE $vaeN',
-          'vae',
-        );
+        slot(vaeN == 1 ? '%MODEL_VAE%' : '%MODEL_VAE_$vaeN%', 'VAELoader', 'vae_name', vaeN == 1 ? 'VAE' : 'VAE $vaeN', 'vae');
       case 'CheckpointLoaderSimple':
         ckptN++;
         modelNodeId = modelNodeId.isEmpty ? e.key : modelNodeId;
@@ -324,8 +302,7 @@ bool _usesQwenImage21Latent(Map<String, dynamic> graph, Object? link, [Set<Strin
   if (selected is bool) {
     return _usesQwenImage21Latent(graph, selected ? inputs['on_true'] : inputs['on_false'], seen);
   }
-  return _usesQwenImage21Latent(graph, inputs['on_false'], Set<String>.from(seen)) &&
-      _usesQwenImage21Latent(graph, inputs['on_true'], Set<String>.from(seen));
+  return _usesQwenImage21Latent(graph, inputs['on_false'], Set<String>.from(seen)) && _usesQwenImage21Latent(graph, inputs['on_true'], Set<String>.from(seen));
 }
 
 Map<String, String> comfyGraphOwnFiles(Map<String, dynamic> api, AdaptedComfyGraph adapted) {

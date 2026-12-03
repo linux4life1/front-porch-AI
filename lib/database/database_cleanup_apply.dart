@@ -21,10 +21,7 @@ Future<CleanupResult> _cleanOrphansImpl(AppDatabase db) async {
   removedCounts['group_orphan_sessions'] = await _deleteOrphanGroupSessionsCascade(db);
   removedCounts['messages'] = await _deleteOrphanMessages(db);
   removedCounts['journal_memories'] = await _deleteOrphanJournalMemories(db);
-  removedCounts['growth_rings'] = await db.withGrowthDeleteCaller(
-    'orphan-cleanup',
-    () => _deleteOrphanBySession(db, 'growth_rings'),
-  );
+  removedCounts['growth_rings'] = await db.withGrowthDeleteCaller('orphan-cleanup', () => _deleteOrphanBySession(db, 'growth_rings'));
   removedCounts['growth_state'] = await _deleteOrphanBySession(db, 'growth_state');
   removedCounts['chat_worlds'] = await _deleteOrphanChatWorlds(db);
   removedCounts['chat_biome_spans'] = await _deleteOrphanChatBiomeSpans(db);
@@ -60,9 +57,7 @@ Future<int> _deleteOrphanMessageEmbeddings(AppDatabase db, Set<String> liveIds) 
   );
 }
 
-Future<List<String>> _sessionIds(AppDatabase db, String query) async => [
-  for (final row in await db.customSelect(query).get()) row.read<String>('id'),
-];
+Future<List<String>> _sessionIds(AppDatabase db, String query) async => [for (final row in await db.customSelect(query).get()) row.read<String>('id')];
 
 Future<int> _deleteOrphanSessionsCascade(AppDatabase db) async {
   final ids = await _sessionIds(db, '''
@@ -231,11 +226,7 @@ Future<int> _fixGroupWorldRefs(AppDatabase db, ({Set<String> ids, Map<String, St
       }
       final encoded = jsonEncode(cleaned);
       if (encoded != raw) {
-        await db.customUpdate(
-          'UPDATE groups SET world_ids = ? WHERE id = ?',
-          variables: [Variable(encoded), Variable(groupId)],
-          updates: {db.groups},
-        );
+        await db.customUpdate('UPDATE groups SET world_ids = ? WHERE id = ?', variables: [Variable(encoded), Variable(groupId)], updates: {db.groups});
         fixed++;
       }
     } catch (e) {

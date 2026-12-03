@@ -154,13 +154,7 @@ class StoryChatLines {
 enum _LineKind { user, character, narration }
 
 class StoryChatHistoryLoad {
-  const StoryChatHistoryLoad({
-    required this.lines,
-    required this.sessionIds,
-    required this.userName,
-    required this.speakers,
-    required this.isGroup,
-  });
+  const StoryChatHistoryLoad({required this.lines, required this.sessionIds, required this.userName, required this.speakers, required this.isGroup});
 
   final List<DistillLine> lines;
   final List<String> sessionIds;

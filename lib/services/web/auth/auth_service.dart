@@ -33,16 +33,11 @@ import 'package:front_porch_ai/services/web/auth/totp_service.dart';
 export 'package:front_porch_ai/services/web/auth/auth_types.dart';
 
 class AuthService {
-  AuthService(
-    this._db, {
-    PasswordHasher? passwordHasher,
-    TotpService? totpService,
-    SessionStore? sessionStore,
-    RateLimiter? rateLimiter,
-  }) : _hasher = passwordHasher ?? PasswordHasher(),
-       _totp = totpService ?? TotpService(),
-       sessions = sessionStore ?? SessionStore(_db),
-       _limiter = rateLimiter ?? RateLimiter();
+  AuthService(this._db, {PasswordHasher? passwordHasher, TotpService? totpService, SessionStore? sessionStore, RateLimiter? rateLimiter})
+    : _hasher = passwordHasher ?? PasswordHasher(),
+      _totp = totpService ?? TotpService(),
+      sessions = sessionStore ?? SessionStore(_db),
+      _limiter = rateLimiter ?? RateLimiter();
 
   final AppDatabase _db;
   final PasswordHasher _hasher;
@@ -78,13 +73,7 @@ class AuthService {
     return (username: creds.username, totpEnabled: creds.totpEnabled);
   }
 
-  Future<SetupStatus> setupAccount(
-    String username,
-    String password, {
-    String? setupToken,
-    bool isDirectLoopbackClient = false,
-    String? ip,
-  }) async {
+  Future<SetupStatus> setupAccount(String username, String password, {String? setupToken, bool isDirectLoopbackClient = false, String? ip}) async {
     if (!await isSetupRequired()) return SetupStatus.alreadyConfigured;
     if (!_limiter.setupIpAllowed(ip)) return SetupStatus.rateLimited;
     _limiter.recordSetupAttempt(ip);
@@ -105,13 +94,7 @@ class AuthService {
       'INSERT INTO web_auth_credentials '
       '(id, username, password_hash, totp_secret, totp_enabled, recovery_codes, created_at, updated_at) '
       'VALUES (?, ?, ?, NULL, 0, NULL, ?, ?)',
-      variables: [
-        Variable<String>(_accountId),
-        Variable<String>(u),
-        Variable<String>(hash),
-        Variable<int>(nowSecs),
-        Variable<int>(nowSecs),
-      ],
+      variables: [Variable<String>(_accountId), Variable<String>(u), Variable<String>(hash), Variable<int>(nowSecs), Variable<int>(nowSecs)],
     );
     _setupToken = null;
     _accountChanged();
@@ -184,12 +167,7 @@ class AuthService {
     await _db.customStatement(
       'UPDATE web_auth_credentials SET username = ?, password_hash = ?, '
       'updated_at = ? WHERE id = ?',
-      [
-        u.isEmpty ? creds.username : u,
-        p.isEmpty ? creds.passwordHash : await _hasher.hash(p),
-        DateTime.now().millisecondsSinceEpoch ~/ 1000,
-        _accountId,
-      ],
+      [u.isEmpty ? creds.username : u, p.isEmpty ? creds.passwordHash : await _hasher.hash(p), DateTime.now().millisecondsSinceEpoch ~/ 1000, _accountId],
     );
     _limiter.recordSuccess(creds.username);
     _accountChanged();
@@ -219,18 +197,10 @@ class AuthService {
     final secret = _totp.generateSecret();
     _pendingTotpSecret = secret;
     _limiter.recordSuccess(creds.username);
-    return TotpBeginResult(
-      CredentialChangeStatus.success,
-      enrollment: TotpEnrollment(secret, _totp.provisioningUri(creds.username, secret)),
-    );
+    return TotpBeginResult(CredentialChangeStatus.success, enrollment: TotpEnrollment(secret, _totp.provisioningUri(creds.username, secret)));
   }
 
-  Future<TotpConfirmResult> confirmTotpEnrollment({
-    required String currentPassword,
-    required String code,
-    String? totpCode,
-    String? ip,
-  }) async {
+  Future<TotpConfirmResult> confirmTotpEnrollment({required String currentPassword, required String code, String? totpCode, String? ip}) async {
     final creds = await _loadCredentials();
     if (creds == null) {
       return const TotpConfirmResult(CredentialChangeStatus.notSetUp);
@@ -278,12 +248,7 @@ class AuthService {
     return CredentialChangeStatus.success;
   }
 
-  Future<CredentialChangeStatus?> _reauthenticate(
-    WebAuthCredential creds,
-    String currentPassword,
-    String? totpCode,
-    String? ip,
-  ) async {
+  Future<CredentialChangeStatus?> _reauthenticate(WebAuthCredential creds, String currentPassword, String? totpCode, String? ip) async {
     if (!_limiter.ipAllowed(ip) || _limiter.lockoutFor(creds.username) != null) {
       return CredentialChangeStatus.lockedOut;
     }
@@ -294,9 +259,7 @@ class AuthService {
     if (creds.totpEnabled) {
       final code = totpCode?.trim() ?? '';
       final secret = creds.totpSecret;
-      final accepted =
-          code.isNotEmpty &&
-          ((secret != null && _totp.verify(secret, code)) || await _consumeRecoveryCode(creds, code));
+      final accepted = code.isNotEmpty && ((secret != null && _totp.verify(secret, code)) || await _consumeRecoveryCode(creds, code));
       if (!accepted) {
         if (code.isNotEmpty) _limiter.recordFailure(creds.username, ip);
         return CredentialChangeStatus.totpRequired;
@@ -306,12 +269,7 @@ class AuthService {
   }
 
   Future<WebAuthCredential?> _loadCredentials() async {
-    final rows = await _db
-        .customSelect(
-          'SELECT * FROM web_auth_credentials WHERE id = ? LIMIT 1',
-          variables: [Variable<String>(_accountId)],
-        )
-        .get();
+    final rows = await _db.customSelect('SELECT * FROM web_auth_credentials WHERE id = ? LIMIT 1', variables: [Variable<String>(_accountId)]).get();
     if (rows.isEmpty) return null;
     final d = rows.first.data;
     return WebAuthCredential(

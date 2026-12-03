@@ -22,8 +22,7 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'feature_tree.dart';
 
-export 'feature_tree.dart'
-    show ExpandSignal, FeatureDetailsSection, FeatureNeed, FeatureNeedChip, FeatureTreeBranch, FeatureTreeNode;
+export 'feature_tree.dart' show ExpandSignal, FeatureDetailsSection, FeatureNeed, FeatureNeedChip, FeatureTreeBranch, FeatureTreeNode;
 
 class FeatureRow extends StatefulWidget {
   const FeatureRow({
@@ -109,8 +108,7 @@ class _FeatureRowState extends State<FeatureRow> {
     final gated = widget.need == FeatureNeed.needs && !widget.satisfied;
     final isCore = widget.need == FeatureNeed.core;
     final amber = AppColors.porchAmberOf(context);
-    final showChip =
-        widget.showDependencyBadge && widget.need == FeatureNeed.needs && (widget.dependsOn?.isNotEmpty ?? false);
+    final showChip = widget.showDependencyBadge && widget.need == FeatureNeed.needs && (widget.dependsOn?.isNotEmpty ?? false);
 
     final decoration = widget.highlighted
         ? BoxDecoration(
@@ -162,17 +160,9 @@ class _FeatureRowState extends State<FeatureRow> {
                                 children: [
                                   Text(
                                     widget.label,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary(context),
-                                    ),
+                                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
                                   ),
-                                  if (showChip)
-                                    FeatureNeedChip(
-                                      need: widget.need,
-                                      text: 'needs ${widget.dependsOn}',
-                                      onTap: widget.onDependencyTap,
-                                    ),
+                                  if (showChip) FeatureNeedChip(need: widget.need, text: 'needs ${widget.dependsOn}', onTap: widget.onDependencyTap),
                                 ],
                               ),
                               if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
@@ -219,14 +209,7 @@ class _FeatureRowState extends State<FeatureRow> {
 }
 
 class FeatureGroupCard extends StatefulWidget {
-  const FeatureGroupCard({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.rows,
-    this.accentTint,
-    this.forceExpandVersion = 0,
-  });
+  const FeatureGroupCard({super.key, required this.title, required this.subtitle, required this.rows, this.accentTint, this.forceExpandVersion = 0});
 
   final String title;
   final String subtitle;
@@ -258,9 +241,7 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
     final baseBorder = AppColors.borderOf(context);
     final tint = widget.accentTint;
     final isLight = AppColors.isLight(context);
-    final cardBg = tint == null
-        ? baseCard
-        : Color.alphaBlend(tint.withValues(alpha: isLight ? 0.055 : 0.045), baseCard);
+    final cardBg = tint == null ? baseCard : Color.alphaBlend(tint.withValues(alpha: isLight ? 0.055 : 0.045), baseCard);
     final borderColor = tint == null ? baseBorder : Color.alphaBlend(tint.withValues(alpha: 0.24), baseBorder);
     final divider = Divider(height: 1, color: borderColor);
     final headingColor = AppColors.porchAmberOf(context);
@@ -298,15 +279,9 @@ class _FeatureGroupCardState extends State<FeatureGroupCard> {
                         children: [
                           Text(
                             widget.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: headingColor,
-                            ),
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: headingColor),
                           ),
-                          Text(
-                            widget.subtitle,
-                            style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
-                          ),
+                          Text(widget.subtitle, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context))),
                         ],
                       ),
                     ),

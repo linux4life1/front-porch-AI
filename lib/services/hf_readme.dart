@@ -24,15 +24,7 @@ import 'package:http/http.dart' as http;
 import 'package:front_porch_ai/models/models.dart';
 
 class HfReadme {
-  const HfReadme({
-    required this.repoId,
-    this.markdown = '',
-    this.license,
-    this.baseModels = const [],
-    this.tags = const [],
-    this.lastModified,
-    this.problem,
-  });
+  const HfReadme({required this.repoId, this.markdown = '', this.license, this.baseModels = const [], this.tags = const [], this.lastModified, this.problem});
 
   final String repoId;
   final String markdown;
@@ -95,20 +87,11 @@ class HfReadme {
   };
 
   static final RegExp _frontMatter = RegExp(r'^﻿?---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)');
-  static final RegExp _dropWhole = RegExp(
-    r'<(script|style|svg)\b[\s\S]*?</\1\s*>|<!--[\s\S]*?-->',
-    caseSensitive: false,
-  );
+  static final RegExp _dropWhole = RegExp(r'<(script|style|svg)\b[\s\S]*?</\1\s*>|<!--[\s\S]*?-->', caseSensitive: false);
   static final RegExp _img = RegExp(r'<img\b[^>]*>', caseSensitive: false);
   static final RegExp _attr = RegExp(r'''\b(alt|src)\s*=\s*("([^"]*)"|'([^']*)')''', caseSensitive: false);
-  static final RegExp _anchor = RegExp(
-    r'''<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)</a\s*>''',
-    caseSensitive: false,
-  );
-  static final RegExp _lineBreak = RegExp(
-    r'<br\s*/?>|</?(p|div|tr|li|h[1-6]|details|summary|center|table)\b[^>]*>',
-    caseSensitive: false,
-  );
+  static final RegExp _anchor = RegExp(r'''<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)</a\s*>''', caseSensitive: false);
+  static final RegExp _lineBreak = RegExp(r'<br\s*/?>|</?(p|div|tr|li|h[1-6]|details|summary|center|table)\b[^>]*>', caseSensitive: false);
   static final RegExp _anyTag = RegExp(r'</?[a-zA-Z][^>]*>');
   static final RegExp _markdownImage = RegExp(r'!\[([^\]]*)\]\(([^)\s]+)[^)]*\)');
 
@@ -143,13 +126,7 @@ class HfReadme {
       return '[${text.isEmpty ? href : text}]($href)';
     });
     s = s.replaceAll(_lineBreak, '\n').replaceAll(_anyTag, '');
-    s = s
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&amp;', '&');
+    s = s.replaceAll('&nbsp;', ' ').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&');
     s = s.replaceAllMapped(RegExp(r'^[ \t]{4,}(?![-*+] |\d+[.)] )', multiLine: true), (_) => '');
     s = s.replaceAll(RegExp(r'\n[ \t]*(\n[ \t]*){2,}'), '\n\n').trim();
     return s.replaceAllMapped(RegExp('\u0000(\\d+)\u0000'), (m) => kept[int.parse(m.group(1)!)]);

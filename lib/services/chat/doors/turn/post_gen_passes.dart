@@ -82,9 +82,7 @@ class PostGenPasses {
         }
       }
 
-      final scoredReply = t.mode == GenerationMode.continue_
-          ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim())
-          : finalResponse;
+      final scoredReply = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
       if (t.mode == GenerationMode.continue_ || !_clockRunning) {
         _timeService.clearBodyBeat();
       }
@@ -99,10 +97,7 @@ class PostGenPasses {
       } else {
         await _e.postGen.maybeAdvanceStoryClockAfterReply(t);
         if (_p.postGenAbortRequested) {
-          _clockWriter.abortSlotClockIfThisTurnTicked(
-            () => t.streamTarget,
-            isContinue: t.mode == GenerationMode.continue_,
-          );
+          _clockWriter.abortSlotClockIfThisTurnTicked(() => t.streamTarget, isContinue: t.mode == GenerationMode.continue_);
         } else {
           _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
           _e.entry.tickRefractoryAfterClock(t);
@@ -110,10 +105,7 @@ class PostGenPasses {
       }
       if (scoredReply.isNotEmpty && !_p.postGenAbortRequested) {
         try {
-          await Future.wait([
-            _runPostGenNeedsChecks(scoredReply),
-            Future<void>.delayed(kEvalDispatchStagger).then((_) => _replyFacts.prefetch(scoredReply)),
-          ]);
+          await Future.wait([_runPostGenNeedsChecks(scoredReply), Future<void>.delayed(kEvalDispatchStagger).then((_) => _replyFacts.prefetch(scoredReply))]);
         } catch (e) {
           if (!_p.postGenAbortRequested) rethrow;
         }
@@ -176,10 +168,7 @@ class PostGenPasses {
           _d.notify();
         }
       } else {
-        _clockWriter.abortSlotClockIfThisTurnTicked(
-          () => t.streamTarget,
-          isContinue: t.mode == GenerationMode.continue_,
-        );
+        _clockWriter.abortSlotClockIfThisTurnTicked(() => t.streamTarget, isContinue: t.mode == GenerationMode.continue_);
       }
     } finally {
       await _lanes.closeWorkerLane();

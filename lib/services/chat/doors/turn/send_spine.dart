@@ -103,8 +103,7 @@ class SendSpine {
   String get _evalBackendIdentity => graph.transport.backendIdentity;
   UserTurnHold get _userTurn => controls.userTurn;
   Future<void> _waitForTurnToSettle() => entry.cover.waitForTurnToSettle();
-  void _setGuestStatus(String? msg, {bool isError = false, bool sticky = false}) =>
-      cast.guests.setStatus(msg, isError: isError, sticky: sticky);
+  void _setGuestStatus(String? msg, {bool isError = false, bool sticky = false}) => cast.guests.setStatus(msg, isError: isError, sticky: sticky);
   Future<void> setStoryClock(DateTime clock) => controls.clock.setStoryClock(clock);
 
   void seedPocketsFromCards() {
@@ -148,8 +147,7 @@ class SendSpine {
     }
     final outbound = lookup.accepted ? lookup.userText : skipTag.body;
     final trimmed = outbound.trim();
-    final command =
-        !lookup.accepted && imageBytes == null && trimmed.startsWith('/') && deps.services.characters() != null;
+    final command = !lookup.accepted && imageBytes == null && trimmed.startsWith('/') && deps.services.characters() != null;
     if (command && skipTag.present) {
       _setGuestStatus(kSkipAfterCommand, isError: true);
       return;
@@ -159,7 +157,9 @@ class SendSpine {
     _sendChain = sendGate.future;
     try {
       await previousSend;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     if (_isGenerating) {
       sendGate.complete();
       return;
@@ -207,9 +207,7 @@ class SendSpine {
       return;
     }
 
-    final bareSpeaker = command || imageBytes != null || skipTag.present || entry.director.directing
-        ? null
-        : cast.guests.bareAddressSpeaker(trimmed);
+    final bareSpeaker = command || imageBytes != null || skipTag.present || entry.director.directing ? null : cast.guests.bareAddressSpeaker(trimmed);
     if (bareSpeaker != null) {
       await cast.away.pulseBeforeBareAddress(bareSpeaker, trimmed);
       await engine.entry.commandHandler().handle('/speak ${bareSpeaker.name}');

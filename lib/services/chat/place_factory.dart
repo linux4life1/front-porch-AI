@@ -36,12 +36,7 @@ class PlaceFactory {
   final String Function()? getBackendIdentity;
 
   static const int descriptionBudget = 250;
-  Future<PlaceMintResult> mint({
-    required String name,
-    required String descriptor,
-    required World setting,
-    required String sceneGrounding,
-  }) async {
+  Future<PlaceMintResult> mint({required String name, required String descriptor, required World setting, required String sceneGrounding}) async {
     final trimmedName = name.trim();
     final want = placeNameKey(name);
     for (final w in _worldRepository.worlds) {
@@ -52,12 +47,7 @@ class PlaceFactory {
     if (fireToolEval == null || fireTextEval == null || probe == null) {
       return const PlaceMintResult.failure('the LLM backend is not ready');
     }
-    final prompt = _buildPrompt(
-      name: name,
-      descriptor: descriptor,
-      sceneGrounding: sceneGrounding,
-      ancestorGrounding: _ancestorGrounding(setting),
-    );
+    final prompt = _buildPrompt(name: name, descriptor: descriptor, sceneGrounding: sceneGrounding, ancestorGrounding: _ancestorGrounding(setting));
     String? raw;
     try {
       raw = await fireStructuredEval(
@@ -138,25 +128,14 @@ class PlaceFactory {
           final keys = d.keysString.split(',').map((k) => k.trim()).where((k) => k.isNotEmpty).toList();
           final keySet = keys.map((k) => k.toLowerCase()).toSet();
           final match = ancestorGroups.where((a) => a.keys.intersection(keySet).isNotEmpty);
-          return LorebookEntry(
-            name: d.name.trim(),
-            keys: keys,
-            content: d.content.trim(),
-            group: match.isEmpty ? '' : match.first.group,
-          );
+          return LorebookEntry(name: d.name.trim(), keys: keys, content: d.content.trim(), group: match.isEmpty ? '' : match.first.group);
         }(),
     ];
   }
 
-  String _fitBudget(String description) => description.length <= descriptionBudget
-      ? description
-      : '${description.substring(0, descriptionBudget - 1).trimRight()}…';
-  String _buildPrompt({
-    required String name,
-    required String descriptor,
-    required String sceneGrounding,
-    required String ancestorGrounding,
-  }) {
+  String _fitBudget(String description) =>
+      description.length <= descriptionBudget ? description : '${description.substring(0, descriptionBudget - 1).trimRight()}…';
+  String _buildPrompt({required String name, required String descriptor, required String sceneGrounding, required String ancestorGrounding}) {
     final context = ancestorGrounding.isEmpty
         ? ''
         : '\nThe setting and its ancestors (match their voice, do not '
@@ -184,14 +163,8 @@ class PlaceFactory {
     if (decoded is! Map) return null;
     final entries = [
       for (final raw in decoded['lore_entries'] is List ? decoded['lore_entries'] as List : const [])
-        if (raw is Map &&
-            raw['name']?.toString().trim().isNotEmpty == true &&
-            raw['content']?.toString().trim().isNotEmpty == true)
-          _DraftEntry(
-            name: raw['name'].toString(),
-            keysString: raw['keys']?.toString() ?? '',
-            content: raw['content'].toString(),
-          ),
+        if (raw is Map && raw['name']?.toString().trim().isNotEmpty == true && raw['content']?.toString().trim().isNotEmpty == true)
+          _DraftEntry(name: raw['name'].toString(), keysString: raw['keys']?.toString() ?? '', content: raw['content'].toString()),
     ];
     return _Draft(description: decoded['short_description']?.toString() ?? '', entries: entries);
   }

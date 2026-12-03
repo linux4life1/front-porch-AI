@@ -47,13 +47,7 @@ class RealismEngineOffFeaturesCard extends StatelessWidget {
             memberStartsAwayRow(context, startsAwayEnabled, onStartsAwayChanged!, memberName: startsAwayMemberName),
             if (showChaosToggle) const SizedBox(height: 12),
           ],
-          if (showChaosToggle)
-            realismChaosRow(
-              context,
-              value: chaosModeEnabled,
-              onChanged: onChaosModeChanged,
-              lockedTooltip: chaosLockedTooltip,
-            ),
+          if (showChaosToggle) realismChaosRow(context, value: chaosModeEnabled, onChanged: onChaosModeChanged, lockedTooltip: chaosLockedTooltip),
         ],
       ),
     );

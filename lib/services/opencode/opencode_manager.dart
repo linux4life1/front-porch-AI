@@ -315,13 +315,9 @@ class OpenCodeManager extends ChangeNotifier {
     final file = File(closet.configFilePath);
     if (await file.exists()) return;
     await file.writeAsString(
-      const JsonEncoder.withIndent('  ').convert({
-        '\$schema': 'https://opencode.ai/config.json',
-        'autoupdate': false,
-        'share': 'disabled',
-        'plugin': <String>[],
-        'default_agent': 'waifu',
-      }),
+      const JsonEncoder.withIndent(
+        '  ',
+      ).convert({'\$schema': 'https://opencode.ai/config.json', 'autoupdate': false, 'share': 'disabled', 'plugin': <String>[], 'default_agent': 'waifu'}),
     );
   }
 }

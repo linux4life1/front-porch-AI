@@ -54,11 +54,7 @@ class StoopCommentReplyComposer extends StatelessWidget {
                 minLines: 2,
                 maxLength: kStoopCommentMaxLength,
                 style: TextStyle(color: stoopCream(context), fontSize: 14),
-                decoration: stoopInput(
-                  context,
-                  'Write a reply',
-                  counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : '',
-                ),
+                decoration: stoopInput(context, 'Write a reply', counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : ''),
                 onChanged: (_) => onDraftChanged(),
               ),
             ),
@@ -75,10 +71,7 @@ class StoopCommentReplyComposer extends StatelessWidget {
             ),
           ],
         ),
-        if (inlineError != null) ...[
-          const SizedBox(height: 6),
-          Text(inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
-        ],
+        if (inlineError != null) ...[const SizedBox(height: 6), Text(inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
       ],
     );
   }

@@ -187,9 +187,7 @@ class ProfileStep extends StatelessWidget {
       children: [
         Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
         Text(
-          state.generationStatus.isEmpty
-              ? 'Generation failed. The LLM did not produce valid output.'
-              : state.generationStatus,
+          state.generationStatus.isEmpty ? 'Generation failed. The LLM did not produce valid output.' : state.generationStatus,
           textAlign: TextAlign.center,
           style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16),
         ),
@@ -201,10 +199,7 @@ class ProfileStep extends StatelessWidget {
           },
           icon: const Icon(Icons.arrow_back),
           label: const Text('Try Again'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: StudioColors.amberOf(context),
-            foregroundColor: StudioColors.amberInkOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
         ),
       ],
     ),

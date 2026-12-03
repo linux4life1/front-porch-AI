@@ -66,29 +66,18 @@ class _ImageBatchesPageState extends State<ImageBatchesPage> {
               appBar: widget.embedded ? null : AppBar(title: const Text('Image batches'), actions: [save]),
               body: Column(
                 children: [
-                  if (queue.loadFailed)
-                    TextButton(
-                      onPressed: () => _action(queue.retryLoad),
-                      child: const Text('Retry loading image queue'),
-                    ),
+                  if (queue.loadFailed) TextButton(onPressed: () => _action(queue.retryLoad), child: const Text('Retry loading image queue')),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Wrap(
                       spacing: 12,
                       runSpacing: 8,
                       children: [
-                        Text(
-                          '${queue.jobs.where((j) => ['review', 'saved'].contains(j.state)).length} finished · $waiting waiting',
-                        ),
-                        FilledButton(
-                          onPressed: busy || waiting == 0 ? null : () => unawaited(_action(queue.run)),
-                          child: Text('Start $waiting images'),
-                        ),
+                        Text('${queue.jobs.where((j) => ['review', 'saved'].contains(j.state)).length} finished · $waiting waiting'),
+                        FilledButton(onPressed: busy || waiting == 0 ? null : () => unawaited(_action(queue.run)), child: Text('Start $waiting images')),
                         OutlinedButton(
                           onPressed: queue.running ? queue.pause : null,
-                          child: Text(
-                            queue.pauseRequested ? 'Pausing after current image…' : 'Pause after current image',
-                          ),
+                          child: Text(queue.pauseRequested ? 'Pausing after current image…' : 'Pause after current image'),
                         ),
                         const Text('Runs while the app remains open.'),
                         if (widget.embedded) save,

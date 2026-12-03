@@ -27,13 +27,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'porch_accordion.dart';
 
 class WikiPanel extends StatelessWidget {
-  const WikiPanel({
-    super.key,
-    required this.chatService,
-    required this.initiallyExpanded,
-    this.onExpansionChanged,
-    this.dragHandle,
-  });
+  const WikiPanel({super.key, required this.chatService, required this.initiallyExpanded, this.onExpansionChanged, this.dragHandle});
 
   final ChatService chatService;
   final bool initiallyExpanded;
@@ -67,13 +61,8 @@ class WikiPanel extends StatelessWidget {
         children: [
           Text(kWikiUrlBlurb, style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
-          _WikiChoice(
-            label: 'None (off for this chat)',
-            selected: selected.isEmpty,
-            onTap: () => chat.setWikiBaseUrl(''),
-          ),
-          for (final url in urls)
-            _WikiChoice(label: wikiHostLabel(url), selected: selected == url, onTap: () => chat.setWikiBaseUrl(url)),
+          _WikiChoice(label: 'None (off for this chat)', selected: selected.isEmpty, onTap: () => chat.setWikiBaseUrl('')),
+          for (final url in urls) _WikiChoice(label: wikiHostLabel(url), selected: selected == url, onTap: () => chat.setWikiBaseUrl(url)),
         ],
       ),
     );
@@ -96,11 +85,7 @@ class _WikiChoice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_off,
-              size: 18,
-              color: selected ? amber : AppColors.iconSecondary(context),
-            ),
+            Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 18, color: selected ? amber : AppColors.iconSecondary(context)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(label, style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),

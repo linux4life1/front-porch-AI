@@ -75,12 +75,7 @@ class CastNameResolver {
     return null;
   }
 
-  CharacterCard? resolveGroupMember(
-    String args,
-    List<CharacterCard> members, {
-    required String command,
-    required String emptyVerb,
-  }) {
+  CharacterCard? resolveGroupMember(String args, List<CharacterCard> members, {required String command, required String emptyVerb}) {
     final names = members.map((m) => m.name).join(', ');
     final wanted = args.trim().toLowerCase();
     if (wanted.isEmpty) {

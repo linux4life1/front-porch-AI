@@ -177,11 +177,7 @@ class WebGroupRoutes {
     final name = stem.isEmpty ? 'group' : stem;
     return shelf.Response.ok(
       result['bytes'] as List<int>,
-      headers: {
-        'Content-Type': 'image/png',
-        'Content-Disposition': 'attachment; filename="$name.group.png"',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'image/png', 'Content-Disposition': 'attachment; filename="$name.group.png"', 'Cache-Control': 'no-store'},
     );
   }
 

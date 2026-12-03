@@ -15,8 +15,7 @@ const double kReadingFontSize = 14.0;
 const double kReadingScaleMin = 0.7;
 const double kReadingScaleMax = 2.0;
 
-TextScaler readingTextScaler(double textScale) =>
-    TextScaler.linear(textScale.clamp(kReadingScaleMin, kReadingScaleMax));
+TextScaler readingTextScaler(double textScale) => TextScaler.linear(textScale.clamp(kReadingScaleMin, kReadingScaleMax));
 
 class ReadingSizeScope extends StatelessWidget {
   const ReadingSizeScope({super.key, required this.textScale, required this.child});
@@ -36,11 +35,5 @@ class ReadingSizeScope extends StatelessWidget {
 const double kSidebarHelpFontSize = 13.0;
 
 TextStyle readingSurfaceStyle({required Color color, FontWeight? fontWeight, FontStyle? fontStyle, double? height}) {
-  return TextStyle(
-    color: color,
-    fontSize: kReadingFontSize,
-    fontWeight: fontWeight,
-    fontStyle: fontStyle,
-    height: height,
-  );
+  return TextStyle(color: color, fontSize: kReadingFontSize, fontWeight: fontWeight, fontStyle: fontStyle, height: height);
 }

@@ -105,8 +105,7 @@ class ToolCallingPill extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (dragHandle != null)
-                  GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: dragHandle!),
+                if (dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: dragHandle!),
                 const SizedBox(width: 8),
                 if (testing)
                   SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: accent))

@@ -34,8 +34,7 @@ class EditRecipeStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<StorageService>(
       builder: (context, st, _) {
-        final offRecipe =
-            st.imageGenSettings.editSampler != kEditRecommendedSamplerInt || st.imageGenSettings.editCfgScale > 5.0;
+        final offRecipe = st.imageGenSettings.editSampler != kEditRecommendedSamplerInt || st.imageGenSettings.editCfgScale > 5.0;
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -49,11 +48,7 @@ class EditRecipeStrip extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    offRecipe ? Icons.warning_amber_rounded : Icons.tune,
-                    size: 15,
-                    color: offRecipe ? AppColors.logWarn : AppColors.iconSecondary(context),
-                  ),
+                  Icon(offRecipe ? Icons.warning_amber_rounded : Icons.tune, size: 15, color: offRecipe ? AppColors.logWarn : AppColors.iconSecondary(context)),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -70,11 +65,7 @@ class EditRecipeStrip extends StatelessWidget {
                     ),
                     child: Text(
                       'Use recommended',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.formAccentOf(context),
-                      ),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.formAccentOf(context)),
                     ),
                   ),
                 ],

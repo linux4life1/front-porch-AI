@@ -50,9 +50,7 @@ List<String> buildChaosWheel({
     return unseen.length >= size ? unseen : all;
   }
 
-  final adult = includeAdult
-      ? fresh(kAllChaosEvents.where((e) => e.adult && !(hardLockActive && e.desireAsserting)))
-      : const <ChaosEvent>[];
+  final adult = includeAdult ? fresh(kAllChaosEvents.where((e) => e.adult && !(hardLockActive && e.desireAsserting))) : const <ChaosEvent>[];
   final picked = adult.take(kAdultWheelSlots).toList();
 
   final sfw = fresh(kAllChaosEvents.where((e) => !e.adult));

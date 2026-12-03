@@ -126,13 +126,7 @@ class _WebLoginSectionState extends State<WebLoginSection> {
             const SizedBox(height: 8),
             SelectableText(
               token,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'monospace',
-                letterSpacing: 0.5,
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600, fontFamily: 'monospace', letterSpacing: 0.5),
             ),
             const SizedBox(height: 6),
             OutlinedButton(
@@ -171,10 +165,7 @@ class _WebLoginSectionState extends State<WebLoginSection> {
             ),
             OutlinedButton(
               onPressed: _resetLogin,
-              child: Text(
-                'Reset web login…',
-                style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error),
-              ),
+              child: Text('Reset web login…', style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.error)),
             ),
           ],
         ),

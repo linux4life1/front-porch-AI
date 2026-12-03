@@ -57,13 +57,7 @@ bool objectiveIsDormant(Objective o) => o.status == kObjectiveStatusDormant;
 List<String> recentEndedObjectiveLines(Iterable<Objective> rows, {int take = 3}) {
   final ended = [
     for (final o in rows)
-      if (!o.active &&
-          o.origin != kObjectiveOriginPlanner &&
-          (o.status == kObjectiveStatusDone || o.status == kObjectiveStatusOvertaken))
-        o,
+      if (!o.active && o.origin != kObjectiveOriginPlanner && (o.status == kObjectiveStatusDone || o.status == kObjectiveStatusOvertaken)) o,
   ]..sort((a, b) => (b.endedAt ?? b.createdAt).compareTo(a.endedAt ?? a.createdAt));
-  return [
-    for (final o in ended.take(take))
-      o.status == kObjectiveStatusDone ? 'finished: ${o.objective.trim()}' : 'let go: ${o.objective.trim()}',
-  ];
+  return [for (final o in ended.take(take)) o.status == kObjectiveStatusDone ? 'finished: ${o.objective.trim()}' : 'let go: ${o.objective.trim()}'];
 }

@@ -45,25 +45,11 @@ class DreamService {
 
   ({String sessionId, String ownerName, String ownerId, String? ownerCharacterId, Future<String?> dream})? _prefetched;
 
-  void parkPrefetch({
-    required String sessionId,
-    required String ownerName,
-    required String ownerId,
-    String? ownerCharacterId,
-    required Future<String?> dream,
-  }) {
-    _prefetched = (
-      sessionId: sessionId,
-      ownerName: ownerName,
-      ownerId: ownerId,
-      ownerCharacterId: ownerCharacterId,
-      dream: dream,
-    );
+  void parkPrefetch({required String sessionId, required String ownerName, required String ownerId, String? ownerCharacterId, required Future<String?> dream}) {
+    _prefetched = (sessionId: sessionId, ownerName: ownerName, ownerId: ownerId, ownerCharacterId: ownerCharacterId, dream: dream);
   }
 
-  ({String ownerName, String ownerId, String? ownerCharacterId, Future<String?> dream})? takePrefetch(
-    String? sessionId,
-  ) {
+  ({String ownerName, String ownerId, String? ownerCharacterId, Future<String?> dream})? takePrefetch(String? sessionId) {
     final p = _prefetched;
     _prefetched = null;
     if (p == null || sessionId == null || p.sessionId != sessionId) {
@@ -109,8 +95,7 @@ class DreamService {
     if (raw == null) return null;
     var text = raw.trim();
     text = text.replaceFirst(RegExp(r'^```[a-z]*\n?'), '').replaceFirst(RegExp(r'\n?```$'), '').trim();
-    if (text.length >= 2 &&
-        ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'")))) {
+    if (text.length >= 2 && ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'")))) {
       text = text.substring(1, text.length - 1).trim();
     }
     text = text.replaceFirst(RegExp(r'^[A-Za-z ]{1,24}:\s+(?=[A-Z"I])'), '');

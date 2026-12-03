@@ -24,8 +24,7 @@ class Characters extends Table {
   TextColumn get folderId => text().nullable()();
   TextColumn get lorebook => text().nullable()(); // JSON blob
   TextColumn get worldNames => text().withDefault(const Constant('[]'))(); // JSON array
-  TextColumn get memorySources =>
-      text().withDefault(const Constant('[]'))(); // JSON array of character IDs for cross-character RAG
+  TextColumn get memorySources => text().withDefault(const Constant('[]'))(); // JSON array of character IDs for cross-character RAG
   TextColumn get evolvedPersonality => text().withDefault(const Constant(''))(); // LLM-evolved personality overlay
   TextColumn get evolvedScenario => text().withDefault(const Constant(''))(); // LLM-evolved scenario overlay
   IntColumn get evolutionCount => integer().withDefault(const Constant(0))(); // number of evolutions
@@ -81,24 +80,18 @@ class Sessions extends Table {
   IntColumn get emotionHeldTurns => integer().withDefault(const Constant(0))();
   TextColumn get timeOfDay => text().withDefault(const Constant('morning'))(); // dawn/morning/etc
   IntColumn get dayCount => integer().withDefault(const Constant(1))(); // starts at Day 1
-  IntColumn get startDayOfWeek => integer().withDefault(
-    const Constant(0),
-  )(); // 1=Mon..7=Sun; legacy anchor, now WRITTEN as weekday(storyStartDate) so external readers stay consistent
-  TextColumn get storyClock =>
-      text().nullable()(); // ISO-8601 story datetime — canonical clock (design: story-calendar.md)
-  TextColumn get storyStartDate =>
-      text().nullable()(); // ISO-8601 date of Day 1 — canonical anchor; null = legacy row (synthesized on load)
+  IntColumn get startDayOfWeek =>
+      integer().withDefault(const Constant(0))(); // 1=Mon..7=Sun; legacy anchor, now WRITTEN as weekday(storyStartDate) so external readers stay consistent
+  TextColumn get storyClock => text().nullable()(); // ISO-8601 story datetime — canonical clock (design: story-calendar.md)
+  TextColumn get storyStartDate => text().nullable()(); // ISO-8601 date of Day 1 — canonical anchor; null = legacy row (synthesized on load)
   BoolColumn get nsfwCooldownEnabled => boolean().withDefault(const Constant(false))(); // sub-toggle
-  BoolColumn get passageOfTimeEnabled =>
-      boolean().withDefault(const Constant(true))(); // sub-toggle for automatic time advancement
+  BoolColumn get passageOfTimeEnabled => boolean().withDefault(const Constant(true))(); // sub-toggle for automatic time advancement
   BoolColumn get passageOfTimeGateMigrated => boolean().withDefault(const Constant(false))();
   IntColumn get arousalLevel => integer().withDefault(const Constant(0))(); // 0 to 10 scale
 
   IntColumn get heatLevel => integer().withDefault(const Constant(0))();
   IntColumn get cooldownTurnsRemaining => integer().withDefault(const Constant(0))(); // 0 = no cooldown
-  IntColumn get cooldownTurnsTotal => integer().withDefault(
-    const Constant(0),
-  )(); // refractory length at climax — persists the cooldown progress denominator
+  IntColumn get cooldownTurnsTotal => integer().withDefault(const Constant(0))(); // refractory length at climax — persists the cooldown progress denominator
 
   IntColumn get refractoryMinutesRemaining => integer().nullable()();
   IntColumn get refractoryMinutesTotal => integer().nullable()();
@@ -117,8 +110,7 @@ class Sessions extends Table {
   IntColumn get fixationLifespan => integer().withDefault(const Constant(0))(); // decay turns
   TextColumn get spatialStance => text().withDefault(const Constant(''))(); // physical anchor
   BoolColumn get withUser => boolean().nullable()();
-  BoolColumn get trustRepairPending =>
-      boolean().withDefault(const Constant(false))(); // repair window armed after severe trust drop
+  BoolColumn get trustRepairPending => boolean().withDefault(const Constant(false))(); // repair window armed after severe trust drop
 
   BoolColumn get chaosModeEnabled => boolean().withDefault(const Constant(false))();
   IntColumn get chaosPressure => integer().withDefault(const Constant(0))(); // 0-100 escalating trigger chance
@@ -245,8 +237,7 @@ class Personas extends Table {
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get name => text().withDefault(const Constant('User'))();
   TextColumn get persona => text().withDefault(const Constant(''))();
-  TextColumn get learnedFacts =>
-      text().withDefault(const Constant('[]'))(); // JSON array of fact strings from auto-persona
+  TextColumn get learnedFacts => text().withDefault(const Constant('[]'))(); // JSON array of fact strings from auto-persona
   TextColumn get avatarPath => text().nullable()();
 
   TextColumn get birthday => text().nullable()();

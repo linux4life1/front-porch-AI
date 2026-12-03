@@ -14,9 +14,7 @@ class StudioRefreshButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextButton.icon(
       onPressed: refreshing ? null : onPressed,
-      icon: refreshing
-          ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-          : const Icon(Icons.refresh, size: 16),
+      icon: refreshing ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh, size: 16),
       label: Text(refreshing ? 'Loading...' : label),
       style: TextButton.styleFrom(padding: EdgeInsets.zero),
     );

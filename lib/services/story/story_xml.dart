@@ -20,9 +20,9 @@ import 'package:front_porch_ai/utils/reasoning_markers.dart';
 
 abstract final class StoryXml {
   static String clean(String raw) {
-    var text = canonicalizeReasoning(raw)
-        .replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '')
-        .replaceAll(RegExp(r'<reasoning>[\s\S]*?</reasoning>', caseSensitive: false), '');
+    var text = canonicalizeReasoning(
+      raw,
+    ).replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), '').replaceAll(RegExp(r'<reasoning>[\s\S]*?</reasoning>', caseSensitive: false), '');
     final open = text.indexOf(RegExp(r'<think>', caseSensitive: false));
     if (open != -1) {
       final answer = RegExp(r'<(?!/?think\b)[a-z_]+>', caseSensitive: false).firstMatch(text.substring(open + 7));
@@ -80,15 +80,12 @@ abstract final class StoryXml {
     if (block.isEmpty) return const [];
     final items = all(block.first, child).map((e) => decode(e).trim()).where((e) => e.isNotEmpty).toList();
     if (items.isNotEmpty) return items;
-    return strip(
-      block.first,
-    ).split(RegExp(r'[,\n]')).map((e) => e.trim()).where((e) => e.isNotEmpty && e.toLowerCase() != 'none').toList();
+    return strip(block.first).split(RegExp(r'[,\n]')).map((e) => e.trim()).where((e) => e.isNotEmpty && e.toLowerCase() != 'none').toList();
   }
 
   static bool has(String text, String name) => _open(name).hasMatch(text);
 
-  static String strip(String text) =>
-      decode(text.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '').replaceAll(_anyTag, '')).trim();
+  static String strip(String text) => decode(text.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '').replaceAll(_anyTag, '')).trim();
 
   static String decode(String text) {
     final cdata = RegExp(r'^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$').firstMatch(text);

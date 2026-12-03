@@ -29,13 +29,8 @@ class Lorebook {
 
   Map<String, dynamic> extensions;
 
-  Lorebook({
-    required this.entries,
-    this.scanDepth,
-    this.tokenBudget,
-    this.recursiveScanning,
-    Map<String, dynamic>? extensions,
-  }) : extensions = extensions ?? <String, dynamic>{};
+  Lorebook({required this.entries, this.scanDepth, this.tokenBudget, this.recursiveScanning, Map<String, dynamic>? extensions})
+    : extensions = extensions ?? <String, dynamic>{};
 
   int get enabledEntryCount => entries.where((e) => e.enabled).length;
 

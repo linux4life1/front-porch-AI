@@ -16,9 +16,7 @@ class StoopCompletenessPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hot = completeness.incomplete;
-    final border = hot
-        ? AppColors.stoopEmber.withValues(alpha: 0.55)
-        : AccentColors.mintOf(context).withValues(alpha: 0.4);
+    final border = hot ? AppColors.stoopEmber.withValues(alpha: 0.55) : AccentColors.mintOf(context).withValues(alpha: 0.4);
     final bg = hot ? AppColors.stoopEmber.withValues(alpha: 0.1) : AccentColors.mintOf(context).withValues(alpha: 0.08);
     final accent = hot ? AppColors.stoopEmber : AccentColors.mintOf(context);
 
@@ -76,10 +74,7 @@ class StoopCompletenessPanel extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 4),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: InkColors.dim(0.18),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
+                            decoration: BoxDecoration(color: InkColors.dim(0.18), borderRadius: BorderRadius.circular(6)),
                             child: Row(
                               children: [
                                 SizedBox(

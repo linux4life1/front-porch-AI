@@ -35,14 +35,7 @@ class LoreWorldCard extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onDetach;
 
-  const LoreWorldCard({
-    super.key,
-    required this.project,
-    required this.worlds,
-    required this.busy,
-    required this.onRefresh,
-    required this.onDetach,
-  });
+  const LoreWorldCard({super.key, required this.project, required this.worlds, required this.busy, required this.onRefresh, required this.onDetach});
 
   @override
   Widget build(BuildContext context) {
@@ -70,12 +63,7 @@ class LoreWorldCard extends StatelessWidget {
               ],
             );
             final buttons = [
-              StoryButton(
-                'Refresh from world',
-                key: const ValueKey('lore-world-refresh'),
-                icon: Icons.refresh,
-                onPressed: busy || gone ? null : onRefresh,
-              ),
+              StoryButton('Refresh from world', key: const ValueKey('lore-world-refresh'), icon: Icons.refresh, onPressed: busy || gone ? null : onRefresh),
               StoryButton.danger('Detach', key: const ValueKey('lore-world-detach'), onPressed: busy ? null : onDetach),
             ];
             final head = Row(

@@ -54,9 +54,7 @@ List<BookPage> paginateStory({
     final act = project.acts[actIdx];
     final scenes = project.scenes[actIdx] ?? [];
 
-    newPages.add(
-      BookPage(type: BookPageType.actTitle, title: 'Act ${act.number}', subtitle: act.title, body: act.description),
-    );
+    newPages.add(BookPage(type: BookPageType.actTitle, title: 'Act ${act.number}', subtitle: act.title, body: act.description));
 
     for (int sceneIdx = 0; sceneIdx < scenes.length; sceneIdx++) {
       final scene = scenes[sceneIdx];

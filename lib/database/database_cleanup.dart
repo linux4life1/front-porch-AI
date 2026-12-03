@@ -251,10 +251,7 @@ class DatabaseCleanup {
     return broken;
   }
 
-  static Future<int> _countBrokenWorldRefs(
-    AppDatabase db,
-    ({Set<String> ids, Map<String, String> nameToId}) valid,
-  ) async {
+  static Future<int> _countBrokenWorldRefs(AppDatabase db, ({Set<String> ids, Map<String, String> nameToId}) valid) async {
     final rows = await db.customSelect('''
       SELECT id, world_ids FROM groups
       WHERE deleted_at IS NULL AND world_ids IS NOT NULL AND world_ids != '[]'

@@ -92,11 +92,7 @@ Future<String?> showSessionPickerDialog(
                           const SizedBox(height: 4),
                           Text(
                             description,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textTertiary(context),
-                              fontStyle: FontStyle.italic,
-                            ),
+                            style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), fontStyle: FontStyle.italic),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -110,10 +106,7 @@ Future<String?> showSessionPickerDialog(
                               decoration: BoxDecoration(
                                 color: AppColors.porchHoneyOf(context).withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: AppColors.porchHoneyOf(context).withValues(alpha: 0.3),
-                                  width: 0.5,
-                                ),
+                                border: Border.all(color: AppColors.porchHoneyOf(context).withValues(alpha: 0.3), width: 0.5),
                               ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -122,11 +115,7 @@ Future<String?> showSessionPickerDialog(
                                   const SizedBox(width: 4),
                                   Text(
                                     '$messageCount total',
-                                    style: TextStyle(
-                                      fontSize: 10,
-                                      color: AppColors.porchHoneyOf(context),
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                    style: TextStyle(fontSize: 10, color: AppColors.porchHoneyOf(context), fontWeight: FontWeight.w500),
                                   ),
                                 ],
                               ),
@@ -137,10 +126,7 @@ Future<String?> showSessionPickerDialog(
                                 decoration: BoxDecoration(
                                   color: AppColors.porchTerracottaOf(context).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: AppColors.porchTerracottaOf(context).withValues(alpha: 0.3),
-                                    width: 0.5,
-                                  ),
+                                  border: Border.all(color: AppColors.porchTerracottaOf(context).withValues(alpha: 0.3), width: 0.5),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -149,11 +135,7 @@ Future<String?> showSessionPickerDialog(
                                     const SizedBox(width: 4),
                                     Text(
                                       '$userMessageCount user',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        color: AppColors.porchTerracottaOf(context),
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: TextStyle(fontSize: 10, color: AppColors.porchTerracottaOf(context), fontWeight: FontWeight.w500),
                                     ),
                                   ],
                                 ),
@@ -162,10 +144,7 @@ Future<String?> showSessionPickerDialog(
                         ),
                         if (isBranch) ...[
                           const SizedBox(height: 4),
-                          Text(
-                            '↳ Branched at message #${(s['fork_index'] ?? 0) + 1}',
-                            style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context)),
-                          ),
+                          Text('↳ Branched at message #${(s['fork_index'] ?? 0) + 1}', style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context))),
                         ],
                       ],
                     ),

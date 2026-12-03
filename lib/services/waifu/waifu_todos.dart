@@ -88,13 +88,7 @@ class WaifuTodos {
       final id = e['id']?.toString() ?? '${items.length + 1}';
       final content = e['content']?.toString() ?? e['text']?.toString() ?? '';
       if (content.isEmpty) continue;
-      items.add(
-        WaifuTodo(
-          id: id,
-          content: content,
-          status: waifuTodoCanonicalStatus(e['status']?.toString() ?? '') ?? 'pending',
-        ),
-      );
+      items.add(WaifuTodo(id: id, content: content, status: waifuTodoCanonicalStatus(e['status']?.toString() ?? '') ?? 'pending'));
     }
     return read();
   }

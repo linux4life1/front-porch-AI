@@ -6,13 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StudioRemoteKeyField extends StatefulWidget {
-  const StudioRemoteKeyField({
-    super.key,
-    required this.label,
-    required this.hint,
-    required this.note,
-    required this.onSave,
-  });
+  const StudioRemoteKeyField({super.key, required this.label, required this.hint, required this.note, required this.onSave});
 
   final String label;
   final String hint;
@@ -62,11 +56,7 @@ class _StudioRemoteKeyFieldState extends State<StudioRemoteKeyField> {
                     autocorrect: false,
                     enableSuggestions: false,
                     onSubmitted: (_) => _save(),
-                    decoration: InputDecoration(
-                      hintText: widget.hint,
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(hintText: widget.hint, isDense: true, border: const OutlineInputBorder()),
                   ),
                 ),
                 const SizedBox(width: 8),

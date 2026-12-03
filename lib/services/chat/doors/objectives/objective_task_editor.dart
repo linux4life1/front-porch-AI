@@ -38,8 +38,7 @@ class ObjectiveTaskEditor {
     }
   }
 
-  Future<void> generate(Objective obj, {int taskCount = 5, bool nsfw = false}) =>
-      _d.proposal().generateObjectiveTasks(obj, taskCount: taskCount, nsfw: nsfw);
+  Future<void> generate(Objective obj, {int taskCount = 5, bool nsfw = false}) => _d.proposal().generateObjectiveTasks(obj, taskCount: taskCount, nsfw: nsfw);
 
   Future<void> updateCheckFrequency(Objective obj, int frequency) async {
     await _d.db.updateObjective(ObjectivesCompanion(id: drift.Value(obj.id), checkFrequency: drift.Value(frequency)));

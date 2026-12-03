@@ -41,13 +41,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
 
   List<TtsVoiceInfo> _fetchedVoices = [];
 
-  ElevenLabsTtsEngine({
-    this.apiKey = '',
-    this.model = 'eleven_flash_v2_5',
-    this.stability = 0.5,
-    this.similarityBoost = 0.75,
-    this.style = 0.0,
-  });
+  ElevenLabsTtsEngine({this.apiKey = '', this.model = 'eleven_flash_v2_5', this.stability = 0.5, this.similarityBoost = 0.75, this.style = 0.0});
 
   static int _fileCounter = 0;
 
@@ -64,12 +58,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
   Future<bool> ensureModelReady({void Function(double)? onProgress}) async => true;
 
   @override
-  Future<File?> generateAudio(
-    String text,
-    String voice,
-    double speed, {
-    void Function(double progress)? onProgress,
-  }) async {
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress}) async {
     if (apiKey.isEmpty) {
       print('ElevenLabs TTS: no API key configured');
       return null;
@@ -82,12 +71,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
         body: jsonEncode({
           'text': text,
           'model_id': model,
-          'voice_settings': {
-            'stability': stability,
-            'similarity_boost': similarityBoost,
-            'style': style,
-            'use_speaker_boost': true,
-          },
+          'voice_settings': {'stability': stability, 'similarity_boost': similarityBoost, 'style': style, 'use_speaker_boost': true},
         }),
       );
 
@@ -102,14 +86,12 @@ class ElevenLabsTtsEngine implements TtsEngine {
           if (response.statusCode == 401) {
             userMessage = 'ElevenLabs API key is invalid or expired.';
           } else if (response.statusCode == 422 || status.contains('quota')) {
-            userMessage =
-                'ElevenLabs credits exhausted. Your quota will reset at the start of your next billing cycle.';
+            userMessage = 'ElevenLabs credits exhausted. Your quota will reset at the start of your next billing cycle.';
             isQuota = true;
           } else if (response.statusCode == 429) {
             userMessage = 'ElevenLabs rate limit reached. Please try again in a moment.';
           } else {
-            userMessage =
-                'ElevenLabs error: ${detail is Map ? detail['message'] ?? response.statusCode : response.statusCode}';
+            userMessage = 'ElevenLabs error: ${detail is Map ? detail['message'] ?? response.statusCode : response.statusCode}';
           }
         } catch (_) {
           userMessage = 'ElevenLabs error (${response.statusCode})';
@@ -120,9 +102,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
 
       final tempDir = Directory.systemTemp;
       _fileCounter++;
-      final outputFile = File(
-        p.join(tempDir.path, 'elevenlabs_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.mp3'),
-      );
+      final outputFile = File(p.join(tempDir.path, 'elevenlabs_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.mp3'));
       await outputFile.writeAsBytes(response.bodyBytes);
 
       return outputFile;
@@ -138,10 +118,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
     if (apiKey.isEmpty) return _defaultVoices;
 
     try {
-      final response = await http.get(
-        Uri.parse('https://api.elevenlabs.io/v1/voices'),
-        headers: {'xi-api-key': apiKey},
-      );
+      final response = await http.get(Uri.parse('https://api.elevenlabs.io/v1/voices'), headers: {'xi-api-key': apiKey});
 
       if (response.statusCode != 200) {
         print('ElevenLabs voices error: ${response.statusCode}');
@@ -158,11 +135,7 @@ class ElevenLabsTtsEngine implements TtsEngine {
             final accent = labels['accent']?.toString() ?? '';
             final description = labels['description']?.toString() ?? '';
             final name = v['name']?.toString() ?? 'Unknown';
-            final subtitle = [
-              if (gender.isNotEmpty) gender,
-              if (accent.isNotEmpty) accent,
-              if (description.isNotEmpty) description,
-            ].join(', ');
+            final subtitle = [if (gender.isNotEmpty) gender, if (accent.isNotEmpty) accent, if (description.isNotEmpty) description].join(', ');
 
             return TtsVoiceInfo(
               id: v['voice_id']?.toString() ?? '',
@@ -190,117 +163,21 @@ class ElevenLabsTtsEngine implements TtsEngine {
   List<TtsVoiceInfo> get availableVoices => _fetchedVoices.isNotEmpty ? _fetchedVoices : _defaultVoices;
 
   static const _defaultVoices = [
-    TtsVoiceInfo(
-      id: 'EXAVITQu4vr4xnSDxMaL',
-      name: 'Sarah',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'FGY2WhTYpPnrIDTdsKH5',
-      name: 'Laura',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'IKne3meq5aSn9XLyUdCD',
-      name: 'Charlie',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'JBFqnCBsd6RMkjVDRZzb',
-      name: 'George',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'N2lVS1w4EtoT3dr4eOWO',
-      name: 'Callum',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'TX3LPaxmHKxFdv7VOQHJ',
-      name: 'Liam',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'XB0fDUnXU5powFXDhCwa',
-      name: 'Charlotte',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'Xb7hH8MSUJpSbSDYk0k2',
-      name: 'Alice',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'bIHbv24MWmeRgasZH58o',
-      name: 'Will',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'cgSgspJ2msm6clMCkdW9',
-      name: 'Jessica',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'cjVigY5qzO86Huf0OWal',
-      name: 'Eric',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'iP95p4xoKVk53GoZ742B',
-      name: 'Chris',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'nPczCjzI2devNBz1zQrb',
-      name: 'Brian',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'onwK4e9ZLuTAKqWW03F9',
-      name: 'Daniel',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'pFZP5JQG7iQjIQuC4Bku',
-      name: 'Lily',
-      gender: 'Female',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
-    TtsVoiceInfo(
-      id: 'pqHfZKP75CvOlQylNhV4',
-      name: 'Bill',
-      gender: 'Male',
-      language: 'Multilingual',
-      engine: 'elevenlabs',
-    ),
+    TtsVoiceInfo(id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'FGY2WhTYpPnrIDTdsKH5', name: 'Laura', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'IKne3meq5aSn9XLyUdCD', name: 'Charlie', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'N2lVS1w4EtoT3dr4eOWO', name: 'Callum', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'XB0fDUnXU5powFXDhCwa', name: 'Charlotte', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'Xb7hH8MSUJpSbSDYk0k2', name: 'Alice', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'bIHbv24MWmeRgasZH58o', name: 'Will', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'cgSgspJ2msm6clMCkdW9', name: 'Jessica', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'cjVigY5qzO86Huf0OWal', name: 'Eric', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'iP95p4xoKVk53GoZ742B', name: 'Chris', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'nPczCjzI2devNBz1zQrb', name: 'Brian', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'onwK4e9ZLuTAKqWW03F9', name: 'Daniel', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'pFZP5JQG7iQjIQuC4Bku', name: 'Lily', gender: 'Female', language: 'Multilingual', engine: 'elevenlabs'),
+    TtsVoiceInfo(id: 'pqHfZKP75CvOlQylNhV4', name: 'Bill', gender: 'Male', language: 'Multilingual', engine: 'elevenlabs'),
   ];
 }

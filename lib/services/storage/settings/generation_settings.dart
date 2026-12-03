@@ -70,9 +70,7 @@ class GenerationSettings with SettingsBase {
 
   List<String> _stopSequences = List.of(kDefaultStopSequences);
 
-  static const List<OutputSanitizerRule> kDefaultSanitizerRules = [
-    OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - '),
-  ];
+  static const List<OutputSanitizerRule> kDefaultSanitizerRules = [OutputSanitizerRule(id: 0, find: '\u2014', replace: ' - ')];
 
   bool _outputSanitizerEnabled = false;
   bool _sanitiseExistingHistory = false;
@@ -99,9 +97,8 @@ class GenerationSettings with SettingsBase {
   }
 
   String withSystemPromptAddition(String base) => _appendPrompt(base, _additionalSystemPrompt);
-  String withPostHistoryAddition(String base) => _additionalPostHistoryInstructions.trim().isEmpty
-      ? base
-      : '${_appendPrompt(base, _additionalPostHistoryInstructions)}\n';
+  String withPostHistoryAddition(String base) =>
+      _additionalPostHistoryInstructions.trim().isEmpty ? base : '${_appendPrompt(base, _additionalPostHistoryInstructions)}\n';
 
   static String _appendPrompt(String base, String addition) {
     if (addition.trim().isEmpty) return base;
@@ -180,7 +177,9 @@ class GenerationSettings with SettingsBase {
     if (rulesJson != null) {
       try {
         _outputSanitizerRules = OutputSanitizerRule.listFromJson(jsonDecode(rulesJson) as List);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

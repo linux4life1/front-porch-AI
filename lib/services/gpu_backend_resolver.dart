@@ -42,12 +42,8 @@ class GpuBackendResolver {
     return _auto(hasCuda: hasCuda, vendor: vendor, onMac: onMac ?? Platform.isMacOS);
   }
 
-  static bool isAutomatic({
-    required bool? userCublas,
-    required bool? userVulkan,
-    required bool? userRocm,
-    required bool? userMetal,
-  }) => userCublas == null && userVulkan == null && userRocm == null && userMetal == null;
+  static bool isAutomatic({required bool? userCublas, required bool? userVulkan, required bool? userRocm, required bool? userMetal}) =>
+      userCublas == null && userVulkan == null && userRocm == null && userMetal == null;
 
   static GpuBackend _auto({required bool hasCuda, required String vendor, required bool onMac}) {
     if (onMac) return GpuBackend.metal;
@@ -114,7 +110,9 @@ class GpuBackendResolver {
         final gfx = gfxFromRocminfo(res.stdout.toString());
         if (gfx != null) return gfx;
       }
-    } on ProcessException { /* no-op */ }
+    } on ProcessException {
+      /* no-op */
+    }
     return gfxFromKfdTopology();
   }
 

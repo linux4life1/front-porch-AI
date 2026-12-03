@@ -17,15 +17,7 @@ const List<String> kStudioSamplerChoices = [
   'LCM',
 ];
 
-const List<String> kStudioSchedulerChoices = [
-  'Automatic',
-  'normal',
-  'karras',
-  'exponential',
-  'sgm_uniform',
-  'simple',
-  'beta',
-];
+const List<String> kStudioSchedulerChoices = ['Automatic', 'normal', 'karras', 'exponential', 'sgm_uniform', 'simple', 'beta'];
 
 String studioDrawThingsLabel(int value) {
   for (final row in kDrawThingsSamplers) {
@@ -87,32 +79,14 @@ class StudioStoveKnobs extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text('Steps'),
-        Slider(
-          value: stepValue,
-          min: 1,
-          max: 50,
-          divisions: 49,
-          label: '${stepValue.round()}',
-          onChanged: (value) => onSteps('${value.round()}'),
-        ),
+        Slider(value: stepValue, min: 1, max: 50, divisions: 49, label: '${stepValue.round()}', onChanged: (value) => onSteps('${value.round()}')),
         const Text('CFG'),
-        Slider(
-          value: cfgValue,
-          min: 1,
-          max: 20,
-          divisions: 38,
-          label: cfgValue.toStringAsFixed(1),
-          onChanged: (value) => onCfg(value.toStringAsFixed(1)),
-        ),
+        Slider(value: cfgValue, min: 1, max: 20, divisions: 38, label: cfgValue.toStringAsFixed(1), onChanged: (value) => onCfg(value.toStringAsFixed(1))),
         if (showSampler) ...[
           const Text('Sampler'),
           _choice(sampler, samplers.isEmpty ? kStudioSamplerChoices : samplers, onSampler),
           const Text('Scheduler'),
-          _choice(
-            scheduler,
-            schedulers.isEmpty ? kStudioSchedulerChoices : ['Automatic', ...schedulers.where((s) => s != 'Automatic')],
-            onScheduler,
-          ),
+          _choice(scheduler, schedulers.isEmpty ? kStudioSchedulerChoices : ['Automatic', ...schedulers.where((s) => s != 'Automatic')], onScheduler),
         ],
       ],
     );

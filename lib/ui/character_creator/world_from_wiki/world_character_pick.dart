@@ -96,8 +96,7 @@ class WorldCharacterPick {
     mode = id.isEmpty ? WorldBuildMode.creative : WorldBuildMode.factsOnly;
   }
 
-  String? warning(WorldWikiDepth depth) =>
-      worldChatLengthWarning(messageCount, mode: mode, depth: worldCharacterDepth(depth));
+  String? warning(WorldWikiDepth depth) => worldChatLengthWarning(messageCount, mode: mode, depth: worldCharacterDepth(depth));
 
   String get label {
     final c = character;

@@ -43,9 +43,7 @@ Future<void> attemptWebServerStart(BuildContext context, StorageService storage,
     await WebAccessSetupDialog.show(context);
     return;
   }
-  final altPort = webServer.lastStartPortConflict
-      ? await webServer.findFreePortNear(storage.webServerSettings.webServerPort)
-      : null;
+  final altPort = webServer.lastStartPortConflict ? await webServer.findFreePortNear(storage.webServerSettings.webServerPort) : null;
   if (!context.mounted) return;
 
   Future<void> retry() async {
@@ -70,10 +68,7 @@ Future<void> attemptWebServerStart(BuildContext context, StorageService storage,
     actions: [
       TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close')),
       FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.porchAmberOf(context),
-          foregroundColor: AppColors.onAccentOf(context),
-        ),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
         onPressed: () => retry(),
         child: Text(altPort != null ? 'Use port $altPort instead' : 'Try again'),
       ),
@@ -81,12 +76,7 @@ Future<void> attemptWebServerStart(BuildContext context, StorageService storage,
   );
 }
 
-Future<void> commitWebServerPort(
-  String value,
-  StorageService storage,
-  WebServerHost webServer,
-  WebServerPortDraft draft,
-) async {
+Future<void> commitWebServerPort(String value, StorageService storage, WebServerHost webServer, WebServerPortDraft draft) async {
   draft.pending = null;
   final port = parseWebServerPort(value);
   if (port == null || port == storage.webServerSettings.webServerPort) return;
@@ -202,9 +192,7 @@ class WebServerSection extends StatelessWidget {
                                 width: 8,
                                 height: 8,
                                 decoration: BoxDecoration(
-                                  color: webServer.isRunning
-                                      ? AppColors.bondHighOf(context)
-                                      : AppColors.negativeAccentOf(context),
+                                  color: webServer.isRunning ? AppColors.bondHighOf(context) : AppColors.negativeAccentOf(context),
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -212,9 +200,7 @@ class WebServerSection extends StatelessWidget {
                               Text(
                                 webServer.isRunning ? 'Running' : 'Stopped',
                                 style: TextStyle(
-                                  color: webServer.isRunning
-                                      ? AppColors.bondHighOf(context)
-                                      : AppColors.negativeAccentOf(context),
+                                  color: webServer.isRunning ? AppColors.bondHighOf(context) : AppColors.negativeAccentOf(context),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -243,11 +229,7 @@ class WebServerSection extends StatelessWidget {
                         Expanded(
                           child: SelectableText(
                             'http://${webServer.lanIp}:${storage.webServerSettings.webServerPort}',
-                            style: TextStyle(
-                              color: AppColors.porchAmberOf(context),
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 13, fontWeight: FontWeight.w500),
                           ),
                         ),
                       ],

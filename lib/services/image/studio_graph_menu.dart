@@ -87,12 +87,7 @@ bool _qwenEncoderTakesImages(Map<String, dynamic> graph) {
       final name = '${entry.key}';
       if (name != 'images' && !name.startsWith('images.')) continue;
       final value = entry.value;
-      if (value is List &&
-          value.length == 2 &&
-          value[0] is String &&
-          api[value[0]] is Map &&
-          value[1] is int &&
-          value[1] >= 0) {
+      if (value is List && value.length == 2 && value[0] is String && api[value[0]] is Map && value[1] is int && value[1] >= 0) {
         return true;
       }
     }
@@ -115,13 +110,7 @@ bool _bundledGraphId(String id) {
   return false;
 }
 
-bool _graphFitsModel({
-  required bool edit,
-  required String modelFile,
-  required String id,
-  required String title,
-  required String group,
-}) {
+bool _graphFitsModel({required bool edit, required String modelFile, required String id, required String title, required String group}) {
   if (group == 'Saved on this Comfy' || group == 'Could not read') {
     return true;
   }
@@ -228,12 +217,7 @@ Future<List<_SavedGraph>> _readSavedGraphs(ComfyUiService comfy, List<ComfyTempl
   ]);
 }
 
-List<DeskGraphChoice> _menuFor({
-  required bool edit,
-  required List<ComfyTemplateEntry> templates,
-  required List<_SavedGraph> saved,
-  required String modelFile,
-}) {
+List<DeskGraphChoice> _menuFor({required bool edit, required List<ComfyTemplateEntry> templates, required List<_SavedGraph> saved, required String modelFile}) {
   return deskGraphMenu(
     edit: edit,
     templates: [for (final row in templates) DeskGraphRow(row.pickerId, row.title)],
@@ -274,18 +258,12 @@ class DeskGraphReads {
 }
 
 Future<DeskGraphReads> readDeskGraphs(ComfyUiService comfy) async {
-  final lists = await Future.wait([
-    comfy.fetchCreateTemplates(),
-    comfy.fetchEditTemplates(),
-    comfy.fetchUserWorkflows(),
-  ]);
+  final lists = await Future.wait([comfy.fetchCreateTemplates(), comfy.fetchEditTemplates(), comfy.fetchUserWorkflows()]);
   return DeskGraphReads._(lists[0], lists[1], lists[2], await _readSavedGraphs(comfy, lists[2]));
 }
 
-Future<({List<DeskGraphChoice> create, List<DeskGraphChoice> edit})> loadDeskGraphMenus({
-  required ComfyUiService comfy,
-  String modelFile = '',
-}) async => (await readDeskGraphs(comfy)).menus(modelFile: modelFile);
+Future<({List<DeskGraphChoice> create, List<DeskGraphChoice> edit})> loadDeskGraphMenus({required ComfyUiService comfy, String modelFile = ''}) async =>
+    (await readDeskGraphs(comfy)).menus(modelFile: modelFile);
 
 String? workflowJsonFromBytes(List<int> bytes) {
   if (bytes.length >= 8 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71) {
@@ -310,15 +288,7 @@ String deskGraphStance(String json) {
   if (graph == null) return 'unstated';
   if (savedGraphIsEdit(graph)) return 'edit';
   final types = workflowNodeTypes(graph);
-  const marks = {
-    'KSampler',
-    'EmptyLatentImage',
-    'EmptySD3LatentImage',
-    'UNETLoader',
-    'UnetLoaderGGUF',
-    'CheckpointLoaderSimple',
-    'VAEDecode',
-  };
+  const marks = {'KSampler', 'EmptyLatentImage', 'EmptySD3LatentImage', 'UNETLoader', 'UnetLoaderGGUF', 'CheckpointLoaderSimple', 'VAEDecode'};
   if (types.any(marks.contains)) return 'create';
   return 'unstated';
 }

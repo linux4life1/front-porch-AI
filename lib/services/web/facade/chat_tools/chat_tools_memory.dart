@@ -40,12 +40,8 @@ class ChatToolsMemory {
       'ownerId': owner.id,
       'passRunning': _chat.isGrowthPassRunning,
       'hasLegacyBlob': _chat.hasLegacyGrowthBlobFor(owner.id),
-      'reviewPending': _chat.growthReview.hasPendingFor(_chat.currentSessionId)
-          ? _chat.growthReview.pending!.totalProposals
-          : 0,
-      'kitOffer': _chat.growthKitOffer == null
-          ? null
-          : {'names': _chat.growthKitOffer!.names, 'entryCount': _chat.growthKitOffer!.entryCount},
+      'reviewPending': _chat.growthReview.hasPendingFor(_chat.currentSessionId) ? _chat.growthReview.pending!.totalProposals : 0,
+      'kitOffer': _chat.growthKitOffer == null ? null : {'names': _chat.growthKitOffer!.names, 'entryCount': _chat.growthKitOffer!.entryCount},
       'kitReplay': _chat.growthKitReplayAvailable,
       'rings': [for (final r in rings) growthRingToJson(r, ownerRings: rings)],
     };
@@ -59,19 +55,11 @@ class ChatToolsMemory {
     final ring = rings.where((r) => r.id == ringId).firstOrNull;
     switch (action) {
       case 'plant':
-        await _chat.plantGrowthRingFor(
-          owner.id,
-          body['text'] as String? ?? '',
-          category: body['category'] as String? ?? 'trait',
-        );
+        await _chat.plantGrowthRingFor(owner.id, body['text'] as String? ?? '', category: body['category'] as String? ?? 'trait');
         break;
       case 'edit':
         if (ring == null) return;
-        await _chat.editGrowthRing(
-          ring,
-          text: body['text'] as String? ?? ring.content,
-          category: body['category'] as String?,
-        );
+        await _chat.editGrowthRing(ring, text: body['text'] as String? ?? ring.content, category: body['category'] as String?);
         break;
       case 'pin':
         if (ring == null) return;
@@ -115,10 +103,7 @@ class ChatToolsMemory {
         await _chat.offerGrowthKitAgain();
         break;
       case 'milestoneAnswer':
-        lastMilestoneOutcome = (await _chat.answerMilestone(
-          body['momentId'] as String? ?? '',
-          accept: body['accept'] == true,
-        )).name;
+        lastMilestoneOutcome = (await _chat.answerMilestone(body['momentId'] as String? ?? '', accept: body['accept'] == true)).name;
         break;
       case 'milestoneReplay':
         await _chat.replayMilestone(body['momentId'] as String? ?? '');
@@ -152,8 +137,7 @@ class ChatToolsMemory {
           {
             'ownerName': owner.ownerName,
             'ops': [
-              for (final op in owner.ops)
-                {'action': op.action.name, 'text': op.text, 'oldContent': op.oldContent ?? ''},
+              for (final op in owner.ops) {'action': op.action.name, 'text': op.text, 'oldContent': op.oldContent ?? ''},
             ],
           },
       ],
@@ -201,16 +185,8 @@ class ChatToolsMemory {
     final owner = owners.where((p) => p.id == ownerId).firstOrNull ?? owners.firstOrNull;
     final entries = <Map<String, dynamic>>[];
     if (sessionId != null && owner != null) {
-      for (final e in JournalReadingOrder.timeline(
-        await _chat.milestoneFeed.entriesFor(sessionId: sessionId, characterId: owner.id),
-      )) {
-        entries.add({
-          'kind': e.kind,
-          'text': e.text,
-          'day': ?e.storyDay,
-          'position': ?e.position,
-          'emotion': ?e.emotion,
-        });
+      for (final e in JournalReadingOrder.timeline(await _chat.milestoneFeed.entriesFor(sessionId: sessionId, characterId: owner.id))) {
+        entries.add({'kind': e.kind, 'text': e.text, 'day': ?e.storyDay, 'position': ?e.position, 'emotion': ?e.emotion});
       }
     }
     return {

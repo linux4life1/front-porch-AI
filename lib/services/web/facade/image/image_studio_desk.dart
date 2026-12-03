@@ -106,13 +106,9 @@ class ImageStudioDesk {
     final current = edit ? _s.comfyEditWorkflowId : _s.comfyCreateWorkflowId;
     final keep = deskKeepsWorkflow(current);
     final family = ImageModelFamily.detectFromName(name);
-    final id = keep || (family == ModelFamily.unknown && !isGgufFile(name))
-        ? current
-        : workflowForModel(edit: edit, file: name);
+    final id = keep || (family == ModelFamily.unknown && !isGgufFile(name)) ? current : workflowForModel(edit: edit, file: name);
     if (id != current) await _setWorkflow(edit, id);
-    final token = keep
-        ? deskPrimaryToken(workflowId: id, file: name, slots: await _deskSlots(edit))
-        : deskComfyToken(workflowId: id, file: name);
+    final token = keep ? deskPrimaryToken(workflowId: id, file: name, slots: await _deskSlots(edit)) : deskComfyToken(workflowId: id, file: name);
     await _setChoice(edit, id, token, name);
     await _fillSupport(edit);
   }
@@ -122,18 +118,14 @@ class ImageStudioDesk {
     final graph = _cleanName(id);
     final uploaded = edit ? _s.comfyEditUploadedWorkflow : _s.comfyCreateUploadedWorkflow;
     final bundled = edit ? kComfyEditPresets.any((p) => p.id == graph) : kComfyCreatePresets.any((p) => p.id == graph);
-    final known =
-        bundled || graph.startsWith('comfy:') || (graph == kComfyUploadedWorkflowId && uploaded.trim().isNotEmpty);
+    final known = bundled || graph.startsWith('comfy:') || (graph == kComfyUploadedWorkflowId && uploaded.trim().isNotEmpty);
     if (!known) {
       throw const DeskRefused('unknown_graph', 'That graph is not on the list.');
     }
     final file = studioPrimaryFor(_s, edit: edit);
     final chosen = isGgufFile(file) && graph == 'sd' ? workflowForModel(edit: edit, file: file) : graph;
     await _setWorkflow(edit, chosen);
-    if (file.isNotEmpty &&
-        _s.imageGenBackend == 'comfyui' &&
-        !deskKeepsWorkflow(chosen) &&
-        workflowForModel(edit: edit, file: file) == chosen) {
+    if (file.isNotEmpty && _s.imageGenBackend == 'comfyui' && !deskKeepsWorkflow(chosen) && workflowForModel(edit: edit, file: file) == chosen) {
       await _setChoice(edit, chosen, deskComfyToken(workflowId: chosen, file: file), file);
     }
     await _fillSupport(edit);
@@ -157,12 +149,7 @@ class ImageStudioDesk {
     return name;
   }
 
-  Future<Map<String, dynamic>> saveGraphFile({
-    required List<int> bytes,
-    required String name,
-    required bool edit,
-    String? useFor,
-  }) async {
+  Future<Map<String, dynamic>> saveGraphFile({required List<int> bytes, required String name, required bool edit, String? useFor}) async {
     _ws.requireIdleImageSettings();
     if (bytes.length > kMaxDeskGraphBytes) {
       throw const DeskRefused('too_large', 'That file is too large to use.', 413);

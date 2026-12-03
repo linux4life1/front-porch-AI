@@ -68,11 +68,7 @@ class PersonaGridCard extends StatelessWidget {
                     children: [
                       Text(
                         persona.displayLabel,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppColors.textPrimary(context)),
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (persona.title.isNotEmpty)
@@ -131,10 +127,7 @@ class PersonaGridCard extends StatelessWidget {
                           children: [
                             Icon(Icons.person_add_alt_1, size: 16, color: AppColors.porchAmberOf(context)),
                             const SizedBox(width: 8),
-                            Text(
-                              'Make a Character',
-                              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-                            ),
+                            Text('Make a Character', style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
                           ],
                         ),
                       ),
@@ -161,9 +154,7 @@ class PersonaGridCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12,
-                  color: persona.persona.isNotEmpty
-                      ? AppColors.textSecondary(context)
-                      : AppColors.textTertiary(context),
+                  color: persona.persona.isNotEmpty ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
                   height: 1.5,
                 ),
               ),

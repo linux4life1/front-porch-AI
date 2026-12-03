@@ -83,9 +83,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     required String extraLore,
   }) async {
     if (!depth.reviews || drafts.isEmpty) return drafts;
-    final cardByName = {
-      for (var i = 0; i < cards.length; i++) cards[i].name.trim().toLowerCase(): (card: cards[i], article: articles[i]),
-    };
+    final cardByName = {for (var i = 0; i < cards.length; i++) cards[i].name.trim().toLowerCase(): (card: cards[i], article: articles[i])};
     final current = {for (final d in drafts) d.name.trim().toLowerCase(): d};
     final accepted = <String, WorldCraftDraft>{};
     final lastProblem = <String, String>{};
@@ -140,9 +138,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
         'Entries try $attempt: ${accepted.length} accepted, '
         '${problems.length} sent back',
       );
-      onProgress?.call(
-        worldProgressReviewed(accepted.length, problems.length, problems.isEmpty ? '' : problems.values.first.first),
-      );
+      onProgress?.call(worldProgressReviewed(accepted.length, problems.length, problems.isEmpty ? '' : problems.values.first.first));
       if (problems.isEmpty || attempt == depth.tries) break;
       final failingCards = <WorldProposedCard>[];
       final failingArticles = <String>[];
@@ -170,11 +166,7 @@ extension WorldEntryReviewLoop on WorldFromWikiEngine {
     }
     for (final key in pending) {
       if (accepted.containsKey(key)) continue;
-      entryNotes[key] = WorldEntryNote(
-        tries: attempt > depth.tries ? depth.tries : attempt,
-        passed: false,
-        problem: lastProblem[key] ?? '',
-      );
+      entryNotes[key] = WorldEntryNote(tries: attempt > depth.tries ? depth.tries : attempt, passed: false, problem: lastProblem[key] ?? '');
     }
     return [for (final d in drafts) accepted[d.name.trim().toLowerCase()] ?? current[d.name.trim().toLowerCase()] ?? d];
   }

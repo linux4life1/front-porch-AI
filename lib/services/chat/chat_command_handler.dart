@@ -59,12 +59,7 @@ class ChatCommandHandler {
     required Future<void> Function(CharacterCard member) speakGroupMember,
     required bool Function() isGroupTurnOrderRandom,
     required Future<void> Function(bool random, List<CharacterCard>? customOrder) setGroupTurnOrder,
-    required ({bool enabled, int maxMessages, int intervalSeconds}) Function(
-      bool enabled,
-      int? maxMessages,
-      int? intervalSeconds,
-    )
-    configureAfk,
+    required ({bool enabled, int maxMessages, int intervalSeconds}) Function(bool enabled, int? maxMessages, int? intervalSeconds) configureAfk,
     required Future<void> Function(String args) generateImage,
     CharacterCard? Function()? getHostCharacter,
     bool Function()? isTurnBusy,
@@ -109,12 +104,7 @@ class ChatCommandHandler {
   final List<CharacterCard> Function() _getGroupMembers;
   final bool Function() _isGroupTurnOrderRandom;
   final Future<void> Function(bool random, List<CharacterCard>? customOrder) _setGroupTurnOrder;
-  final ({bool enabled, int maxMessages, int intervalSeconds}) Function(
-    bool enabled,
-    int? maxMessages,
-    int? intervalSeconds,
-  )
-  _configureAfk;
+  final ({bool enabled, int maxMessages, int intervalSeconds}) Function(bool enabled, int? maxMessages, int? intervalSeconds) _configureAfk;
   final Future<void> Function(String args) _generateImage;
 
   final SceneGuestCommands _guest;

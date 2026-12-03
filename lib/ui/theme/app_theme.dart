@@ -51,11 +51,7 @@ class AppTheme {
       ).copyWith(primary: palette.amber, onPrimary: palette.onAccent, surface: palette.surface),
       scaffoldBackgroundColor: palette.background,
       cardColor: palette.card,
-      textTheme: _baseTextTheme.apply(
-        fontFamily: font.fontFamily,
-        bodyColor: palette.textPrimary,
-        displayColor: palette.textPrimary,
-      ),
+      textTheme: _baseTextTheme.apply(fontFamily: font.fontFamily, bodyColor: palette.textPrimary, displayColor: palette.textPrimary),
       cardTheme: shapes?.card,
       dialogTheme: shapes?.dialog,
       chipTheme: shapes?.chip,
@@ -94,6 +90,5 @@ class _CornerShapes {
 
   static RoundedRectangleBorder _rounded(double r) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(r));
 
-  static ButtonStyle _button(UiCorners c) =>
-      ButtonStyle(shape: WidgetStatePropertyAll(c == UiCorners.sharp ? _rounded(4) : const StadiumBorder()));
+  static ButtonStyle _button(UiCorners c) => ButtonStyle(shape: WidgetStatePropertyAll(c == UiCorners.sharp ? _rounded(4) : const StadiumBorder()));
 }

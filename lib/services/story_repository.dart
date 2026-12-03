@@ -59,9 +59,7 @@ class StoryRepository extends ChangeNotifier {
 
   Future<model.StoryProject> createProject({String title = 'Untitled Story'}) async {
     final project = model.StoryProject(title: title);
-    final id = await _db.insertStoryProject(
-      StoryProjectsCompanion(title: Value(title), data: Value(project.toJsonString())),
-    );
+    final id = await _db.insertStoryProject(StoryProjectsCompanion(title: Value(title), data: Value(project.toJsonString())));
     project.dbId = id;
     _projects.insert(0, project);
     notifyListeners();
@@ -72,21 +70,14 @@ class StoryRepository extends ChangeNotifier {
     project.updatedAt = DateTime.now();
     project.normalize();
     if (project.dbId == null) {
-      final id = await _db.insertStoryProject(
-        StoryProjectsCompanion(title: Value(project.title), data: Value(project.toJsonString())),
-      );
+      final id = await _db.insertStoryProject(StoryProjectsCompanion(title: Value(project.title), data: Value(project.toJsonString())));
       project.dbId = id;
       _projects.insert(0, project);
       notifyListeners();
       return;
     }
     await _db.updateStoryProject(
-      StoryProjectsCompanion(
-        id: Value(project.dbId!),
-        title: Value(project.title),
-        data: Value(project.toJsonString()),
-        updatedAt: Value(project.updatedAt),
-      ),
+      StoryProjectsCompanion(id: Value(project.dbId!), title: Value(project.title), data: Value(project.toJsonString()), updatedAt: Value(project.updatedAt)),
     );
     notifyListeners();
   }

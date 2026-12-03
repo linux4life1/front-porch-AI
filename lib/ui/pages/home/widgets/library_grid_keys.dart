@@ -61,11 +61,7 @@ class _LibraryGridKeysState extends State<LibraryGridKeys> {
       },
       child: Focus(
         focusNode: _focus,
-        child: Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => _focus.requestFocus(),
-          child: widget.child,
-        ),
+        child: Listener(behavior: HitTestBehavior.translucent, onPointerDown: (_) => _focus.requestFocus(), child: widget.child),
       ),
     );
   }

@@ -22,10 +22,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 String? extractChargenValue(String raw, String key) {
   String cleaned = stripThinkBlocks(raw);
-  cleaned = cleaned
-      .replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '')
-      .replaceAll(RegExp(r'^```\s*$', multiLine: true), '')
-      .trim();
+  cleaned = cleaned.replaceAll(RegExp(r'^```(?:json)?\s*', multiLine: true), '').replaceAll(RegExp(r'^```\s*$', multiLine: true), '').trim();
 
   final jsonStart = cleaned.indexOf('{');
   final jsonEnd = cleaned.lastIndexOf('}');
@@ -36,16 +33,18 @@ String? extractChargenValue(String raw, String key) {
     final data = json.decode(jsonStr) as Map<String, dynamic>;
     final value = data[key]?.toString();
     if (value != null && value.isNotEmpty) return value;
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 
   try {
-    final fixed = JsonSanitizer.escapeControlCharsInStrings(
-      jsonStr,
-    ).replaceAll(RegExp(r',\s*}'), '}').replaceAll(RegExp(r',\s*]'), ']');
+    final fixed = JsonSanitizer.escapeControlCharsInStrings(jsonStr).replaceAll(RegExp(r',\s*}'), '}').replaceAll(RegExp(r',\s*]'), ']');
     final data = json.decode(fixed) as Map<String, dynamic>;
     final value = data[key]?.toString();
     if (value != null && value.isNotEmpty) return value;
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 
   try {
     final match = RegExp('"$key"\\s*:\\s*"', caseSensitive: false).firstMatch(jsonStr);
@@ -63,11 +62,7 @@ String? extractChargenValue(String raw, String key) {
           continue;
         }
         if (ch == '"') {
-          final value = jsonStr
-              .substring(valueStart, i)
-              .replaceAll('\\n', '\n')
-              .replaceAll('\\t', '\t')
-              .replaceAll('\\"', '"');
+          final value = jsonStr.substring(valueStart, i).replaceAll('\\n', '\n').replaceAll('\\t', '\t').replaceAll('\\"', '"');
           return value.isNotEmpty ? value : null;
         }
       }
@@ -76,7 +71,9 @@ String? extractChargenValue(String raw, String key) {
         return rawValue.replaceAll('\\n', '\n').replaceAll('\\t', '\t').replaceAll('\\"', '"');
       }
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 
   return null;
 }

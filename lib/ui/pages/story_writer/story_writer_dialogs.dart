@@ -38,10 +38,7 @@ Future<SceneRef?> showStoryScenePicker(BuildContext context, StoryProject projec
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
               children: [
-                SizedBox(
-                  width: 44,
-                  child: Text(project.sceneLabel(ref.act, ref.index), style: StudioType.mono(context)),
-                ),
+                SizedBox(width: 44, child: Text(project.sceneLabel(ref.act, ref.index), style: StudioType.mono(context))),
                 Expanded(
                   child: Text(ref.scene.title, overflow: TextOverflow.ellipsis, style: StudioType.ui(context)),
                 ),
@@ -111,10 +108,7 @@ Future<List<String>?> showStoryBannedPhrasesDialog(BuildContext context, StoryPr
         StoryTextArea(controller: controller, minLines: 5),
         if (project.autoBannedPhrases.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(
-            'Noticed lately: ${project.autoBannedPhrases.join(', ')}',
-            style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-          ),
+          Text('Noticed lately: ${project.autoBannedPhrases.join(', ')}', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
         ],
       ],
     ),
@@ -127,55 +121,52 @@ Future<List<String>?> showStoryBannedPhrasesDialog(BuildContext context, StoryPr
   return controller.text.split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
 }
 
-Future<String?> showStoryLensPicker(BuildContext context, StoryProject project, String current) =>
-    showStoryDialog<String>(
-      context,
-      title: 'Writing lens for this scene',
-      width: 480,
-      body: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final lens in StoryLenses.forProject(project))
-            InkWell(
-              key: ValueKey('story-lens-${lens.id}'),
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => Navigator.pop(context, lens.id),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: lens.id == current
-                    ? BoxDecoration(color: StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(8))
-                    : null,
-                child: Row(
-                  children: [
-                    StoryLensMark(lens.id),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text.rich(
+Future<String?> showStoryLensPicker(BuildContext context, StoryProject project, String current) => showStoryDialog<String>(
+  context,
+  title: 'Writing lens for this scene',
+  width: 480,
+  body: Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final lens in StoryLenses.forProject(project))
+        InkWell(
+          key: ValueKey('story-lens-${lens.id}'),
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => Navigator.pop(context, lens.id),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: lens.id == current ? BoxDecoration(color: StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(8)) : null,
+            child: Row(
+              children: [
+                StoryLensMark(lens.id),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
                         TextSpan(
-                          children: [
-                            TextSpan(
-                              text: lens.name,
-                              style: StudioType.ui(context, weight: FontWeight.w600),
-                            ),
-                            TextSpan(
-                              text: '  ${lens.context}',
-                              style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
-                            ),
-                          ],
+                          text: lens.name,
+                          style: StudioType.ui(context, weight: FontWeight.w600),
                         ),
-                      ),
+                        TextSpan(
+                          text: '  ${lens.context}',
+                          style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+              ],
             ),
-        ],
-      ),
-      actions: (ctx) => [
-        StoryButton.ghost('Add your own lens', onPressed: () => Navigator.pop(ctx, '+')),
-        StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
-      ],
-    );
+          ),
+        ),
+    ],
+  ),
+  actions: (ctx) => [
+    StoryButton.ghost('Add your own lens', onPressed: () => Navigator.pop(ctx, '+')),
+    StoryButton.ghost('Cancel', onPressed: () => Navigator.pop(ctx)),
+  ],
+);
 
 Future<StoryLens?> showStoryCustomLensDialog(BuildContext context) async {
   final name = TextEditingController();
@@ -207,10 +198,5 @@ Future<StoryLens?> showStoryCustomLensDialog(BuildContext context) async {
     ],
   );
   if (ok != true || name.text.trim().isEmpty) return null;
-  return StoryLens(
-    id: StoryLenses.normalizeId(name.text),
-    name: name.text.trim(),
-    context: when.text.trim(),
-    prompt: how.text.trim(),
-  );
+  return StoryLens(id: StoryLenses.normalizeId(name.text), name: name.text.trim(), context: when.text.trim(), prompt: how.text.trim());
 }

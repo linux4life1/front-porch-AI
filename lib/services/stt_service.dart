@@ -42,11 +42,7 @@ class SttService extends ChangeNotifier {
   List<InputDevice> _inputDevices = [];
   String? _selectedDeviceId;
 
-  late final CallSession call = CallSession(
-    startRecording: startRecording,
-    cancelRecording: cancelRecording,
-    stopAndTranscribe: stopRecordingAndTranscribe,
-  );
+  late final CallSession call = CallSession(startRecording: startRecording, cancelRecording: cancelRecording, stopAndTranscribe: stopRecordingAndTranscribe);
 
   Timer? _amplitudeTimer;
   double _currentAmplitude = 0.0; // 0.0 – 1.0 normalized
@@ -334,11 +330,7 @@ class SttService extends ChangeNotifier {
       }
       if (!SherpaWhisperEngine.isModelPresent(root, modelSize)) {
         _lastError = _downloadError ?? 'Whisper model is not downloaded yet.';
-        EngineHealth.instance.reportFailure(
-          EngineHealth.whisper,
-          'model missing after download attempt',
-          expected: true,
-        );
+        EngineHealth.instance.reportFailure(EngineHealth.whisper, 'model missing after download attempt', expected: true);
         return null;
       }
 

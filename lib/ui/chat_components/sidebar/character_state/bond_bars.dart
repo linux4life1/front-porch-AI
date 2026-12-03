@@ -92,10 +92,7 @@ class BondBars extends StatelessWidget {
               'Trust: Paranoia vs absolute faith. Dictates whether the '
               'character questions your motives or readily believes you.',
         ),
-        if (afterglowEnabledOf(context)) ...[
-          const SizedBox(height: 8),
-          _AfterglowLine(chat: chat, memberId: memberId, on: chat.afterglowSwitchFor(memberId)),
-        ],
+        if (afterglowEnabledOf(context)) ...[const SizedBox(height: 8), _AfterglowLine(chat: chat, memberId: memberId, on: chat.afterglowSwitchFor(memberId))],
         if (reads.lustOn) ...[
           SizedBox(height: afterglowEnabledOf(context) ? 4 : 8),
           RealismProgressRow(
@@ -116,10 +113,7 @@ class BondBars extends StatelessWidget {
                 'when they finish.',
           ),
           if (chat.nsfwService.heatOn) ...[const SizedBox(height: 8), HeatRow(heat: reads.heatLevel)],
-          if (reads.refractoryChip.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            RefractoryLine(chip: reads.refractoryChip, soft: reads.refractorySoft),
-          ],
+          if (reads.refractoryChip.isNotEmpty) ...[const SizedBox(height: 4), RefractoryLine(chip: reads.refractoryChip, soft: reads.refractorySoft)],
         ],
       ],
     );
@@ -197,11 +191,7 @@ class _AfterglowLine extends StatelessWidget {
         SizedBox(
           height: 24,
           child: FittedBox(
-            child: Switch(
-              value: on,
-              activeThumbColor: accent,
-              onChanged: chat.isGenerating ? null : (v) => chat.setMemberAfterglowSwitch(memberId, v),
-            ),
+            child: Switch(value: on, activeThumbColor: accent, onChanged: chat.isGenerating ? null : (v) => chat.setMemberAfterglowSwitch(memberId, v)),
           ),
         ),
       ],

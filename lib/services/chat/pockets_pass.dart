@@ -168,10 +168,7 @@ class PocketsPass {
       final priorAfterOthers = asContinuation ? (msg.activeMetadata?['pockets_after_others'] as List?) : null;
       if (othersAfter.isNotEmpty || (priorAfterOthers?.isNotEmpty ?? false)) {
         final newChars = <Object?>{for (final oa in othersAfter) oa['char']};
-        afterMeta['pockets_after_others'] = [
-          ...?priorAfterOthers?.where((o) => o is Map && !newChars.contains(o['char'])),
-          ...othersAfter,
-        ];
+        afterMeta['pockets_after_others'] = [...?priorAfterOthers?.where((o) => o is Map && !newChars.contains(o['char'])), ...othersAfter];
       }
       msg.activeMetadata = afterMeta;
       await _scope.saveChat();

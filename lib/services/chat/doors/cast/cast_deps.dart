@@ -150,12 +150,7 @@ class CastShellHooks {
   final Future<void> Function() reloadGroupRoster;
   final Future<bool> Function(CharacterCard card, GroupChatRepository repo, {bool asLite}) addToGroup;
   final Future<bool> Function(CharacterCard card, GroupChatRepository repo) removeFromGroup;
-  final Future<GroupChat?> Function(
-    List<CharacterCard> additional,
-    GroupChatRepository repo, {
-    CastEntrances entrances,
-    Set<String> liteArrivalKeys,
-  })
+  final Future<GroupChat?> Function(List<CharacterCard> additional, GroupChatRepository repo, {CastEntrances entrances, Set<String> liteArrivalKeys})
   forkToGroup;
 
   final void Function(String memberId) forgetMember;

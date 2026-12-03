@@ -144,11 +144,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                         ? SizedBox(
                             width: 18,
                             height: 18,
-                            child: CircularProgressIndicator(
-                              key: Key('waifu-lang-busy-${door.id}'),
-                              strokeWidth: 2,
-                              color: amber,
-                            ),
+                            child: CircularProgressIndicator(key: Key('waifu-lang-busy-${door.id}'), strokeWidth: 2, color: amber),
                           )
                         : null,
                     activeThumbColor: amber,
@@ -157,9 +153,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                       _subtitle(door),
                       key: Key('waifu-lang-note-${door.id}'),
                       style: TextStyle(
-                        color: _errors.containsKey(door.id)
-                            ? AppColors.negativeAccentOf(context)
-                            : AppColors.textSecondary(context),
+                        color: _errors.containsKey(door.id) ? AppColors.negativeAccentOf(context) : AppColors.textSecondary(context),
                         fontSize: 13,
                       ),
                     ),
@@ -196,10 +190,7 @@ class _WaifuLanguageHelpState extends State<WaifuLanguageHelp> {
                   child: ElevatedButton(
                     key: const Key('waifu-lang-custom-add'),
                     onPressed: _addCustom,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: amber,
-                      foregroundColor: AppColors.onAccentOf(context),
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
                     child: const Text('Add custom door'),
                   ),
                 ),

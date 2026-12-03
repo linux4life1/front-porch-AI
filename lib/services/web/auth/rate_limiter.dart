@@ -128,8 +128,7 @@ class RateLimiter {
       return a.lastFailure.add(_lockoutDuration(a.failures)).isBefore(now);
     });
     if (_byUser.length > _keepKeys) {
-      final byRecency = _byUser.keys.toList()
-        ..sort((a, b) => _byUser[b]!.lastFailure.compareTo(_byUser[a]!.lastFailure));
+      final byRecency = _byUser.keys.toList()..sort((a, b) => _byUser[b]!.lastFailure.compareTo(_byUser[a]!.lastFailure));
       for (final k in byRecency.skip(_keepKeys)) {
         _byUser.remove(k);
       }

@@ -30,10 +30,7 @@ class CharacterLoreSelection {
   final List<LorebookEntry> entries;
 }
 
-Future<CharacterLoreSelection?> showPickCharacterLoreEntriesDialog({
-  required BuildContext context,
-  required List<CharacterCard> characters,
-}) {
+Future<CharacterLoreSelection?> showPickCharacterLoreEntriesDialog({required BuildContext context, required List<CharacterCard> characters}) {
   final candidates = characters.where((c) => (c.lorebook?.entries.length ?? 0) > 0).toList()
     ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
@@ -134,13 +131,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
     final character = _character;
     if (character == null || _checked.isEmpty) return;
     final indexes = _checked.toList()..sort();
-    Navigator.pop(
-      context,
-      CharacterLoreSelection(
-        characterName: character.name,
-        entries: [for (final i in indexes) character.lorebook!.entries[i].clone()],
-      ),
-    );
+    Navigator.pop(context, CharacterLoreSelection(characterName: character.name, entries: [for (final i in indexes) character.lorebook!.entries[i].clone()]));
   }
 
   @override
@@ -180,10 +171,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
               ),
             Flexible(
               child: widget.candidates.isEmpty
-                  ? const _EmptyLine(
-                      title: 'No lore to import',
-                      body: 'None of your characters have lorebook entries yet.',
-                    )
+                  ? const _EmptyLine(title: 'No lore to import', body: 'None of your characters have lorebook entries yet.')
                   : pickingEntries
                   ? _entryList(context)
                   : _characterList(context),
@@ -211,9 +199,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  pickingEntries
-                      ? 'Tick what to copy from $name. The rest stays on the card.'
-                      : 'Pick a character, then choose entries for this place.',
+                  pickingEntries ? 'Tick what to copy from $name. The rest stays on the card.' : 'Pick a character, then choose entries for this place.',
                   style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
                 ),
               ],
@@ -256,11 +242,7 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
                   ? null
                   : Text(
                       initial,
-                      style: TextStyle(
-                        color: AppColors.formAccentOf(context),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.formAccentOf(context), fontWeight: FontWeight.w700, fontSize: 14),
                     ),
             ),
             title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -306,17 +288,11 @@ class _PickCharacterLoreDialogState extends State<_PickCharacterLoreDialog> {
         children: [
           if (pickingEntries) ...[
             TextButton(onPressed: _backToCharacters, child: const Text('Characters')),
-            TextButton(
-              onPressed: _visible.isEmpty ? null : () => setState(() => _checked.addAll(_visible)),
-              child: const Text('Select all'),
-            ),
+            TextButton(onPressed: _visible.isEmpty ? null : () => setState(() => _checked.addAll(_visible)), child: const Text('Select all')),
           ],
           const Spacer(),
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          if (pickingEntries) ...[
-            const SizedBox(width: 4),
-            FilledButton(onPressed: n == 0 ? null : _import, child: Text(addLabel)),
-          ],
+          if (pickingEntries) ...[const SizedBox(width: 4), FilledButton(onPressed: n == 0 ? null : _import, child: Text(addLabel))],
         ],
       ),
     );

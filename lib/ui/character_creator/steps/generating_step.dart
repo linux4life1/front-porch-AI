@@ -15,8 +15,7 @@ class GeneratingStep extends StatefulWidget {
 }
 
 class _GeneratingStepState extends State<GeneratingStep> with SingleTickerProviderStateMixin {
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 2))
-    ..repeat();
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 2))..repeat();
 
   @override
   void dispose() {
@@ -85,12 +84,7 @@ class _GeneratingStepState extends State<GeneratingStep> with SingleTickerProvid
                   child: SingleChildScrollView(
                     child: SelectableText(
                       state.generationPreview,
-                      style: TextStyle(
-                        color: StudioColors.proseOf(context),
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                        height: 1.4,
-                      ),
+                      style: TextStyle(color: StudioColors.proseOf(context), fontSize: 12, fontFamily: 'monospace', height: 1.4),
                     ),
                   ),
                 ),

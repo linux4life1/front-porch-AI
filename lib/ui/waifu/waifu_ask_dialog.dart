@@ -61,19 +61,11 @@ class WaifuAskDialog extends StatelessWidget {
               if (request.summary.trim().isNotEmpty)
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.insetPanelOf(context),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.insetPanelOf(context), borderRadius: BorderRadius.circular(8)),
                   child: SelectableText(
                     request.summary,
                     key: const Key('waifu-ask-detail'),
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 12.5,
-                      height: 1.35,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontFamily: 'monospace', fontSize: 12.5, height: 1.35, color: AppColors.textPrimary(context)),
                   ),
                 ),
               const SizedBox(height: 8),

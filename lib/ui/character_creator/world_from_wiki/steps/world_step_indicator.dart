@@ -66,11 +66,7 @@ class WorldStepIndicator extends StatelessWidget {
             ? Icon(Icons.check, size: 16, color: StudioColors.bgOf(context))
             : Text(
                 '${i + 1}',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: now ? StudioColors.bgOf(context) : StudioColors.mutedOf(context),
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: now ? StudioColors.bgOf(context) : StudioColors.mutedOf(context)),
               ),
       ),
     );

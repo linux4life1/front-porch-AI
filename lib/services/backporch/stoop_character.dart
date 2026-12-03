@@ -56,9 +56,7 @@ class StoopCharacter {
     status: json['status'] as String? ?? 'PENDING',
     rejectionNote: json['rejectionNote'] as String?,
     summary: json['summary'] as String? ?? '',
-    originalCreator: (json['originalCreator'] as String?)?.trim().isNotEmpty == true
-        ? (json['originalCreator'] as String).trim()
-        : null,
+    originalCreator: (json['originalCreator'] as String?)?.trim().isNotEmpty == true ? (json['originalCreator'] as String).trim() : null,
     version: (json['version'] as num?)?.toInt() ?? 1,
     downloadCount: (json['downloadCount'] as num?)?.toInt() ?? 0,
     primaryAssetId: json['primaryAssetId'] as String?,

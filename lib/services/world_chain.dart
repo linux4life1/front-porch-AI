@@ -62,9 +62,7 @@ int _subtreeHeight(World world, List<World> all, World? Function(String id) look
     final p = w.parentWorldId;
     return p != null && p.isNotEmpty && lookup(p)?.id == world.id;
   }).toList();
-  final height = children.isEmpty
-      ? 1
-      : 1 + children.map((c) => _subtreeHeight(c, all, lookup, path)).reduce((a, b) => a > b ? a : b);
+  final height = children.isEmpty ? 1 : 1 + children.map((c) => _subtreeHeight(c, all, lookup, path)).reduce((a, b) => a > b ? a : b);
   path.remove(world.id);
   return height;
 }
@@ -73,8 +71,7 @@ List<World> reachablePlaces(World setting, List<World> all, World? Function(Stri
   final parent = setting.parentWorldId;
   final resolvedParent = (parent == null || parent.isEmpty) ? null : lookup(parent);
   final seen = <String>{setting.id};
-  bool isUnder(World w, World p) =>
-      w.id != setting.id && w.parentWorldId != null && lookup(w.parentWorldId!)?.id == p.id;
+  bool isUnder(World w, World p) => w.id != setting.id && w.parentWorldId != null && lookup(w.parentWorldId!)?.id == p.id;
   return [
     setting,
     if (resolvedParent != null && seen.add(resolvedParent.id)) resolvedParent,
@@ -115,11 +112,7 @@ World startingPlaceOf(World world, World? Function(String id) lookup) {
   return place != null && isPlaceInside(place, world, lookup) ? place : world;
 }
 
-({List<World> roots, int alsoInside}) bulkDeletePlan(
-  List<World> doomed,
-  Iterable<World> all,
-  World? Function(String id) lookup,
-) {
+({List<World> roots, int alsoInside}) bulkDeletePlan(List<World> doomed, Iterable<World> all, World? Function(String id) lookup) {
   final ids = {for (final d in doomed) d.id};
   final roots = [
     for (final d in doomed)
@@ -136,12 +129,7 @@ List<World> linkableWorldsOf(List<World> worlds, World? Function(String id) look
     if (topWorldOf(w, lookup).id == w.id) w,
 ];
 
-bool refLinksWorld(
-  String ref,
-  World world,
-  World? Function(String idOrName) resolve,
-  World? Function(String id) lookup,
-) {
+bool refLinksWorld(String ref, World world, World? Function(String idOrName) resolve, World? Function(String id) lookup) {
   final w = resolve(ref);
   return w != null && topWorldOf(w, lookup).id == world.id;
 }

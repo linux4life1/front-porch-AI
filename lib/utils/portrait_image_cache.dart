@@ -10,8 +10,7 @@ const kPortraitMontageDecodeWidth = 256;
 
 const kPortraitAvatarDecodeWidth = kPortraitMontageDecodeWidth;
 
-ImageProvider portraitAvatarImage(File file, {int width = kPortraitAvatarDecodeWidth}) =>
-    ResizeImage(FileImage(file), width: width);
+ImageProvider portraitAvatarImage(File file, {int width = kPortraitAvatarDecodeWidth}) => ResizeImage(FileImage(file), width: width);
 
 Future<void> evictPortraitImage(File file) async {
   final image = FileImage(file);

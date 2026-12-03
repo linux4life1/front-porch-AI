@@ -42,11 +42,5 @@ SelectionTally tallyHomeSelection(
     scope: scope,
     sortMode: sortMode,
   );
-  return tallySelection(
-    view,
-    characterIds: selection.characterIds,
-    groupIds: selection.groupIds,
-    library: repo.characters,
-    groupLibrary: groupRepo.groups,
-  );
+  return tallySelection(view, characterIds: selection.characterIds, groupIds: selection.groupIds, library: repo.characters, groupLibrary: groupRepo.groups);
 }

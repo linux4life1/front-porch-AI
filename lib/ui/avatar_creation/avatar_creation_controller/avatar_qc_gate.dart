@@ -24,12 +24,7 @@ import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/expression_pack_qc.dart';
 
 class AvatarQcGate {
-  AvatarQcGate({
-    required this.resolveVisionFire,
-    required this.peekVisionSupport,
-    required this.isDisposed,
-    required this.notify,
-  });
+  AvatarQcGate({required this.resolveVisionFire, required this.peekVisionSupport, required this.isDisposed, required this.notify});
 
   final Future<VisionEvalFn?> Function() resolveVisionFire;
 

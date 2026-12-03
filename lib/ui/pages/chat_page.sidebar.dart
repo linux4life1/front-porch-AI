@@ -138,12 +138,7 @@ class ChatRightSidebar extends StatelessWidget {
             chat: chatService,
             character: character,
             isGroup: isGroup,
-            child: ChatSidebarPortrait(
-              character: character,
-              isGroup: isGroup,
-              sidebarWidth: sidebarWidth,
-              resolveCharImage: resolveCharImage,
-            ),
+            child: ChatSidebarPortrait(character: character, isGroup: isGroup, sidebarWidth: sidebarWidth, resolveCharImage: resolveCharImage),
           ),
           ChatSidebarMainSettings(
             chatService: chatService,
@@ -156,20 +151,13 @@ class ChatRightSidebar extends StatelessWidget {
           const _SidebarLayoutPills(),
 
           if (cast.length > 1)
-            _ParticipantRoster(
-              chatService: chatService,
-              cast: cast,
-              focused: focused,
-              resolveCharImage: resolveCharImage,
-              onFocus: onFocusParticipant,
-            ),
+            _ParticipantRoster(chatService: chatService, cast: cast, focused: focused, resolveCharImage: resolveCharImage, onFocus: onFocusParticipant),
 
           Expanded(
             child: SidebarBody(
               chatService: chatService,
               focused: focused,
-              onSpinRequested: () =>
-                  showChanceTimeOverlay(context, memberName: chatService.isGroupMode ? focused.name : null),
+              onSpinRequested: () => showChanceTimeOverlay(context, memberName: chatService.isGroupMode ? focused.name : null),
               onJumpToMessage: onJumpToMessage,
               resolveCharImage: resolveCharImage,
               draft: draft,
@@ -185,13 +173,7 @@ class ChatRightSidebar extends StatelessWidget {
 }
 
 class _ParticipantRoster extends StatelessWidget {
-  const _ParticipantRoster({
-    required this.chatService,
-    required this.cast,
-    required this.focused,
-    required this.resolveCharImage,
-    required this.onFocus,
-  });
+  const _ParticipantRoster({required this.chatService, required this.cast, required this.focused, required this.resolveCharImage, required this.onFocus});
 
   final ChatService chatService;
   final List<ChatParticipant> cast;
@@ -206,8 +188,7 @@ class _ParticipantRoster extends StatelessWidget {
 
   Widget _roster(BuildContext context) {
     final hasLite = cast.any((p) => p.isLite);
-    PresenceWhere? presenceOf(ChatParticipant p) =>
-        chatService.isGroupMode && !p.isHost ? chatService.groupMemberPresence(p.id) : null;
+    PresenceWhere? presenceOf(ChatParticipant p) => chatService.isGroupMode && !p.isHost ? chatService.groupMemberPresence(p.id) : null;
     return Container(
       height: (hasLite ? 110 : 100) + 12,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -323,13 +304,7 @@ class _LayoutPill extends StatelessWidget {
   final bool active;
   final VoidCallback onTap;
 
-  const _LayoutPill({
-    required this.icon,
-    required this.label,
-    required this.tooltip,
-    required this.onTap,
-    this.active = false,
-  });
+  const _LayoutPill({required this.icon, required this.label, required this.tooltip, required this.onTap, this.active = false});
 
   @override
   Widget build(BuildContext context) {

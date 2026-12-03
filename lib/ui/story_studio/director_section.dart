@@ -108,9 +108,7 @@ class _DirectorSectionState extends State<DirectorSection> {
                   key: const ValueKey('director-plan'),
                   onPressed: p.acts.isEmpty || running
                       ? null
-                      : () => _run(
-                          () => pipeline.runDirectorPlan(p, _directive.text, protectWrittenProse: p.directorProtect),
-                        ),
+                      : () => _run(() => pipeline.runDirectorPlan(p, _directive.text, protectWrittenProse: p.directorProtect)),
                 ),
               ],
             ),
@@ -231,10 +229,7 @@ class _DirectorSectionState extends State<DirectorSection> {
                 TextSpan(text: a.summary),
               ],
             ),
-            style: StudioType.ui(
-              context,
-              color: a.locked ? StudioColors.faintOf(context) : StudioColors.inkOf(context),
-            ),
+            style: StudioType.ui(context, color: a.locked ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
           ),
         ),
         if (a.locked) ...[const SizedBox(width: 6), const StoryChip('locked — written', tone: 'bad')],
@@ -288,13 +283,6 @@ class _DirectorSectionState extends State<DirectorSection> {
     );
     if (ok != true || controller.text.trim().isEmpty) return;
     final plan = p.directorPlan;
-    await _run(
-      () => pipeline.runDirectorPlan(
-        p,
-        plan?.directive ?? _directive.text,
-        protectWrittenProse: p.directorProtect,
-        refinement: controller.text,
-      ),
-    );
+    await _run(() => pipeline.runDirectorPlan(p, plan?.directive ?? _directive.text, protectWrittenProse: p.directorProtect, refinement: controller.text));
   }
 }

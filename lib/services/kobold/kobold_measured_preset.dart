@@ -30,20 +30,10 @@ String koboldMeasuredPresetName(String model, String card) {
   return name.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '-');
 }
 
-KoboldKnobs koboldKnobsOf(KoboldLaunchConfig c) => KoboldKnobs(
-  batch: c.batchSize,
-  mmq: c.mmq ?? true,
-  mmap: c.useMmap,
-  mlock: c.useMlock,
-  flashAttention: c.flashAttention,
-);
+KoboldKnobs koboldKnobsOf(KoboldLaunchConfig c) =>
+    KoboldKnobs(batch: c.batchSize, mmq: c.mmq ?? true, mmap: c.useMmap, mlock: c.useMlock, flashAttention: c.flashAttention);
 
-Future<KoboldKnobs?> koboldMeasuredKnobs(
-  StorageService storage, {
-  required String model,
-  required String card,
-  required String backend,
-}) async {
+Future<KoboldKnobs?> koboldMeasuredKnobs(StorageService storage, {required String model, required String card, required String backend}) async {
   if (model.isEmpty) return null;
   final library = KcppsLibrary(storage.binDir.path);
   final linked = storage.presetSettings.modelPresetMap[model] ?? '';
@@ -61,12 +51,7 @@ Future<KoboldKnobs?> koboldMeasuredKnobs(
   return null;
 }
 
-Future<KoboldKnobs?> koboldMeasuredForCard(
-  StorageService storage, {
-  required String model,
-  required HardwareInfo? hardware,
-  bool? unified,
-}) {
+Future<KoboldKnobs?> koboldMeasuredForCard(StorageService storage, {required String model, required HardwareInfo? hardware, bool? unified}) {
   if (hardware == null) return Future.value();
   final b = storage.backendSettings;
   final gpu = koboldBackendFor(
@@ -89,7 +74,6 @@ Future<KcppsOk?> _readIfThere(String path) async {
   return read is KcppsOk ? read : null;
 }
 
-String koboldMeasuredWords(KoboldLaunchConfig c, {required String card, required String backend}) =>
-    (c.measured?.isHere(card: card, backend: backend) ?? false)
+String koboldMeasuredWords(KoboldLaunchConfig c, {required String card, required String backend}) => (c.measured?.isHere(card: card, backend: backend) ?? false)
     ? 'Batch ${koboldTokens(c.batchSize)}, measured on this card.'
     : 'Not measured on this card yet.';

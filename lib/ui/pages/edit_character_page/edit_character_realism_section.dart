@@ -34,14 +34,7 @@ class EditCharacterRealismSection extends StatelessWidget {
 
   final bool lite;
 
-  const EditCharacterRealismSection({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    this.member,
-    this.memberName,
-    this.lite = false,
-  });
+  const EditCharacterRealismSection({super.key, required this.draft, required this.onChanged, this.member, this.memberName, this.lite = false});
 
   void _edit(VoidCallback fn) {
     fn();

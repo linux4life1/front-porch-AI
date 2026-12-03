@@ -26,13 +26,7 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import 'expression_pack_intensity.dart';
 export 'expression_pack_normalizer.dart';
 
-typedef PackSlotGenerator =
-    Future<Uint8List?> Function({
-      required String prompt,
-      required String negativePrompt,
-      required int seed,
-      required double denoise,
-    });
+typedef PackSlotGenerator = Future<Uint8List?> Function({required String prompt, required String negativePrompt, required int seed, required double denoise});
 
 enum ExpressionSlotState { pending, generating, done, failed }
 
@@ -103,13 +97,8 @@ class ExpressionPackSession extends ChangeNotifier {
   final ExpressionIntensityState _intensity;
   ExpressionIntensity get intensity => _intensity.value;
   ExpressionIntensity effectiveIntensityFor(int index) => _slots[index].intensityOverride ?? intensity;
-  String intensityPromptFor(int index, ExpressionIntensity level) => _intensity.prompt(
-    emotion: _slots[index].emotion,
-    basePrompt: _basePrompt,
-    editMode: _editMode,
-    rules: _promptRules,
-    level: level,
-  );
+  String intensityPromptFor(int index, ExpressionIntensity level) =>
+      _intensity.prompt(emotion: _slots[index].emotion, basePrompt: _basePrompt, editMode: _editMode, rules: _promptRules, level: level);
   bool updateIntensity(ExpressionIntensity level) {
     if (_running || _disposed) return false;
     _intensity.value = level;
@@ -241,9 +230,7 @@ class ExpressionPackSession extends ChangeNotifier {
       final counterCues = kExpressionNegatives[slot.emotion] ?? '';
       result = await _generate(
         prompt: _promptFor(slot),
-        negativePrompt: counterCues.isEmpty
-            ? _negativePrompt
-            : (_negativePrompt.trim().isEmpty ? counterCues : '$_negativePrompt, $counterCues'),
+        negativePrompt: counterCues.isEmpty ? _negativePrompt : (_negativePrompt.trim().isEmpty ? counterCues : '$_negativePrompt, $counterCues'),
         seed: slotSeed,
         denoise: slot.customDenoise ?? _denoise,
       );
@@ -304,7 +291,9 @@ class ExpressionPackImporter {
       for (final id in addedIds) {
         try {
           await repository.removeAvatar(characterDbId, id);
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       rethrow;
     }

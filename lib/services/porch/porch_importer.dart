@@ -36,10 +36,7 @@ class PorchImporter {
   final CharacterRepository repo;
   final ChatService chat;
 
-  Future<PorchImportReport> importFiles(
-    List<({String name, Uint8List bytes})> files, {
-    void Function(int done, int total, String name)? onProgress,
-  }) {
+  Future<PorchImportReport> importFiles(List<({String name, Uint8List bytes})> files, {void Function(int done, int total, String name)? onProgress}) {
     return keepingOpenChat(chat, () async {
       final report = PorchImportReport();
       for (final (i, f) in files.indexed) {
@@ -136,8 +133,6 @@ class PorchImporter {
   }
 }
 
-Future<PorchCharacter> _decodeOff(Uint8List bytes, String name) =>
-    Isolate.run(() => decodePorch(bytes, fileName: name));
+Future<PorchCharacter> _decodeOff(Uint8List bytes, String name) => Isolate.run(() => decodePorch(bytes, fileName: name));
 
-Future<List<({String fileName, Uint8List bytes})>> _unpackOff(Uint8List bytes, String name) =>
-    Isolate.run(() => decodePorchPack(bytes, fileName: name));
+Future<List<({String fileName, Uint8List bytes})>> _unpackOff(Uint8List bytes, String name) => Isolate.run(() => decodePorchPack(bytes, fileName: name));

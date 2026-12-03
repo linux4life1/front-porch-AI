@@ -88,14 +88,10 @@ class PersonaEditForm extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: InkColors.washOf(context, 0.05, 0.04),
                             shape: BoxShape.circle,
-                            image: avatarPath != null
-                                ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover)
-                                : null,
+                            image: avatarPath != null ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover) : null,
                             border: Border.all(color: InkColors.fieldEdgeOf(context)),
                           ),
-                          child: avatarPath == null
-                              ? Icon(Icons.add_a_photo, size: 32, color: AppColors.textSecondary(context))
-                              : null,
+                          child: avatarPath == null ? Icon(Icons.add_a_photo, size: 32, color: AppColors.textSecondary(context)) : null,
                         ),
                       ),
                       const SizedBox(width: 24),
@@ -172,10 +168,7 @@ class PersonaEditForm extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                             child: Container(
                               padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: AppColors.formAccentOf(context).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
+                              decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
                               child: Icon(Icons.open_in_full, size: 16, color: AppColors.formAccentOf(context)),
                             ),
                           ),
@@ -230,11 +223,7 @@ void showExpandPersonaTextDialog(BuildContext context, TextEditingController per
               children: [
                 Text(
                   'Edit Persona Text',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary(dialogContext),
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(dialogContext)),
                 ),
                 const Spacer(),
                 IconButton(
@@ -273,10 +262,7 @@ void showExpandPersonaTextDialog(BuildContext context, TextEditingController per
                     personaController.text = tempController.text;
                     Navigator.of(dialogContext).pop();
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.formAccentOf(context),
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
                   child: const Text('Save'),
                 ),
               ],

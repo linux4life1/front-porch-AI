@@ -127,13 +127,17 @@ class StreamHub {
       if (data is Map && data['type'] == 'ping') {
         _send(channel, {'event': 'pong'});
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _send(WebSocketChannel channel, Map<String, dynamic> event) {
     try {
       channel.sink.add(jsonEncode(event));
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> dispose() async {
@@ -144,7 +148,9 @@ class StreamHub {
     for (final c in _clients.toList()) {
       try {
         await c.sink.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     _clients.clear();
   }

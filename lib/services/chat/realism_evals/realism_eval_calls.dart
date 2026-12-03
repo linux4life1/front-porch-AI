@@ -80,12 +80,7 @@ class RealismEvalCalls {
     var parsed = false;
     try {
       debugPrint('[Realism] Evaluating relationship dynamic...');
-      final raw = await support.fireEval(
-        toolName: kRelationshipTool,
-        tools: kJudgeEvalTools,
-        buildPrompt: buildPrompt,
-        onChunk: onChunk,
-      );
+      final raw = await support.fireEval(toolName: kRelationshipTool, tools: kJudgeEvalTools, buildPrompt: buildPrompt, onChunk: onChunk);
       if (raw == null) {
         debugPrint('[Realism:Relationship] Failed — no answer');
         support.markFeelingsUnscored();
@@ -120,9 +115,7 @@ class RealismEvalCalls {
       debugPrint(
         '[Realism:Relationship] Bond: ${res.bondDelta} (${res.bondReason.isNotEmpty ? res.bondReason : 'no reason'}) | Trust: ${res.trustDelta} (${res.trustReason.isNotEmpty ? res.trustReason : 'no reason'})',
       );
-      debugPrint(
-        '[Realism:Metadata] _pendingRealismMetadata after relationship eval: ${evals.getPendingRealismMetadata()}',
-      );
+      debugPrint('[Realism:Metadata] _pendingRealismMetadata after relationship eval: ${evals.getPendingRealismMetadata()}');
     } catch (e) {
       debugPrint('[Realism:Relationship] Failed: $e');
       if (!parsed) support.markFeelingsUnscored();
@@ -187,12 +180,7 @@ class RealismEvalCalls {
         '(nsfwArousal=${evals.nsfwService.nsfwCooldownEnabled}, '
         'arousalLevel=${evals.nsfwService.arousalLevel})',
       );
-      final raw = await support.fireEval(
-        toolName: kEmotionalTool,
-        tools: kJudgeEvalTools,
-        buildPrompt: buildPrompt,
-        onChunk: onChunk,
-      );
+      final raw = await support.fireEval(toolName: kEmotionalTool, tools: kJudgeEvalTools, buildPrompt: buildPrompt, onChunk: onChunk);
       if (raw == null) return;
 
       final searchText = evals.stripThinkBlocks(raw);
@@ -321,12 +309,7 @@ class RealismEvalCalls {
     final prompt = buildPrompt(toolsMode: false);
 
     try {
-      final raw = await support.fireEval(
-        toolName: kNarrativeTool,
-        tools: kJudgeEvalTools,
-        buildPrompt: buildPrompt,
-        onChunk: onChunk,
-      );
+      final raw = await support.fireEval(toolName: kNarrativeTool, tools: kJudgeEvalTools, buildPrompt: buildPrompt, onChunk: onChunk);
       if (raw == null) return;
       var text = evals.stripThinkBlocks(raw).isNotEmpty ? evals.stripThinkBlocks(raw) : raw;
       if (batch.active) {

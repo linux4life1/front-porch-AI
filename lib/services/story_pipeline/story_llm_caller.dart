@@ -134,9 +134,7 @@ class StoryLlmCaller {
       final hold = lane.hold;
       final toolText = tool == null || !_toolsWelcome(service)
           ? null
-          : await (hold == null
-                ? _callTool(service, params, tool)
-                : hold<String?>(() => _callTool(service, params, tool)));
+          : await (hold == null ? _callTool(service, params, tool) : hold<String?>(() => _callTool(service, params, tool)));
       if (toolText != null) {
         text = toolText;
         viaTool = true;
@@ -211,8 +209,7 @@ class StoryLlmCaller {
 
   bool _toolsWelcome(LLMService service) => !_toolsRefused.contains(_serviceIdentity(service));
 
-  String _serviceIdentity(LLMService service) =>
-      '${service.backendName}|${service.runtimeType}|${identityHashCode(service)}';
+  String _serviceIdentity(LLMService service) => '${service.backendName}|${service.runtimeType}|${identityHashCode(service)}';
 
   Future<void> log(StoryProject? project, StoryRunEntry entry) async {
     final id = project?.dbId;
@@ -228,15 +225,7 @@ class StoryLlmCaller {
     String label = '',
     StoryToolSpec? tool,
   }) async {
-    final result = await invoke(
-      prompt,
-      maxLength: maxLength,
-      stage: stage,
-      project: project,
-      role: role,
-      label: label,
-      tool: tool,
-    );
+    final result = await invoke(prompt, maxLength: maxLength, stage: stage, project: project, role: role, label: label, tool: tool);
     await log(project, result.entry);
     return result.text;
   }

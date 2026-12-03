@@ -56,21 +56,14 @@ class PorchMemoryImportService {
 
   static const String kMetaKind = 'llmerta_game';
 
-  Future<int> tryImportForSession({
-    required String sessionId,
-    required String userPersonaId,
-    required List<PorchDiaryTarget> targets,
-  }) async {
+  Future<int> tryImportForSession({required String sessionId, required String userPersonaId, required List<PorchDiaryTarget> targets}) async {
     if (!isImportEnabled()) return 0;
     if (sessionId.isEmpty || userPersonaId.isEmpty || targets.isEmpty) {
       return 0;
     }
 
     try {
-      final bundles = await PorchMemoryMailbox.listPendingBundles(
-        fpaRootPath: getFpaRootPath(),
-        dirsOverride: mailboxDirsOverride,
-      );
+      final bundles = await PorchMemoryMailbox.listPendingBundles(fpaRootPath: getFpaRootPath(), dirsOverride: mailboxDirsOverride);
       if (bundles.isEmpty) {
         await _armFromPendingCards(sessionId, targets);
         return 0;
@@ -102,12 +95,7 @@ class PorchMemoryImportService {
             continue;
           }
 
-          final n = await _plantBlock(
-            sessionId: sessionId,
-            diaryCharacterId: target.diaryCharacterId,
-            bundle: bundle,
-            block: block,
-          );
+          final n = await _plantBlock(sessionId: sessionId, diaryCharacterId: target.diaryCharacterId, bundle: bundle, block: block);
           plantedTotal += n;
           if (await _blockFullyPlanted(sessionId, target.diaryCharacterId, block)) {
             consumed.add(blockKey);
@@ -153,9 +141,7 @@ class PorchMemoryImportService {
 
   Future<void> ensureArmedForDiary({required String sessionId, required String diaryCharacterId}) async {
     if (ackState.isArmed(diaryCharacterId)) return;
-    await _armFromPendingCards(sessionId, [
-      PorchDiaryTarget(libraryStableGroupId: diaryCharacterId, diaryCharacterId: diaryCharacterId),
-    ]);
+    await _armFromPendingCards(sessionId, [PorchDiaryTarget(libraryStableGroupId: diaryCharacterId, diaryCharacterId: diaryCharacterId)]);
   }
 
   String takeInjectionForDiary(String diaryCharacterId) => ackState.takeForPrompt(diaryCharacterId);
@@ -234,11 +220,7 @@ class PorchMemoryImportService {
 
       final text = PorchNightInjection.build(bullets: bullets, townName: town);
       if (text.isEmpty) continue;
-      ackState.arm(
-        diaryCharacterId: t.diaryCharacterId,
-        injectionText: text,
-        journalCardIds: pending.map((c) => c.id).toList(),
-      );
+      ackState.arm(diaryCharacterId: t.diaryCharacterId, injectionText: text, journalCardIds: pending.map((c) => c.id).toList());
     }
   }
 
@@ -280,7 +262,9 @@ class PorchMemoryImportService {
       final d = jsonDecode(raw);
       if (d is Map<String, dynamic>) return d;
       if (d is Map) return Map<String, dynamic>.from(d);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return const {};
   }
 }

@@ -53,12 +53,10 @@ class RegenReplay {
   String get _realismEvalStreamText => _g.evalStatus.streamText;
   set _realismEvalStreamText(String v) => _g.evalStatus.streamText = v;
   RealismJudges get _realismJudges => _g.judges;
-  void _restoreRealismStateForSpeaker(ChatMessage msg, {bool restoreClock = false}) =>
-      _g.restores.forSpeaker(msg, restoreClock: restoreClock);
+  void _restoreRealismStateForSpeaker(ChatMessage msg, {bool restoreClock = false}) => _g.restores.forSpeaker(msg, restoreClock: restoreClock);
   Future<void> _saveChat({bool replaceAll = false}) => _sessions.save(replaceAll: replaceAll);
 
-  CharacterCard? resolveGroupSpeakerForMessage(ChatMessage msg) =>
-      speakers.resolveGroupSpeakerForMessage(_groupCharacters, msg);
+  CharacterCard? resolveGroupSpeakerForMessage(ChatMessage msg) => speakers.resolveGroupSpeakerForMessage(_groupCharacters, msg);
 
   Future<bool> replayRegenJudges(ChatMessage lastMsg) async {
     _isEvaluatingRealism = true;
@@ -71,7 +69,9 @@ class RegenReplay {
       _evalChunkTimer = Timer(const Duration(milliseconds: 150), () {
         try {
           _d.notify();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       });
     }
 

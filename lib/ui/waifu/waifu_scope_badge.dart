@@ -22,13 +22,7 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class WaifuChromeBadge extends StatelessWidget {
-  const WaifuChromeBadge({
-    super.key,
-    required this.label,
-    required this.tooltip,
-    this.filled = true,
-    this.warn = false,
-  });
+  const WaifuChromeBadge({super.key, required this.label, required this.tooltip, this.filled = true, this.warn = false});
 
   final String label;
   final String tooltip;
@@ -51,11 +45,7 @@ class WaifuChromeBadge extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w800,
-            color: warn ? danger : AppColors.textPrimary(context),
-          ),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: warn ? danger : AppColors.textPrimary(context)),
         ),
       ),
     );
@@ -80,10 +70,6 @@ class WaifuScopeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return WaifuChromeBadge(
-      label: waifuScopeBadgeLabel(pathMode),
-      tooltip: waifuPathModeBlurb(pathMode),
-      warn: pathMode == WaifuPathMode.wholeDisk,
-    );
+    return WaifuChromeBadge(label: waifuScopeBadgeLabel(pathMode), tooltip: waifuPathModeBlurb(pathMode), warn: pathMode == WaifuPathMode.wholeDisk);
   }
 }

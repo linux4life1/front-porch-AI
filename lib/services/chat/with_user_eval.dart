@@ -20,8 +20,7 @@ class WithUserEval {
   static const kWithUserTool = kWithUserToolName;
   static List<Map<String, dynamic>> get tools => kWithUserEvalTools;
 
-  static List<Map<String, dynamic>> toolsFor({required bool directing}) =>
-      directing ? kInSceneEvalTools : kWithUserEvalTools;
+  static List<Map<String, dynamic>> toolsFor({required bool directing}) => directing ? kInSceneEvalTools : kWithUserEvalTools;
 
   static String rubric(String charName, String userName) =>
       'WITH USER — "with_user": true ONLY when $charName and $userName are '
@@ -57,9 +56,7 @@ class WithUserEval {
               '"$stance".\n\n';
     final sceneLabel = quiet ? 'The current scene (they have not spoken this turn)' : 'The reply that just happened';
     final sceneBody = quiet ? (recentExchange.trim().isEmpty ? '(stance only)' : recentExchange) : reply;
-    final recentBlock = quiet || recentExchange.trim().isEmpty
-        ? ''
-        : 'Recent exchange for context:\n$recentExchange\n\n';
+    final recentBlock = quiet || recentExchange.trim().isEmpty ? '' : 'Recent exchange for context:\n$recentExchange\n\n';
     return 'Read the scene below and answer one yes/no about $charName.\n\n'
         '${directing ? sceneRubric(charName) : rubric(charName, userName)}'
         '$stanceLine'

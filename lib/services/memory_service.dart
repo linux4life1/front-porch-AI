@@ -30,12 +30,7 @@ class MemoryService extends ChangeNotifier {
 
   static const int kRagMinAgeMessages = 20;
 
-  static bool isWindowEligible({
-    required String candidateSessionId,
-    required String currentSessionId,
-    required int positionEnd,
-    required int inContextStart,
-  }) {
+  static bool isWindowEligible({required String candidateSessionId, required String currentSessionId, required int positionEnd, required int inContextStart}) {
     return candidateSessionId != currentSessionId || positionEnd < inContextStart - kRagMinAgeMessages;
   }
 
@@ -67,8 +62,7 @@ class MemoryService extends ChangeNotifier {
 
   bool? Function()? chatGate;
 
-  bool get isOperational =>
-      _storageService.memorySettings.ragEnabled && (chatGate?.call() ?? true) && _embeddingService.isAvailable;
+  bool get isOperational => _storageService.memorySettings.ragEnabled && (chatGate?.call() ?? true) && _embeddingService.isAvailable;
 
   Future<List<String>> getAllContentForCharacters(List<String> characterIds) async {
     if (characterIds.isEmpty) return [];
@@ -137,8 +131,7 @@ class MemoryService extends ChangeNotifier {
     return _embeddingService.embed(cleaned);
   }
 
-  static List<double>? bytesToVector(Uint8List bytes, int dimensions) =>
-      memory_vectors.bytesToVector(bytes, dimensions);
+  static List<double>? bytesToVector(Uint8List bytes, int dimensions) => memory_vectors.bytesToVector(bytes, dimensions);
 
   static double cosineSimilarity(List<double> a, List<double> b) => memory_vectors.cosineSimilarity(a, b);
 }

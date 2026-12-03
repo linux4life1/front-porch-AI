@@ -28,8 +28,7 @@ Widget seedCard(BuildContext context, Widget child) => Container(
 );
 
 TextStyle seedLabelStyle(BuildContext context) =>
-    context.creatorPalette?.labelStyle ??
-    TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5);
+    context.creatorPalette?.labelStyle ?? TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5);
 
 Widget seedDropdown(
   BuildContext context, {
@@ -40,10 +39,7 @@ Widget seedDropdown(
   required ValueChanged<String?> onChanged,
 }) {
   final selected = value != null && items.contains(value) ? value : null;
-  final inheritStyle = TextStyle(
-    color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(alpha: 0.6),
-    fontSize: 13,
-  );
+  final inheritStyle = TextStyle(color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(alpha: 0.6), fontSize: 13);
   return seedLabeledField(
     context,
     label: label,
@@ -97,10 +93,7 @@ Widget seedBoxedField(BuildContext context, Widget child) {
 InputDecoration seedDeco(BuildContext context, String? hint) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: TextStyle(
-      color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(alpha: 0.6),
-      fontSize: 13,
-    ),
+    hintStyle: TextStyle(color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(alpha: 0.6), fontSize: 13),
     border: InputBorder.none,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
   );

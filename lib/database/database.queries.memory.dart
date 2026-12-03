@@ -55,14 +55,11 @@ extension AppDatabaseMemoryQueries on AppDatabase {
     return {for (final r in rows) (r.read(messageEmbeddings.positionStart)!, r.read(messageEmbeddings.positionEnd)!)};
   }
 
-  Future<int> deleteEmbeddingsForSession(String sessionId) =>
-      (delete(messageEmbeddings)..where((e) => e.sessionId.equals(sessionId))).go();
+  Future<int> deleteEmbeddingsForSession(String sessionId) => (delete(messageEmbeddings)..where((e) => e.sessionId.equals(sessionId))).go();
 
-  Future<int> deleteEmbeddingsForCharacter(String characterId) =>
-      (delete(messageEmbeddings)..where((e) => e.characterId.equals(characterId))).go();
+  Future<int> deleteEmbeddingsForCharacter(String characterId) => (delete(messageEmbeddings)..where((e) => e.characterId.equals(characterId))).go();
 
-  Future<List<JournalMemoryData>> getJournalCardsForSession(String sessionId) =>
-      (select(journalMemories)..where((j) => j.sessionId.equals(sessionId))).get();
+  Future<List<JournalMemoryData>> getJournalCardsForSession(String sessionId) => (select(journalMemories)..where((j) => j.sessionId.equals(sessionId))).get();
 
   Future<List<JournalMemoryData>> getJournalCards(String sessionId, String characterId) =>
       (select(journalMemories)
@@ -77,16 +74,13 @@ extension AppDatabaseMemoryQueries on AppDatabase {
     await into(journalMemories).insert(card);
   }
 
-  Future<JournalMemoryData?> getJournalCardById(String id) =>
-      (select(journalMemories)..where((j) => j.id.equals(id))).getSingleOrNull();
+  Future<JournalMemoryData?> getJournalCardById(String id) => (select(journalMemories)..where((j) => j.id.equals(id))).getSingleOrNull();
 
-  Future<void> updateJournalCard(String id, JournalMemoriesCompanion card) =>
-      (update(journalMemories)..where((j) => j.id.equals(id))).write(card);
+  Future<void> updateJournalCard(String id, JournalMemoriesCompanion card) => (update(journalMemories)..where((j) => j.id.equals(id))).write(card);
 
   Future<int> deleteJournalCard(String id) => (delete(journalMemories)..where((j) => j.id.equals(id))).go();
 
-  Future<int> deleteJournalCardsForSession(String sessionId) =>
-      (delete(journalMemories)..where((j) => j.sessionId.equals(sessionId))).go();
+  Future<int> deleteJournalCardsForSession(String sessionId) => (delete(journalMemories)..where((j) => j.sessionId.equals(sessionId))).go();
 
   Future<int> countJournalCards(String sessionId, String characterId) async {
     final result = await customSelect(
@@ -100,11 +94,7 @@ extension AppDatabaseMemoryQueries on AppDatabase {
   Future<List<GrowthRingData>> getGrowthRings(String sessionId, String characterId) =>
       (select(growthRings)
             ..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(characterId))
-            ..orderBy([
-              (g) => OrderingTerm.asc(g.retired),
-              (g) => OrderingTerm.desc(g.strength),
-              (g) => OrderingTerm.asc(g.createdAt),
-            ]))
+            ..orderBy([(g) => OrderingTerm.asc(g.retired), (g) => OrderingTerm.desc(g.strength), (g) => OrderingTerm.asc(g.createdAt)]))
           .get();
 
   Future<void> insertGrowthRing(GrowthRingsCompanion ring) async {
@@ -114,36 +104,30 @@ extension AppDatabaseMemoryQueries on AppDatabase {
     await into(growthRings).insert(ring);
   }
 
-  Future<void> updateGrowthRing(String id, GrowthRingsCompanion ring) =>
-      (update(growthRings)..where((g) => g.id.equals(id))).write(ring);
+  Future<void> updateGrowthRing(String id, GrowthRingsCompanion ring) => (update(growthRings)..where((g) => g.id.equals(id))).write(ring);
 
   Future<int> deleteGrowthRing(String id) => (delete(growthRings)..where((g) => g.id.equals(id))).go();
 
-  Future<List<GrowthRingData>> getGrowthRingsForSession(String sessionId) =>
-      (select(growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
+  Future<List<GrowthRingData>> getGrowthRingsForSession(String sessionId) => (select(growthRings)..where((g) => g.sessionId.equals(sessionId))).get();
 
-  Future<int> reassignGrowthRings(String fromCharacterId, String toCharacterId, {required String sessionId}) =>
-      (update(growthRings)..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(fromCharacterId))).write(
-        GrowthRingsCompanion(characterId: Value(toCharacterId)),
-      );
+  Future<int> reassignGrowthRings(String fromCharacterId, String toCharacterId, {required String sessionId}) => (update(
+    growthRings,
+  )..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(fromCharacterId))).write(GrowthRingsCompanion(characterId: Value(toCharacterId)));
 
   Future<int> deleteGrowthRingsForCharacter(String sessionId, String characterId) =>
       (delete(growthRings)..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(characterId))).go();
 
-  Future<GrowthStateData?> _growthStateRow(String sessionId) =>
-      (select(growthState)..where((g) => g.sessionId.equals(sessionId))).getSingleOrNull();
+  Future<GrowthStateData?> _growthStateRow(String sessionId) => (select(growthState)..where((g) => g.sessionId.equals(sessionId))).getSingleOrNull();
 
   Future<int> getGrowthCursor(String sessionId) async => (await _growthStateRow(sessionId))?.cursor ?? 0;
 
   Future<int> getKitSeedState(String sessionId) async => (await _growthStateRow(sessionId))?.kitSeedState ?? 0;
 
-  Future<void> setKitSeedState(String sessionId, int state) => into(
-    growthState,
-  ).insertOnConflictUpdate(GrowthStateCompanion(sessionId: Value(sessionId), kitSeedState: Value(state)));
+  Future<void> setKitSeedState(String sessionId, int state) =>
+      into(growthState).insertOnConflictUpdate(GrowthStateCompanion(sessionId: Value(sessionId), kitSeedState: Value(state)));
 
-  Future<void> setGrowthCursor(String sessionId, int cursor) => into(
-    growthState,
-  ).insertOnConflictUpdate(GrowthStateCompanion(sessionId: Value(sessionId), cursor: Value(cursor)));
+  Future<void> setGrowthCursor(String sessionId, int cursor) =>
+      into(growthState).insertOnConflictUpdate(GrowthStateCompanion(sessionId: Value(sessionId), cursor: Value(cursor)));
 
   Future<void> insertDataBankEntry(DataBankEntriesCompanion entry) async {
     if (!entry.id.present) {
@@ -155,13 +139,11 @@ extension AppDatabaseMemoryQueries on AppDatabase {
   Future<List<DataBankEntry>> getDataBankEntriesForCharacter(String characterId) =>
       (select(dataBankEntries)..where((e) => e.characterId.equals(characterId))).get();
 
-  Future<void> updateDataBankEntry(DataBankEntriesCompanion entry) =>
-      (update(dataBankEntries)..where((e) => e.id.equals(entry.id.value))).write(entry);
+  Future<void> updateDataBankEntry(DataBankEntriesCompanion entry) => (update(dataBankEntries)..where((e) => e.id.equals(entry.id.value))).write(entry);
 
   Future<int> deleteDataBankEntry(String id) => (delete(dataBankEntries)..where((e) => e.id.equals(id))).go();
 
-  Future<int> deleteDataBankEntriesForCharacter(String characterId) =>
-      (delete(dataBankEntries)..where((e) => e.characterId.equals(characterId))).go();
+  Future<int> deleteDataBankEntriesForCharacter(String characterId) => (delete(dataBankEntries)..where((e) => e.characterId.equals(characterId))).go();
 
   Future<List<Objective>> getObjectivesForCharacter(String characterId, {String? chatId}) =>
       (select(objectives)
@@ -181,13 +163,10 @@ extension AppDatabaseMemoryQueries on AppDatabase {
 
   Future<void> insertObjective(ObjectivesCompanion entry) async {
     final id = entry.id.present ? entry.id.value : const Uuid().v4();
-    await into(objectives).insert(
-      entry.copyWith(id: Value(id), createdAt: entry.createdAt.present ? entry.createdAt : Value(DateTime.now())),
-    );
+    await into(objectives).insert(entry.copyWith(id: Value(id), createdAt: entry.createdAt.present ? entry.createdAt : Value(DateTime.now())));
   }
 
-  Future<void> updateObjective(ObjectivesCompanion entry) =>
-      (update(objectives)..where((o) => o.id.equals(entry.id.value))).write(entry);
+  Future<void> updateObjective(ObjectivesCompanion entry) => (update(objectives)..where((o) => o.id.equals(entry.id.value))).write(entry);
 
   Future<int> deleteObjective(String id) => (delete(objectives)..where((o) => o.id.equals(id))).go();
 
@@ -211,12 +190,7 @@ extension AppDatabaseMemoryQueries on AppDatabase {
     return n;
   }
 
-  Future<int> copyEmbeddingsForSession(
-    String fromCharacterId,
-    String fromSessionId, {
-    required String toCharacterId,
-    required String toSessionId,
-  }) async {
+  Future<int> copyEmbeddingsForSession(String fromCharacterId, String fromSessionId, {required String toCharacterId, required String toSessionId}) async {
     final rows =
         await (select(messageEmbeddings)
               ..where((e) => e.characterId.equals(fromCharacterId))
@@ -243,11 +217,9 @@ extension AppDatabaseMemoryQueries on AppDatabase {
     return copies.length;
   }
 
-  Future<int> deleteObjectivesForCharacter(String characterId) =>
-      (delete(objectives)..where((o) => o.characterId.equals(characterId))).go();
+  Future<int> deleteObjectivesForCharacter(String characterId) => (delete(objectives)..where((o) => o.characterId.equals(characterId))).go();
 
-  Future<int> deleteObjectivesForChat(String chatId) =>
-      (delete(objectives)..where((o) => o.chatId.equals(chatId))).go();
+  Future<int> deleteObjectivesForChat(String chatId) => (delete(objectives)..where((o) => o.chatId.equals(chatId))).go();
 
   Future<List<StoryProject>> getAllStoryProjects() =>
       (select(storyProjects)
@@ -255,8 +227,7 @@ extension AppDatabaseMemoryQueries on AppDatabase {
             ..orderBy([(s) => OrderingTerm.desc(s.updatedAt)]))
           .get();
 
-  Future<StoryProject?> getStoryProjectById(String id) =>
-      (select(storyProjects)..where((s) => s.id.equals(id))).getSingleOrNull();
+  Future<StoryProject?> getStoryProjectById(String id) => (select(storyProjects)..where((s) => s.id.equals(id))).getSingleOrNull();
 
   Future<String> insertStoryProject(StoryProjectsCompanion project) async {
     final id = project.id.present ? project.id.value : _uuid.v4();
@@ -280,20 +251,8 @@ extension AppDatabaseMemoryQueries on AppDatabase {
   Future<void> purgeSoftDeletes() async {
     final cutoff = DateTime.now().subtract(const Duration(days: 30));
     final cutoffEpoch = cutoff.millisecondsSinceEpoch ~/ 1000;
-    for (final table in [
-      'messages',
-      'sessions',
-      'characters',
-      'folders',
-      'groups',
-      'personas',
-      'worlds',
-      'story_projects',
-    ]) {
-      await customUpdate(
-        'DELETE FROM $table WHERE deleted_at IS NOT NULL AND deleted_at < ?',
-        variables: [Variable(cutoffEpoch)],
-      );
+    for (final table in ['messages', 'sessions', 'characters', 'folders', 'groups', 'personas', 'worlds', 'story_projects']) {
+      await customUpdate('DELETE FROM $table WHERE deleted_at IS NOT NULL AND deleted_at < ?', variables: [Variable(cutoffEpoch)]);
     }
   }
 }

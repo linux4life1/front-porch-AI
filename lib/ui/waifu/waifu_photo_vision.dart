@@ -34,10 +34,7 @@ Future<WaifuPhotoVision?> resolveWaifuPhotoVision(BuildContext context) async {
     return null;
   }
   final isLocal = llm.activeBackend == BackendType.kobold;
-  final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-    backend: llm.activeBackend,
-    storage: storage,
-  );
+  final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: llm.activeBackend, storage: storage);
   return (
     supported: support.supported,
     blindReason: support.supported

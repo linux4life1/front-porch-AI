@@ -33,11 +33,7 @@ class EnhanceContext {
   int get userTurnCount => turns.where((t) => t.speaker == 'User').length;
 }
 
-Future<EnhanceContext> buildEnhanceContext({
-  required AppDatabase db,
-  required CharacterCard card,
-  required String sessionId,
-}) async {
+Future<EnhanceContext> buildEnhanceContext({required AppDatabase db, required CharacterCard card, required String sessionId}) async {
   final session = await db.getSessionById(sessionId);
   final recap = session?.summary?.trim() ?? '';
 

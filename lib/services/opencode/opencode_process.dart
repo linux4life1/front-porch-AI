@@ -20,13 +20,7 @@ import 'dart:async';
 import 'dart:io';
 
 class OpenCodeSpawnRequest {
-  const OpenCodeSpawnRequest({
-    required this.executable,
-    required this.arguments,
-    required this.environment,
-    this.workingDirectory,
-    this.logPath,
-  });
+  const OpenCodeSpawnRequest({required this.executable, required this.arguments, required this.environment, this.workingDirectory, this.logPath});
 
   final String executable;
   final List<String> arguments;

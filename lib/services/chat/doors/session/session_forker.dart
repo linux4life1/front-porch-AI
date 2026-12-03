@@ -39,12 +39,8 @@ class SessionForker {
   Future<void> seedChatWorldsForNewSession({List<String>? carryRefs}) async {
     final sid = _session.currentSessionId;
     if (sid == null) return;
-    final refs =
-        carryRefs ??
-        (_activeGroup != null ? _activeGroup!.worldIds : (_session.activeCharacter?.worldNames ?? const <String>[]));
-    final loreRefs = carryRefs != null
-        ? null
-        : (_activeGroup != null ? _activeGroup!.loreWorldIds : _session.activeCharacter?.loreWorldNames);
+    final refs = carryRefs ?? (_activeGroup != null ? _activeGroup!.worldIds : (_session.activeCharacter?.worldNames ?? const <String>[]));
+    final loreRefs = carryRefs != null ? null : (_activeGroup != null ? _activeGroup!.loreWorldIds : _session.activeCharacter?.loreWorldNames);
     try {
       if (refs.isNotEmpty || (loreRefs?.isNotEmpty ?? false)) {
         await _s.worlds.applyTemplateWorldsToChat(sid, refs, startAtStar: carryRefs == null, loreRefs: loreRefs);
@@ -66,11 +62,7 @@ class SessionForker {
     if (session == null) return;
 
     await _db.patchSession(
-      SessionsCompanion(
-        id: drift.Value(sessionId),
-        name: drift.Value(name.isEmpty ? null : name),
-        updatedAt: drift.Value(DateTime.now()),
-      ),
+      SessionsCompanion(id: drift.Value(sessionId), name: drift.Value(name.isEmpty ? null : name), updatedAt: drift.Value(DateTime.now())),
     );
 
     if (sessionId == _session.currentSessionId) {
@@ -84,11 +76,7 @@ class SessionForker {
     if (session == null) return;
 
     await _db.patchSession(
-      SessionsCompanion(
-        id: drift.Value(sessionId),
-        description: drift.Value(description.isEmpty ? null : description),
-        updatedAt: drift.Value(DateTime.now()),
-      ),
+      SessionsCompanion(id: drift.Value(sessionId), description: drift.Value(description.isEmpty ? null : description), updatedAt: drift.Value(DateTime.now())),
     );
 
     if (sessionId == _session.currentSessionId) {

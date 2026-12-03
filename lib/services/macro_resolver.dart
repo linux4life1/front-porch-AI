@@ -317,11 +317,7 @@ class MacroResolver {
     if (argsStr == null) return const [];
     if (sep == '::') return argsStr.split('::');
     if (name == 'random' || name == 'pick') {
-      return argsStr
-          .split(_unescapedComma)
-          .map((s) => s.trim().replaceAll(r'\,', ','))
-          .where((s) => s.isNotEmpty)
-          .toList();
+      return argsStr.split(_unescapedComma).map((s) => s.trim().replaceAll(r'\,', ',')).where((s) => s.isNotEmpty).toList();
     }
     return [argsStr];
   }

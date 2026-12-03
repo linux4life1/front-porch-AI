@@ -52,9 +52,7 @@ class NsfwInjection {
 
   String _speakerName() {
     if (getIsGroupNonObserverMode()) {
-      final card = getGroupCharacters()
-          .where((c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism())
-          .firstOrNull;
+      final card = getGroupCharacters().where((c) => getCharacterIdFromCard(c) == getCurrentSpeakerIdForRealism()).firstOrNull;
       return card?.name ?? 'the character';
     }
     return getActiveCharacter()?.name ?? 'the character';

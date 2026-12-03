@@ -43,9 +43,7 @@ class HomeToolbarSortControl extends StatelessWidget {
         initialValue: sortMode,
         color: AppColors.surfaceContainerOf(context),
         onSelected: onSortChanged,
-        itemBuilder: (_) => [
-          for (final item in kHomeToolbarSortItems) PopupMenuItem(value: item.$1, child: Text(item.$2)),
-        ],
+        itemBuilder: (_) => [for (final item in kHomeToolbarSortItems) PopupMenuItem(value: item.$1, child: Text(item.$2))],
       );
     }
     return Container(
@@ -98,13 +96,7 @@ class HomeToolbarScaleSlider extends StatelessWidget {
                   inactiveTrackColor: AppColors.borderOf(context).withValues(alpha: 0.4),
                   thumbColor: AppColors.porchHoneyOf(context),
                 ),
-                child: Slider(
-                  value: gridScale,
-                  min: 150,
-                  max: 450,
-                  onChanged: (v) => onChanged(v),
-                  onChangeEnd: (v) => onChangeEnd?.call(v),
-                ),
+                child: Slider(value: gridScale, min: 150, max: 450, onChanged: (v) => onChanged(v), onChangeEnd: (v) => onChangeEnd?.call(v)),
               ),
             ),
             Icon(Icons.view_module, size: 16, color: AppColors.iconSecondary(context)),

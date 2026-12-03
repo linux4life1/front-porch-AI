@@ -88,17 +88,10 @@ String? lookupSessionId(ChatService chat) {
 }
 
 ({bool web, bool wiki}) lookupRegenSources(StorageService storage, ChatService chat) {
-  return (
-    web: storage.webSearchSettings.webSearchDefault,
-    wiki: parseWikiBaseUrl(storage.webSearchSettings.wikiUrlForChat(lookupSessionId(chat))) != null,
-  );
+  return (web: storage.webSearchSettings.webSearchDefault, wiki: parseWikiBaseUrl(storage.webSearchSettings.wikiUrlForChat(lookupSessionId(chat))) != null);
 }
 
-Future<RegenCritiqueResult?> showRegenCritiqueDialog(
-  BuildContext context, {
-  bool webEnabled = false,
-  bool wikiEnabled = false,
-}) {
+Future<RegenCritiqueResult?> showRegenCritiqueDialog(BuildContext context, {bool webEnabled = false, bool wikiEnabled = false}) {
   return showDialog<RegenCritiqueResult>(
     context: context,
     builder: (ctx) => _RegenCritiqueDialog(webEnabled: webEnabled, wikiEnabled: wikiEnabled),
@@ -205,13 +198,7 @@ class _RegenCritiqueDialogState extends State<_RegenCritiqueDialog> {
 }
 
 class _LookupRow extends StatelessWidget {
-  const _LookupRow({
-    required this.webEnabled,
-    required this.wikiEnabled,
-    required this.wiki,
-    required this.controller,
-    required this.onWiki,
-  });
+  const _LookupRow({required this.webEnabled, required this.wikiEnabled, required this.wiki, required this.controller, required this.onWiki});
 
   final bool webEnabled;
   final bool wikiEnabled;
@@ -234,12 +221,7 @@ class _LookupRow extends StatelessWidget {
         if (showToggle)
           Row(
             children: [
-              _SourceChip(
-                key: const Key('regen-lookup-web'),
-                label: 'Web',
-                selected: !wiki,
-                onTap: () => onWiki(false),
-              ),
+              _SourceChip(key: const Key('regen-lookup-web'), label: 'Web', selected: !wiki, onTap: () => onWiki(false)),
               const SizedBox(width: 8),
               _SourceChip(
                 key: const Key('regen-lookup-wiki'),

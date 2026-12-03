@@ -32,13 +32,7 @@ class TotpService {
 
   String provisioningUri(String username, String secret) {
     final label = Uri.encodeComponent('$_issuer:$username');
-    final params = {
-      'secret': secret,
-      'issuer': _issuer,
-      'algorithm': 'SHA1',
-      'digits': '$_digits',
-      'period': '$_interval',
-    };
+    final params = {'secret': secret, 'issuer': _issuer, 'algorithm': 'SHA1', 'digits': '$_digits', 'period': '$_interval'};
     final query = params.entries.map((e) => '${e.key}=${Uri.encodeComponent(e.value)}').join('&');
     return 'otpauth://totp/$label?$query';
   }
@@ -51,14 +45,7 @@ class TotpService {
     final now = _nowMs();
     for (final offset in const [-1, 0, 1]) {
       final t = now + offset * _interval * 1000;
-      final expected = OTP.generateTOTPCodeString(
-        secret,
-        t,
-        length: _digits,
-        interval: _interval,
-        algorithm: _algorithm,
-        isGoogle: true,
-      );
+      final expected = OTP.generateTOTPCodeString(secret, t, length: _digits, interval: _interval, algorithm: _algorithm, isGoogle: true);
       if (_constantTimeEquals(expected, cleaned)) return true;
     }
     return false;

@@ -71,12 +71,7 @@ extension KoboldServiceKeeper on KoboldService {
       final config = read.config;
       final model = config.modelPath.isNotEmpty ? config.modelPath : (_loadedModelPath ?? '');
       final info = await koboldModelHeader(model);
-      return koboldKeeperPlan(
-        ownEngine: own,
-        config: read.raw,
-        info: info,
-        memory: info == null ? null : await _keeperMemory(config, info, model),
-      );
+      return koboldKeeperPlan(ownEngine: own, config: read.raw, info: info, memory: info == null ? null : await _keeperMemory(config, info, model));
     } on Object catch (e) {
       return KoboldKeeperPlan.off('Whether chats can be kept ready could not be worked out ($e).');
     }
@@ -91,17 +86,8 @@ extension KoboldServiceKeeper on KoboldService {
     } on FileSystemException {
       return null;
     }
-    final gpu = koboldBackendFor(
-      hardware: hardware,
-      preset: config.backend,
-      presetGpuId: config.gpuId,
-      rocm: _storageService.backendSettings.useRocm,
-    );
-    final machine = gpu.machineFor(
-      hardware,
-      freeBeforeLaunch,
-      cards: koboldCardsUsed(config, machineCards: hardware.cardCount),
-    );
+    final gpu = koboldBackendFor(hardware: hardware, preset: config.backend, presetGpuId: config.gpuId, rocm: _storageService.backendSettings.useRocm);
+    final machine = gpu.machineFor(hardware, freeBeforeLaunch, cards: koboldCardsUsed(config, machineCards: hardware.cardCount));
     final fit = KoboldFit(
       info: info,
       fileSizeBytes: bytes,

@@ -46,10 +46,7 @@ class Win32Api {
         IntPtr Function(Pointer<Utf16>, Uint32, Uint32, Pointer<Void>, Uint32, Uint32, IntPtr),
         int Function(Pointer<Utf16>, int, int, Pointer<Void>, int, int, int)
       >('CreateFileW', isLeaf: true);
-  static final _closeHandle = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>(
-    'CloseHandle',
-    isLeaf: true,
-  );
+  static final _closeHandle = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>('CloseHandle', isLeaf: true);
   static final _writeFile = _k32
       .lookupFunction<
         Int32 Function(IntPtr, Pointer<Uint8>, Uint32, Pointer<Uint32>, Pointer<Void>),
@@ -60,44 +57,29 @@ class Win32Api {
         Int32 Function(IntPtr, Pointer<Uint8>, Uint32, Pointer<Uint32>, Pointer<Void>),
         int Function(int, Pointer<Uint8>, int, Pointer<Uint32>, Pointer<Void>)
       >('ReadFile', isLeaf: true);
-  static final _flush = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>(
-    'FlushFileBuffers',
+  static final _flush = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>('FlushFileBuffers', isLeaf: true);
+  static final _getFileSizeEx = _k32.lookupFunction<Int32 Function(IntPtr, Pointer<Int64>), int Function(int, Pointer<Int64>)>('GetFileSizeEx', isLeaf: true);
+  static final _getFileInfo = _k32.lookupFunction<Int32 Function(IntPtr, Pointer<Uint8>), int Function(int, Pointer<Uint8>)>(
+    'GetFileInformationByHandle',
     isLeaf: true,
   );
-  static final _getFileSizeEx = _k32
-      .lookupFunction<Int32 Function(IntPtr, Pointer<Int64>), int Function(int, Pointer<Int64>)>(
-        'GetFileSizeEx',
-        isLeaf: true,
-      );
-  static final _getFileInfo = _k32
-      .lookupFunction<Int32 Function(IntPtr, Pointer<Uint8>), int Function(int, Pointer<Uint8>)>(
-        'GetFileInformationByHandle',
-        isLeaf: true,
-      );
-  static final _getAttributes = _k32.lookupFunction<Uint32 Function(Pointer<Utf16>), int Function(Pointer<Utf16>)>(
-    'GetFileAttributesW',
+  static final _getAttributes = _k32.lookupFunction<Uint32 Function(Pointer<Utf16>), int Function(Pointer<Utf16>)>('GetFileAttributesW', isLeaf: true);
+  static final _finalPath = _k32.lookupFunction<Uint32 Function(IntPtr, Pointer<Utf16>, Uint32, Uint32), int Function(int, Pointer<Utf16>, int, int)>(
+    'GetFinalPathNameByHandleW',
     isLeaf: true,
   );
-  static final _finalPath = _k32
-      .lookupFunction<
-        Uint32 Function(IntPtr, Pointer<Utf16>, Uint32, Uint32),
-        int Function(int, Pointer<Utf16>, int, int)
-      >('GetFinalPathNameByHandleW', isLeaf: true);
-  static final _getLongPath = _k32
-      .lookupFunction<
-        Uint32 Function(Pointer<Utf16>, Pointer<Utf16>, Uint32),
-        int Function(Pointer<Utf16>, Pointer<Utf16>, int)
-      >('GetLongPathNameW', isLeaf: true);
-  static final _setInfo = _k32
-      .lookupFunction<
-        Int32 Function(IntPtr, Int32, Pointer<Uint8>, Uint32),
-        int Function(int, int, Pointer<Uint8>, int)
-      >('SetFileInformationByHandle', isLeaf: true);
-  static final _moveFileEx = _k32
-      .lookupFunction<
-        Int32 Function(Pointer<Utf16>, Pointer<Utf16>, Uint32),
-        int Function(Pointer<Utf16>, Pointer<Utf16>, int)
-      >('MoveFileExW', isLeaf: true);
+  static final _getLongPath = _k32.lookupFunction<Uint32 Function(Pointer<Utf16>, Pointer<Utf16>, Uint32), int Function(Pointer<Utf16>, Pointer<Utf16>, int)>(
+    'GetLongPathNameW',
+    isLeaf: true,
+  );
+  static final _setInfo = _k32.lookupFunction<Int32 Function(IntPtr, Int32, Pointer<Uint8>, Uint32), int Function(int, int, Pointer<Uint8>, int)>(
+    'SetFileInformationByHandle',
+    isLeaf: true,
+  );
+  static final _moveFileEx = _k32.lookupFunction<Int32 Function(Pointer<Utf16>, Pointer<Utf16>, Uint32), int Function(Pointer<Utf16>, Pointer<Utf16>, int)>(
+    'MoveFileExW',
+    isLeaf: true,
+  );
 
   (int handle, int err) createFile(String path, int access, int share, int disposition, int flags) {
     final name = path.toNativeUtf16();

@@ -21,19 +21,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-Future<bool?> measureSystemRole(
-  String identity,
-  int attempt,
-  Future<int?> Function(String system, String user) arm,
-) async {
+Future<bool?> measureSystemRole(String identity, int attempt, Future<int?> Function(String system, String user) arm) async {
   try {
     final baseline = await arm(kSystemRoleProbeMarker, _kProbePing);
-    final inSystem = baseline == null || baseline <= 0
-        ? null
-        : await arm('$kSystemRoleProbeMarker\n$kSystemRoleProbeFiller', _kProbePing);
-    final inUser = inSystem == null
-        ? null
-        : await arm(kSystemRoleProbeMarker, '$kSystemRoleProbeFiller\n\n$_kProbePing');
+    final inSystem = baseline == null || baseline <= 0 ? null : await arm('$kSystemRoleProbeMarker\n$kSystemRoleProbeFiller', _kProbePing);
+    final inUser = inSystem == null ? null : await arm(kSystemRoleProbeMarker, '$kSystemRoleProbeFiller\n\n$_kProbePing');
     if (baseline == null || inSystem == null || inUser == null) {
       debugPrint(
         '[SystemRole] Probe inconclusive on $identity — assuming the '
@@ -125,11 +117,8 @@ class SystemRoleProbeRun {
   }
 }
 
-String systemRoleIdentityFor({
-  required String backendName,
-  required String remoteModelName,
-  required String? modelPath,
-}) => '$backendName|$remoteModelName|${modelPath ?? ''}';
+String systemRoleIdentityFor({required String backendName, required String remoteModelName, required String? modelPath}) =>
+    '$backendName|$remoteModelName|${modelPath ?? ''}';
 
 const String kSystemRoleProbeMarker =
     'This is an automated capability check from Front Porch AI. It measures '

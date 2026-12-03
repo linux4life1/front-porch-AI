@@ -88,8 +88,7 @@ class _GenerationTabState extends State<GenerationTab> {
                   studioStyle: true,
                   reset: resetTargetFor(rec, (v) => v.maxLength),
                   onChanged: (val) => storage.generationSettings.setMaxLength(val.toInt()),
-                  tooltip:
-                      'Maximum tokens generated in a single reply. 2,048 is standard; higher values allow deep reasoning chains.',
+                  tooltip: 'Maximum tokens generated in a single reply. 2,048 is standard; higher values allow deep reasoning chains.',
                 ),
               ),
               const SizedBox(height: 10),
@@ -108,10 +107,7 @@ class _GenerationTabState extends State<GenerationTab> {
                   tooltip: 'Total working memory buffer for character, chat history, and system instructions.',
                 ),
               ),
-              ContextSizeWarnings(
-                contextSize: storage.backendSettings.contextSize,
-                maxOutput: storage.generationSettings.maxLength,
-              ),
+              ContextSizeWarnings(contextSize: storage.backendSettings.contextSize, maxOutput: storage.generationSettings.maxLength),
             ],
           ),
           const SizedBox(height: 16),
@@ -195,10 +191,7 @@ class _GenerationTabState extends State<GenerationTab> {
                             ),
                             actions: [
                               TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: const Text('Rewrite on open'),
-                              ),
+                              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Rewrite on open')),
                             ],
                           );
                           if (confirmed != true) return;

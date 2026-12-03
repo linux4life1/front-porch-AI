@@ -157,12 +157,8 @@ class ObjectiveSync {
         temperature: 0.1,
         reasoningOff: true,
         callToText: objectiveSyncCallToJson,
-        buildPrompt: ({required bool toolsMode}) => buildObjectiveSyncPrompt(
-          contextText: contextText,
-          items: items,
-          toolsMode: toolsMode,
-          elapsedSpan: elapsedSpan,
-        ),
+        buildPrompt: ({required bool toolsMode}) =>
+            buildObjectiveSyncPrompt(contextText: contextText, items: items, toolsMode: toolsMode, elapsedSpan: elapsedSpan),
       );
       unawaited(answer.then<void>((_) {}, onError: (Object e) => debugPrint('[Objective] Sync ended: $e')));
       final text = await Future.any<String?>([answer, cancel.whenCancelled.then((_) => null)]);

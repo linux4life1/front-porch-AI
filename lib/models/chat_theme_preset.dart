@@ -31,18 +31,7 @@ class ChatThemePreset {
     required this.defaultBorderStyle,
   });
 
-  static const List<ChatThemePreset> presets = [
-    fantasy,
-    galactic,
-    neonGrid,
-    sakura,
-    noir,
-    enchantedForest,
-    oceanDepths,
-    cyberpunk,
-    romanEmpire,
-    steampunk,
-  ];
+  static const List<ChatThemePreset> presets = [fantasy, galactic, neonGrid, sakura, noir, enchantedForest, oceanDepths, cyberpunk, romanEmpire, steampunk];
 
   static const ChatThemePreset fantasy = ChatThemePreset(
     id: 'fantasy',

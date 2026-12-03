@@ -5,10 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'expression_pack_base_check.dart';
 
-({Uint8List bytes, int width, int height})? normalizePackBase(
-  Uint8List raw, {
-  void Function(PackBaseRefusal refusal)? onRefused,
-}) {
+({Uint8List bytes, int width, int height})? normalizePackBase(Uint8List raw, {void Function(PackBaseRefusal refusal)? onRefused}) {
   final verdict = inspectPackBase(raw);
   if (verdict.size == null) {
     final refusal = verdict.refusal;

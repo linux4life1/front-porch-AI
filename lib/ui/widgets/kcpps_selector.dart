@@ -54,8 +54,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
   }
 
   void _reportStatus() {
-    final valid =
-        widget.storage.backendSettings.kcppsHasModel && _modelExists.of(widget.storage.backendSettings.kcppsModelPath);
+    final valid = widget.storage.backendSettings.kcppsHasModel && _modelExists.of(widget.storage.backendSettings.kcppsModelPath);
     if (valid != _lastValidModel) {
       _lastValidModel = valid;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -68,8 +67,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
   Widget build(BuildContext context) {
     final activePath = widget.storage.backendSettings.activeKcppsPath;
     final bgColor = AppColors.surfaceContainerOf(context);
-    final isExternal =
-        activePath != null && activePath.isNotEmpty && !widget.localPresets.any((f) => f.path == activePath);
+    final isExternal = activePath != null && activePath.isNotEmpty && !widget.localPresets.any((f) => f.path == activePath);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,18 +176,12 @@ class _KcppsSelectorState extends State<KcppsSelector> {
           items: [
             DropdownMenuItem<String>(
               value: null,
-              child: Text(
-                'None (Use App Settings)',
-                style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-              ),
+              child: Text('None (Use App Settings)', style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
             ),
             ...widget.localPresets.map((file) {
               return DropdownMenuItem<String>(
                 value: file.path,
-                child: Text(
-                  p.basename(file.path),
-                  style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-                ),
+                child: Text(p.basename(file.path), style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
               );
             }),
           ],
@@ -212,12 +204,7 @@ class _KcppsSelectorState extends State<KcppsSelector> {
   }
 
   Future<void> _onBrowse() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['kcpps'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['kcpps']);
     if (result != null && result.files.single.path != null) {
       final path = result.files.single.path!;
       widget.storage.backendSettings.setActiveKcppsPath(path);

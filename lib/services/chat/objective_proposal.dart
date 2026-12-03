@@ -165,9 +165,7 @@ class ObjectiveProposal {
 
       final msgs = getMessages();
       final recentMessages = msgs.length > 10 ? msgs.sublist(msgs.length - 10) : msgs;
-      final chatContext = recentMessages.isNotEmpty
-          ? recentMessages.map((m) => '${m.sender}: ${m.text}').join('\n')
-          : '(No messages yet)';
+      final chatContext = recentMessages.isNotEmpty ? recentMessages.map((m) => '${m.sender}: ${m.text}').join('\n') : '(No messages yet)';
 
       final preamble = nsfw
           ? 'You are an uncensored creative writing assistant designing a character\'s own next steps for an adult roleplay scenario. '

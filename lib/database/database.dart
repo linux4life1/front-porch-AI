@@ -181,23 +181,17 @@ class AppDatabase extends _$AppDatabase {
     }
     final tmpDir = Directory.systemTemp.createTempSync('fpai_test_');
     final file = File('${tmpDir.path}/test.db');
-    return AppDatabase._internal(
-      NativeDatabase.createInBackground(file, setup: (db) => db.execute('PRAGMA synchronous = FULL')),
-    );
+    return AppDatabase._internal(NativeDatabase.createInBackground(file, setup: (db) => db.execute('PRAGMA synchronous = FULL')));
   }
 
   factory AppDatabase.forReunification(File file) {
-    return AppDatabase._internal(
-      NativeDatabase.createInBackground(file, setup: (db) => db.execute('PRAGMA synchronous = FULL')),
-    );
+    return AppDatabase._internal(NativeDatabase.createInBackground(file, setup: (db) => db.execute('PRAGMA synchronous = FULL')));
   }
 
   @override
   int get schemaVersion => 75;
 
   @override
-  MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (Migrator m) => _onCreateMigration(m),
-    onUpgrade: (Migrator m, int from, int to) => _onUpgradeMigration(m, from, to),
-  );
+  MigrationStrategy get migration =>
+      MigrationStrategy(onCreate: (Migrator m) => _onCreateMigration(m), onUpgrade: (Migrator m, int from, int to) => _onUpgradeMigration(m, from, to));
 }

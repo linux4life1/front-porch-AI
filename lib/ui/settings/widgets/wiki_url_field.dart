@@ -89,18 +89,12 @@ class _WikiUrlFieldState extends State<WikiUrlField> {
           ),
           const SizedBox(height: 6),
           Text(kWikiUrlBlurb, style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textSecondary(context))),
-          if (_error != null) ...[
-            const SizedBox(height: 6),
-            Text(_error!, style: TextStyle(fontSize: 12, color: AppColors.negativeAccentOf(context))),
-          ],
+          if (_error != null) ...[const SizedBox(height: 6), Text(_error!, style: TextStyle(fontSize: 12, color: AppColors.negativeAccentOf(context)))],
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
               onPressed: _save,
               child: const Text('Save wiki'),
             ),

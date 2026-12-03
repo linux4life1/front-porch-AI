@@ -91,11 +91,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
             ),
             const Spacer(),
-            TextButton.icon(
-              onPressed: _busy ? null : _recheckDetection,
-              icon: const Icon(Icons.refresh, size: 16),
-              label: const Text('Re-check'),
-            ),
+            TextButton.icon(onPressed: _busy ? null : _recheckDetection, icon: const Icon(Icons.refresh, size: 16), label: const Text('Re-check')),
           ],
         ),
         Text(
@@ -167,17 +163,12 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               child: FilledButton.icon(
                 style: webAccessFilledStyle(context),
                 onPressed: _busy ? null : _signIn,
-                icon: _busy
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.login, size: 18),
+                icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.login, size: 18),
                 label: Text(_busy ? 'Opening…' : 'Sign in to Tailscale'),
               ),
             ),
             const SizedBox(height: 6),
-            Text(
-              'After signing in, tap Re-check.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-            ),
+            Text('After signing in, tap Re-check.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           ],
         );
       case _TsDetect.off:
@@ -204,9 +195,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
           child: FilledButton.icon(
             style: webAccessFilledStyle(context, padding: const EdgeInsets.symmetric(vertical: 14)),
             onPressed: _busy ? null : () => _runSetup(restart: true),
-            icon: _busy
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.auto_fix_high),
+            icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.auto_fix_high),
             label: Text(_busy ? 'Setting everything up…' : 'Set it up for me'),
           ),
         ),
@@ -240,10 +229,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
               actionLabel: 'Try again',
               onAction: _busy ? null : () => _runSetup(restart: true),
             ),
-            if (r.portUrl != null) ...[
-              const SizedBox(height: 12),
-              _addressBlock(context, r.portUrl!, 'Meanwhile, this address works on your tailnet:'),
-            ],
+            if (r.portUrl != null) ...[const SizedBox(height: 12), _addressBlock(context, r.portUrl!, 'Meanwhile, this address works on your tailnet:')],
           ],
         );
     }
@@ -336,9 +322,7 @@ class _InternetAccessStepState extends State<InternetAccessStep> {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: _busy ? null : () => _runSetup(restart: false),
-                    icon: _busy
-                        ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.check, size: 16),
+                    icon: _busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check, size: 16),
                     label: const Text('I\'ve enabled it — check again'),
                   ),
                 ],

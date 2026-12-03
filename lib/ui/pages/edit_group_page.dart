@@ -25,8 +25,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/world_store/world_store.dart';
-import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart'
-    show EditCharacterScaffold, EditorLorebookActions, groupMemberModeOf;
+import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show EditCharacterScaffold, EditorLorebookActions, groupMemberModeOf;
 import 'package:front_porch_ai/ui/pages/edit_group/edit_group.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
@@ -63,12 +62,7 @@ class _EditGroupPageState extends State<EditGroupPage> with SingleTickerProvider
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _draft = EditGroupDraft(widget.group);
-    _castOps = EditGroupCast(
-      context: () => context,
-      group: widget.group,
-      chat: Provider.of<ChatService>(context, listen: false),
-      onDone: _reloadMembers,
-    );
+    _castOps = EditGroupCast(context: () => context, group: widget.group, chat: Provider.of<ChatService>(context, listen: false), onDone: _reloadMembers);
     _lore = EditorLorebookActions(
       context: () => context,
       mounted: () => mounted,
@@ -141,15 +135,9 @@ class _EditGroupPageState extends State<EditGroupPage> with SingleTickerProvider
     final chatService = Provider.of<ChatService>(context, listen: false);
     var left = false;
     try {
-      final keepRaw = await keepUnreadableGroupLorebook(
-        context,
-        bookUnreadable: _draft.bookUnreadable,
-        hasEntries: _draft.loreEntries.isNotEmpty,
-      );
+      final keepRaw = await keepUnreadableGroupLorebook(context, bookUnreadable: _draft.bookUnreadable, hasEntries: _draft.loreEntries.isNotEmpty);
       if (keepRaw == null) return;
-      final loreJson = keepRaw
-          ? _draft.originalRawLorebook
-          : jsonEncode(Lorebook(entries: List.of(_draft.loreEntries)).toJson());
+      final loreJson = keepRaw ? _draft.originalRawLorebook : jsonEncode(Lorebook(entries: List.of(_draft.loreEntries)).toJson());
       final worldFields = groupWorldFieldsToSave(
         storedWorldIds: widget.group.worldIds,
         storedLoreWorldIds: widget.group.loreWorldIds,
@@ -182,12 +170,9 @@ class _EditGroupPageState extends State<EditGroupPage> with SingleTickerProvider
     } catch (e) {
       debugPrint('EditGroupPage save failed: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Failed to save group changes. Please try again.'),
-            backgroundColor: AppColors.logError,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: const Text('Failed to save group changes. Please try again.'), backgroundColor: AppColors.logError));
       }
     } finally {
       if (!left) _saving = false;
@@ -302,14 +287,7 @@ class _EditGroupPageState extends State<EditGroupPage> with SingleTickerProvider
   List<Widget> _tabs() {
     final worlds = Provider.of<WorldRepository>(context);
     return [
-      EditGroupDetailsTab(
-        groupId: widget.group.id,
-        draft: _draft,
-        members: _members,
-        onEditMember: _editMember,
-        cast: _cast(),
-        onChanged: _rebuild,
-      ),
+      EditGroupDetailsTab(groupId: widget.group.id, draft: _draft, members: _members, onEditMember: _editMember, cast: _cast(), onChanged: _rebuild),
       EditGroupDialogueTab(draft: _draft, onChanged: _rebuild),
       EditGroupLorebookTab(
         actions: _lore,

@@ -36,8 +36,7 @@ class MemberAuthorNote {
   Map<String, dynamic> toJson() => {'note': note, 'strength': strength, if (!enabled) 'enabled': false};
 
   @override
-  bool operator ==(Object other) =>
-      other is MemberAuthorNote && other.note == note && other.strength == strength && other.enabled == enabled;
+  bool operator ==(Object other) => other is MemberAuthorNote && other.note == note && other.strength == strength && other.enabled == enabled;
 
   @override
   int get hashCode => Object.hash(note, strength, enabled);
@@ -49,11 +48,7 @@ class MemberAuthorNote {
       if (v is! Map) return;
       final note = (v['note'] ?? '').toString();
       if (note.trim().isEmpty) return;
-      out['$k'] = MemberAuthorNote(
-        note,
-        ((v['strength'] as num?)?.toInt() ?? 4).clamp(1, 10),
-        enabled: v['enabled'] != false,
-      );
+      out['$k'] = MemberAuthorNote(note, ((v['strength'] as num?)?.toInt() ?? 4).clamp(1, 10), enabled: v['enabled'] != false);
     });
     return out;
   }
@@ -143,10 +138,7 @@ class GroupChat {
        characterAuthorNotes = characterAuthorNotes ?? {};
 
   List<String> get allGreetings {
-    final greetings = <String>[
-      if (firstMessage.trim().isNotEmpty) firstMessage,
-      ...alternateGreetings.where((g) => g.trim().isNotEmpty),
-    ];
+    final greetings = <String>[if (firstMessage.trim().isNotEmpty) firstMessage, ...alternateGreetings.where((g) => g.trim().isNotEmpty)];
     return greetings;
   }
 
@@ -188,9 +180,7 @@ class GroupChat {
 
   factory GroupChat.fromJson(Map<String, dynamic> json) {
     final rawCharPrompts = json['character_system_prompts'];
-    final charPrompts = (rawCharPrompts is Map)
-        ? rawCharPrompts.map((k, v) => MapEntry(k.toString(), (v ?? '').toString()))
-        : <String, String>{};
+    final charPrompts = (rawCharPrompts is Map) ? rawCharPrompts.map((k, v) => MapEntry(k.toString(), (v ?? '').toString())) : <String, String>{};
 
     final rawWorldIds = json['world_ids'];
     final worldIdsList = (rawWorldIds is List) ? rawWorldIds.map((e) => e.toString()).toList() : <String>[];
@@ -198,16 +188,11 @@ class GroupChat {
     final rawLore = json['lore_world_ids'];
     final loreList = (rawLore is List) ? rawLore.map((e) => e.toString()).toList() : null;
 
-    final pairedOpening = compactGreetingPairs(
-      greetingSlotsFromRaw(json['alternate_greetings']),
-      parseGreetingSeeds(json['greeting_seeds']),
-    );
+    final pairedOpening = compactGreetingPairs(greetingSlotsFromRaw(json['alternate_greetings']), parseGreetingSeeds(json['greeting_seeds']));
 
     return GroupChat(
       id: json['id'] ?? '',
-      stableId: (json['stable_id'] is String && (json['stable_id'] as String).trim().isNotEmpty)
-          ? (json['stable_id'] as String).trim()
-          : null,
+      stableId: (json['stable_id'] is String && (json['stable_id'] as String).trim().isNotEmpty) ? (json['stable_id'] as String).trim() : null,
       name: json['name'] ?? 'Group Chat',
       turnOrder: TurnOrder.values.firstWhere((e) => e.name == json['turn_order'], orElse: () => TurnOrder.roundRobin),
       autoAdvance: json['auto_advance'] ?? false,

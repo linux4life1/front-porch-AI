@@ -44,10 +44,7 @@ class SuggestionChipField extends StatelessWidget {
             children: [
               if (isNsfw) ...[Icon(Icons.local_fire_department, size: 12, color: pillAccent), const SizedBox(width: 4)],
               Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  style: CreatorInputLabel.styleOf(context, color: isNsfw ? pillAccent : null),
-                ),
+                child: Text(label.toUpperCase(), style: CreatorInputLabel.styleOf(context, color: isNsfw ? pillAccent : null)),
               ),
               ?trailing,
             ],
@@ -85,8 +82,7 @@ class SuggestionChipField extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: suggestions.map((sug) {
-                List<String> tokens() =>
-                    controller.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+                List<String> tokens() => controller.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
                 final isInField = tokens().any((t) => t.toLowerCase() == sug.toLowerCase());
                 return CreatorPill(
                   label: sug,

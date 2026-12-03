@@ -118,20 +118,12 @@ class NeedsImpactEvaluator {
       final on = needsThatAreOn(NeedsSimulation.needKeys, off);
       if (on.isEmpty) return;
       final noted = beatNote.isEmpty ? responseText : '$beatNote\n\n$responseText';
-      final text = await evaluateNeedsImpactCall(
-        noted,
-        currentNeeds: afkNeeds,
-        awayScene: isAfk,
-        onlyNeeds: on.toSet(),
-      );
+      final text = await evaluateNeedsImpactCall(noted, currentNeeds: afkNeeds, awayScene: isAfk, onlyNeeds: on.toSet());
       if (text == null) return;
 
       String effectiveText = text;
       final authority = getNeedsModelAuthorityEnabled();
-      final cardVerifEnabled =
-          getActiveGroup()?.realismVerificationEnabled ??
-          getActiveCharacter()?.frontPorchExtensions?.realismVerificationEnabled ??
-          false;
+      final cardVerifEnabled = getActiveGroup()?.realismVerificationEnabled ?? getActiveCharacter()?.frontPorchExtensions?.realismVerificationEnabled ?? false;
       if (verifyRealismOutput != null && authority && cardVerifEnabled) {
         try {
           final vres = await verifyRealismOutput!(
@@ -154,9 +146,7 @@ class NeedsImpactEvaluator {
             final current = (getPendingRealismMetadata?.call() ?? <String, dynamic>{});
             current[RealismVerification.kMetaKey] = vres.toMetadata();
             setPendingRealismMetadata?.call(current);
-            debugPrint(
-              '[Realism:Verifier] Needs impact verified (authority) status=${vres.status} passes=${vres.passes}',
-            );
+            debugPrint('[Realism:Verifier] Needs impact verified (authority) status=${vres.status} passes=${vres.passes}');
           }
         } catch (e) {
           debugPrint('[Realism:Verifier] Needs wrap error (passthrough): $e');
@@ -172,10 +162,7 @@ class NeedsImpactEvaluator {
 
       final reason = evalJsonString(effectiveText, 'reason')?.trim();
 
-      final impact = NeedsImpact(
-        deltas: deltas,
-        reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null,
-      );
+      final impact = NeedsImpact(deltas: deltas, reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null);
 
       needsSimulation.applySceneImpact(impact);
       debugPrint(
@@ -215,8 +202,7 @@ class NeedsImpactEvaluator {
     return deltas;
   }
 
-  void _boundDeltas(Map<String, int> deltas) =>
-      boundSceneNeedDeltas(deltas, ext: getActiveCharacter()?.frontPorchExtensions, vector: needsSimulation.vector);
+  void _boundDeltas(Map<String, int> deltas) => boundSceneNeedDeltas(deltas, ext: getActiveCharacter()?.frontPorchExtensions, vector: needsSimulation.vector);
 
   int? _extractInt(String text, String key) {
     final re = RegExp('"$key"\\s*:\\s*(-?\\d+)');
@@ -225,12 +211,7 @@ class NeedsImpactEvaluator {
     return null;
   }
 
-  Future<bool> reprocessWithUserCritique(
-    String responseText,
-    Map<String, int> oldDeltas,
-    String critique, {
-    Set<String> onlyNeeds = const <String>{},
-  }) async {
+  Future<bool> reprocessWithUserCritique(String responseText, Map<String, int> oldDeltas, String critique, {Set<String> onlyNeeds = const <String>{}}) async {
     if (onlyNeeds.isNotEmpty) {
       critique =
           '$critique\n\nScope: reconsider ONLY these needs — '
@@ -239,12 +220,7 @@ class NeedsImpactEvaluator {
     }
 
     try {
-      String? text = await evaluateNeedsImpactCall(
-        responseText,
-        userCritique: critique,
-        previousDeltas: oldDeltas,
-        onlyNeeds: onlyNeeds,
-      );
+      String? text = await evaluateNeedsImpactCall(responseText, userCritique: critique, previousDeltas: oldDeltas, onlyNeeds: onlyNeeds);
 
       if (text == null || text.trim().isEmpty) {
         debugPrint('[Realism:Needs] reprocess empty response, retrying once...');
@@ -252,12 +228,7 @@ class NeedsImpactEvaluator {
             ? 'Output ONLY the flat JSON now with all seven _delta keys.'
             : 'Output ONLY the flat JSON now with '
                   '${onlyNeeds.map((k) => '${k}_delta').join(', ')}.';
-        text = await evaluateNeedsImpactCall(
-          responseText,
-          userCritique: '$critique $retryAsk',
-          previousDeltas: oldDeltas,
-          onlyNeeds: onlyNeeds,
-        );
+        text = await evaluateNeedsImpactCall(responseText, userCritique: '$critique $retryAsk', previousDeltas: oldDeltas, onlyNeeds: onlyNeeds);
       }
 
       if (text == null || text.trim().isEmpty) return false;
@@ -285,10 +256,7 @@ class NeedsImpactEvaluator {
 
       final reason = evalJsonString(effectiveText, 'reason')?.trim();
 
-      final impact = NeedsImpact(
-        deltas: effective,
-        reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null,
-      );
+      final impact = NeedsImpact(deltas: effective, reason: (reason != null && reason.toLowerCase() != 'none') ? reason : null);
 
       needsSimulation.applySceneImpact(impact);
 

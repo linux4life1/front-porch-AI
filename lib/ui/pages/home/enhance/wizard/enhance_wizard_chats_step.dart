@@ -75,21 +75,13 @@ class EnhanceChatsCopyStep extends StatelessWidget {
             height: 48,
             child: FilledButton.icon(
               onPressed: copying ? null : onCopy,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
-              icon: copying
-                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.copy_all, size: 18),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
+              icon: copying ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.copy_all, size: 18),
               label: Text(copying ? 'Copying... $copyDone of $copyTotal' : 'Copy my $chatWord over'),
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Or just hit Finish to skip this.',
-            style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-          ),
+          Text('Or just hit Finish to skip this.', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
         ] else
           EnhanceCallout(
             icon: Icons.check_circle_outline,

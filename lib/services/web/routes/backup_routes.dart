@@ -76,13 +76,7 @@ class WebBackupRoutes {
       'dailyDays': BackupService.dailyRetentionDays,
       'snapshots': [
         for (final e in entries)
-          {
-            'id': p.basename(e.file.path),
-            'created': e.modified.millisecondsSinceEpoch,
-            'size': e.size,
-            'hasSettings': e.hasSettings,
-            'hasFiles': e.hasFiles,
-          },
+          {'id': p.basename(e.file.path), 'created': e.modified.millisecondsSinceEpoch, 'size': e.size, 'hasSettings': e.hasSettings, 'hasFiles': e.hasFiles},
       ],
       'pending': pending == null
           ? null
@@ -135,8 +129,7 @@ class WebBackupRoutes {
     'totpCode': request.headers['x-totp-code'],
   };
 
-  Future<shelf.Response?> _stepUp(shelf.Request request, Map<String, dynamic> body) =>
-      denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
+  Future<shelf.Response?> _stepUp(shelf.Request request, Map<String, dynamic> body) => denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
 
   Future<shelf.Response> _restoreSnapshot(shelf.Request request, String id) async {
     final Map<String, dynamic> body;

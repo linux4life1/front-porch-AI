@@ -124,10 +124,7 @@ class EditCharacterDraft {
       firstMessageController = StyledTextController(text: character.firstMessage, preset: StyledTextPreset.prose),
       mesExampleController = StyledTextController(text: character.mesExample, preset: StyledTextPreset.prose),
       systemPromptController = StyledTextController(text: character.systemPrompt, preset: StyledTextPreset.macros),
-      postHistoryController = StyledTextController(
-        text: character.postHistoryInstructions,
-        preset: StyledTextPreset.macros,
-      ) {
+      postHistoryController = StyledTextController(text: character.postHistoryInstructions, preset: StyledTextPreset.macros) {
     if (character.lorebook != null) {
       loreEntries = List.from(character.lorebook!.entries);
     } else {
@@ -141,13 +138,8 @@ class EditCharacterDraft {
       worldChoice = worldsAsLoaded = characterWorldChoiceIn(character, worlds);
     }
 
-    altGreetingControllers = character.alternateGreetings
-        .map((g) => StyledTextController(text: g, preset: StyledTextPreset.prose))
-        .toList();
-    altGreetingSeeds = alignGreetingSeeds(
-      character.frontPorchExtensions?.greetingSeeds ?? const [],
-      altGreetingControllers.length,
-    );
+    altGreetingControllers = character.alternateGreetings.map((g) => StyledTextController(text: g, preset: StyledTextPreset.prose)).toList();
+    altGreetingSeeds = alignGreetingSeeds(character.frontPorchExtensions?.greetingSeeds ?? const [], altGreetingControllers.length);
 
     tags = List.from(character.tags);
     ttsVoice = character.ttsVoice ?? '';

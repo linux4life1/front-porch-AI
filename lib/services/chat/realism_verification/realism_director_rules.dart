@@ -19,13 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/realism_evals.dart'
-    show
-        kMinRelationshipDelta,
-        kMaxRelationshipDelta,
-        kMinTrustDelta,
-        kMaxTrustDelta,
-        kMinArousalDelta,
-        kMaxArousalDelta;
+    show kMinRelationshipDelta, kMaxRelationshipDelta, kMinTrustDelta, kMaxTrustDelta, kMinArousalDelta, kMaxArousalDelta;
 import 'package:front_porch_ai/services/chat/realism_verification.dart' show RealismVerification, VerificationResult;
 
 typedef VerificationBatchItem = ({
@@ -47,16 +41,11 @@ class RealismDirectorRules {
 
   RealismDirectorRules({required this.extractJsonInt});
 
-  String buildBatchCritiquePrompt({
-    required List<VerificationBatchItem> items,
-    required Map<String, VerificationResult> initialCorrections,
-  }) {
+  String buildBatchCritiquePrompt({required List<VerificationBatchItem> items, required Map<String, VerificationResult> initialCorrections}) {
     final buf = StringBuffer();
     buf.writeln('You are the Realism Director reviewing a batch of realism eval outputs for consistency.');
     buf.writeln('For each eval kind below, the "raw" is the model\'s structured output for that eval.');
-    buf.writeln(
-      'Apply the same rules as single verification (scene-faithful deltas, no contradictions with narrative/pre-state, inertia, etc.).',
-    );
+    buf.writeln('Apply the same rules as single verification (scene-faithful deltas, no contradictions with narrative/pre-state, inertia, etc.).');
     buf.writeln(
       'Return ONLY a flat JSON object with keys = the evalKind and values = the corrected raw string for that kind (or the original if no change needed).',
     );
@@ -69,9 +58,7 @@ class RealismDirectorRules {
       buf.writeln('SCENE / RECENT:\n${it.sceneResponse}\n');
       buf.writeln('RAW OUTPUT:\n${it.rawOutput}\n');
       if (initialCorrections[it.evalKind] != null) {
-        buf.writeln(
-          'INITIAL RULE-BASED CORRECTION (if any):\n${initialCorrections[it.evalKind]!.correctedRaw ?? it.rawOutput}\n',
-        );
+        buf.writeln('INITIAL RULE-BASED CORRECTION (if any):\n${initialCorrections[it.evalKind]!.correctedRaw ?? it.rawOutput}\n');
       }
       buf.writeln('--- END ${it.evalKind} ---\n');
     }
@@ -85,11 +72,7 @@ class RealismDirectorRules {
     final scene = (bundle['scene'] as String? ?? '').toLowerCase();
     final strictFactor = (strict / 3.0).clamp(0.6, 1.4);
     final pre = (bundle['pre_state'] as Map?) ?? {};
-    final preBond =
-        (pre['affectionScore'] as num?)?.toInt() ??
-        (pre['short_term_bond'] as num?)?.toInt() ??
-        (pre['bond'] as num?)?.toInt() ??
-        0;
+    final preBond = (pre['affectionScore'] as num?)?.toInt() ?? (pre['short_term_bond'] as num?)?.toInt() ?? (pre['bond'] as num?)?.toInt() ?? 0;
 
     for (final entry in {
       'relationship_delta': (kMinRelationshipDelta, kMaxRelationshipDelta),
@@ -148,43 +131,27 @@ class RealismDirectorRules {
         return RuleCheckResult(
           false,
           'large bond delta w/o emotionally charged scene',
-          _correctedJson(
-            raw,
-            'relationship_delta',
-            (delta * 0.3).round().clamp(-kMaxRelationshipDelta, kMaxRelationshipDelta),
-          ),
+          _correctedJson(raw, 'relationship_delta', (delta * 0.3).round().clamp(-kMaxRelationshipDelta, kMaxRelationshipDelta)),
         );
       }
       if (preBond.abs() > 200 && absD > 12 && strict >= 3) {
         return RuleCheckResult(
           false,
           'extreme bond swing',
-          _correctedJson(
-            raw,
-            'relationship_delta',
-            (delta * 0.4).round().clamp(kMinRelationshipDelta, kMaxRelationshipDelta),
-          ),
+          _correctedJson(raw, 'relationship_delta', (delta * 0.4).round().clamp(kMinRelationshipDelta, kMaxRelationshipDelta)),
         );
       }
     }
 
     if (kind == 'narrative' || kind == 'oneShot' || kind == 'relationship') {
       final fix = (_extractJsonString(raw, 'fixation_topic') ?? '').toLowerCase().trim();
-      if (fix.isNotEmpty &&
-          fix != 'none' &&
-          !['can\'t stop', 'obsess', 'fixated', 'intrusive', 'mind keeps'].any(scene.contains) &&
-          strict >= 3) {
-        return RuleCheckResult(
-          false,
-          'fixation w/o obsessive',
-          raw.replaceAll(evalJsonStringPattern('fixation_topic'), '"fixation_topic": "none"'),
-        );
+      if (fix.isNotEmpty && fix != 'none' && !['can\'t stop', 'obsess', 'fixated', 'intrusive', 'mind keeps'].any(scene.contains) && strict >= 3) {
+        return RuleCheckResult(false, 'fixation w/o obsessive', raw.replaceAll(evalJsonStringPattern('fixation_topic'), '"fixation_topic": "none"'));
       }
     }
 
     if (kind == 'emotional_state' || kind == 'oneShot') {
-      final em = (_extractJsonString(raw, 'emotion') ?? _extractJsonString(raw, 'character_emotion') ?? '')
-          .toLowerCase();
+      final em = (_extractJsonString(raw, 'emotion') ?? _extractJsonString(raw, 'character_emotion') ?? '').toLowerCase();
       final numericInten = extractJsonInt(raw, 'emotion_intensity');
       final intenWord = numericInten != null ? '' : (_extractJsonString(raw, 'emotion_intensity') ?? '').toLowerCase();
       final inten =
@@ -242,12 +209,7 @@ class RealismDirectorRules {
     final pre = bundle['pre_state'] ?? {};
     final scene = (bundle['scene'] as String? ?? '');
     final kind = bundle['eval_kind'] as String? ?? '';
-    final note =
-        (kind == 'relationship' ||
-            kind == 'emotional_state' ||
-            kind == 'physical_state' ||
-            kind == 'narrative' ||
-            kind == 'oneShot')
+    final note = (kind == 'relationship' || kind == 'emotional_state' || kind == 'physical_state' || kind == 'narrative' || kind == 'oneShot')
         ? 'Classic $kind: prior rejected. Output scene-supported deltas.'
         : '';
     final structHint = (kind == 'narrative')

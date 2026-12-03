@@ -120,9 +120,7 @@ class _StudioRecentShelfState extends State<StudioRecentShelf> {
     final limit = context.select<StorageService, int>((s) => s.imageGenSettings.studioRecentLimit);
     final off = limit == kStudioRecentOff;
     final base = off ? _entries.where((e) => e.kept).toList() : _entries;
-    final source = ImageSourceKind.fromKey(
-      context.select<StorageService, String>((s) => s.imageGenSettings.studioRecentSource),
-    );
+    final source = ImageSourceKind.fromKey(context.select<StorageService, String>((s) => s.imageGenSettings.studioRecentSource));
     final shown = source == null ? base : base.where((e) => e.source == source).toList();
     final secondary = AppColors.textSecondary(context);
     final hint = TextStyle(color: AppColors.textTertiary(context), fontSize: 11);

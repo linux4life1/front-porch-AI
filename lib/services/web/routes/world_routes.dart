@@ -108,10 +108,7 @@ class WebWorldRoutes {
     if (id.isEmpty) return JsonResponse.badRequest('id is required');
     final cover = _facade.coverFor(id);
     if (cover == null) return JsonResponse.error(404, 'No picture');
-    return shelf.Response.ok(
-      cover.bytes,
-      headers: {'Content-Type': cover.contentType, 'Cache-Control': 'private, max-age=31536000, immutable'},
-    );
+    return shelf.Response.ok(cover.bytes, headers: {'Content-Type': cover.contentType, 'Cache-Control': 'private, max-age=31536000, immutable'});
   }
 
   shelf.Response _detail(shelf.Request request, String name) {
@@ -186,8 +183,7 @@ class WebWorldRoutes {
     return JsonResponse.ok({'worlds': _facade.list()});
   }
 
-  Future<shelf.Response> _starterIndex(shelf.Request request) async =>
-      JsonResponse.ok({'starters': await _facade.importer.starterIndex()});
+  Future<shelf.Response> _starterIndex(shelf.Request request) async => JsonResponse.ok({'starters': await _facade.importer.starterIndex()});
 
   Future<shelf.Response> _importStarter(shelf.Request request, String id) async {
     try {
@@ -210,10 +206,7 @@ class WebWorldRoutes {
     final worldName = world['name']?.toString() ?? decoded;
     final safe = worldName.replaceAll(RegExp(r'[^A-Za-z0-9 _\-]'), '_').trim();
     final filename = safe.isEmpty ? 'world' : safe;
-    return JsonResponse.ok(
-      world,
-      extraHeaders: {'Content-Disposition': 'attachment; filename="$filename.fpworld.json"'},
-    );
+    return JsonResponse.ok(world, extraHeaders: {'Content-Disposition': 'attachment; filename="$filename.fpworld.json"'});
   }
 
   Future<shelf.Response> _importLorebook(shelf.Request request) async {
@@ -232,9 +225,7 @@ class WebWorldRoutes {
       destination: body['destination']?.toString() ?? 'world',
       name: body['name']?.toString(),
       description: body['description']?.toString(),
-      characterIds: body['characterIds'] is List
-          ? [for (final id in body['characterIds'] as List) id.toString()]
-          : const [],
+      characterIds: body['characterIds'] is List ? [for (final id in body['characterIds'] as List) id.toString()] : const [],
     );
     if (result == null) {
       return JsonResponse.badRequest('Could not import to that destination');

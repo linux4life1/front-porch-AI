@@ -69,10 +69,7 @@ class SliderSetting extends StatelessWidget {
     if (target == null) return null;
     final differs = isInteger ? value.round() != target.value.round() : (value - target.value).abs() > 1e-6;
     if (!differs) return null;
-    return ValueResetButton(
-      tooltip: 'Reset to ${_format(target.value)}, ${target.source}',
-      onPressed: () => onChanged(target.value),
-    );
+    return ValueResetButton(tooltip: 'Reset to ${_format(target.value)}, ${target.source}', onPressed: () => onChanged(target.value));
   }
 
   @override
@@ -116,16 +113,10 @@ class SliderSetting extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(
-                child: Text(
-                  label,
-                  style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.7), fontSize: 13),
-                ),
+                child: Text(label, style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.7), fontSize: 13)),
               ),
               const SizedBox(width: 8),
-              Text(
-                _format(value),
-                style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.5), fontSize: 12),
-              ),
+              Text(_format(value), style: TextStyle(color: AppColors.textSecondary(context).withValues(alpha: 0.5), fontSize: 12)),
               ?resetButton,
             ],
           ),

@@ -36,8 +36,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 
 export 'package:front_porch_ai/ui/pages/settings_page/settings_page.dart' show parseWebServerPort;
 
-String modelListApiUrl(BackendType backend, String remoteApiUrl) =>
-    backend == BackendType.omlx ? 'http://localhost:8000/v1' : remoteApiUrl;
+String modelListApiUrl(BackendType backend, String remoteApiUrl) => backend == BackendType.omlx ? 'http://localhost:8000/v1' : remoteApiUrl;
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -73,14 +72,9 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _apiController.text = Provider.of<KoboldService>(context, listen: false).baseUrl;
     _systemPromptController.text = Provider.of<StorageService>(context, listen: false).generationSettings.systemPrompt;
-    _bannedPhrasesController.text = Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).realismSettings.bannedPhrases.join('\n');
+    _bannedPhrasesController.text = Provider.of<StorageService>(context, listen: false).realismSettings.bannedPhrases.join('\n');
     _remoteApiUrlController.text = Provider.of<StorageService>(context, listen: false).backendSettings.remoteApiUrl;
-    _remoteApiKeyController.text = typedRemoteApiKey(
-      Provider.of<StorageService>(context, listen: false).backendSettings,
-    );
+    _remoteApiKeyController.text = typedRemoteApiKey(Provider.of<StorageService>(context, listen: false).backendSettings);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -100,10 +94,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   void _autoFetchModels() async {
     final storage = Provider.of<StorageService>(context, listen: false);
-    final apiUrl = modelListApiUrl(
-      Provider.of<LLMProvider>(context, listen: false).activeBackend,
-      storage.backendSettings.remoteApiUrl,
-    );
+    final apiUrl = modelListApiUrl(Provider.of<LLMProvider>(context, listen: false).activeBackend, storage.backendSettings.remoteApiUrl);
     if (apiUrl.isEmpty) return; // No API URL configured
     if (storage.backendSettings.remoteApiKey.isEmpty && !isLocalRemoteUrl(apiUrl)) {
       return; // no API configured
@@ -115,16 +106,15 @@ class _SettingsPageState extends State<SettingsPage> {
 
     final openRouter = Provider.of<OpenRouterService>(context, listen: false);
     try {
-      final models = await openRouter.fetchAvailableModels(
-        apiUrl: apiUrl,
-        apiKey: storage.backendSettings.remoteApiKey,
-      );
+      final models = await openRouter.fetchAvailableModels(apiUrl: apiUrl, apiKey: storage.backendSettings.remoteApiKey);
       if (mounted && models.isNotEmpty) {
         _modelsCache = models;
         _modelsCacheKey = apiUrl;
         setState(() => _availableModels = models);
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _reloadChatIfRunning() {
@@ -239,9 +229,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final modelManager = Provider.of<ModelManager>(context);
 
     final kcppsModelExists = _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath);
-    if (_selectedModelPath == null &&
-        modelManager.models.isNotEmpty &&
-        !(storageService.backendSettings.kcppsHasModel && kcppsModelExists)) {
+    if (_selectedModelPath == null && modelManager.models.isNotEmpty && !(storageService.backendSettings.kcppsHasModel && kcppsModelExists)) {
       _selectedModelPath = modelListStart(modelManager.models, storageService.backendSettings.lastUsedModelPath);
     }
     return BackendTab(
@@ -269,14 +257,10 @@ class _SettingsPageState extends State<SettingsPage> {
         final model = await chooseKoboldPreset(storageService, val);
         if (!mounted) return;
         if (val != null && model != null) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Preset saved for model: ${p.basename(model)}')));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Preset saved for model: ${p.basename(model)}')));
         }
         _reloadChatIfRunning();
-        if (val != null &&
-            storageService.backendSettings.kcppsHasModel &&
-            _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath)) {
+        if (val != null && storageService.backendSettings.kcppsHasModel && _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath)) {
           setState(() {
             _selectedModelPath = null;
           });
@@ -292,8 +276,7 @@ class _SettingsPageState extends State<SettingsPage> {
         if (!mounted) return;
         _scanLocalPresets();
         _reloadChatIfRunning();
-        if (storageService.backendSettings.kcppsHasModel &&
-            _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath)) {
+        if (storageService.backendSettings.kcppsHasModel && _kcppsModelExists.of(storageService.backendSettings.kcppsModelPath)) {
           setState(() {
             _selectedModelPath = null;
           });

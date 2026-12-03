@@ -85,12 +85,7 @@ ImageSubmitError? parseComfySubmitFailure(String url, String body) {
   if (message.trim().isEmpty && nodeId == null) {
     return ImageSubmitError(url: url, message: capDetail(body));
   }
-  return ImageSubmitError(
-    url: url,
-    nodeId: nodeId,
-    nodeClass: nodeClass,
-    message: capDetail(message.isEmpty ? 'Prompt outputs failed validation' : message),
-  );
+  return ImageSubmitError(url: url, nodeId: nodeId, nodeClass: nodeClass, message: capDetail(message.isEmpty ? 'Prompt outputs failed validation' : message));
 }
 
 ImageSubmitError? parseComfyHistoryError(String url, Object? statusMessages) {
@@ -104,12 +99,7 @@ ImageSubmitError? parseComfyHistoryError(String url, Object? statusMessages) {
     if (message.trim().isEmpty) {
       message = payload['exception_type']?.toString() ?? '';
     }
-    return ImageSubmitError(
-      url: url,
-      nodeId: payload['node_id']?.toString(),
-      nodeClass: payload['node_type']?.toString(),
-      message: capDetail(message),
-    );
+    return ImageSubmitError(url: url, nodeId: payload['node_id']?.toString(), nodeClass: payload['node_type']?.toString(), message: capDetail(message));
   }
   return null;
 }

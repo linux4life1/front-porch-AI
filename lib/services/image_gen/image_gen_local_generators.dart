@@ -63,9 +63,7 @@ Future<Uint8List> generateViaA1111({
   final stacked = loras.isNotEmpty ? loras : [ImageGenLoraSlot(file: loraName, weight: loraWeight)];
   final effectivePrompt = promptWithLoras(prompt, stacked);
 
-  debugPrint(
-    'ImageGen: POST $uri (model=${modelCheckpoint.isNotEmpty ? modelCheckpoint : "current"}, lora=${loraName.isNotEmpty ? loraName : "none"})',
-  );
+  debugPrint('ImageGen: POST $uri (model=${modelCheckpoint.isNotEmpty ? modelCheckpoint : "current"}, lora=${loraName.isNotEmpty ? loraName : "none"})');
 
   final payload = buildA1111PayloadMap(
     prompt: effectivePrompt,
@@ -90,11 +88,10 @@ Future<Uint8List> generateViaA1111({
       final p = jsonDecode(r.body) as Map<String, dynamic>;
       final pct = (p['progress'] as num?)?.toDouble();
       final b64 = p['current_image'] as String?;
-      status.updateGenProgress(
-        (pct != null && pct > 0) ? pct.clamp(0.0, 1.0) : null,
-        (b64 != null && b64.isNotEmpty) ? base64Decode(b64) : null,
-      );
-    } catch (_) { /* no-op */ }
+      status.updateGenProgress((pct != null && pct > 0) ? pct.clamp(0.0, 1.0) : null, (b64 != null && b64.isNotEmpty) ? base64Decode(b64) : null);
+    } catch (_) {
+      /* no-op */
+    }
   });
   try {
     final response = await client
@@ -107,7 +104,9 @@ Future<Uint8List> generateViaA1111({
         final errBody = jsonDecode(response.body);
         final detail = errBody['detail'];
         if (detail is String) errorMsg = detail;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       throw Exception(errorMsg);
     }
 

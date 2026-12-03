@@ -209,12 +209,7 @@ abstract final class StoryDirectorApply {
         }
         StoryStructure.insertBeat(p, ref.act, ref.index, a.beat, beat);
         return p.sceneHasProse(ref.act, ref.index)
-            ? DirectorOutcome.prose(
-                ProseFollowUp.write,
-                ref.scene.id,
-                beat: a.beat,
-                instruction: d['instructions'] ?? a.summary,
-              )
+            ? DirectorOutcome.prose(ProseFollowUp.write, ref.scene.id, beat: a.beat, instruction: d['instructions'] ?? a.summary)
             : const DirectorOutcome.done();
 
       case DirectorActionType.modifyBeat:
@@ -226,12 +221,7 @@ abstract final class StoryDirectorApply {
         }
         _updateBeat(beats[a.beat - 1], d);
         return p.beatText(ref.act, ref.index, a.beat - 1) != null
-            ? DirectorOutcome.prose(
-                ProseFollowUp.patch,
-                ref.scene.id,
-                beat: a.beat - 1,
-                instruction: d['instructions'] ?? a.summary,
-              )
+            ? DirectorOutcome.prose(ProseFollowUp.patch, ref.scene.id, beat: a.beat - 1, instruction: d['instructions'] ?? a.summary)
             : const DirectorOutcome.done();
 
       case DirectorActionType.deleteBeat:
@@ -243,12 +233,7 @@ abstract final class StoryDirectorApply {
       case DirectorActionType.rewriteProse:
         final ref = p.findScene(a.sceneId);
         if (ref == null) return const DirectorOutcome.failed('scene not found');
-        return DirectorOutcome.prose(
-          ProseFollowUp.rewrite,
-          ref.scene.id,
-          beat: a.beat > 0 ? a.beat - 1 : -1,
-          instruction: d['instructions'] ?? a.summary,
-        );
+        return DirectorOutcome.prose(ProseFollowUp.rewrite, ref.scene.id, beat: a.beat > 0 ? a.beat - 1 : -1, instruction: d['instructions'] ?? a.summary);
 
       case DirectorActionType.editProse:
         final ref = p.findScene(a.sceneId);
@@ -256,12 +241,7 @@ abstract final class StoryDirectorApply {
         if (!p.sceneHasProse(ref.act, ref.index)) {
           return const DirectorOutcome.failed('that scene has no prose yet');
         }
-        return DirectorOutcome.prose(
-          ProseFollowUp.patch,
-          ref.scene.id,
-          beat: a.beat > 0 ? a.beat - 1 : -1,
-          instruction: d['instructions'] ?? a.summary,
-        );
+        return DirectorOutcome.prose(ProseFollowUp.patch, ref.scene.id, beat: a.beat > 0 ? a.beat - 1 : -1, instruction: d['instructions'] ?? a.summary);
     }
   }
 
@@ -317,12 +297,7 @@ abstract final class StoryDirectorApply {
       s.valence = s.tension * 5;
     }
     if (d['characters'] != null) {
-      s.castNames = d['characters']!
-          .split(RegExp(r'[,;\n]'))
-          .map((n) => n.trim())
-          .where((n) => n.isNotEmpty)
-          .map((n) => p.castByName(n)?.name ?? n)
-          .toList();
+      s.castNames = d['characters']!.split(RegExp(r'[,;\n]')).map((n) => n.trim()).where((n) => n.isNotEmpty).map((n) => p.castByName(n)?.name ?? n).toList();
     }
   }
 

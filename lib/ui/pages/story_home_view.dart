@@ -54,26 +54,19 @@ class StoryHomeView extends StatelessWidget {
                   Text('Porch Stories', style: StudioType.ui(context, size: 15, weight: FontWeight.w700)),
                   const SizedBox(width: 10),
                   Text(
-                    projects.isEmpty
-                        ? 'no stories yet'
-                        : '${projects.length} ${projects.length == 1 ? 'story' : 'stories'}',
+                    projects.isEmpty ? 'no stories yet' : '${projects.length} ${projects.length == 1 ? 'story' : 'stories'}',
                     style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
                   ),
                   const Spacer(),
                   if (!narrow) ...[
-                    StoryButton(
-                      'From a chat',
-                      key: const ValueKey('story-from-chat'),
-                      onPressed: () => _fromChat(context),
-                    ),
+                    StoryButton('From a chat', key: const ValueKey('story-from-chat'), onPressed: () => _fromChat(context)),
                     const SizedBox(width: 10),
                   ],
                   StoryButton.primary(
                     narrow ? 'New' : 'New story',
                     key: const ValueKey('story-new'),
                     icon: Icons.add,
-                    onPressed: () =>
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StorySetupPage())),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StorySetupPage())),
                   ),
                 ],
               ),
@@ -91,17 +84,11 @@ class StoryHomeView extends StatelessWidget {
                           narrow
                               ? Column(
                                   children: [
-                                    for (final p in projects) ...[
-                                      StoryShelfRow(project: p),
-                                      const SizedBox(height: 10),
-                                    ],
+                                    for (final p in projects) ...[StoryShelfRow(project: p), const SizedBox(height: 10)],
                                   ],
                                 )
                               : _grid(context, projects),
-                          if (narrow) ...[
-                            const SizedBox(height: 4),
-                            StoryButton.ghost('From a chat…', onPressed: () => _fromChat(context)),
-                          ],
+                          if (narrow) ...[const SizedBox(height: 4), StoryButton.ghost('From a chat…', onPressed: () => _fromChat(context))],
                         ],
                       ),
                     ),

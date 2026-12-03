@@ -24,8 +24,7 @@ class StoopCardDiscussionSection extends StatefulWidget {
   final StoopCommentsOptIn? optInStore;
   final bool canModerate;
   final DateTime Function() now;
-  final Future<({bool commentsEnabled, bool commentsLocked})> Function({bool? commentsEnabled, bool? commentsLocked})?
-  persistFlags;
+  final Future<({bool commentsEnabled, bool commentsLocked})> Function({bool? commentsEnabled, bool? commentsLocked})? persistFlags;
 
   const StoopCardDiscussionSection({
     super.key,
@@ -114,12 +113,7 @@ class _StoopCardDiscussionSectionState extends State<StoopCardDiscussionSection>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (showSwitch) ...[
-          StoopCommentsSwitch(
-            key: const Key('stoop-comments-kill-switch'),
-            value: _live,
-            liveKill: true,
-            onChanged: _setLive,
-          ),
+          StoopCommentsSwitch(key: const Key('stoop-comments-kill-switch'), value: _live, liveKill: true, onChanged: _setLive),
           if (_live) const SizedBox(height: 10),
         ],
         if (_live)

@@ -113,9 +113,7 @@ class PorchLifeEngineCard extends StatelessWidget {
                 await offerNeedsInExistingChats(context, wasAllowed: was);
               },
               showChildWhenOff: true,
-              child: storage.realismSettings.passageOfTimeDefault
-                  ? null
-                  : const NeedsClockOffNote(clockOn: false, padding: EdgeInsets.zero),
+              child: storage.realismSettings.passageOfTimeDefault ? null : const NeedsClockOffNote(clockOn: false, padding: EdgeInsets.zero),
             ),
           ],
         ),
@@ -144,10 +142,7 @@ class _StartWithRealismRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Start every new chat with Realism',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
+                Text('Start every new chat with Realism', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
                 Text(
                   "Even when the character's card doesn't turn it on, such as "

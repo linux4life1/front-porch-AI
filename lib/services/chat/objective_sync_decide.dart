@@ -73,10 +73,7 @@ ObjectiveSyncApply decideObjectiveSync({
     case 'overtaken':
       return ObjectiveSyncApply(newTasks: changed ? copy : null, end: ObjectiveEnd.letGo);
     case 'dormant':
-      return ObjectiveSyncApply(
-        newTasks: changed ? copy : null,
-        dormant: (isHeldToday || wasDormant || stepsAuthored) ? null : true,
-      );
+      return ObjectiveSyncApply(newTasks: changed ? copy : null, dormant: (isHeldToday || wasDormant || stepsAuthored) ? null : true);
   }
 
   if (copy.isNotEmpty && !copy.any(objectiveTaskIsOpen)) {
@@ -100,17 +97,11 @@ ObjectiveSyncApply decideObjectiveSync({
   return ObjectiveSyncApply(newTasks: changed ? copy : null, dormant: wasDormant ? false : null);
 }
 
-ObjectiveEnd _exhaustedEnd(List<Map<String, dynamic>> tasks) =>
-    questExhaustion(tasks) == QuestExhaustion.stale ? ObjectiveEnd.letGo : ObjectiveEnd.achieved;
+ObjectiveEnd _exhaustedEnd(List<Map<String, dynamic>> tasks) => questExhaustion(tasks) == QuestExhaustion.stale ? ObjectiveEnd.letGo : ObjectiveEnd.achieved;
 
 enum ObjectiveSyncEligibility { include, skip, retryThenSkip }
 
-ObjectiveSyncEligibility objectiveSyncEligibility({
-  required bool ownWant,
-  required bool hasTasks,
-  required bool genInFlight,
-  required bool genRetried,
-}) {
+ObjectiveSyncEligibility objectiveSyncEligibility({required bool ownWant, required bool hasTasks, required bool genInFlight, required bool genRetried}) {
   if (!ownWant || hasTasks) return ObjectiveSyncEligibility.include;
   if (genInFlight) return ObjectiveSyncEligibility.skip;
   if (!genRetried) return ObjectiveSyncEligibility.retryThenSkip;

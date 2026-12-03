@@ -81,9 +81,7 @@ Future<void> showPackRerollEditor(BuildContext context, ExpressionPackSession se
                     useIntensityPrompt = true;
                     promptEdited = false;
                   }),
-                  child: Text(
-                    promptEdited ? 'Use intensity wording (replaces custom prompt)' : 'Use intensity wording',
-                  ),
+                  child: Text(promptEdited ? 'Use intensity wording (replaces custom prompt)' : 'Use intensity wording'),
                 ),
                 SizedBox(
                   height: 44,
@@ -132,10 +130,7 @@ Future<void> showPackRerollEditor(BuildContext context, ExpressionPackSession se
                     ),
                     SizedBox(
                       width: 36,
-                      child: Text(
-                        denoise.toStringAsFixed(2),
-                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
-                      ),
+                      child: Text(denoise.toStringAsFixed(2), style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12)),
                     ),
                   ],
                 ),
@@ -146,10 +141,7 @@ Future<void> showPackRerollEditor(BuildContext context, ExpressionPackSession se
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
                   activeColor: AppColors.formAccentOf(context),
-                  title: Text(
-                    'New random seed',
-                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5),
-                  ),
+                  title: Text('New random seed', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5)),
                   subtitle: Text(
                     'Off keeps the pack-consistent noise — the same seed with '
                     'unchanged prompt and strength reproduces the same image, '
@@ -170,10 +162,7 @@ Future<void> showPackRerollEditor(BuildContext context, ExpressionPackSession se
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(Icons.casino_outlined, size: 16),
             label: const Text('Re-roll'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.formAccentOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           ),
         ],
       ),

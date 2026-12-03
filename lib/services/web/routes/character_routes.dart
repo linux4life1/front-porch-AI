@@ -25,15 +25,10 @@ import 'package:front_porch_ai/services/web/facade/character_library_facade.dart
 import 'package:front_porch_ai/services/web/util/util.dart';
 
 class WebCharacterRoutes {
-  WebCharacterRoutes(
-    this._facade,
-    Router router, {
-    required ThumbnailCache thumbnails,
-    CharacterAuthoringFacade? authoring,
-    CharacterLibraryFacade? library,
-  }) : _thumbs = thumbnails,
-       _authoring = authoring,
-       _library = library {
+  WebCharacterRoutes(this._facade, Router router, {required ThumbnailCache thumbnails, CharacterAuthoringFacade? authoring, CharacterLibraryFacade? library})
+    : _thumbs = thumbnails,
+      _authoring = authoring,
+      _library = library {
     router.get('/api/characters', _list);
     router.get('/api/folders', _folders);
     router.post('/api/folders', _createFolder);
@@ -81,13 +76,7 @@ class WebCharacterRoutes {
       return JsonResponse.error(413, 'File too large');
     }
     if (bytes.isEmpty) return JsonResponse.badRequest('Empty upload');
-    final result = await _facade.importBytes(
-      bytes,
-      filename,
-      collision: collision,
-      replaceId: replaceId,
-      persona: persona,
-    );
+    final result = await _facade.importBytes(bytes, filename, collision: collision, replaceId: replaceId, persona: persona);
     if (result == null) {
       return JsonResponse.error(422, 'Could not read that character card');
     }
@@ -116,12 +105,7 @@ class WebCharacterRoutes {
 
   Future<shelf.Response> _list(shelf.Request request) async {
     final q = request.url.queryParameters;
-    final result = await _facade.list(
-      search: q['search'],
-      folder: q['folder'],
-      sort: q['sort'] ?? 'name',
-      scope: q['scope'] ?? 'currentFolder',
-    );
+    final result = await _facade.list(search: q['search'], folder: q['folder'], sort: q['sort'] ?? 'name', scope: q['scope'] ?? 'currentFolder');
     return JsonResponse.ok(result);
   }
 
@@ -200,7 +184,9 @@ class WebCharacterRoutes {
       final body = await RequestBody.readJsonMap(request);
       final raw = body['newName']?.toString().trim();
       if (raw != null && raw.isNotEmpty) newName = raw;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     final result = await lib.duplicate(id, newName: newName);
     if (result == null) return JsonResponse.error(404, 'Character not found');
     return JsonResponse.ok(result);
@@ -240,10 +226,7 @@ class WebCharacterRoutes {
     if (lib == null) return shelf.Response.notFound('Unavailable');
     final out = await lib.exportPng(id);
     if (out == null) return shelf.Response.notFound('Character not found');
-    return shelf.Response.ok(
-      out.bytes,
-      headers: {'Content-Type': 'image/png', 'Content-Disposition': 'attachment; filename="${out.filename}"'},
-    );
+    return shelf.Response.ok(out.bytes, headers: {'Content-Type': 'image/png', 'Content-Disposition': 'attachment; filename="${out.filename}"'});
   }
 
   Future<shelf.Response> _exportJson(shelf.Request request, String id) async {
@@ -253,24 +236,17 @@ class WebCharacterRoutes {
     if (out == null) return shelf.Response.notFound('Character not found');
     return shelf.Response.ok(
       out.json,
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'Content-Disposition': 'attachment; filename="${out.filename}"',
-      },
+      headers: {'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="${out.filename}"'},
     );
   }
 
   shelf.Response _expressionAvatar(shelf.Request request) {
     final file = _facade.activeExpressionAvatarFile(participantId: request.url.queryParameters['participant']);
     if (file == null) return shelf.Response.notFound('No expression avatar');
-    return shelf.Response.ok(
-      file.readAsBytesSync(),
-      headers: {'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=60'},
-    );
+    return shelf.Response.ok(file.readAsBytesSync(), headers: {'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=60'});
   }
 
-  Future<shelf.Response> _avatar(shelf.Request request, String id) async =>
-      _thumbs.serve(request, await _facade.avatarFile(id));
+  Future<shelf.Response> _avatar(shelf.Request request, String id) async => _thumbs.serve(request, await _facade.avatarFile(id));
 
   Future<shelf.Response> _detail(shelf.Request request, String id) async {
     final detail = await _facade.detail(id);

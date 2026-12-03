@@ -54,12 +54,7 @@ class HomeModeToggleBar extends StatelessWidget {
 }
 
 class HomeEmptyLibrary extends StatelessWidget {
-  const HomeEmptyLibrary({
-    super.key,
-    required this.onImportCards,
-    required this.onBulkImport,
-    required this.onImportByaf,
-  });
+  const HomeEmptyLibrary({super.key, required this.onImportCards, required this.onBulkImport, required this.onImportByaf});
 
   final VoidCallback onImportCards;
   final VoidCallback onBulkImport;
@@ -76,9 +71,7 @@ class HomeEmptyLibrary extends StatelessWidget {
             Text(
               'Get started by creating a new character!',
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Theme.of(context).textTheme.titleLarge?.color?.withValues(alpha: 0.7),
-              ),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).textTheme.titleLarge?.color?.withValues(alpha: 0.7)),
             ),
             const SizedBox(height: 24),
             Wrap(
@@ -92,21 +85,12 @@ class HomeEmptyLibrary extends StatelessWidget {
                   label: const Text('Create New'),
                   style: _buttonStyle(context),
                 ),
+                ElevatedButton.icon(onPressed: onImportCards, icon: const Icon(Icons.download), label: const Text('Import Card'), style: _buttonStyle(context)),
                 ElevatedButton.icon(
-                  onPressed: onImportCards,
-                  icon: const Icon(Icons.download),
-                  label: const Text('Import Card'),
-                  style: _buttonStyle(context),
-                ),
-                ElevatedButton.icon(
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CharacterCreatorPage())),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CharacterCreatorPage())),
                   icon: const Icon(Icons.auto_awesome),
                   label: const Text('AI Create'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.porchAmberOf(context),
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
                 ),
                 ElevatedButton.icon(
                   onPressed: onBulkImport,

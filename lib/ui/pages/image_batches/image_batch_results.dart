@@ -15,15 +15,9 @@ class ImageBatchResults extends StatelessWidget {
   final Future<void> Function(Future<void> Function()) onAction;
   @override
   Widget build(BuildContext context) {
-    final rows = queue.jobs
-        .where((j) => review ? ['review', 'saved', 'failed', 'interrupted'].contains(j.state) : j.state != 'discarded')
-        .toList();
+    final rows = queue.jobs.where((j) => review ? ['review', 'saved', 'failed', 'interrupted'].contains(j.state) : j.state != 'discarded').toList();
     if (rows.isEmpty) {
-      return Center(
-        child: Text(
-          review ? 'Finished images will appear here for review.' : 'Prepare a batch to add images to the queue.',
-        ),
-      );
+      return Center(child: Text(review ? 'Finished images will appear here for review.' : 'Prepare a batch to add images to the queue.'));
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -36,10 +30,7 @@ class ImageBatchResults extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${job.characterName} · ${job.label} · ${job.state}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
+                Text('${job.characterName} · ${job.label} · ${job.state}', style: const TextStyle(fontWeight: FontWeight.bold)),
                 if (review && job.data['candidate'] != null) ImageBatchCandidatePicture(queue: queue, job: job),
                 SelectableText(job.prompt),
                 Text('Seed ${job.data['seed']} · ${job.edit ? 'Edit' : 'Create'} · ${job.data['size']}'),
@@ -49,9 +40,7 @@ class ImageBatchResults extends StatelessWidget {
                   children: [
                     if (job.state == 'review')
                       TextButton(
-                        onPressed: queue.working || queue.running
-                            ? null
-                            : () => onAction(() => queue.decide(job.id, 'keep')),
+                        onPressed: queue.working || queue.running ? null : () => onAction(() => queue.decide(job.id, 'keep')),
                         child: Text(job.kept ? 'Kept ✓' : 'Keep'),
                       ),
                     if (['review', 'saved', 'failed', 'interrupted'].contains(job.state))
@@ -78,23 +67,13 @@ class ImageBatchResults extends StatelessWidget {
                                               maxLines: 6,
                                               decoration: const InputDecoration(labelText: 'Prompt'),
                                             ),
-                                            CheckboxListTile(
-                                              value: newSeed,
-                                              onChanged: (v) => update(() => newSeed = v!),
-                                              title: const Text('Use a new seed'),
-                                            ),
+                                            CheckboxListTile(value: newSeed, onChanged: (v) => update(() => newSeed = v!), title: const Text('Use a new seed')),
                                           ],
                                         ),
                                       ),
                                       actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.pop(context, false),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        FilledButton(
-                                          onPressed: () => Navigator.pop(context, true),
-                                          child: const Text('Add to queue'),
-                                        ),
+                                        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                                        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add to queue')),
                                       ],
                                     ),
                                   ),
@@ -116,9 +95,7 @@ class ImageBatchResults extends StatelessWidget {
                       ),
                     if (['waiting', 'review', 'failed', 'interrupted'].contains(job.state))
                       TextButton(
-                        onPressed: queue.working || queue.running
-                            ? null
-                            : () => onAction(() => queue.decide(job.id, 'discard')),
+                        onPressed: queue.working || queue.running ? null : () => onAction(() => queue.decide(job.id, 'discard')),
                         child: const Text('Discard'),
                       ),
                   ],

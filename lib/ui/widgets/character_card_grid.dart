@@ -154,8 +154,7 @@ class CharacterCardGrid extends StatelessWidget {
     final picking = isSelecting || isOrganizing;
     final selectAll = onSelectAll;
     final addShown = selectAll == null ? null : () => selectAll(view.characterIds, view.groupIds);
-    final moreToAdd =
-        !selectedCharacterIds.containsAll(view.characterIds) || !selectedGroupIds.containsAll(view.groupIds);
+    final moreToAdd = !selectedCharacterIds.containsAll(view.characterIds) || !selectedGroupIds.containsAll(view.groupIds);
 
     return Stack(
       children: [
@@ -169,10 +168,7 @@ class CharacterCardGrid extends StatelessWidget {
               hiddenSelectedCount: picks.hidden,
               selectionActions: addShown == null && onSelectNone == null
                   ? null
-                  : LibrarySelectionActions(
-                      selectAll: moreToAdd ? addShown : null,
-                      selectNone: selectedCount > 0 ? onSelectNone : null,
-                    ),
+                  : LibrarySelectionActions(selectAll: moreToAdd ? addShown : null, selectNone: selectedCount > 0 ? onSelectNone : null),
               liveDrag: (selection?.dragCount ?? 0) > 0,
               onDropOnLevel: onDropOnLevel,
               sortMode: sortMode,
@@ -204,9 +200,7 @@ class CharacterCardGrid extends StatelessWidget {
               child: LibraryGridKeys(
                 selecting: picking,
                 onSelectAll: addShown,
-                onEscape: selection != null && (picking || selection!.dragCount > 0)
-                    ? selection!.escape
-                    : (picking ? onCancelSelection : null),
+                onEscape: selection != null && (picking || selection!.dragCount > 0) ? selection!.escape : (picking ? onCancelSelection : null),
                 child: CharacterLibraryGrid(
                   view: view,
                   searchQuery: searchQuery,
@@ -246,13 +240,7 @@ class CharacterCardGrid extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerOf(context),
                 border: Border(top: BorderSide(color: AppColors.borderOf(context))),
-                boxShadow: [
-                  BoxShadow(
-                    color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+                boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
               ),
               child: Row(
                 children: [
@@ -269,10 +257,7 @@ class CharacterCardGrid extends StatelessWidget {
                     onPressed: () => onMoveToFolder(selectedCharacterIds),
                     icon: const Icon(Icons.drive_file_move, size: 18),
                     label: const Text('Move to Folder'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.porchAmberOf(context),
-                      foregroundColor: AppColors.onAccentOf(context),
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
                   ),
                   if (onExportSelected != null) ...[
                     const SizedBox(width: 8),
@@ -291,10 +276,7 @@ class CharacterCardGrid extends StatelessWidget {
                     onPressed: () => onDeleteSelected(selectedCharacterIds),
                     icon: const Icon(Icons.delete_forever, size: 18),
                     label: Text('Delete $selectedCount Selected'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.negativeAccentOf(context),
-                      foregroundColor: AppColors.userText,
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.negativeAccentOf(context), foregroundColor: AppColors.userText),
                   ),
                 ],
               ),
@@ -310,13 +292,7 @@ class CharacterCardGrid extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surfaceContainerOf(context),
                 border: Border(top: BorderSide(color: AppColors.borderOf(context))),
-                boxShadow: [
-                  BoxShadow(
-                    color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
+                boxShadow: [BoxShadow(color: InkColors.dim(AppColors.isLight(context) ? 0.1 : 0.3), blurRadius: 8, offset: const Offset(0, -2))],
               ),
               child: Row(
                 children: [

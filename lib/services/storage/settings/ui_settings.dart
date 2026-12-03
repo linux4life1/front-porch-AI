@@ -66,9 +66,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
   final Map<String, bool> _sidebarGroupExpanded = {};
   static const List<String> _sidebarGroupIds = ['author_note', 'character_state', 'journal_memory', 'story_tools'];
 
-  double get bubbleOpacity =>
-      _storedBubbleOpacity ??
-      (_appearance.ambientScene == AmbientScene.off ? kBubbleOpacityDefault : kBubbleOpacityStageDefault);
+  double get bubbleOpacity => _storedBubbleOpacity ?? (_appearance.ambientScene == AmbientScene.off ? kBubbleOpacityDefault : kBubbleOpacityStageDefault);
   Color get globalUserBubbleColor => (_isDark ? _globalUserBubbleColor : _lightUserBubbleColor) ?? _chat.userBubble;
   Color get globalUserTextColor => (_isDark ? _globalUserTextColor : _lightUserTextColor) ?? _chat.userText;
   Color get globalAiBubbleColor => (_isDark ? _globalAiBubbleColor : _lightAiBubbleColor) ?? _chat.aiBubble;
@@ -226,11 +224,9 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
       await prefs?.remove(k('${prefix}_${role}_color'));
     }
     if (_isDark) {
-      _globalUserBubbleColor = _globalUserTextColor = _globalAiBubbleColor = _globalAiTextColor = _globalDialogueColor =
-          _globalActionColor = null;
+      _globalUserBubbleColor = _globalUserTextColor = _globalAiBubbleColor = _globalAiTextColor = _globalDialogueColor = _globalActionColor = null;
     } else {
-      _lightUserBubbleColor = _lightUserTextColor = _lightAiBubbleColor = _lightAiTextColor = _lightDialogueColor =
-          _lightActionColor = null;
+      _lightUserBubbleColor = _lightUserTextColor = _lightAiBubbleColor = _lightAiTextColor = _lightDialogueColor = _lightActionColor = null;
     }
     notify();
   }
@@ -309,11 +305,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     notify();
   }
 
-  Color getUserBubbleColor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color getUserBubbleColor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.userBubbleColor != null && themePreset != null) {
       return themeOverrides!.resolvedUserBubbleColor(themePreset);
     }
@@ -373,11 +365,7 @@ class UiSettings with SettingsBase, LibraryViewPrefs, SidebarLayout {
     return globalActionColor;
   }
 
-  String getChatFontFamily(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  String getChatFontFamily(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themeOverrides?.fontFamily != null && themePreset != null) {
       return themeOverrides!.resolvedFontFamily(themePreset);
     }

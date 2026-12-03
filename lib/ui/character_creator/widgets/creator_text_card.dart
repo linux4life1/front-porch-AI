@@ -49,9 +49,7 @@ class CreatorCardShell extends StatelessWidget {
       decoration: BoxDecoration(
         color: StudioColors.cardOf(context),
         borderRadius: BorderRadius.circular(16),
-        border: writing
-            ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5)
-            : Border.all(color: StudioColors.lineOf(context)),
+        border: writing ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5) : Border.all(color: StudioColors.lineOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,9 +143,7 @@ class CreatorTextCard extends StatelessWidget {
             opacity: writing || locked ? 0.35 : 1,
             child: IconButton(
               tooltip: 'Open $title in the full editor',
-              onPressed: writing || locked
-                  ? null
-                  : () => showExpandedEditorDialog(context: context, title: title, controller: controller),
+              onPressed: writing || locked ? null : () => showExpandedEditorDialog(context: context, title: title, controller: controller),
               icon: const Icon(Icons.open_in_full, size: 18),
               color: StudioColors.proseOf(context),
               disabledColor: StudioColors.proseOf(context),

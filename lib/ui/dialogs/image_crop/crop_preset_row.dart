@@ -30,14 +30,7 @@ class CropPresetRow extends StatelessWidget {
   final void Function(double? aspect, bool circle) onSelectPreset;
   final ValueChanged<CropFill> onSelectFill;
 
-  const CropPresetRow({
-    super.key,
-    required this.aspect,
-    required this.circle,
-    required this.fill,
-    required this.onSelectPreset,
-    required this.onSelectFill,
-  });
+  const CropPresetRow({super.key, required this.aspect, required this.circle, required this.fill, required this.onSelectPreset, required this.onSelectFill});
 
   @override
   Widget build(BuildContext context) {
@@ -56,9 +49,7 @@ class CropPresetRow extends StatelessWidget {
               selectedColor: amber.withValues(alpha: 0.25),
               labelStyle: TextStyle(
                 fontSize: 12,
-                color: (!circle && aspect == presetAspect)
-                    ? AppColors.textPrimary(context)
-                    : AppColors.textSecondary(context),
+                color: (!circle && aspect == presetAspect) ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
               ),
               visualDensity: VisualDensity.compact,
               onSelected: (_) => onSelectPreset(presetAspect, false),
@@ -68,10 +59,7 @@ class CropPresetRow extends StatelessWidget {
             label: const Text('Face'),
             selected: circle,
             selectedColor: amber.withValues(alpha: 0.25),
-            labelStyle: TextStyle(
-              fontSize: 12,
-              color: circle ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
-            ),
+            labelStyle: TextStyle(fontSize: 12, color: circle ? AppColors.textPrimary(context) : AppColors.textSecondary(context)),
             visualDensity: VisualDensity.compact,
             tooltip:
                 'Square crop with a circle guide — avatars render round '
@@ -102,14 +90,9 @@ class CropPresetRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: swatch == CropFill.transparent ? null : swatch.color.withAlpha(255),
             borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context),
-              width: selected ? 2 : 1,
-            ),
+            border: Border.all(color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: selected ? 2 : 1),
           ),
-          child: swatch == CropFill.transparent
-              ? Icon(Icons.grid_on, size: 14, color: AppColors.iconSecondary(context))
-              : null,
+          child: swatch == CropFill.transparent ? Icon(Icons.grid_on, size: 14, color: AppColors.iconSecondary(context)) : null,
         ),
       ),
     );

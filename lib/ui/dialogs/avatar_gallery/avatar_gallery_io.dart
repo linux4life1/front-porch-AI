@@ -25,12 +25,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 Future<Uint8List?> pickImageBytes(BuildContext context) async {
-  final result = await GuardedPicker.pickFiles(
-    context,
-    category: PickerPrefs.catImage,
-    type: FileType.image,
-    allowMultiple: false,
-  );
+  final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, type: FileType.image, allowMultiple: false);
   return _firstBytes(result);
 }
 

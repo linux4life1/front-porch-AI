@@ -30,9 +30,7 @@ class AccentPickerRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final appearance = context.watch<StorageService>().appearance;
     final picked = appearance.accentOverride;
-    final themeAccent = appearance.isDark
-        ? appearance.theme.palettes.dark.amber
-        : appearance.theme.palettes.light.amber;
+    final themeAccent = appearance.isDark ? appearance.theme.palettes.dark.amber : appearance.theme.palettes.light.amber;
     final custom = picked != null && !kAccentSwatches.contains(picked);
     final note = picked == null
         ? 'Theme accent'
@@ -63,12 +61,7 @@ class AccentPickerRow extends StatelessWidget {
             children: [
               Text(
                 'ACCENT',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.textSecondary(context)),
               ),
               InkWell(
                 key: const ValueKey('accent-theme'),
@@ -79,19 +72,12 @@ class AccentPickerRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: picked == null ? themeAccent.withValues(alpha: 0.15) : AppColors.surfaceContainerOf(context),
                     borderRadius: corners.circular(16),
-                    border: Border.all(
-                      color: picked == null ? themeAccent : AppColors.borderOf(context),
-                      width: picked == null ? 1.5 : 1,
-                    ),
+                    border: Border.all(color: picked == null ? themeAccent : AppColors.borderOf(context), width: picked == null ? 1.5 : 1),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.auto_awesome,
-                        size: 13,
-                        color: picked == null ? themeAccent : AppColors.textSecondary(context),
-                      ),
+                      Icon(Icons.auto_awesome, size: 13, color: picked == null ? themeAccent : AppColors.textSecondary(context)),
                       const SizedBox(width: 5),
                       Text(
                         'Theme accent',
@@ -138,14 +124,7 @@ class AccentPickerRow extends StatelessWidget {
 }
 
 class _Swatch extends StatelessWidget {
-  const _Swatch({
-    super.key,
-    required this.color,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.icon,
-  });
+  const _Swatch({super.key, required this.color, required this.label, required this.selected, required this.onTap, this.icon});
 
   final Color color;
   final String label;
@@ -175,10 +154,7 @@ class _Swatch extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? AppColors.textPrimary(context) : AppColors.borderOf(context),
-                    width: selected ? 2.5 : 1,
-                  ),
+                  border: Border.all(color: selected ? AppColors.textPrimary(context) : AppColors.borderOf(context), width: selected ? 2.5 : 1),
                 ),
                 child: icon == null ? null : Icon(icon, size: 15, color: inkOn(color)),
               ),

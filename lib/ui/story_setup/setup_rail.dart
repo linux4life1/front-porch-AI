@@ -51,8 +51,7 @@ class SetupRail extends StatelessWidget {
     if (idea.isEmpty) idea = null;
     final castNames = [
       for (final c in chars)
-        if (c.dbId != null && draft.selectedCharacterIds.contains(c.dbId))
-          '${c.name} (${(draft.characterRoles[c.dbId!] ?? 'Supporting').toLowerCase()})',
+        if (c.dbId != null && draft.selectedCharacterIds.contains(c.dbId)) '${c.name} (${(draft.characterRoles[c.dbId!] ?? 'Supporting').toLowerCase()})',
       if (draft.includeUserPersona) 'you as ${persona.name} (${draft.userPersonaRole.toLowerCase()})',
     ];
     final shape = storyShapeSummary(draft);
@@ -73,14 +72,8 @@ class SetupRail extends StatelessWidget {
     final rows = <(String, String?, int)>[
       ('Title', draft.titleController.text.trim().isEmpty ? null : draft.titleController.text.trim(), 0),
       ('Idea', idea, 0),
-      if (draft.chatSource != null)
-        (
-          'From chat',
-          '${draft.chatSource!.characterName} · ${draft.chatSource!.faithful ? 'faithful' : 'inspired by'}',
-          0,
-        ),
-      if (draft.world != null)
-        ('World', [draft.world!.worldName, if (draft.world!.detail.isNotEmpty) draft.world!.detail].join(' · '), 0),
+      if (draft.chatSource != null) ('From chat', '${draft.chatSource!.characterName} · ${draft.chatSource!.faithful ? 'faithful' : 'inspired by'}', 0),
+      if (draft.world != null) ('World', [draft.world!.worldName, if (draft.world!.detail.isNotEmpty) draft.world!.detail].join(' · '), 0),
       ('Cast', castNames.isEmpty ? null : castNames.join(', '), 1),
       ('Shape', step >= 2 ? shape : null, 2),
       ('Engine', step >= 3 ? engine : null, 3),
@@ -103,11 +96,7 @@ class SetupRail extends StatelessWidget {
                 },
             maxLines: asPage ? null : 3,
             overflow: asPage ? null : TextOverflow.ellipsis,
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: v == null ? StudioColors.faintOf(context) : StudioColors.inkOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: v == null ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
           ),
         ],
         if (step >= 3) ...[

@@ -29,12 +29,7 @@ class StoopBrowseSectionHead extends StatelessWidget {
           const SizedBox(width: 7),
           Text(
             label,
-            style: TextStyle(
-              color: stoopAmberText(context),
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.4,
-            ),
+            style: TextStyle(color: stoopAmberText(context), fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.4),
           ),
         ],
       ),

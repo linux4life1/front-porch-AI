@@ -75,10 +75,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         style: TextStyle(color: AppColors.textSecondary(context)),
       );
     }
-    final ordered = [
-      ...roots.where((w) => widget.suggestedBy.containsKey(w.id)),
-      ...roots.where((w) => !widget.suggestedBy.containsKey(w.id)),
-    ];
+    final ordered = [...roots.where((w) => widget.suggestedBy.containsKey(w.id)), ...roots.where((w) => !widget.suggestedBy.containsKey(w.id))];
     final setting = widget.value.settingId == null ? null : _lookup(widget.value.settingId!);
     final root = setting == null ? null : topWorldOf(setting, _lookup);
 
@@ -96,10 +93,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         ),
       ],
     );
-    final start = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [const GroupPickerHeading('Start at'), _placePanel(context, root, rows)],
-    );
+    final start = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const GroupPickerHeading('Start at'), _placePanel(context, root, rows)]);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -114,10 +108,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
                     Expanded(child: start),
                   ],
                 )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [worlds, const SizedBox(height: 16), start],
-                ),
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [worlds, const SizedBox(height: 16), start]),
         ),
         const SizedBox(height: 16),
         _loreSection(context, roots, root),
@@ -252,10 +243,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
             if (options.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Text(
-                  'No other worlds in your library.',
-                  style: TextStyle(color: AppColors.textTertiary(context)),
-                ),
+                child: Text('No other worlds in your library.', style: TextStyle(color: AppColors.textTertiary(context))),
               ),
             for (final w in options)
               Padding(
@@ -285,10 +273,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColors.borderOf(context)),
       ),
-      child: Text(
-        groupSettingSummary(widget.value, _lookup, widget.weatherOf),
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      child: Text(groupSettingSummary(widget.value, _lookup, widget.weatherOf), style: TextStyle(color: AppColors.textPrimary(context))),
     );
   }
 
@@ -298,8 +283,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
         settingId: settingId,
         loreIds: [
           for (final id in widget.value.loreIds)
-            if (settingId == null || _lookup(settingId) == null || topWorldOf(_lookup(settingId)!, _lookup).id != id)
-              id,
+            if (settingId == null || _lookup(settingId) == null || topWorldOf(_lookup(settingId)!, _lookup).id != id) id,
         ],
       ),
     );
@@ -317,11 +301,7 @@ class _GroupSettingPickerState extends State<GroupSettingPicker> {
   }
 }
 
-String groupSettingSummary(
-  GroupWorldChoice choice,
-  World? Function(String id) lookup,
-  String? Function(String id) weatherOf,
-) {
+String groupSettingSummary(GroupWorldChoice choice, World? Function(String id) lookup, String? Function(String id) weatherOf) {
   final setting = choice.settingId == null ? null : lookup(choice.settingId!);
   final buf = StringBuffer();
   if (setting == null) {
@@ -329,9 +309,7 @@ String groupSettingSummary(
   } else {
     final root = topWorldOf(setting, lookup);
     final start = setting.id == root.id ? startingPlaceOf(root, lookup) : setting;
-    buf.write(
-      start.id == root.id ? 'New chats start in ${root.name}.' : 'New chats start at ${start.name} in ${root.name}.',
-    );
+    buf.write(start.id == root.id ? 'New chats start in ${root.name}.' : 'New chats start at ${start.name} in ${root.name}.');
     final weather = weatherOf(start.id);
     buf.write(weather == null ? ' No weather.' : ' Weather: $weather.');
   }

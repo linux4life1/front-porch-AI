@@ -15,8 +15,7 @@ class KoboldStatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final loading =
-        phase == KoboldPhase.starting || phase == KoboldPhase.loading;
+    final loading = phase == KoboldPhase.starting || phase == KoboldPhase.loading;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
@@ -29,10 +28,7 @@ class KoboldStatusBar extends StatelessWidget {
         children: [
           Text(
             status,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 13,
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
             textAlign: TextAlign.center,
           ),
           if (loading) ...[
@@ -42,9 +38,7 @@ class KoboldStatusBar extends StatelessWidget {
               child: LinearProgressIndicator(
                 minHeight: 4,
                 backgroundColor: AppColors.surfaceContainerOf(context),
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  AppColors.porchHoneyOf(context),
-                ),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.porchHoneyOf(context)),
               ),
             ),
           ],

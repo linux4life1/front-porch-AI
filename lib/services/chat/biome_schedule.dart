@@ -43,10 +43,7 @@ class BiomeSchedule {
     return false;
   }
 
-  factory BiomeSchedule.fromJsonSpans({
-    required List<({int effectiveFromDay, String biomeJson})> rows,
-    Biome? worldDefault,
-  }) {
+  factory BiomeSchedule.fromJsonSpans({required List<({int effectiveFromDay, String biomeJson})> rows, Biome? worldDefault}) {
     final entries = <BiomeSpanEntry>[];
     for (final r in rows) {
       final b = Biome.tryParse(r.biomeJson);

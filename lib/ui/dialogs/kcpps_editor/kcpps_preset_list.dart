@@ -11,13 +11,7 @@ import 'kcpps_editor_controller.dart';
 import 'kcpps_editor_style.dart';
 
 class KcppsPresetList extends StatelessWidget {
-  const KcppsPresetList({
-    super.key,
-    required this.c,
-    required this.onSelect,
-    required this.onNew,
-    required this.onOpen,
-  });
+  const KcppsPresetList({super.key, required this.c, required this.onSelect, required this.onNew, required this.onOpen});
 
   final KcppsEditorController c;
   final ValueChanged<String> onSelect;
@@ -39,27 +33,15 @@ class KcppsPresetList extends StatelessWidget {
           header: true,
           child: Text(
             'YOUR PRESETS',
-            style: keText(
-              context,
-              size: 13,
-              weight: FontWeight.w700,
-              spacing: 0.78,
-              color: AppColors.slateFaintOf(context),
-            ),
+            style: keText(context, size: 13, weight: FontWeight.w700, spacing: 0.78, color: AppColors.slateFaintOf(context)),
           ),
         ),
         const SizedBox(height: 12),
         Expanded(
           child: ListView(
             children: [
-              if (c.path == null) ...[
-                _item(context, name: c.draft.name, line: 'Not saved yet', on: true),
-                const SizedBox(height: 12),
-              ],
-              for (final preset in [
-                ...c.presets.where((e) => c.isChatPreset(e.path)),
-                ...c.presets.where((e) => !c.isChatPreset(e.path)),
-              ]) ...[
+              if (c.path == null) ...[_item(context, name: c.draft.name, line: 'Not saved yet', on: true), const SizedBox(height: 12)],
+              for (final preset in [...c.presets.where((e) => c.isChatPreset(e.path)), ...c.presets.where((e) => !c.isChatPreset(e.path))]) ...[
                 _item(
                   context,
                   name: preset.name,
@@ -80,14 +62,7 @@ class KcppsPresetList extends StatelessWidget {
     ),
   );
 
-  Widget _item(
-    BuildContext context, {
-    required String name,
-    required String line,
-    required bool on,
-    bool inUse = false,
-    VoidCallback? onTap,
-  }) {
+  Widget _item(BuildContext context, {required String name, required String line, required bool on, bool inUse = false, VoidCallback? onTap}) {
     final amber = AppColors.porchAmberOf(context);
     return Semantics(
       selected: on,

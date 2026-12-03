@@ -24,38 +24,23 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 class StudioType {
   StudioType._();
 
-  static TextStyle ui(
-    BuildContext context, {
-    double size = 13.5,
-    FontWeight weight = FontWeight.w400,
-    Color? color,
-    double? height,
-  }) => GoogleFonts.figtree(
+  static TextStyle ui(BuildContext context, {double size = 13.5, FontWeight weight = FontWeight.w400, Color? color, double? height}) => GoogleFonts.figtree(
     fontSize: size,
     fontWeight: weight,
     color: color ?? StudioColors.inkOf(context),
     height: height,
   ).copyWith(fontFamilyFallback: const ['SF Pro Text', 'Segoe UI', 'Roboto']);
 
-  static TextStyle label(BuildContext context, {Color? color}) => ui(
-    context,
-    size: 11,
-    weight: FontWeight.w500,
-    color: color ?? StudioColors.mutedOf(context),
-  ).copyWith(letterSpacing: 0.9);
+  static TextStyle label(BuildContext context, {Color? color}) =>
+      ui(context, size: 11, weight: FontWeight.w500, color: color ?? StudioColors.mutedOf(context)).copyWith(letterSpacing: 0.9);
 
-  static TextStyle prose(
-    BuildContext context, {
-    double size = 14.5,
-    double height = 1.7,
-    Color? color,
-    FontStyle style = FontStyle.normal,
-  }) => GoogleFonts.literata(
-    fontSize: size,
-    height: height,
-    fontStyle: style,
-    color: color ?? StudioColors.proseOf(context),
-  ).copyWith(fontFamilyFallback: const ['Georgia', 'Times New Roman']);
+  static TextStyle prose(BuildContext context, {double size = 14.5, double height = 1.7, Color? color, FontStyle style = FontStyle.normal}) =>
+      GoogleFonts.literata(
+        fontSize: size,
+        height: height,
+        fontStyle: style,
+        color: color ?? StudioColors.proseOf(context),
+      ).copyWith(fontFamilyFallback: const ['Georgia', 'Times New Roman']);
 
   static TextStyle mono(BuildContext context, {double size = 12, Color? color}) => GoogleFonts.jetBrainsMono(
     fontSize: size,
@@ -95,12 +80,7 @@ class StudioTheme extends StatelessWidget {
         outline: line,
         error: StudioColors.badOf(context),
       ),
-      textTheme: base.textTheme.apply(
-        bodyColor: ink,
-        displayColor: ink,
-        fontFamily: body.fontFamily,
-        fontFamilyFallback: body.fontFamilyFallback,
-      ),
+      textTheme: base.textTheme.apply(bodyColor: ink, displayColor: ink, fontFamily: body.fontFamily, fontFamilyFallback: body.fontFamilyFallback),
       iconTheme: IconThemeData(color: muted, size: 18),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -113,22 +93,16 @@ class StudioTheme extends StatelessWidget {
         focusedBorder: border(amber),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? StudioColors.amberInkOf(context) : muted,
-        ),
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? StudioColors.amberInkOf(context) : muted),
         trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : line),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
-        fillColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? amber : Colors.transparent,
-        ),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : Colors.transparent),
         checkColor: WidgetStatePropertyAll(StudioColors.amberInkOf(context)),
         side: BorderSide(color: line, width: 2),
       ),
-      radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : line),
-      ),
+      radioTheme: RadioThemeData(fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? amber : line)),
       popupMenuTheme: PopupMenuThemeData(
         color: StudioColors.raiseOf(context),
         textStyle: body,
@@ -165,11 +139,7 @@ class StudioTheme extends StatelessWidget {
         textStyle: StudioType.ui(context, size: 12),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: amber, linearTrackColor: line),
-      textSelectionTheme: TextSelectionThemeData(
-        cursorColor: amber,
-        selectionColor: amber.withValues(alpha: 0.3),
-        selectionHandleColor: amber,
-      ),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: amber, selectionColor: amber.withValues(alpha: 0.3), selectionHandleColor: amber),
       listTileTheme: ListTileThemeData(textColor: ink, iconColor: muted),
       splashColor: amber.withValues(alpha: 0.08),
       highlightColor: amber.withValues(alpha: 0.06),

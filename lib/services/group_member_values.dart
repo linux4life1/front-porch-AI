@@ -35,13 +35,7 @@ class GroupSceneTime {
 }
 
 class GroupMemberValues {
-  const GroupMemberValues({
-    this.systemPrompt = '',
-    this.note = '',
-    this.strength = 4,
-    this.noteEnabled = true,
-    this.feelings = const {},
-  });
+  const GroupMemberValues({this.systemPrompt = '', this.note = '', this.strength = 4, this.noteEnabled = true, this.feelings = const {}});
 
   final String systemPrompt;
   final String note;
@@ -50,13 +44,7 @@ class GroupMemberValues {
   final bool noteEnabled;
   final Map<String, int> feelings;
 
-  GroupMemberValues copyWith({
-    String? systemPrompt,
-    String? note,
-    int? strength,
-    bool? noteEnabled,
-    Map<String, int>? feelings,
-  }) => GroupMemberValues(
+  GroupMemberValues copyWith({String? systemPrompt, String? note, int? strength, bool? noteEnabled, Map<String, int>? feelings}) => GroupMemberValues(
     systemPrompt: systemPrompt ?? this.systemPrompt,
     note: note ?? this.note,
     strength: strength ?? this.strength,
@@ -75,25 +63,14 @@ class GroupMemberValues {
       other.feelings.entries.every((e) => feelings[e.key] == e.value);
 
   @override
-  int get hashCode => Object.hash(
-    systemPrompt,
-    note,
-    strength,
-    noteEnabled,
-    Object.hashAllUnordered(feelings.entries.map((e) => (e.key, e.value))),
-  );
+  int get hashCode => Object.hash(systemPrompt, note, strength, noteEnabled, Object.hashAllUnordered(feelings.entries.map((e) => (e.key, e.value))));
 }
 
 GroupSceneTime groupSceneOf(GroupChat group) {
   final seed = parseGroupTimeSeedOf(group);
   return seed == null
       ? const GroupSceneTime()
-      : GroupSceneTime(
-          timeOfDay: seed.timeOfDay,
-          dayCount: seed.dayCount,
-          storyStartDate: seed.storyStartDate,
-          storyStartTime: seed.storyStartTime,
-        );
+      : GroupSceneTime(timeOfDay: seed.timeOfDay, dayCount: seed.dayCount, storyStartDate: seed.storyStartDate, storyStartTime: seed.storyStartTime);
 }
 
 GroupMemberValues groupMemberValuesOf(GroupChat group, String mid) {
@@ -130,11 +107,6 @@ void applyGroupMemberValues(GroupChat group, String mid, GroupMemberValues value
   final before = groupMemberValuesOf(group, mid).feelings;
   for (final e in values.feelings.entries) {
     if (before[e.key] == e.value) continue;
-    group.defaultMemberRealismState = withStartingFeeling(
-      group.defaultMemberRealismState,
-      from: mid,
-      to: e.key,
-      score: e.value,
-    );
+    group.defaultMemberRealismState = withStartingFeeling(group.defaultMemberRealismState, from: mid, to: e.key, score: e.value);
   }
 }

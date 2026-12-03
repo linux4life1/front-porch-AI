@@ -10,10 +10,7 @@ class KoboldFailure {
   final String message;
 }
 
-final RegExp _outOfMemory = RegExp(
-  r'(CUDA|ROCm|HIP) error: out of memory|out of memory|OutOfDeviceMemory',
-  caseSensitive: false,
-);
+final RegExp _outOfMemory = RegExp(r'(CUDA|ROCm|HIP) error: out of memory|out of memory|OutOfDeviceMemory', caseSensitive: false);
 
 final RegExp _working = RegExp(r'Processing Prompt|Generating \(');
 final RegExp _done = RegExp(r'CtxLimit:\s*\d+');
@@ -35,10 +32,7 @@ KoboldFailure classifyKoboldExit({required List<String> log, required int? exitC
     return const KoboldFailure(KoboldFailureKind.unreadableModel, 'KoboldCpp could not read the model file.');
   }
   if (wasReady && _answering(tail)) {
-    return const KoboldFailure(
-      KoboldFailureKind.diedWhileAnswering,
-      'KoboldCpp stopped while answering, without saying why.',
-    );
+    return const KoboldFailure(KoboldFailureKind.diedWhileAnswering, 'KoboldCpp stopped while answering, without saying why.');
   }
   return KoboldFailure(
     KoboldFailureKind.other,
@@ -80,5 +74,4 @@ bool koboldRetryWithoutFlashAttention({
   required bool rocmWithFlashAttention,
   required bool alreadyMarked,
   bool replyFinished = false,
-}) =>
-    failure.kind == KoboldFailureKind.diedWhileAnswering && rocmWithFlashAttention && !alreadyMarked && !replyFinished;
+}) => failure.kind == KoboldFailureKind.diedWhileAnswering && rocmWithFlashAttention && !alreadyMarked && !replyFinished;

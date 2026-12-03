@@ -69,9 +69,7 @@ class RealismVerification {
 
   static const String kMetaKey = 'realism_verification';
 
-  late final RealismDirectorRules _rules = RealismDirectorRules(
-    extractJsonInt: (text, key) => extractJsonInt(text, key),
-  );
+  late final RealismDirectorRules _rules = RealismDirectorRules(extractJsonInt: (text, key) => extractJsonInt(text, key));
 
   Future<VerificationResult> verify({
     required String evalKind,
@@ -137,13 +135,7 @@ class RealismVerification {
       passesUsed++;
       onVerificationPhase?.call(true, pass: passesUsed, max: maxP);
 
-      final critiquePrompt = _rules.buildReprocessCritiquePrompt(
-        originalRaw: rawOutput,
-        reason: reason,
-        suggested: currentRaw,
-        bundle: bundle,
-        strict: strict,
-      );
+      final critiquePrompt = _rules.buildReprocessCritiquePrompt(originalRaw: rawOutput, reason: reason, suggested: currentRaw, bundle: bundle, strict: strict);
 
       String? reOut;
       try {
@@ -226,11 +218,7 @@ class RealismVerification {
         results[it.evalKind] = VerificationResult.accepted(raw: it.rawOutput, passes: 0);
       } else {
         needing.add(idx);
-        results[it.evalKind] = VerificationResult.corrected(
-          raw: rule.correctedRaw ?? it.rawOutput,
-          passes: 0,
-          reason: rule.reason,
-        );
+        results[it.evalKind] = VerificationResult.corrected(raw: rule.correctedRaw ?? it.rawOutput, passes: 0, reason: rule.reason);
       }
     }
 
@@ -238,10 +226,7 @@ class RealismVerification {
 
     onVerificationPhase?.call(true, pass: 1, max: getVerificationMaxReprocesses());
 
-    final critiquePrompt = _rules.buildBatchCritiquePrompt(
-      items: needing.map((i) => items[i]).toList(),
-      initialCorrections: results,
-    );
+    final critiquePrompt = _rules.buildBatchCritiquePrompt(items: needing.map((i) => items[i]).toList(), initialCorrections: results);
 
     String? reOut;
     try {
@@ -274,16 +259,14 @@ class RealismVerification {
               final other => other.toString(),
             };
             if (results.containsKey(k) && v.isNotEmpty) {
-              results[k] = VerificationResult.corrected(
-                raw: mergeEvalJson(results[k]!.correctedRaw ?? '', v),
-                passes: 1,
-                reason: 'batch director correction',
-              );
+              results[k] = VerificationResult.corrected(raw: mergeEvalJson(results[k]!.correctedRaw ?? '', v), passes: 1, reason: 'batch director correction');
             }
           }
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     onVerificationPhase?.call(false);
     return results;

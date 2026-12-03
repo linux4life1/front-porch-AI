@@ -37,12 +37,7 @@ class MemorySourcesList extends StatelessWidget {
 
   final Set<String> excludedIds;
 
-  const MemorySourcesList({
-    super.key,
-    required this.selectedSources,
-    required this.onToggleSource,
-    required this.excludedIds,
-  });
+  const MemorySourcesList({super.key, required this.selectedSources, required this.onToggleSource, required this.excludedIds});
 
   @override
   Widget build(BuildContext context) {
@@ -90,10 +85,7 @@ class MemorySourcesList extends StatelessWidget {
                 Expanded(
                   child: Text(
                     char.name,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isSelected ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 11, color: isSelected ? AppColors.textSecondary(context) : AppColors.textTertiary(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

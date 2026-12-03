@@ -115,11 +115,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
       _watch(
         model,
-        ReasoningSupportResolver.instance.resolveOmlx(
-          apiUrl: 'http://localhost:8000/v1',
-          modelName: model,
-          apiKey: storage.backendSettings.remoteApiKey,
-        ),
+        ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: model, apiKey: storage.backendSettings.remoteApiKey),
         retry: retry,
       );
       return;
@@ -142,11 +138,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
     if (widget.modelId.isEmpty) return;
     _watch(
       widget.modelId,
-      probeReasoningEfforts(
-        model: widget.modelId,
-        apiUrl: storage.backendSettings.remoteApiUrl,
-        apiKey: storage.backendSettings.remoteApiKey,
-      ),
+      probeReasoningEfforts(model: widget.modelId, apiUrl: storage.backendSettings.remoteApiUrl, apiKey: storage.backendSettings.remoteApiKey),
     );
   }
 
@@ -254,9 +246,7 @@ class _ThinkingSettingsBlockState extends State<ThinkingSettingsBlock> {
           Padding(
             padding: EdgeInsets.only(top: widget.compact ? 2 : 4),
             child: Text(
-              (_isOmlx || _isLocalRemote)
-                  ? 'Reading this model\'s thinking mode…'
-                  : 'Asking this provider which thinking levels it accepts…',
+              (_isOmlx || _isLocalRemote) ? 'Reading this model\'s thinking mode…' : 'Asking this provider which thinking levels it accepts…',
               style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, height: 1.35),
             ),
           ),

@@ -116,8 +116,7 @@ List<TokenAlternative> buildTokenAlternatives(List<Object?> logprobs, String bod
   return found;
 }
 
-bool _placedAt(String body, int offset, String token) =>
-    offset >= 0 && offset + token.length <= body.length && body.startsWith(token, offset);
+bool _placedAt(String body, int offset, String token) => offset >= 0 && offset + token.length <= body.length && body.startsWith(token, offset);
 
 List<TokenAlternative> tokenAlternativesOf(ChatMessage m) {
   final raw = m.activeMetadata?[kTokenAltsKey];

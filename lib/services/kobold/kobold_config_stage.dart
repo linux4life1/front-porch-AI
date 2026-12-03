@@ -58,7 +58,9 @@ Future<File> stageKoboldConfig(String dir, String name, String json) async {
     if (await target.exists() && await target.readAsString() == json) {
       return target;
     }
-  } on FileSystemException { /* no-op */ }
+  } on FileSystemException {
+    /* no-op */
+  }
   final temp = File('${target.path}.tmp');
   await temp.writeAsString(json, flush: true);
   try {

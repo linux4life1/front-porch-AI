@@ -129,10 +129,7 @@ int placeDepthUnder(String rootId, World place, World? Function(String) byId) {
 
 int placesUnder(String rootId, List<World> worlds) {
   final byId = {for (final w in worlds) w.id: w};
-  return worlds
-      .where((w) => w.parentWorldId != null && byId[w.parentWorldId] != null)
-      .where((w) => byId[w.parentWorldId]!.id == rootId)
-      .length;
+  return worlds.where((w) => w.parentWorldId != null && byId[w.parentWorldId] != null).where((w) => byId[w.parentWorldId]!.id == rootId).length;
 }
 
 ({bool linked, World? linkedAt}) linkStateOf(List<String> refs, World world, List<World> all) {

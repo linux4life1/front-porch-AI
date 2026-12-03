@@ -26,9 +26,7 @@ Future<PackPlan> planExpressionPack(StorageService storage, {ComfyUiService? com
   final backend = ImageGenBackend.fromKey(settings.imageGenBackend);
   if (backend == ImageGenBackend.comfyUi) {
     final report = await checkStudioReady(settings: settings, edit: true, comfy: comfy, gate: gate);
-    return report.ready
-        ? const PackPlan.edit()
-        : PackPlan.refused(packNotReadyMessage(report.readiness, settings.comfyUiUrl));
+    return report.ready ? const PackPlan.edit() : PackPlan.refused(packNotReadyMessage(report.readiness, settings.comfyUiUrl));
   }
   if (backend == ImageGenBackend.remote) {
     final account = resolveImageStudioRemoteAccount(
@@ -37,9 +35,7 @@ Future<PackPlan> planExpressionPack(StorageService storage, {ComfyUiService? com
       keyFor: storage.backendSettings.remoteApiKeyFor,
     );
     await sanitizeRemoteImageSlot(image: settings, hostUrl: account.url, editScoped: true);
-    return ImageReferenceResolver.packEditMode(settings)
-        ? const PackPlan.edit()
-        : const PackPlan.refused(kRemotePackNeedsEditModel);
+    return ImageReferenceResolver.packEditMode(settings) ? const PackPlan.edit() : const PackPlan.refused(kRemotePackNeedsEditModel);
   }
   return ImageReferenceResolver.packEditMode(settings) ? const PackPlan.edit() : const PackPlan.img2img();
 }

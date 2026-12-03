@@ -26,23 +26,12 @@ class HfSearch {
   static const int shown = 20;
 
   static Uri searchUri(String baseUrl, String query, {int limit = fetched, HfSort sort = HfSort.downloads}) {
-    return Uri.parse('$baseUrl/api/models').replace(
-      queryParameters: {
-        'search': query,
-        'filter': 'gguf',
-        'sort': sort.apiValue,
-        'direction': '-1',
-        'limit': '$limit',
-        'full': 'true',
-      },
-    );
+    return Uri.parse(
+      '$baseUrl/api/models',
+    ).replace(queryParameters: {'search': query, 'filter': 'gguf', 'sort': sort.apiValue, 'direction': '-1', 'limit': '$limit', 'full': 'true'});
   }
 
-  static List<HFModel> rank(
-    List<HFModel> models, {
-    int limit = shown,
-    HfSearchOptions options = const HfSearchOptions(),
-  }) {
+  static List<HFModel> rank(List<HFModel> models, {int limit = shown, HfSearchOptions options = const HfSearchOptions()}) {
     final kept = models
         .where((m) => !isNonTextModel(m))
         .where((m) => !options.roleplayOnly || m.isRoleplay)
@@ -76,14 +65,7 @@ class HfSearch {
 
   static const Set<String> _nonTextTags = {'diffusers', 'diffusion-single-file', 'image-generation'};
 
-  static const List<String> _nonTextNames = [
-    'lightricks/',
-    'black-forest-labs/',
-    'wan-ai/',
-    'hexgrad/',
-    'sdxl',
-    'stable-diffusion',
-  ];
+  static const List<String> _nonTextNames = ['lightricks/', 'black-forest-labs/', 'wan-ai/', 'hexgrad/', 'sdxl', 'stable-diffusion'];
 
   static bool isNonTextModel(HFModel m) {
     final task = m.pipelineTag?.toLowerCase();
@@ -151,15 +133,11 @@ class HfSearchOptions {
 
   bool get isDefault => sort == HfSort.downloads && !roleplayOnly && size == HfSizeBucket.any;
 
-  HfSearchOptions copyWith({HfSort? sort, bool? roleplayOnly, HfSizeBucket? size}) => HfSearchOptions(
-    sort: sort ?? this.sort,
-    roleplayOnly: roleplayOnly ?? this.roleplayOnly,
-    size: size ?? this.size,
-  );
+  HfSearchOptions copyWith({HfSort? sort, bool? roleplayOnly, HfSizeBucket? size}) =>
+      HfSearchOptions(sort: sort ?? this.sort, roleplayOnly: roleplayOnly ?? this.roleplayOnly, size: size ?? this.size);
 
   factory HfSearchOptions.fromQuery(Map<String, String> query) {
-    T pick<T extends Enum>(List<T> values, String? name, T fallback) =>
-        values.where((v) => v.name == name).firstOrNull ?? fallback;
+    T pick<T extends Enum>(List<T> values, String? name, T fallback) => values.where((v) => v.name == name).firstOrNull ?? fallback;
     return HfSearchOptions(
       sort: pick(HfSort.values, query['sort'], HfSort.downloads),
       roleplayOnly: query['rp'] == '1',

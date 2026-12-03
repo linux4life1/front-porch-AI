@@ -40,9 +40,7 @@ String buildWorldInjection(List<World> worlds) {
   final authors = _traitAuthors(worlds);
   for (final w in worlds) {
     final desc = w.injectDescription ? w.description.trim() : '';
-    final traits = traitsLive && authors.contains(w)
-        ? [atmosphereLine(w.atmosphere), gravityLine(w.gravity)].nonNulls.join(' ')
-        : '';
+    final traits = traitsLive && authors.contains(w) ? [atmosphereLine(w.atmosphere), gravityLine(w.gravity)].nonNulls.join(' ') : '';
     if (desc.isEmpty && traits.isEmpty) continue;
     final header = w.name.trim().isEmpty ? 'This place' : w.name.trim();
     final body = [if (desc.isNotEmpty) desc, if (traits.isNotEmpty) traits].join(' ');

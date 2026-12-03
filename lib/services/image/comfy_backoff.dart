@@ -8,11 +8,7 @@ import 'package:flutter/foundation.dart';
 const kComfyUpCheckEvery = Duration(seconds: 20);
 
 class ComfyBackoff {
-  ComfyBackoff({
-    required this.attempt,
-    this.first = const Duration(seconds: 2),
-    this.most = const Duration(seconds: 30),
-  });
+  ComfyBackoff({required this.attempt, this.first = const Duration(seconds: 2), this.most = const Duration(seconds: 30)});
 
   final Future<bool> Function() attempt;
   final Duration first;

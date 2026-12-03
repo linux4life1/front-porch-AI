@@ -227,12 +227,7 @@ class CivitaiSearchPlan {
   final String log;
   final bool needsCredential;
 
-  const CivitaiSearchPlan({
-    required this.uri,
-    required this.authorization,
-    required this.log,
-    required this.needsCredential,
-  });
+  const CivitaiSearchPlan({required this.uri, required this.authorization, required this.log, required this.needsCredential});
 }
 
 class CivitaiDownloadPlan {
@@ -299,13 +294,7 @@ class CivitaiRelay {
     final token = adult ? await store.read(accountId) : null;
     final has = token != null;
     return CivitaiSearchPlan(
-      uri: civitaiModelsUri(
-        query: query,
-        adult: adult,
-        hasCredential: has,
-        lora: lora,
-        baseModels: civitaiBaseSends(baseModel),
-      ),
+      uri: civitaiModelsUri(query: query, adult: adult, hasCredential: has, lora: lora, baseModels: civitaiBaseSends(baseModel)),
       authorization: token != null && adult ? civitaiBearer(token) : null,
       log: civitaiLog(action: 'search', accountId: accountId, adult: adult),
       needsCredential: adult && !has,
@@ -349,22 +338,12 @@ class CivitaiRelay {
     if (uri == null) {
       return refuse(CivitaiFailure.unsafe, 'CivitAI gave no download address for that file.');
     }
-    final folder = civitaiSlotFolder(
-      fromLoraSheet: fromLoraSheet,
-      civitaiType: version.modelType,
-      filename: file.name,
-      backend: backend,
-    );
+    final folder = civitaiSlotFolder(fromLoraSheet: fromLoraSheet, civitaiType: version.modelType, filename: file.name, backend: backend);
     if (folder == null) {
-      return refuse(
-        CivitaiFailure.unsafe,
-        fromLoraSheet ? 'That file is not a LoRA this app can save.' : 'That file is not a model this app can save.',
-      );
+      return refuse(CivitaiFailure.unsafe, fromLoraSheet ? 'That file is not a LoRA this app can save.' : 'That file is not a model this app can save.');
     }
     final root = savedRoot?.trim() ?? '';
-    final path = root.isEmpty
-        ? null
-        : civitaiDownloadPath(root: root, folder: folder, name: file.name, typeFolders: typeFolders);
+    final path = root.isEmpty ? null : civitaiDownloadPath(root: root, folder: folder, name: file.name, typeFolders: typeFolders);
     if (path == null) return refuse(CivitaiFailure.unsafe);
     return CivitaiDownloadPlan(
       uri: uri,
@@ -377,14 +356,7 @@ class CivitaiRelay {
       sha256: file.sha256,
       baseModel: version.baseModel,
       trustedRoots: trustedRoots,
-      allInOnePath: civitaiAllInOnePath(
-        root: root,
-        backend: backend,
-        folder: folder,
-        modelType: version.modelType,
-        name: file.name,
-        typeFolders: typeFolders,
-      ),
+      allInOnePath: civitaiAllInOnePath(root: root, backend: backend, folder: folder, modelType: version.modelType, name: file.name, typeFolders: typeFolders),
     );
   }
 }

@@ -69,18 +69,7 @@ class BookPageColors {
 
   static BookPageColors of(BuildContext context) => AppPalette.of(context).page;
 
-  List<Color> get _roles => [
-    paperEdge,
-    paper,
-    paperInner,
-    cover,
-    edgeShade,
-    inkStrong,
-    ink,
-    inkWarm,
-    inkMuted,
-    inkFaint,
-  ];
+  List<Color> get _roles => [paperEdge, paper, paperInner, cover, edgeShade, inkStrong, ink, inkWarm, inkMuted, inkFaint];
 
   static BookPageColors lerp(BookPageColors a, BookPageColors b, double t) {
     Color c(Color Function(BookPageColors p) role) => Color.lerp(role(a), role(b), t)!;

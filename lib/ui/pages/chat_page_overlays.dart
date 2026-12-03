@@ -71,9 +71,7 @@ class ChatSurface extends StatelessWidget {
     final chatService = Provider.of<ChatService>(context, listen: false);
     final themeOverrides = chatService.sessionThemeOverrides;
     final themePreset = ChatThemePreset.byId(themeOverrides.themeId);
-    final bgKey = themePreset != null
-        ? themeOverrides.resolvedBackgroundKey(themePreset)
-        : storageService.uiSettings.chatBackground;
+    final bgKey = themePreset != null ? themeOverrides.resolvedBackgroundKey(themePreset) : storageService.uiSettings.chatBackground;
     const bgAssets = {
       'noir': 'assets/backgrounds/noir.png',
       'fantasy': 'assets/backgrounds/fantasy.png',
@@ -109,7 +107,9 @@ class ChatSurface extends StatelessWidget {
     if (!bgPathExists) {
       try {
         customEntry = storageService.uiSettings.customBackgrounds.firstWhere((e) => e['id'] == bgKey);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     final hasCustomBg =
         customEntry != null &&
@@ -128,10 +128,7 @@ class ChatSurface extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (backdrop != null)
-                    SceneBackdropLayer(
-                      backdrop: backdrop,
-                      conditionOf: () => chatService.currentSegmentWeather?.condition.name,
-                    )
+                    SceneBackdropLayer(backdrop: backdrop, conditionOf: () => chatService.currentSegmentWeather?.condition.name)
                   else if (bgPath != null)
                     Positioned.fill(
                       child: IgnorePointer(child: Image.asset(bgPath, fit: BoxFit.cover)),
@@ -148,10 +145,7 @@ class ChatSurface extends StatelessWidget {
                       if (char == null || expressionsFrom(char.avatarImages).isEmpty) {
                         return const SizedBox.shrink();
                       }
-                      final avatar = chat.resolveExpressionAvatar(
-                        char,
-                        rerollIfSame: storage.expressionSettings.expressionRerollSame,
-                      );
+                      final avatar = chat.resolveExpressionAvatar(char, rerollIfSame: storage.expressionSettings.expressionRerollSame);
                       if (avatar == null) {
                         return const SizedBox.shrink();
                       }
@@ -165,11 +159,7 @@ class ChatSurface extends StatelessWidget {
                               key: ValueKey('expr_bg_${avatar.id}'),
                               fit: StackFit.expand,
                               children: [
-                                Image.file(
-                                  avatarFile,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                                ),
+                                Image.file(avatarFile, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                                 Container(decoration: BoxDecoration(color: InkColors.dim(0.85))),
                               ],
                             ),
@@ -187,10 +177,7 @@ class ChatSurface extends StatelessWidget {
                       child: IgnorePointer(
                         child: Container(
                           decoration: BoxDecoration(
-                            image: DecorationImage(
-                              image: FileImage(File(customEntry!['filePath']!)),
-                              fit: BoxFit.cover,
-                            ),
+                            image: DecorationImage(image: FileImage(File(customEntry!['filePath']!)), fit: BoxFit.cover),
                           ),
                         ),
                       ),
@@ -226,9 +213,7 @@ class ChatSurface extends StatelessWidget {
                 replyStreaming: chatService.isGenerating,
                 followStreamingReplies: storageService.uiSettings.followStreamingReplies,
                 resolveSpeaker: (msg) => resolveSpeaker(chatService, msg),
-                characterFor: (msg) => isGroup && !msg.isUser
-                    ? resolveGroupSpeakerForMessage(chatService.groupCharacters, msg)
-                    : character,
+                characterFor: (msg) => isGroup && !msg.isUser ? resolveGroupSpeakerForMessage(chatService.groupCharacters, msg) : character,
                 chatService: chatService,
                 bubbleKeyOf: bubbleKeyFor,
                 jumpFlash: jumpFlash,

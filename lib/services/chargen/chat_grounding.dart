@@ -78,12 +78,7 @@ String groundedConceptFor(String name, String concept, String grounding) {
       'How "$name" has appeared in the scene so far:\n$g';
 }
 
-String buildChatExcerptBlock({
-  required List<ChatTurn> turns,
-  String recap = '',
-  List<String> memoryCards = const [],
-  required int maxChars,
-}) {
+String buildChatExcerptBlock({required List<ChatTurn> turns, String recap = '', List<String> memoryCards = const [], required int maxChars}) {
   if (maxChars <= 0) return '';
   final sections = <String>[];
   var used = 0;

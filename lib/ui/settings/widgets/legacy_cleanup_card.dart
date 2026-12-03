@@ -72,10 +72,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
         TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
         ElevatedButton(
           onPressed: () => Navigator.of(context).pop(true),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           child: const Text('Delete old models'),
         ),
       ],
@@ -86,9 +83,7 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
     final freed = await LegacyModelCleanup.reclaim(root);
     if (!mounted) return;
     setState(() => _working = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Freed ${formatBytes(freed)} of disk space'), duration: const Duration(seconds: 3)),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Freed ${formatBytes(freed)} of disk space'), duration: const Duration(seconds: 3)));
     await _scan();
   }
 
@@ -132,17 +127,10 @@ class _LegacyCleanupCardState extends State<LegacyCleanupCard> {
                 child: ElevatedButton.icon(
                   onPressed: _working ? null : _confirmAndReclaim,
                   icon: _working
-                      ? SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)),
-                        )
+                      ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)))
                       : const Icon(Icons.cleaning_services_outlined, size: 16),
                   label: Text('Reclaim ${formatBytes(total)}'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.formAccentOf(context),
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
                 ),
               ),
             ],

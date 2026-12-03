@@ -29,13 +29,7 @@ import 'package:front_porch_ai/services/group_member_start.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-FrontPorchExtensions memberCopyFromGroupSeed(
-  FrontPorchExtensions? ext,
-  String definitionJson,
-  String mid, {
-  String? originId,
-  String? legacyId,
-}) {
+FrontPorchExtensions memberCopyFromGroupSeed(FrontPorchExtensions? ext, String definitionJson, String mid, {String? originId, String? legacyId}) {
   final base = ext ?? FrontPorchExtensions();
   final seeds = parseGroupRealismSeeds(definitionJson);
   final seed =
@@ -98,9 +92,7 @@ Future<void> moveGroupSeedsOntoMembers(AppDatabase db, String groupId, String de
       originId: GroupMember.fromRow(row).originStableId,
       legacyId: stableGroupIdFrom(row.avatarFilename, row.name),
     );
-    await db.updateGroupMember(
-      GroupMembersCompanion(id: Value(row.id), frontPorchExtensions: Value(encodeMemberFrontPorch(next))),
-    );
+    await db.updateGroupMember(GroupMembersCompanion(id: Value(row.id), frontPorchExtensions: Value(encodeMemberFrontPorch(next))));
   }
 }
 

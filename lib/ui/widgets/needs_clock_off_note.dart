@@ -25,8 +25,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 class NeedsClockOffNote extends StatelessWidget {
   const NeedsClockOffNote({super.key, this.clockOn, this.padding = const EdgeInsets.only(top: 6)});
 
-  static const text =
-      'With Passage of time off, hunger, bathroom and energy wear a little each reply; the rest move only when the story says so.';
+  static const text = 'With Passage of time off, hunger, bathroom and energy wear a little each reply; the rest move only when the story says so.';
 
   final bool? clockOn;
   final EdgeInsetsGeometry padding;

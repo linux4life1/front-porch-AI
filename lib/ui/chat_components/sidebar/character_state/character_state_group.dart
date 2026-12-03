@@ -221,22 +221,10 @@ class CharacterStateGroupState extends State<CharacterStateGroup> {
         return BondBars(chat: chat, member: widget.isGroup ? member : null);
       case 'fixation':
         return widget.isGroup
-            ? FixationChip(
-                topic: chat.getFixationForGroupCharacter(member!) ?? '',
-                lifespan: chat.getFixationLifespanForGroupCharacter(member),
-                compact: false,
-              )
-            : FixationChip(
-                topic: chat.relationshipService.activeFixation,
-                lifespan: chat.relationshipService.fixationLifespan,
-                compact: false,
-              );
+            ? FixationChip(topic: chat.getFixationForGroupCharacter(member!) ?? '', lifespan: chat.getFixationLifespanForGroupCharacter(member), compact: false)
+            : FixationChip(topic: chat.relationshipService.activeFixation, lifespan: chat.relationshipService.fixationLifespan, compact: false);
       case 'needs':
-        return NeedsLeaf(
-          chat: chat,
-          member: widget.isGroup ? member : null,
-          pulseInTrouble: widget.moodLook.portraitOn,
-        );
+        return NeedsLeaf(chat: chat, member: widget.isGroup ? member : null, pulseInTrouble: widget.moodLook.portraitOn);
       case 'boons_bogies':
         return BbLine(chat: chat, member: widget.isGroup ? member : null, onJumpToMessage: widget.onJumpToMessage);
       case 'ambitions':

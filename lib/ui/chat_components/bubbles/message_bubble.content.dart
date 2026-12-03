@@ -64,8 +64,7 @@ List<Widget> messageBubbleContentChildren(
                   style: TextStyle(fontSize: 11, color: ChatColors.thoughtInkOf(context), fontStyle: FontStyle.italic),
                 ),
               ),
-            if (message.thinkingContent != null)
-              LiveThoughtBody(text: message.thinkingContent!, followLatest: widget.followStreamingReplies),
+            if (message.thinkingContent != null) LiveThoughtBody(text: message.thinkingContent!, followLatest: widget.followStreamingReplies),
           ],
         ),
       ),
@@ -108,24 +107,13 @@ List<Widget> messageBubbleContentChildren(
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  thoughtOpen ? Icons.expand_more : Icons.chevron_right,
-                  size: 20,
-                  color: AppColors.textSecondary(context),
-                ),
+                Icon(thoughtOpen ? Icons.expand_more : Icons.chevron_right, size: 20, color: AppColors.textSecondary(context)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: ChatColors.thoughtChipOf(context),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  decoration: BoxDecoration(color: ChatColors.thoughtChipOf(context), borderRadius: BorderRadius.circular(12)),
                   child: Text(
                     'Thought',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ChatColors.thoughtInkOf(context),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 12, color: ChatColors.thoughtInkOf(context), fontWeight: FontWeight.w500),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -135,21 +123,13 @@ List<Widget> messageBubbleContentChildren(
           ),
         ),
       ),
-    if (_liveThinkHere(widget) &&
-        !message.isUser &&
-        message.thinkingStartTime != null &&
-        message.thinkingDurationMs == 0)
+    if (_liveThinkHere(widget) && !message.isUser && message.thinkingStartTime != null && message.thinkingDurationMs == 0)
       LiveThinkingTimer(startMs: message.thinkingStartTime!, generating: true),
     SelectableBubbleBody(
-      child: selectable.length == 1
-          ? selectable.first
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: selectable),
+      child: selectable.length == 1 ? selectable.first : Column(crossAxisAlignment: CrossAxisAlignment.start, children: selectable),
     ),
     if (message.activeMetadata?['image_path'] is String)
-      InlineChatImage(
-        path: message.activeMetadata!['image_path'] as String,
-        prompt: message.activeMetadata!['image_prompt'] as String?,
-      ),
+      InlineChatImage(path: message.activeMetadata!['image_path'] as String, prompt: message.activeMetadata!['image_prompt'] as String?),
     if (message.activeMetadata != null)
       MessageRealismIndicator(
         metadata: message.activeMetadata!,
@@ -165,7 +145,5 @@ bool _liveThinkHere(MessageBubble widget) {
   if (widget.isGenerating != null) return widget.isGenerating!;
   final chat = widget.chatService;
   if (chat == null) return true;
-  return chat.isGenerating &&
-      chat.generationPhase != GenerationPhase.impersonating &&
-      widget.index == chat.messages.length - 1;
+  return chat.isGenerating && chat.generationPhase != GenerationPhase.impersonating && widget.index == chat.messages.length - 1;
 }

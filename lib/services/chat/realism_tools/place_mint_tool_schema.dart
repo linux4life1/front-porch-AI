@@ -10,12 +10,7 @@
 import 'package:front_porch_ai/services/chat/realism_tools/realism_tool_names.dart';
 
 Map<String, dynamic> _strField(String description) => {'type': 'string', 'description': description};
-Map<String, dynamic> _tool(
-  String name,
-  String description,
-  Map<String, Map<String, dynamic>> fields,
-  List<String> required,
-) => {
+Map<String, dynamic> _tool(String name, String description, Map<String, Map<String, dynamic>> fields, List<String> required) => {
   'type': 'function',
   'function': {
     'name': name,
@@ -47,10 +42,5 @@ final Map<String, Map<String, dynamic>> kPlaceMintFields = {
 };
 
 final List<Map<String, dynamic>> kPlaceMintTools = [
-  _tool(
-    kPlaceMintTool,
-    'Report a drafted place for the scene: a short description and 3–5 lore entries.',
-    kPlaceMintFields,
-    const [],
-  ),
+  _tool(kPlaceMintTool, 'Report a drafted place for the scene: a short description and 3–5 lore entries.', kPlaceMintFields, const []),
 ];

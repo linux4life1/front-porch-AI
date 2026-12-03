@@ -209,9 +209,7 @@ class AdvancedLaunchOptions extends StatelessWidget {
               final backendManager = Provider.of<BackendManager>(ctx, listen: false);
               final storage = Provider.of<StorageService>(ctx, listen: false);
               final canRestart =
-                  launchOptionsApply(storage) &&
-                  backendManager.backendPath != null &&
-                  _launchModelExists(storage.backendSettings.lastUsedModelPath);
+                  launchOptionsApply(storage) && backendManager.backendPath != null && _launchModelExists(storage.backendSettings.lastUsedModelPath);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -16,9 +16,7 @@ class KcppsModelField extends StatelessWidget {
 
   String _label(String path) {
     final size = c.modelSizes[path];
-    return size == null
-        ? p.basename(path)
-        : '${p.basename(path)} (${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB)';
+    return size == null ? p.basename(path) : '${p.basename(path)} (${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB)';
   }
 
   @override

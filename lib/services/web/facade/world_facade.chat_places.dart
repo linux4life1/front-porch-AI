@@ -153,10 +153,7 @@ class WorldChatPlacesRelay {
     final primaryId = chat.chatPrimaryWorldId;
     final author = primaryId == null ? null : worlds.climateAuthorFor(primaryId);
     if (author == null) {
-      return {
-        'ok': false,
-        'error': primaryId == null ? 'No setting — weather stays off' : 'This setting is lore-only — no weather',
-      };
+      return {'ok': false, 'error': primaryId == null ? 'No setting — weather stays off' : 'This setting is lore-only — no weather'};
     }
     Biome? biome = Biome.builtInById(biomeId);
     if (biome == null && biomeId.startsWith('world:')) {

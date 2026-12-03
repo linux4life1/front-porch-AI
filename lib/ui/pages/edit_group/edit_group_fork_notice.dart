@@ -115,27 +115,14 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
           const SizedBox(height: 10),
           Text(
             'FILLED IN FROM THAT CHAT',
-            style: TextStyle(
-              fontSize: 11,
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context)),
           ),
-          if (realismGap)
-            _ForkRow(
-              title: 'Realism on · Needs ${source.needsOn ? 'on' : 'off'}',
-              subtitle: 'Neutral starting values for every member',
-            ),
+          if (realismGap) _ForkRow(title: 'Realism on · Needs ${source.needsOn ? 'on' : 'off'}', subtitle: 'Neutral starting values for every member'),
           if (meet != null) _ForkRow(title: meet, subtitle: 'The world the chat is in'),
           _ForkRow(
             title: host == null ? "Read the original character's lorebook" : "Read $host's lorebook",
             subtitle: 'Turns on Inherit. Your open chats start reading it too.',
-            trailing: Switch(
-              key: const ValueKey('edit-group-fork-inherit'),
-              value: widget.inheritOn,
-              onChanged: widget.onInheritChanged,
-            ),
+            trailing: Switch(key: const ValueKey('edit-group-fork-inherit'), value: widget.inheritOn, onChanged: widget.onInheritChanged),
           ),
           if (!widget.applied) ...[
             const SizedBox(height: 10),
@@ -153,10 +140,7 @@ class _EditGroupForkNoticeState extends State<EditGroupForkNotice> {
                 FilledButton(
                   key: const ValueKey('edit-group-fork-use'),
                   onPressed: () => widget.onUseSettings(source),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: AppColors.onAccentOf(context)),
                   child: const Text("Use the chat's settings"),
                 ),
               ],

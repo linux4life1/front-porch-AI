@@ -91,14 +91,7 @@ class ChatService extends ChangeNotifier {
     notify: notifyListeners,
   );
 
-  late final _bindings = ChatBindings(
-    kobold: _koboldService,
-    storage: _storageService,
-    bound: _bound,
-    life: _life,
-    wiring: _wiring,
-    notify: notifyListeners,
-  );
+  late final _bindings = ChatBindings(kobold: _koboldService, storage: _storageService, bound: _bound, life: _life, wiring: _wiring, notify: notifyListeners);
 
   MediaDoor get mediaDoor => _wiring.mediaDoor;
 
@@ -122,8 +115,7 @@ class ChatService extends ChangeNotifier {
   bool get callMode => controlsDoor.callMode;
   set callMode(bool value) => controlsDoor.setCallMode(value);
 
-  List<Objective> getObjectivesForGroupCharacter(CharacterCard character) =>
-      objectivesDoor.getObjectivesForGroupCharacter(character);
+  List<Objective> getObjectivesForGroupCharacter(CharacterCard character) => objectivesDoor.getObjectivesForGroupCharacter(character);
 
   RealismGraph get realism => _wiring.realism;
   Biome get activeChatBiome => realism.weather.activeChatBiome;
@@ -284,11 +276,9 @@ class ChatService extends ChangeNotifier {
 
   Future<void> setPassageOfTimeEnabled(bool enabled) => controlsDoor.setPassageOfTimeEnabled(enabled);
 
-  Future<void> setMemberAfterglowEnabled(CharacterCard member, bool on) =>
-      entryDoor.members.setMemberAfterglowEnabled(member, on);
+  Future<void> setMemberAfterglowEnabled(CharacterCard member, bool on) => entryDoor.members.setMemberAfterglowEnabled(member, on);
 
-  Future<void> setMemberPocketsDefault(CharacterCard member, bool on) =>
-      entryDoor.members.setMemberPocketsDefault(member, on);
+  Future<void> setMemberPocketsDefault(CharacterCard member, bool on) => entryDoor.members.setMemberPocketsDefault(member, on);
 
   bool get chaosNsfwEnabled => realism.chaos.chaosNsfwEnabled;
 
@@ -297,13 +287,11 @@ class ChatService extends ChangeNotifier {
   void editMessage(int index, String newText) => editsDoor.editor.edit(index, newText);
   bool get isGrowthPassRunning => realism.growthPassRunning;
 
-  Future<List<Objective>> getActiveObjectivesFor(CharacterCard character) =>
-      objectivesDoor.getActiveObjectivesFor(character);
+  Future<List<Objective>> getActiveObjectivesFor(CharacterCard character) => objectivesDoor.getActiveObjectivesFor(character);
 
   AppearanceSettings get appearance => _storageService.appearance;
 
-  String? get absenceBannerPhrase =>
-      _storageService.realismSettings.absenceBannerEnabled ? sessionStore.absencePhrase : null;
+  String? get absenceBannerPhrase => _storageService.realismSettings.absenceBannerEnabled ? sessionStore.absencePhrase : null;
 
   Future<void> commitChatLorebookEdit() async {
     notifyListeners();

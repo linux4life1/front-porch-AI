@@ -4,13 +4,7 @@ import '../theme/app_colors.dart';
 import '../theme/creator_palette.dart';
 
 class AlternateGreetingsSlider extends StatelessWidget {
-  const AlternateGreetingsSlider({
-    super.key,
-    required this.value,
-    required this.accentColor,
-    required this.onChanged,
-    this.formatLabel,
-  });
+  const AlternateGreetingsSlider({super.key, required this.value, required this.accentColor, required this.onChanged, this.formatLabel});
 
   final int value;
   final Color accentColor;
@@ -37,10 +31,7 @@ class AlternateGreetingsSlider extends StatelessWidget {
         ),
         SizedBox(
           width: 80,
-          child: Text(
-            label,
-            style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 13),
-          ),
+          child: Text(label, style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 13)),
         ),
       ],
     );

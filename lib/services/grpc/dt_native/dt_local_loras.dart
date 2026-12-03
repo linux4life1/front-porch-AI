@@ -83,16 +83,15 @@ Future<List<DrawThingsLoraEntry>> drawThingsLoraFilesIn(Directory modelsDir) asy
           if (version.isNotEmpty) versions[file] = version;
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
   final files = named.toList()..sort();
   return [for (final file in files) DrawThingsLoraEntry(file, versions[file] ?? '')];
 }
 
-List<DrawThingsLoraEntry> drawThingsMergeLoraVersions({
-  required List<DrawThingsLoraEntry> listed,
-  required List<DrawThingsLoraEntry> catalog,
-}) {
+List<DrawThingsLoraEntry> drawThingsMergeLoraVersions({required List<DrawThingsLoraEntry> listed, required List<DrawThingsLoraEntry> catalog}) {
   final versions = <String, String>{};
   for (final row in catalog) {
     final file = drawThingsLoraBasename(row.file);
@@ -118,10 +117,7 @@ List<DrawThingsLoraEntry> drawThingsMergeLoraVersions({
   return out;
 }
 
-List<DrawThingsLoraEntry> drawThingsCombineLoras({
-  required List<DrawThingsLoraEntry> echoed,
-  required List<DrawThingsLoraEntry> local,
-}) {
+List<DrawThingsLoraEntry> drawThingsCombineLoras({required List<DrawThingsLoraEntry> echoed, required List<DrawThingsLoraEntry> local}) {
   if (echoed.isEmpty) return local;
   return drawThingsMergeLoraVersions(listed: echoed, catalog: local);
 }

@@ -20,12 +20,7 @@ import 'realism_tool_names.dart';
 
 Map<String, dynamic> _strField(String description) => {'type': 'string', 'description': description};
 
-Map<String, dynamic> _tool(
-  String name,
-  String description,
-  Map<String, Map<String, dynamic>> fields,
-  List<String> required,
-) => {
+Map<String, dynamic> _tool(String name, String description, Map<String, Map<String, dynamic>> fields, List<String> required) => {
   'type': 'function',
   'function': {
     'name': name,
@@ -44,10 +39,5 @@ final Map<String, Map<String, dynamic>> kBogeyBeatFields = {
 };
 
 final List<Map<String, dynamic>> kBogeyBeatEvalTools = [
-  _tool(
-    kBogeyBeatToolName,
-    'Report which flaw this moment invites and how the last one landed.',
-    kBogeyBeatFields,
-    const ['hook'],
-  ),
+  _tool(kBogeyBeatToolName, 'Report which flaw this moment invites and how the last one landed.', kBogeyBeatFields, const ['hook']),
 ];

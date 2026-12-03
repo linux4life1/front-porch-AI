@@ -70,7 +70,9 @@ class WebServerHost extends ChangeNotifier {
         final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, candidate);
         await probe.close();
         return candidate;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     return null;
   }
@@ -113,7 +115,9 @@ class WebServerHost extends ChangeNotifier {
         debugPrint('[WebServerHost] Restart after the database was swapped failed: $e');
         try {
           await stop();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
         notifyListeners();
       }
     }());
@@ -176,7 +180,9 @@ class WebServerHost extends ChangeNotifier {
       await settings.setWebServerEnabled(false);
       try {
         await stop();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       return false;
     }
   }
@@ -247,9 +253,7 @@ class WebServerHost extends ChangeNotifier {
     await auth.sessions.sweep();
 
     final chatService = _services.chat;
-    final streamHub = _streamHub = chatService != null
-        ? StreamHub(chatService.tokenStream, () => chatService.isGenerating)
-        : null;
+    final streamHub = _streamHub = chatService != null ? StreamHub(chatService.tokenStream, () => chatService.isGenerating) : null;
 
     _relays.attachLive(streamHub);
 

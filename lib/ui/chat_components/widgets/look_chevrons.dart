@@ -44,10 +44,7 @@ class LookChevronBar extends StatelessWidget {
             decoration: BoxDecoration(color: scrim, borderRadius: BorderRadius.circular(20)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                _chevron(Icons.chevron_left, 'Previous look', -1, fg),
-                _chevron(Icons.chevron_right, 'Next look', 1, fg),
-              ],
+              children: [_chevron(Icons.chevron_left, 'Previous look', -1, fg), _chevron(Icons.chevron_right, 'Next look', 1, fg)],
             ),
           ),
         ),

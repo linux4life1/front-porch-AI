@@ -92,8 +92,7 @@ class AppearanceSettings with SettingsBase {
   bool get accentAdjusted {
     final accent = _accent;
     final base = _theme.palettes;
-    return accent != null &&
-        fitAccent(accent, isDark ? base.dark : base.light, dark: isDark, minRatio: accentMinRatio(_theme)).adjusted;
+    return accent != null && fitAccent(accent, isDark ? base.dark : base.light, dark: isDark, minRatio: accentMinRatio(_theme)).adjusted;
   }
 
   void load() {
@@ -115,11 +114,9 @@ class AppearanceSettings with SettingsBase {
     _moodDrama = _drama(prefs?.getDouble(k('mood_drama')), kMoodDramaDefault);
   }
 
-  static double _unit(double? value, double fallback) =>
-      value == null || value.isNaN ? fallback : value.clamp(0.0, 1.0);
+  static double _unit(double? value, double fallback) => value == null || value.isNaN ? fallback : value.clamp(0.0, 1.0);
 
-  static double _drama(double? value, double fallback) =>
-      value == null || value.isNaN ? fallback : value.clamp(kMoodDramaMin, kMoodDramaMax);
+  static double _drama(double? value, double fallback) => value == null || value.isNaN ? fallback : value.clamp(kMoodDramaMin, kMoodDramaMax);
 
   Future<void> setTheme(AppThemeId value) async {
     if (_theme == value) return;

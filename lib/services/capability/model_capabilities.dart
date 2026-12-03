@@ -59,8 +59,7 @@ class ModelApiCapabilities {
 
   final bool advertisesTools;
 
-  const ModelApiCapabilities({this.vision = false, this.toolCalling = false, bool? advertisesTools})
-    : advertisesTools = advertisesTools ?? toolCalling;
+  const ModelApiCapabilities({this.vision = false, this.toolCalling = false, bool? advertisesTools}) : advertisesTools = advertisesTools ?? toolCalling;
 
   factory ModelApiCapabilities.fromOpenRouterEntry(Map<dynamic, dynamic> entry) {
     bool vision = false;
@@ -104,8 +103,7 @@ class ModelApiCapabilities {
 
 bool isNanoGptUrl(String apiUrl) => apiUrl.toLowerCase().contains('nano-gpt');
 
-bool isCapabilityMetadataProviderUrl(String apiUrl) =>
-    apiUrl.toLowerCase().contains('openrouter.ai') || isNanoGptUrl(apiUrl);
+bool isCapabilityMetadataProviderUrl(String apiUrl) => apiUrl.toLowerCase().contains('openrouter.ai') || isNanoGptUrl(apiUrl);
 
 Uri? originEndpointUri(String apiUrl, String endpointPath) {
   final uri = Uri.tryParse(apiUrl.trim());

@@ -35,9 +35,7 @@ class OneShotEvalRow extends StatelessWidget {
     final storage = Provider.of<StorageService>(context);
     final value = storage.realismSettings.oneShotMode;
     final accent = AppColors.journalAccentOf(context);
-    final ValueChanged<OneShotMode>? onChanged = chat.isGenerating
-        ? null
-        : (mode) => storage.realismSettings.setOneShotMode(mode);
+    final ValueChanged<OneShotMode>? onChanged = chat.isGenerating ? null : (mode) => storage.realismSettings.setOneShotMode(mode);
 
     Widget pill(OneShotMode mode, String name) {
       final selected = value == mode;
@@ -81,8 +79,7 @@ class OneShotEvalRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (dragHandle != null)
-                GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: dragHandle!),
+              if (dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: dragHandle!),
               const SizedBox(width: 5),
               Icon(Icons.speed, size: 14, color: AppColors.iconSecondary(context)),
               const SizedBox(width: 5),

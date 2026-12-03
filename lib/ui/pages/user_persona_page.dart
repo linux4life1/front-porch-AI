@@ -53,12 +53,8 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
     _nameController = TextEditingController();
     _personaController = TextEditingController();
 
-    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))
-      ..repeat(reverse: true);
-    _headerGlowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 0.7,
-    ).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
+    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
+    _headerGlowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
   }
 
   @override
@@ -112,12 +108,7 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
   }
 
   Future<void> _pickAvatar() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImage,
-      type: FileType.image,
-      allowMultiple: false,
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, type: FileType.image, allowMultiple: false);
 
     if (result != null && result.files.isNotEmpty) {
       final path = await PickerPrefs.localPathOrTemp(result.files.single);
@@ -143,13 +134,7 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
         );
         await service.updatePersona(updated);
       } else {
-        await service.createPersona(
-          _titleController.text,
-          _nameController.text,
-          personaText,
-          _avatarPath,
-          birthday: _birthday,
-        );
+        await service.createPersona(_titleController.text, _nameController.text, personaText, _avatarPath, birthday: _birthday);
       }
 
       _cancelEditing();
@@ -172,12 +157,7 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
   }
 
   Future<void> _importPersona() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
 
     if (result != null && result.files.isNotEmpty) {
       final jsonPath = await PickerPrefs.localPathOrTemp(result.files.single);
@@ -196,10 +176,7 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
                 children: [
                   Icon(Icons.download_done, color: StatusColors.successOf(context), size: 18),
                   const SizedBox(width: 8),
-                  Text(
-                    'Imported "${imported.name}" successfully',
-                    style: TextStyle(color: AppColors.textPrimary(context)),
-                  ),
+                  Text('Imported "${imported.name}" successfully', style: TextStyle(color: AppColors.textPrimary(context))),
                 ],
               ),
               backgroundColor: AppColors.surfaceContainerOf(context),
@@ -373,10 +350,7 @@ class _UserPersonaPageState extends State<UserPersonaPage> with SingleTickerProv
               Provider.of<UserPersonaService>(context, listen: false).deletePersona(persona.id);
               Navigator.of(context).pop();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StatusColors.alertFill,
-              foregroundColor: StatusColors.onFill,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StatusColors.alertFill, foregroundColor: StatusColors.onFill),
             child: const Text('Delete'),
           ),
         ],

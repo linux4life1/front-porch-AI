@@ -93,8 +93,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
     final amber = StudioColors.amberOf(context);
     final muted = StudioColors.mutedOf(context);
     final pills = [
-      if (q.condition == InterviewCondition.relationship)
-        _pill('Asked only when a relationship is set', amber, amber, 0.5),
+      if (q.condition == InterviewCondition.relationship) _pill('Asked only when a relationship is set', amber, amber, 0.5),
       if (q.condition == InterviewCondition.nsfw) _pill('Asked only when 18+ is on', amber, amber, 0.5),
       if (q.isEdited) _pill('Edited · kept as written', muted, StudioColors.lineOf(context)),
     ];
@@ -116,10 +115,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
                   width: 24,
                   height: 44,
                   child: Center(
-                    child: CustomPaint(
-                      size: const Size.square(18),
-                      painter: _SixDots(_handle.hasFocus ? amber : StudioColors.faintOf(context)),
-                    ),
+                    child: CustomPaint(size: const Size.square(18), painter: _SixDots(_handle.hasFocus ? amber : StudioColors.faintOf(context))),
                   ),
                 ),
               ),
@@ -182,12 +178,7 @@ class _InterviewQuestionRowState extends State<InterviewQuestionRow> {
       maxLines: null,
       keyboardType: TextInputType.multiline,
       onChanged: widget.onChanged,
-      style: TextStyle(
-        fontSize: 14,
-        height: 1.45,
-        letterSpacing: 0,
-        color: q.isConditional ? StudioColors.proseOf(context) : StudioColors.inkOf(context),
-      ),
+      style: TextStyle(fontSize: 14, height: 1.45, letterSpacing: 0, color: q.isConditional ? StudioColors.proseOf(context) : StudioColors.inkOf(context)),
       decoration: InputDecoration(
         isDense: true,
         filled: true,

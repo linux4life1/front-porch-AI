@@ -42,10 +42,7 @@ class GreetingToneSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          subtitle ??
-              (greetingCount == 0
-                  ? 'Tone for the first message.'
-                  : 'Select up to ${greetingCount + 1} \u2014 one per greeting.'),
+          subtitle ?? (greetingCount == 0 ? 'Tone for the first message.' : 'Select up to ${greetingCount + 1} \u2014 one per greeting.'),
           style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11),
         ),
         const SizedBox(height: 8),
@@ -74,13 +71,8 @@ class GreetingToneSelector extends StatelessWidget {
               selectedColor: p?.chipSelectedFill ?? accentColor.withValues(alpha: 0.15),
               backgroundColor: p?.raise ?? AppColors.surfaceContainerOf(context),
               checkmarkColor: p?.chipSelectedInk ?? accentColor,
-              labelStyle: TextStyle(
-                color: isSelected ? p?.chipSelectedInk ?? accentColor : p?.ink ?? AppColors.textSecondary(context),
-                fontSize: 13,
-              ),
-              side: p != null
-                  ? BorderSide.none
-                  : BorderSide(color: isSelected ? accentColor : AppColors.borderOf(context)),
+              labelStyle: TextStyle(color: isSelected ? p?.chipSelectedInk ?? accentColor : p?.ink ?? AppColors.textSecondary(context), fontSize: 13),
+              side: p != null ? BorderSide.none : BorderSide(color: isSelected ? accentColor : AppColors.borderOf(context)),
             );
           }).toList(),
         ),

@@ -51,22 +51,10 @@ Future<void> importHomeByafFiles(
       await v2Service.saveCardAsPng(card, pngPath, parsed.extractedImagePath);
       final imported = await repo.importCharacter(File(pngPath));
       if (imported != null) {
-        await applyByafGalleryLooks(
-          repo: repo,
-          imported: imported,
-          galleryImagePaths: parsed.galleryImagePaths,
-          importGalleryImages: true,
-        );
+        await applyByafGalleryLooks(repo: repo, imported: imported, galleryImagePaths: parsed.galleryImagePaths, importGalleryImages: true);
         final genSettings = applySettings ? byafService.toGenerationSettings(parsed) : null;
         final db = await AppDatabase.instance();
-        await byafService.importSession(
-          db,
-          parsed,
-          imported,
-          includeMessages: importChats,
-          genSettings: genSettings,
-          persona: persona,
-        );
+        await byafService.importSession(db, parsed, imported, includeMessages: importChats, genSettings: genSettings, persona: persona);
       } else {
         deleteByafTempImages(parsed.galleryImagePaths);
       }

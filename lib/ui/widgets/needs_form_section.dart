@@ -82,11 +82,7 @@ class NeedsFormSection extends StatelessWidget {
         const SizedBox(height: 24),
         Text(
           'Needs Simulation',
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-            color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
         ),
         const SizedBox(height: 8),
 
@@ -103,8 +99,7 @@ class NeedsFormSection extends StatelessWidget {
               RealismFormSection.buildToggleRow(
                 icon: Icons.battery_std,
                 label: 'Needs Simulation',
-                subtitle:
-                    'Hunger etc. (higher = more sated/less urgent; 100=full, 0=critical) — influences prompts & behavior when low',
+                subtitle: 'Hunger etc. (higher = more sated/less urgent; 100=full, 0=critical) — influences prompts & behavior when low',
                 value: enabled,
                 onChanged: onEnabledChanged,
                 context: context,
@@ -114,61 +109,19 @@ class NeedsFormSection extends StatelessWidget {
               if (enabled) ...[
                 const SizedBox(height: 16),
 
-                _needsSlider(
-                  label: 'Hunger',
-                  needKey: 'hunger',
-                  value: baselineHunger,
-                  onChanged: onBaselineHungerChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Hunger', needKey: 'hunger', value: baselineHunger, onChanged: onBaselineHungerChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Bladder',
-                  needKey: 'bladder',
-                  value: baselineBladder,
-                  onChanged: onBaselineBladderChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Bladder', needKey: 'bladder', value: baselineBladder, onChanged: onBaselineBladderChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Energy',
-                  needKey: 'energy',
-                  value: baselineEnergy,
-                  onChanged: onBaselineEnergyChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Energy', needKey: 'energy', value: baselineEnergy, onChanged: onBaselineEnergyChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Social',
-                  needKey: 'social',
-                  value: baselineSocial,
-                  onChanged: onBaselineSocialChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Social', needKey: 'social', value: baselineSocial, onChanged: onBaselineSocialChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Fun',
-                  needKey: 'fun',
-                  value: baselineFun,
-                  onChanged: onBaselineFunChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Fun', needKey: 'fun', value: baselineFun, onChanged: onBaselineFunChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Hygiene',
-                  needKey: 'hygiene',
-                  value: baselineHygiene,
-                  onChanged: onBaselineHygieneChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Hygiene', needKey: 'hygiene', value: baselineHygiene, onChanged: onBaselineHygieneChanged, context: context),
                 const SizedBox(height: 12),
-                _needsSlider(
-                  label: 'Comfort',
-                  needKey: 'comfort',
-                  value: baselineComfort,
-                  onChanged: onBaselineComfortChanged,
-                  context: context,
-                ),
+                _needsSlider(label: 'Comfort', needKey: 'comfort', value: baselineComfort, onChanged: onBaselineComfortChanged, context: context),
 
                 const SizedBox(height: 16),
                 Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4)),
@@ -187,20 +140,11 @@ class NeedsFormSection extends StatelessWidget {
                 Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4)),
                 const SizedBox(height: 12),
 
-                Text(
-                  'Pace',
-                  style: TextStyle(
-                    color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-                    fontSize: 12,
-                  ),
-                ),
+                Text('Pace', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 12)),
                 const SizedBox(height: 4),
                 Text(
                   'How fast needs drop as time passes. A meal or a bath stays the same.',
-                  style: TextStyle(
-                    color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11),
                 ),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
@@ -243,10 +187,7 @@ class NeedsFormSection extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            Text(
-              '$value / 100',
-              style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 12),
-            ),
+            Text('$value / 100', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 12)),
             Switch(
               value: alive,
               onChanged: onNeedsOffChanged == null
@@ -273,13 +214,7 @@ class NeedsFormSection extends StatelessWidget {
             thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
             overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
           ),
-          child: Slider(
-            value: value.toDouble(),
-            min: 0,
-            max: 100,
-            divisions: 100,
-            onChanged: (d) => onChanged(d.round()),
-          ),
+          child: Slider(value: value.toDouble(), min: 0, max: 100, divisions: 100, onChanged: (d) => onChanged(d.round())),
         ),
       ],
     );

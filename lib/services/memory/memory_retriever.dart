@@ -168,9 +168,7 @@ class MemoryRetriever {
         for (var i = 0; i < results.length; i++) {
           final m = results[i];
           final contentPreview = m.content.length > 60 ? '${m.content.substring(0, 60)}...' : m.content;
-          debugPrint(
-            '[RAG:Memory]   #${i + 1} score=${m.score.toStringAsFixed(3)} [${m.positionStart}-${m.positionEnd}] char=${m.characterId ?? "n/a"}',
-          );
+          debugPrint('[RAG:Memory]   #${i + 1} score=${m.score.toStringAsFixed(3)} [${m.positionStart}-${m.positionEnd}] char=${m.characterId ?? "n/a"}');
           debugPrint('[RAG:Memory]       "$contentPreview"');
         }
       } else {

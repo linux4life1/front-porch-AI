@@ -104,9 +104,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
         filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.isLight(context)
-                ? AppColors.surfaceContainerOf(context)
-                : AppColors.porchAmberOf(context).withValues(alpha: 0.1),
+            color: AppColors.isLight(context) ? AppColors.surfaceContainerOf(context) : AppColors.porchAmberOf(context).withValues(alpha: 0.1),
             border: Border(top: BorderSide(color: AppColors.borderOf(context))),
           ),
           child: Column(
@@ -120,15 +118,8 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
                     children: [
                       Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.porchAmberOf(context).withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Icon(
-                          Icons.download_rounded,
-                          color: DownloadStatusColors.downloadingOf(context),
-                          size: 18,
-                        ),
+                        decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
+                        child: Icon(Icons.download_rounded, color: DownloadStatusColors.downloadingOf(context), size: 18),
                       ),
                       const SizedBox(width: 10),
 
@@ -139,11 +130,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
                           children: [
                             Text(
                               '${widget.activeDownloads.length} downloading${widget.pendingDownloads.isNotEmpty ? ' • ${widget.pendingDownloads.length} queued' : ''}',
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -168,11 +155,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
                       AnimatedRotation(
                         turns: _isExpanded ? 0.5 : 0,
                         duration: const Duration(milliseconds: 300),
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.iconSecondary(context),
-                          size: 18,
-                        ),
+                        child: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.iconSecondary(context), size: 18),
                       ),
                     ],
                   ),
@@ -240,11 +223,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
                   children: [
                     Text(
                       task.filename,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w500),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -262,12 +241,7 @@ class _DownloadQueuePanelState extends State<DownloadQueuePanel> with SingleTick
                 ),
               ),
 
-              DownloadTaskControls(
-                task: task,
-                onPause: widget.onPause,
-                onResume: widget.onResume,
-                onCancel: widget.onCancel,
-              ),
+              DownloadTaskControls(task: task, onPause: widget.onPause, onResume: widget.onResume, onCancel: widget.onCancel),
             ],
           ),
 

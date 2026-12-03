@@ -140,11 +140,7 @@ class _StoopCreatorPageState extends State<StoopCreatorPage> {
         title: Row(
           children: [
             Flexible(
-              child: Text(
-                p?.displayName ?? 'Creator',
-                style: stoopDisplay(context, size: 19),
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(p?.displayName ?? 'Creator', style: stoopDisplay(context, size: 19), overflow: TextOverflow.ellipsis),
             ),
             if (p != null) StoopVerifiedBadge(verification: p.verification, size: 18),
           ],

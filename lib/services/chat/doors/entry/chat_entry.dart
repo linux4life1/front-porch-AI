@@ -73,11 +73,8 @@ class ChatEntry {
       final sameCharacter =
           character != null &&
           _session.activeCharacter != null &&
-          ((character.dbId != null &&
-                  _session.activeCharacter!.dbId != null &&
-                  character.dbId == _session.activeCharacter!.dbId) ||
-              (character.name == _session.activeCharacter!.name &&
-                  (character.dbId == null || _session.activeCharacter!.dbId == null)));
+          ((character.dbId != null && _session.activeCharacter!.dbId != null && character.dbId == _session.activeCharacter!.dbId) ||
+              (character.name == _session.activeCharacter!.name && (character.dbId == null || _session.activeCharacter!.dbId == null)));
       if (sameCharacter && _session.messages.isNotEmpty) {
         if (character.dbId != null) {
           _session.activeCharacter = character;
@@ -124,9 +121,7 @@ class ChatEntry {
         _s.llmProvider()?.ensureManagedBackendIsRunning();
       }
 
-      if (_session.activeCharacter != null &&
-          _session.activeCharacter!.frontPorchExtensions == null &&
-          _session.activeCharacter!.imagePath != null) {
+      if (_session.activeCharacter != null && _session.activeCharacter!.frontPorchExtensions == null && _session.activeCharacter!.imagePath != null) {
         try {
           final v2Service = V2CardService();
           final reloaded = await v2Service.readCard(_session.activeCharacter!.imagePath!);
@@ -202,11 +197,7 @@ class ChatEntry {
             final ext = _session.activeCharacter!.frontPorchExtensions!;
             _realismChatSwitch = ext.realismEnabled || _s.storage.realismSettings.realismDefault;
             _bbChatSwitch = ext.boonsBogiesChoice ?? true;
-            _relationshipService.seedFromCardV2OrExt(
-              shortTermBond: ext.shortTermBond,
-              longTermBond: ext.longTermBond,
-              trustLevel: ext.trustLevel,
-            );
+            _relationshipService.seedFromCardV2OrExt(shortTermBond: ext.shortTermBond, longTermBond: ext.longTermBond, trustLevel: ext.trustLevel);
             _timeService.seedFromV2OrExt(
               dayCount: ext.dayCount.clamp(1, 9999),
               timeOfDay: ext.timeOfDay,
@@ -216,10 +207,7 @@ class ChatEntry {
             _s.graph().applySeededPassageOfTime();
             _mood.seed(ext.characterEmotion, ext.emotionIntensity);
             _nsfwService.seedFromV2OrExt(nsfwCooldownEnabled: ext.afterglowEnabled);
-            _chaosModeService.seedFromGroupOrExt(
-              ext.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault,
-              false,
-            );
+            _chaosModeService.seedFromGroupOrExt(ext.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault, false);
             _needsSimEnabled = _s.needsPass().seedNeedsSim(ext.needsSimChoice);
             _objectivesEnabled = _s.storage.realismSettings.objectivesEnabled;
             _s.controls().setChatPockets(ext.pocketsEnabled);
@@ -255,10 +243,7 @@ class ChatEntry {
               ),
             );
             _lorebookScanner.scanLatest();
-            _clockWriter.writeSlotClock(
-              _session.messages.isEmpty ? null : _session.messages.first,
-              kind: SlotClockWrite.seed,
-            );
+            _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
             if (_session.activeCharacter!.firstMessage.trim().isEmpty) {
               await _cast.greetings.applyGreetingOpeningSeed(card: _session.activeCharacter!, index: 0);
             }
@@ -268,10 +253,8 @@ class ChatEntry {
           await _s.media().seedWikiForNewSession();
           await _store.save();
           _s.objectives().resetForChatSwitch();
-          _store.isSummaryGenerating =
-              false; // secondary zero in empty subpath of setActiveCharacter (incomplete zeroing... now complete (see CLAUDE.md))
-          _isGrowthPassRunning =
-              false; // growth-pass flag zero in empty subpath of setActiveCharacter (transient guard; keep reset blocks in sync)
+          _store.isSummaryGenerating = false; // secondary zero in empty subpath of setActiveCharacter (incomplete zeroing... now complete (see CLAUDE.md))
+          _isGrowthPassRunning = false; // growth-pass flag zero in empty subpath of setActiveCharacter (transient guard; keep reset blocks in sync)
           await _growthDesk.refreshCache(); // fresh session id → scope the injection cache to it
         }
         await _s.objectives().loadActiveObjectives();

@@ -26,11 +26,7 @@ import 'growth_milestones.dart';
 import 'growth_store/growth_bogey_store.dart' show MasterLinkedCope;
 
 abstract final class LinkedOvercome {
-  static Future<int> offer(
-    GrowthMilestones milestones,
-    List<MasterLinkedCope> touched,
-    Map<String, List<int>> sources,
-  ) async {
+  static Future<int> offer(GrowthMilestones milestones, List<MasterLinkedCope> touched, Map<String, List<int>> sources) async {
     var queued = 0;
     for (final t in touched) {
       final ring = t.ring;
@@ -43,11 +39,7 @@ abstract final class LinkedOvercome {
         characterId: ring.characterId,
         kind: MilestoneKind.overcome,
         ringId: ring.id,
-        proposal: _OfferedOvercome(
-          text: ring.content,
-          sourcePositions: sources[ring.id] ?? const [],
-          offeredAt: t.after,
-        ),
+        proposal: _OfferedOvercome(text: ring.content, sourcePositions: sources[ring.id] ?? const [], offeredAt: t.after),
       );
       if (id != null) queued++;
     }
@@ -69,12 +61,10 @@ abstract final class LinkedOvercome {
 }
 
 class _OfferedOvercome extends MilestoneProposal {
-  const _OfferedOvercome({required super.text, super.sourcePositions, required this.offeredAt})
-    : super(category: BoonsBogies.kCategoryBogey);
+  const _OfferedOvercome({required super.text, super.sourcePositions, required this.offeredAt}) : super(category: BoonsBogies.kCategoryBogey);
 
   final int offeredAt;
 
   @override
-  String encode() =>
-      jsonEncode({...jsonDecode(super.encode()) as Map<String, dynamic>, BoonLink.kOfferedAtKey: offeredAt});
+  String encode() => jsonEncode({...jsonDecode(super.encode()) as Map<String, dynamic>, BoonLink.kOfferedAtKey: offeredAt});
 }

@@ -79,8 +79,7 @@ class WebLiveRelays {
           final verifying = chatService.isVerifyingRealism;
           final text = chatService.realismEvalStreamTextClean;
           final now = DateTime.now();
-          final transition =
-              !_wasEvaluatingRealism || verifying != _lastProcessingVerifying || objective != _lastProcessingObjective;
+          final transition = !_wasEvaluatingRealism || verifying != _lastProcessingVerifying || objective != _lastProcessingObjective;
           final textChanged = text.length != _lastProcessingTextLen;
           if (transition || (textChanged && now.difference(_lastProcessingSent).inMilliseconds >= 300)) {
             _lastProcessingSent = now;
@@ -107,12 +106,7 @@ class WebLiveRelays {
         if (awaitingChance != _wasAwaitingChanceTime) {
           streamHub.broadcast(
             awaitingChance
-                ? {
-                    'event': 'chance_time',
-                    'pending': true,
-                    'data': ?chatService.webChanceTimeDisplay,
-                    ...chanceTimeKindWire(chatService),
-                  }
+                ? {'event': 'chance_time', 'pending': true, 'data': ?chatService.webChanceTimeDisplay, ...chanceTimeKindWire(chatService)}
                 : {'event': 'chance_time', 'pending': false},
           );
           _wasAwaitingChanceTime = awaitingChance;
@@ -157,26 +151,17 @@ class WebLiveRelays {
         final speed = chatService.lastPerfData?['last_process_speed'];
         final perfSpeed = (measured && speed is num && speed > 0) ? speed.toDouble() : null;
         final ownElapsed =
-            (chatService.isSummaryGenerating ||
-                chatService.isGrowthPassRunning ||
-                live?.heldBy != null ||
-                chatService.prefillElapsedSeconds <= 0)
+            (chatService.isSummaryGenerating || chatService.isGrowthPassRunning || live?.heldBy != null || chatService.prefillElapsedSeconds <= 0)
             ? null
             : Duration(milliseconds: (chatService.prefillElapsedSeconds * 1000).round());
-        final estFraction = fresh
-            ? live.estimatedPromptFraction(tokensPerSecond: perfSpeed, requestElapsed: ownElapsed)
-            : null;
-        final secondsLeft = fresh
-            ? live.estimatedPromptSecondsLeft(tokensPerSecond: perfSpeed, requestElapsed: ownElapsed)
-            : null;
+        final estFraction = fresh ? live.estimatedPromptFraction(tokensPerSecond: perfSpeed, requestElapsed: ownElapsed) : null;
+        final secondsLeft = fresh ? live.estimatedPromptSecondsLeft(tokensPerSecond: perfSpeed, requestElapsed: ownElapsed) : null;
         streamHub.broadcast({
           'event': 'gen_status',
           'active': true,
           'phase': chatService.generationPhase.name,
           'elapsed': chatService.prefillElapsedSeconds,
-          'busyWith': chatService.isSummaryGenerating
-              ? 'journal'
-              : (chatService.isGrowthPassRunning ? 'growth' : live?.heldBy),
+          'busyWith': chatService.isSummaryGenerating ? 'journal' : (chatService.isGrowthPassRunning ? 'growth' : live?.heldBy),
           'queued': fresh ? live.waitingCount : 0,
           'promptCur': fresh ? live.promptCurrent : null,
           'promptTotal': fresh ? live.promptTotal : null,
@@ -244,12 +229,7 @@ class WebLiveRelays {
           final mime = (preview[0] == 0xFF && preview[1] == 0xD8) ? 'image/jpeg' : 'image/png';
           previewUrl = 'data:$mime;base64,${base64Encode(preview)}';
         }
-        streamHub.broadcast({
-          'event': 'image_progress',
-          'generating': true,
-          'progress': ?imageGen.genProgress,
-          'preview': ?previewUrl,
-        });
+        streamHub.broadcast({'event': 'image_progress', 'generating': true, 'progress': ?imageGen.genProgress, 'preview': ?previewUrl});
         _wasImageGenerating = true;
       }
 

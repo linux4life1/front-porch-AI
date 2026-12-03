@@ -77,13 +77,8 @@ class CreatorHintBox extends StatelessWidget {
         child: OutlinedButton.icon(
           key: actionKey,
           onPressed: running ? null : onAction,
-          icon: running
-              ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber))
-              : const Icon(Icons.refresh, size: 18),
-          label: Text(
-            running ? actionRunning : action,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-          ),
+          icon: running ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber)) : const Icon(Icons.refresh, size: 18),
+          label: Text(running ? actionRunning : action, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
           style: OutlinedButton.styleFrom(
             foregroundColor: amber,
             disabledForegroundColor: amber,

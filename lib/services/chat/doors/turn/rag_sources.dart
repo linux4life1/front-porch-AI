@@ -39,10 +39,7 @@ class RagSources {
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
   String _getCharacterId() => _session.ragCharacterId();
 
-  Future<({List<String> sourceIds, Set<String> sessionScoped, Set<String> readableThisChat})> sourceIds({
-    CharacterCard? guest,
-    CharacterCard? speaker,
-  }) async {
+  Future<({List<String> sourceIds, Set<String> sessionScoped, Set<String> readableThisChat})> sourceIds({CharacterCard? guest, CharacterCard? speaker}) async {
     final grouped = guest == null && _activeGroup != null;
     final memory = _d.doors.cast().memory;
     final currentId = guest != null

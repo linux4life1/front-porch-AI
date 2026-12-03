@@ -21,9 +21,7 @@ import 'dart:convert';
 import 'package:front_porch_ai/models/group_chat.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-({int dayCount, String timeOfDay, String? storyStartDate, String? storyStartTime})? parseGroupTimeSeedOf(
-  GroupChat group,
-) {
+({int dayCount, String timeOfDay, String? storyStartDate, String? storyStartTime})? parseGroupTimeSeedOf(GroupChat group) {
   final blob = parseGroupTimeSeed(group.defaultMemberRealismState, group.baselineRealismState);
   final date = group.storyStartDate;
   final time = group.storyStartTime;

@@ -40,30 +40,19 @@ class SkipChoice {
   final String label;
   final SkipVerdict verdict;
 
-  Map<String, Object?> toJson() => {
-    'label': label,
-    'minutes': verdict.minutes,
-    'until': verdict.until,
-    'slept': verdict.slept,
-  };
+  Map<String, Object?> toJson() => {'label': label, 'minutes': verdict.minutes, 'until': verdict.until, 'slept': verdict.slept};
 }
 
 class PendingSkip {
   PendingSkip._({required this.line, required this.reason, required this.clock, required this.choices});
 
-  factory PendingSkip.build({
-    required String line,
-    required SkipAskReason reason,
-    required DateTime clock,
-    SkipVerdict? guess,
-  }) {
+  factory PendingSkip.build({required String line, required SkipAskReason reason, required DateTime clock, SkipVerdict? guess}) {
     final counted = countedSkipMinutes(line);
     final offers = <SkipVerdict>[
       if (guess != null && guess.isSkip) guess,
       if (counted != null) SkipVerdict(minutes: counted, slept: guess?.slept ?? false),
       const SkipVerdict(until: 'morning', slept: true),
-      if (reason == SkipAskReason.noReading || reason == SkipAskReason.noAmount)
-        SkipVerdict(minutes: 60, slept: guess?.slept ?? false),
+      if (reason == SkipAskReason.noReading || reason == SkipAskReason.noAmount) SkipVerdict(minutes: 60, slept: guess?.slept ?? false),
     ];
     final seen = <DateTime>{};
     final choices = <SkipChoice>[];
@@ -111,9 +100,7 @@ String skipChoiceLabel(SkipVerdict verdict, DateTime clock) {
       ? 'Next morning'
       : 'Until';
   final sameDay = StoryClock.dateOnly(at) == StoryClock.dateOnly(clock);
-  final when = sameDay
-      ? StoryClock.formatClock(at)
-      : '${StoryClock.formatShortDate(at)}, ${StoryClock.formatClock(at)}';
+  final when = sameDay ? StoryClock.formatClock(at) : '${StoryClock.formatShortDate(at)}, ${StoryClock.formatClock(at)}';
   return '$head · $when';
 }
 

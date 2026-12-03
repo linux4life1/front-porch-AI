@@ -71,12 +71,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
                 style: StudioType.ui(context, size: 12.5, color: muted),
               ),
             ),
-            StoryButton(
-              'Add pair',
-              key: const ValueKey('rel-add'),
-              icon: Icons.add,
-              onPressed: names.length < 2 ? null : () => _edit(null),
-            ),
+            StoryButton('Add pair', key: const ValueKey('rel-add'), icon: Icons.add, onPressed: names.length < 2 ? null : () => _edit(null)),
           ],
         ),
         const SizedBox(height: 12),
@@ -179,10 +174,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
         decoration: BoxDecoration(
           color: StudioColors.cardOf(context),
           borderRadius: BorderRadius.circular(7),
-          border: Border.all(
-            color: on ? StudioColors.amberOf(context) : StudioColors.lineOf(context),
-            width: on ? 2 : 1,
-          ),
+          border: Border.all(color: on ? StudioColors.amberOf(context) : StudioColors.lineOf(context), width: on ? 2 : 1),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -261,18 +253,11 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 40,
-                child: Text(h.sceneId.isEmpty ? '—' : p.sceneLabelById(h.sceneId), style: StudioType.mono(context)),
-              ),
+              SizedBox(width: 40, child: Text(h.sceneId.isEmpty ? '—' : p.sceneLabelById(h.sceneId), style: StudioType.mono(context))),
               Expanded(
                 child: Text(
                   '${h.from} → ${h.to}${h.reason.isEmpty ? '' : ' · ${h.reason}'}',
-                  style: StudioType.ui(
-                    context,
-                    size: 12,
-                    color: identical(h, r.history.last) ? StudioColors.inkOf(context) : muted,
-                  ),
+                  style: StudioType.ui(context, size: 12, color: identical(h, r.history.last) ? StudioColors.inkOf(context) : muted),
                 ),
               ),
             ],
@@ -307,9 +292,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: [
-                  for (final n in names) StoryChip(n, selected: n == from, onTap: () => setLocal(() => from = n)),
-                ],
+                children: [for (final n in names) StoryChip(n, selected: n == from, onTap: () => setLocal(() => from = n))],
               ),
               const SizedBox(height: 8),
               const StoryKeyLabel('Sees'),
@@ -334,13 +317,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
               children: [
                 Text('Trust $trust/10', style: StudioType.ui(ctx, size: 12)),
                 Expanded(
-                  child: Slider(
-                    value: trust.toDouble(),
-                    min: 0,
-                    max: 10,
-                    divisions: 10,
-                    onChanged: (v) => setLocal(() => trust = v.round()),
-                  ),
+                  child: Slider(value: trust.toDouble(), min: 0, max: 10, divisions: 10, onChanged: (v) => setLocal(() => trust = v.round())),
                 ),
               ],
             ),
@@ -355,16 +332,7 @@ class _RelationshipsSectionState extends State<RelationshipsSection> {
     if (ok != true || !mounted || feeling.text.trim().isEmpty || from == to) {
       return;
     }
-    StoryContinuity.shift(
-      p,
-      from: from,
-      to: to,
-      feeling: feeling.text,
-      note: note.text,
-      subtext: subtext.text,
-      trust: trust,
-      reason: 'Edited by hand.',
-    );
+    StoryContinuity.shift(p, from: from, to: to, feeling: feeling.text, note: note.text, subtext: subtext.text, trust: trust, reason: 'Edited by hand.');
     await Provider.of<StoryRepository>(context, listen: false).saveProject(p);
     setState(() => _selected = (from, to));
   }

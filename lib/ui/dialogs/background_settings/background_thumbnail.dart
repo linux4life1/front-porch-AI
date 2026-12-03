@@ -22,13 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class BackgroundThumbnail extends StatelessWidget {
-  const BackgroundThumbnail({
-    super.key,
-    required this.label,
-    required this.assetPath,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const BackgroundThumbnail({super.key, required this.label, required this.assetPath, required this.isSelected, required this.onTap});
 
   final String label;
   final String? assetPath;
@@ -42,10 +36,7 @@ class BackgroundThumbnail extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context),
-            width: isSelected ? 3 : 1,
-          ),
+          border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context), width: isSelected ? 3 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
@@ -111,19 +102,13 @@ class CustomBackgroundThumbnail extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context),
-            width: isSelected ? 3 : 1,
-          ),
+          border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : InkColors.outlineOf(context), width: isSelected ? 3 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (filePath.isEmpty)
-              _brokenThumb(context)
-            else
-              Image.file(File(filePath), fit: BoxFit.cover, errorBuilder: (_, _, _) => _brokenThumb(context)),
+            if (filePath.isEmpty) _brokenThumb(context) else Image.file(File(filePath), fit: BoxFit.cover, errorBuilder: (_, _, _) => _brokenThumb(context)),
             Positioned(
               left: 0,
               right: 0,

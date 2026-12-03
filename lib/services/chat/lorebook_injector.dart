@@ -37,11 +37,7 @@ List<String> spliceDepthLore(List<String> lines, List<LoreDepthEntry> depthLore)
   return [...split.body, ...split.tail];
 }
 
-({List<String> body, List<String> tail}) spliceDepthLoreSplit(
-  List<String> lines,
-  List<LoreDepthEntry> depthLore, {
-  required int tailCount,
-}) {
+({List<String> body, List<String> tail}) spliceDepthLoreSplit(List<String> lines, List<LoreDepthEntry> depthLore, {required int tailCount}) {
   final cut = lines.length - tailCount.clamp(0, lines.length);
   if (depthLore.isEmpty) {
     return (body: lines.sublist(0, cut), tail: lines.sublist(cut));
@@ -92,13 +88,7 @@ class LoreInjectionResult {
   });
 
   int get approxTokens {
-    var chars =
-        beforeChar.length +
-        afterChar.length +
-        authorNoteTop.length +
-        authorNoteBottom.length +
-        examplesTop.length +
-        examplesBottom.length;
+    var chars = beforeChar.length + afterChar.length + authorNoteTop.length + authorNoteBottom.length + examplesTop.length + examplesBottom.length;
     for (final d in depthEntries) {
       chars += d.content.length;
     }
@@ -129,9 +119,7 @@ class LorebookInjector {
     final seen = <LorebookEntry>{};
     return [
       for (final ref in getEntryRefs())
-        if ((ref.entry.enabled && (ref.entry.isTriggered || ref.entry.constant || isStickyActive(ref.entry))) &&
-            seen.add(ref.entry))
-          ref,
+        if ((ref.entry.enabled && (ref.entry.isTriggered || ref.entry.constant || isStickyActive(ref.entry))) && seen.add(ref.entry)) ref,
     ];
   }
 
@@ -167,8 +155,7 @@ class LorebookInjector {
   }
 
   LoreEntryRef _pickGroupWinner(String groupName, List<LoreEntryRef> members, String sessionSeed) {
-    LoreEntryRef highestOrder(Iterable<LoreEntryRef> refs) =>
-        refs.reduce((a, b) => b.entry.order > a.entry.order ? b : a);
+    LoreEntryRef highestOrder(Iterable<LoreEntryRef> refs) => refs.reduce((a, b) => b.entry.order > a.entry.order ? b : a);
 
     final sticky = members.where((m) => isStickyActive(m.entry));
     if (sticky.isNotEmpty) return highestOrder(sticky);
@@ -306,11 +293,7 @@ class LorebookInjector {
       examplesBottom: joined(6),
       depthEntries: [
         for (final ref in (byPosition[4] ?? const <LoreEntryRef>[]))
-          LoreDepthEntry(
-            depth: ref.entry.depth < 0 ? 0 : ref.entry.depth,
-            role: ref.entry.role,
-            content: ref.entry.injectableContent,
-          ),
+          LoreDepthEntry(depth: ref.entry.depth < 0 ? 0 : ref.entry.depth, role: ref.entry.role, content: ref.entry.injectableContent),
       ],
       overflowDropped: overflow,
       injected: [for (final ref in included) '${ref.entry.displayName} (${ref.sourceLabel})'],

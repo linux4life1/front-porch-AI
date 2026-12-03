@@ -20,12 +20,7 @@ import 'dart:io';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-String sanitizeTtsText(
-  String text, {
-  required bool replaceCurlyQuotes,
-  required bool ignoreAsterisks,
-  required bool narrateQuotedOnly,
-}) {
+String sanitizeTtsText(String text, {required bool replaceCurlyQuotes, required bool ignoreAsterisks, required bool narrateQuotedOnly}) {
   var result = text;
 
   if (replaceCurlyQuotes) {
@@ -85,6 +80,8 @@ void cleanupTtsFiles(List<File> files) {
   for (final file in files) {
     try {
       file.deleteSync();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 }

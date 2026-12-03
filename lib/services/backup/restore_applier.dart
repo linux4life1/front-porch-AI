@@ -33,14 +33,8 @@ import 'package:front_porch_ai/services/backup/snapshot_files.dart';
 import 'package:front_porch_ai/services/prefs_recovery.dart';
 
 class RestoreApplier {
-  RestoreApplier({
-    required this.root,
-    required this.dbFile,
-    required this.prefs,
-    required this.nightly,
-    this.currentSchema,
-    DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  RestoreApplier({required this.root, required this.dbFile, required this.prefs, required this.nightly, this.currentSchema, DateTime Function()? now})
+    : _now = now ?? DateTime.now;
 
   final String root;
   final String dbFile;
@@ -210,11 +204,7 @@ class RestoreApplier {
     }
   }
 
-  Future<void> _place(
-    List<({String from, String to, String rel})> moves,
-    List<({String target, String? saved})> placed,
-    File? stagedDb,
-  ) async {
+  Future<void> _place(List<({String from, String to, String rel})> moves, List<({String target, String? saved})> placed, File? stagedDb) async {
     try {
       for (final m in moves) {
         String? saved;

@@ -39,13 +39,7 @@ import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
 class RealismDeps {
-  RealismDeps({
-    required this.session,
-    required this.services,
-    required this.doors,
-    required this.life,
-    required this.notify,
-  });
+  RealismDeps({required this.session, required this.services, required this.doors, required this.life, required this.notify});
 
   final ChatSessionState session;
   final RealismServices services;

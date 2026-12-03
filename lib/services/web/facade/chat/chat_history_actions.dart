@@ -26,8 +26,7 @@ import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 import 'package:front_porch_ai/services/web/util/lorebook_json.dart';
 
 class ChatHistoryActions {
-  ChatHistoryActions(this._chat, this._hub, this._notify, {File? Function(String name)? resolveSavedImage})
-    : _resolveSavedImage = resolveSavedImage;
+  ChatHistoryActions(this._chat, this._hub, this._notify, {File? Function(String name)? resolveSavedImage}) : _resolveSavedImage = resolveSavedImage;
 
   final ChatService _chat;
   final StreamHub? _hub;
@@ -100,8 +99,7 @@ class ChatHistoryActions {
     _notify();
   }
 
-  Future<String?> craftStudioPrompt(String subject, String instruction) =>
-      _chat.craftStudioPrompt(subject, instruction);
+  Future<String?> craftStudioPrompt(String subject, String instruction) => _chat.craftStudioPrompt(subject, instruction);
 
   Future<bool> insertImage(String filename, {String prompt = ''}) async {
     final file = _resolveSavedImage?.call(filename.trim());

@@ -59,10 +59,7 @@ String tokensFromPiperConfig(Map<String, dynamic> config) {
 }
 
 Map<String, String> piperMetadataFor(Map<String, dynamic> config) {
-  final language =
-      (config['language'] as Map?)?['name_english'] as String? ??
-      (config['language'] as Map?)?['code'] as String? ??
-      'unknown';
+  final language = (config['language'] as Map?)?['name_english'] as String? ?? (config['language'] as Map?)?['code'] as String? ?? 'unknown';
   return {
     'model_type': 'vits',
     'comment': 'piper', // must contain "piper" — selects the piper path

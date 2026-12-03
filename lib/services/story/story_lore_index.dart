@@ -35,9 +35,8 @@ class StoryLoreIndex {
 
   static String _text(StoryLoreEntry e) => '${e.topic}. ${e.detail}';
 
-  static Iterable<StoryLoreEntry> knownAt(StoryProject project, int act, int scene) => project.lore.where(
-    (e) => e.validFromAct < act + 1 || (e.validFromAct == act + 1 && e.validFromScene <= scene + 1),
-  );
+  static Iterable<StoryLoreEntry> knownAt(StoryProject project, int act, int scene) =>
+      project.lore.where((e) => e.validFromAct < act + 1 || (e.validFromAct == act + 1 && e.validFromScene <= scene + 1));
 
   Future<List<double>?> _embed(String text) async {
     final cached = _vectors[text];
@@ -58,8 +57,7 @@ class StoryLoreIndex {
     return na == 0 || nb == 0 ? 0 : dot / (sqrt(na) * sqrt(nb));
   }
 
-  static Set<String> _terms(String text) =>
-      text.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 3).toSet();
+  static Set<String> _terms(String text) => text.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((w) => w.length > 3).toSet();
 
   static double overlap(String query, String entry) {
     final q = _terms(query);
@@ -68,12 +66,7 @@ class StoryLoreIndex {
     return q.where(e.contains).length / q.length;
   }
 
-  Future<List<LoreHit>> search(
-    String query,
-    Iterable<StoryLoreEntry> candidates, {
-    int limit = 5,
-    List<String> preferTags = const [],
-  }) async {
+  Future<List<LoreHit>> search(String query, Iterable<StoryLoreEntry> candidates, {int limit = 5, List<String> preferTags = const []}) async {
     final entries = candidates.toList();
     if (entries.isEmpty || query.trim().isEmpty) return const [];
     final queryVector = semantic ? await _embed(query) : null;
@@ -113,11 +106,7 @@ class StoryLoreIndex {
 
   static List<StoryLoreEntry> chunkDocument(String name, String text) {
     final title = name.replaceAll(RegExp(r'\.[A-Za-z0-9]+$'), '').trim();
-    final paragraphs = text
-        .replaceAll('\r\n', '\n')
-        .split(RegExp(r'\n\s*\n'))
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty);
+    final paragraphs = text.replaceAll('\r\n', '\n').split(RegExp(r'\n\s*\n')).map((p) => p.trim()).where((p) => p.isNotEmpty);
     final chunks = <String>[];
     final current = StringBuffer();
     void flush() {
@@ -139,11 +128,7 @@ class StoryLoreIndex {
     flush();
     return [
       for (var i = 0; i < chunks.length; i++)
-        StoryLoreEntry(
-          topic: chunks.length == 1 ? title : '$title (${i + 1})',
-          detail: chunks[i],
-          relatedTo: ['file:$name'],
-        ),
+        StoryLoreEntry(topic: chunks.length == 1 ? title : '$title (${i + 1})', detail: chunks[i], relatedTo: ['file:$name']),
     ];
   }
 }

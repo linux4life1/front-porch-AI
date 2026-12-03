@@ -28,13 +28,7 @@ import 'package:front_porch_ai/utils/member_baseline_seed.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class GroupMemberStart {
-  const GroupMemberStart({
-    required this.shortTerm,
-    required this.longTerm,
-    required this.trust,
-    required this.emotion,
-    required this.emotionIntensity,
-  });
+  const GroupMemberStart({required this.shortTerm, required this.longTerm, required this.trust, required this.emotion, required this.emotionIntensity});
 
   final int shortTerm;
   final int longTerm;
@@ -42,14 +36,13 @@ class GroupMemberStart {
   final String emotion;
   final String emotionIntensity;
 
-  GroupMemberStart copyWith({int? shortTerm, int? longTerm, int? trust, String? emotion, String? emotionIntensity}) =>
-      GroupMemberStart(
-        shortTerm: shortTerm ?? this.shortTerm,
-        longTerm: longTerm ?? this.longTerm,
-        trust: trust ?? this.trust,
-        emotion: emotion ?? this.emotion,
-        emotionIntensity: emotionIntensity ?? this.emotionIntensity,
-      );
+  GroupMemberStart copyWith({int? shortTerm, int? longTerm, int? trust, String? emotion, String? emotionIntensity}) => GroupMemberStart(
+    shortTerm: shortTerm ?? this.shortTerm,
+    longTerm: longTerm ?? this.longTerm,
+    trust: trust ?? this.trust,
+    emotion: emotion ?? this.emotion,
+    emotionIntensity: emotionIntensity ?? this.emotionIntensity,
+  );
 
   Map<String, dynamic> toJson() => {
     'shortTermBond': shortTerm,
@@ -94,27 +87,15 @@ Map<String, dynamic>? _ownEntry(Map<String, dynamic> store, String mid, Iterable
 }
 
 bool _hasBonds(Map<String, dynamic> seed) =>
-    seed.containsKey(GroupRealismKeys.affection) ||
-    seed.containsKey(GroupRealismKeys.longTermScore) ||
-    seed.containsKey(GroupRealismKeys.trust);
+    seed.containsKey(GroupRealismKeys.affection) || seed.containsKey(GroupRealismKeys.longTermScore) || seed.containsKey(GroupRealismKeys.trust);
 
-({Map<String, dynamic> seed, bool fresh}) _startSeedOf(
-  Map<String, dynamic> perChar,
-  String mid,
-  Iterable<String> legacyIds,
-  FrontPorchExtensions? card,
-) {
+({Map<String, dynamic> seed, bool fresh}) _startSeedOf(Map<String, dynamic> perChar, String mid, Iterable<String> legacyIds, FrontPorchExtensions? card) {
   final own = _ownEntry(perChar, mid, legacyIds);
   if (own != null && _hasBonds(own)) return (seed: own, fresh: false);
   return (seed: {...groupMemberStartingSeed(card), ...?own}, fresh: true);
 }
 
-GroupMemberStart? groupMemberStartIn(
-  String defaultMemberJson,
-  String mid, {
-  FrontPorchExtensions? card,
-  Iterable<String> legacyIds = const [],
-}) {
+GroupMemberStart? groupMemberStartIn(String defaultMemberJson, String mid, {FrontPorchExtensions? card, Iterable<String> legacyIds = const []}) {
   final Map<String, Map<String, dynamic>> seeds;
   try {
     seeds = parseGroupRealismSeeds(defaultMemberJson);

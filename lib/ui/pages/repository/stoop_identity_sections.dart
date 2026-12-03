@@ -61,12 +61,7 @@ Widget _subLabel(BuildContext context, String text) => Padding(
   padding: const EdgeInsets.only(bottom: 4),
   child: Text(
     text.toUpperCase(),
-    style: TextStyle(
-      fontSize: 10,
-      letterSpacing: 0.8,
-      fontWeight: FontWeight.w600,
-      color: AppColors.textSecondary(context),
-    ),
+    style: TextStyle(fontSize: 10, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
   ),
 );
 

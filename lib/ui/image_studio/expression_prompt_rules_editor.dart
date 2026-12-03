@@ -15,13 +15,8 @@ Future<ExpressionPromptRules?> showExpressionPromptRulesEditor(
   String Function(String emotion, ExpressionPromptRules rules)? previewPrompt,
 }) => showWarmDialogOf<ExpressionPromptRules>(
   context,
-  builder: (_) => ExpressionPromptRulesEditor(
-    rules: rules,
-    globalDefaults: globalDefaults,
-    saveDefaults: saveDefaults,
-    originals: originals,
-    previewPrompt: previewPrompt,
-  ),
+  builder: (_) =>
+      ExpressionPromptRulesEditor(rules: rules, globalDefaults: globalDefaults, saveDefaults: saveDefaults, originals: originals, previewPrompt: previewPrompt),
 );
 
 class ExpressionPromptRulesEditor extends StatefulWidget {
@@ -56,8 +51,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
     super.dispose();
   }
 
-  ExpressionPromptRules _rules() =>
-      ExpressionPromptRules(prefix: _prefix.text, suffix: _suffix.text, replacements: _rows);
+  ExpressionPromptRules _rules() => ExpressionPromptRules(prefix: _prefix.text, suffix: _suffix.text, replacements: _rows);
   void _reset() {
     final r = widget.globalDefaults();
     setState(() {
@@ -94,16 +88,9 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
           ),
           ValueListenableBuilder<bool>(
             valueListenable: sensitive,
-            builder: (_, value, _) => CheckboxListTile(
-              value: value,
-              title: const Text('Case sensitive'),
-              onChanged: (v) => sensitive.value = v ?? true,
-            ),
+            builder: (_, value, _) => CheckboxListTile(value: value, title: const Text('Case sensitive'), onChanged: (v) => sensitive.value = v ?? true),
           ),
-          ValueListenableBuilder<String?>(
-            valueListenable: error,
-            builder: (_, message, _) => message == null ? const SizedBox.shrink() : Text(message),
-          ),
+          ValueListenableBuilder<String?>(valueListenable: error, builder: (_, message, _) => message == null ? const SizedBox.shrink() : Text(message)),
         ],
       ),
       actions: [
@@ -113,10 +100,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
           label: 'Use replacement',
           onPressed: () {
             try {
-              Navigator.pop(
-                context,
-                ExpressionPromptReplacement(find: find.text, replace: replace.text, caseSensitive: sensitive.value),
-              );
+              Navigator.pop(context, ExpressionPromptReplacement(find: find.text, replace: replace.text, caseSensitive: sensitive.value));
             } on FormatException catch (e) {
               error.value = e.message;
             }
@@ -203,11 +187,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Move up',
-                      onPressed: !_saving && i > 0 ? () => _move(i, i - 1) : null,
-                      icon: const Icon(Icons.arrow_upward),
-                    ),
+                    IconButton(tooltip: 'Move up', onPressed: !_saving && i > 0 ? () => _move(i, i - 1) : null, icon: const Icon(Icons.arrow_upward)),
                     IconButton(
                       tooltip: 'Move down',
                       onPressed: !_saving && i < _rows.length - 1 ? () => _move(i, i + 1) : null,
@@ -225,10 +205,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
                     ),
                   ],
                 ),
-              TextButton(
-                onPressed: !_saving && _rows.length < 32 ? () => _edit() : null,
-                child: const Text('Add replacement'),
-              ),
+              TextButton(onPressed: !_saving && _rows.length < 32 ? () => _edit() : null, child: const Text('Add replacement')),
               if (validationError != null) Text(validationError),
               if (_error != null) Text(_error!),
               if (_status != null) Text(_status!),
@@ -239,11 +216,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
                     const Text('Original'),
                     SelectableText(e.value),
                     const Text('Effective'),
-                    SelectableText(
-                      preview == null
-                          ? e.value
-                          : (widget.previewPrompt?.call(e.key, preview) ?? preview.apply(e.value)),
-                    ),
+                    SelectableText(preview == null ? e.value : (widget.previewPrompt?.call(e.key, preview) ?? preview.apply(e.value))),
                   ],
                 ),
             ],
@@ -276,10 +249,7 @@ class _ExpressionPromptRulesEditorState extends State<ExpressionPromptRulesEdito
         ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           onPressed: preview == null || _saving ? null : () => Navigator.pop(context, _rules()),
           child: const Text('Use for this pack'),
         ),

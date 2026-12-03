@@ -52,9 +52,7 @@ class _PiperImportVoiceButtonState extends State<PiperImportVoiceButton> {
       final key = await vm.importCustomPiperVoice(path);
       if (!mounted) return;
       widget.onImported(key);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Custom voice "$key" installed — ready to use.'), behavior: SnackBarBehavior.floating),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Custom voice "$key" installed — ready to use.'), behavior: SnackBarBehavior.floating));
     } on FormatException catch (e) {
       _showError(e.message);
     } catch (e) {
@@ -81,9 +79,7 @@ class _PiperImportVoiceButtonState extends State<PiperImportVoiceButton> {
     final amber = AppColors.porchAmberOf(context);
     return OutlinedButton.icon(
       onPressed: _importing ? null : _import,
-      icon: _importing
-          ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber))
-          : const Icon(Icons.add, size: 18),
+      icon: _importing ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: amber)) : const Icon(Icons.add, size: 18),
       label: Text(_importing ? 'Importing…' : 'Add custom voice'),
       style: OutlinedButton.styleFrom(
         foregroundColor: amber,

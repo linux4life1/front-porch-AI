@@ -65,9 +65,7 @@ class _StudioSliderCardState extends State<StudioSliderCard> {
   @override
   void didUpdateWidget(covariant StudioSliderCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.value != widget.value ||
-        oldWidget.decimalPlaces != widget.decimalPlaces ||
-        oldWidget.isInteger != widget.isInteger) {
+    if (oldWidget.value != widget.value || oldWidget.decimalPlaces != widget.decimalPlaces || oldWidget.isInteger != widget.isInteger) {
       _formattedValue = _format(widget.value);
       if (!_focusNode.hasFocus) {
         _controller.text = _formattedValue;
@@ -114,14 +112,9 @@ class _StudioSliderCardState extends State<StudioSliderCard> {
   Widget? _buildResetButton() {
     final target = widget.reset;
     if (target == null) return null;
-    final differs = widget.isInteger
-        ? widget.value.round() != target.value.round()
-        : (widget.value - target.value).abs() > 1e-6;
+    final differs = widget.isInteger ? widget.value.round() != target.value.round() : (widget.value - target.value).abs() > 1e-6;
     if (!differs) return null;
-    return ValueResetButton(
-      tooltip: 'Reset to ${_format(target.value)}, ${target.source}',
-      onPressed: () => widget.onChanged(target.value),
-    );
+    return ValueResetButton(tooltip: 'Reset to ${_format(target.value)}, ${target.source}', onPressed: () => widget.onChanged(target.value));
   }
 
   @override
@@ -146,11 +139,7 @@ class _StudioSliderCardState extends State<StudioSliderCard> {
                   Flexible(
                     child: Text(
                       widget.label,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -173,9 +162,7 @@ class _StudioSliderCardState extends State<StudioSliderCard> {
               child: TextField(
                 controller: _controller,
                 focusNode: _focusNode,
-                keyboardType: widget.isInteger
-                    ? TextInputType.number
-                    : const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: widget.isInteger ? TextInputType.number : const TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -273,9 +260,6 @@ class _StudioSliderCardState extends State<StudioSliderCard> {
 
   String _endLabel(double v) => _format(v);
 
-  TextStyle _endStyle(BuildContext context) => TextStyle(
-    fontSize: 11,
-    fontFeatures: const [FontFeature.tabularFigures()],
-    color: AppColors.textTertiary(context),
-  );
+  TextStyle _endStyle(BuildContext context) =>
+      TextStyle(fontSize: 11, fontFeatures: const [FontFeature.tabularFigures()], color: AppColors.textTertiary(context));
 }

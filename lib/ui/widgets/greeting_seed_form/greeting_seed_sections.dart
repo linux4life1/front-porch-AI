@@ -68,10 +68,7 @@ class GreetingSeedTimeSection extends StatelessWidget {
                               onChanged(s.copyWith(dayCount: n));
                             }
                           },
-                          style: TextStyle(
-                            color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                           decoration: seedDeco(context, 'inherit (day 1)'),
                         ),
                       ),
@@ -188,10 +185,7 @@ class GreetingSeedEmotionSection extends StatelessWidget {
                         SyncedTextField(
                           value: s.characterEmotion ?? '',
                           onChanged: (v) => onChanged(s.copyWith(characterEmotion: v.trim().isEmpty ? null : v.trim())),
-                          style: TextStyle(
-                            color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                            fontSize: 14,
-                          ),
+                          style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                           decoration: seedDeco(context, 'e.g. furious, warm, guarded'),
                         ),
                       ),
@@ -219,10 +213,7 @@ class GreetingSeedEmotionSection extends StatelessWidget {
                   SyncedTextField(
                     value: s.currentTask ?? '',
                     onChanged: (v) => onChanged(s.copyWith(currentTask: v.trim().isEmpty ? null : v.trim())),
-                    style: TextStyle(
-                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                     decoration: seedDeco(context, 'Optional in-voice objective'),
                   ),
                 ),
@@ -236,56 +227,14 @@ class GreetingSeedEmotionSection extends StatelessWidget {
 }
 
 final _needs =
-    <
-      (
-        String,
-        int? Function(GreetingRealismSeed),
-        GreetingRealismSeed Function(GreetingRealismSeed, int),
-        GreetingRealismSeed Function(GreetingRealismSeed),
-      )
-    >[
-      (
-        'Hunger',
-        (s) => s.needsBaselineHunger,
-        (s, v) => s.copyWith(needsBaselineHunger: v),
-        (s) => s.copyWith(needsBaselineHunger: null),
-      ),
-      (
-        'Bladder',
-        (s) => s.needsBaselineBladder,
-        (s, v) => s.copyWith(needsBaselineBladder: v),
-        (s) => s.copyWith(needsBaselineBladder: null),
-      ),
-      (
-        'Energy',
-        (s) => s.needsBaselineEnergy,
-        (s, v) => s.copyWith(needsBaselineEnergy: v),
-        (s) => s.copyWith(needsBaselineEnergy: null),
-      ),
-      (
-        'Social',
-        (s) => s.needsBaselineSocial,
-        (s, v) => s.copyWith(needsBaselineSocial: v),
-        (s) => s.copyWith(needsBaselineSocial: null),
-      ),
-      (
-        'Fun',
-        (s) => s.needsBaselineFun,
-        (s, v) => s.copyWith(needsBaselineFun: v),
-        (s) => s.copyWith(needsBaselineFun: null),
-      ),
-      (
-        'Hygiene',
-        (s) => s.needsBaselineHygiene,
-        (s, v) => s.copyWith(needsBaselineHygiene: v),
-        (s) => s.copyWith(needsBaselineHygiene: null),
-      ),
-      (
-        'Comfort',
-        (s) => s.needsBaselineComfort,
-        (s, v) => s.copyWith(needsBaselineComfort: v),
-        (s) => s.copyWith(needsBaselineComfort: null),
-      ),
+    <(String, int? Function(GreetingRealismSeed), GreetingRealismSeed Function(GreetingRealismSeed, int), GreetingRealismSeed Function(GreetingRealismSeed))>[
+      ('Hunger', (s) => s.needsBaselineHunger, (s, v) => s.copyWith(needsBaselineHunger: v), (s) => s.copyWith(needsBaselineHunger: null)),
+      ('Bladder', (s) => s.needsBaselineBladder, (s, v) => s.copyWith(needsBaselineBladder: v), (s) => s.copyWith(needsBaselineBladder: null)),
+      ('Energy', (s) => s.needsBaselineEnergy, (s, v) => s.copyWith(needsBaselineEnergy: v), (s) => s.copyWith(needsBaselineEnergy: null)),
+      ('Social', (s) => s.needsBaselineSocial, (s, v) => s.copyWith(needsBaselineSocial: v), (s) => s.copyWith(needsBaselineSocial: null)),
+      ('Fun', (s) => s.needsBaselineFun, (s, v) => s.copyWith(needsBaselineFun: v), (s) => s.copyWith(needsBaselineFun: null)),
+      ('Hygiene', (s) => s.needsBaselineHygiene, (s, v) => s.copyWith(needsBaselineHygiene: v), (s) => s.copyWith(needsBaselineHygiene: null)),
+      ('Comfort', (s) => s.needsBaselineComfort, (s, v) => s.copyWith(needsBaselineComfort: v), (s) => s.copyWith(needsBaselineComfort: null)),
     ];
 
 class GreetingSeedNeedsSection extends StatelessWidget {
@@ -311,11 +260,7 @@ class GreetingSeedNeedsSection extends StatelessWidget {
               Text(
                 'Baselines (0–100, higher = more sated). Blank inherits the '
                 'card. Pace stays on the card.',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.35,
-                  color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
               ),
               const SizedBox(height: 8),
               for (final need in _needs)

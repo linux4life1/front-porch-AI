@@ -52,8 +52,7 @@ Map<String, List<bool>> presentLineMasks(List<ChatMessage> messages, Iterable<St
   return masks;
 }
 
-String memoryIdFor(CharacterCard card, Iterable<CharacterCard> library, {required bool inGroup}) =>
-    inGroup ? memoryKeyFor(card, library) : card.stableGroupId;
+String memoryIdFor(CharacterCard card, Iterable<CharacterCard> library, {required bool inGroup}) => inGroup ? memoryKeyFor(card, library) : card.stableGroupId;
 
 String? memoryLibraryDbIdFor(CharacterCard card, Iterable<CharacterCard> library, {required bool inGroup}) {
   if (!inGroup) return card.dbId;

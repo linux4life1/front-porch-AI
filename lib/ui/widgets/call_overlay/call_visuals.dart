@@ -26,14 +26,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/call_overlay/call_status_chip.dart';
 
 class CallAvatar extends StatelessWidget {
-  const CallAvatar({
-    super.key,
-    required this.pulse,
-    required this.character,
-    required this.status,
-    required this.amp,
-    required this.size,
-  });
+  const CallAvatar({super.key, required this.pulse, required this.character, required this.status, required this.amp, required this.size});
 
   final Animation<double> pulse;
   final CharacterCard character;
@@ -81,11 +74,7 @@ class CallAvatar extends StatelessWidget {
                 child: character.imagePath == null
                     ? Text(
                         character.name.isNotEmpty ? character.name[0].toUpperCase() : '?',
-                        style: TextStyle(
-                          fontSize: size * 0.3,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textSecondary(context),
-                        ),
+                        style: TextStyle(fontSize: size * 0.3, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                       )
                     : null,
               ),

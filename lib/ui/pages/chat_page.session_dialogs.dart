@@ -74,10 +74,7 @@ Future<void> importChatPackageFile(BuildContext context) async {
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Dialogue only')),
               ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.formAccentOf(context),
-                  foregroundColor: AppColors.onAccentOf(context),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
                 child: const Text('Full restore'),
               ),
             ],
@@ -90,16 +87,10 @@ Future<void> importChatPackageFile(BuildContext context) async {
     if (!context.mounted) return;
 
     final msg = outcome.fullRestore
-        ? (outcome.warning != null
-              ? 'Chat imported (with note: ${outcome.warning})'
-              : 'Chat imported with full Front Porch state')
-        : (outcome.warning != null
-              ? 'Chat imported as dialogue only (${outcome.warning})'
-              : 'Chat imported (dialogue only)');
+        ? (outcome.warning != null ? 'Chat imported (with note: ${outcome.warning})' : 'Chat imported with full Front Porch state')
+        : (outcome.warning != null ? 'Chat imported as dialogue only (${outcome.warning})' : 'Chat imported (dialogue only)');
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(msg), backgroundColor: AppColors.formAccentOf(context)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: AppColors.formAccentOf(context)));
   } catch (e) {
     if (!context.mounted) return;
 
@@ -119,9 +110,7 @@ Future<void> exportChatFile(BuildContext context) async {
   try {
     final chatService = Provider.of<ChatService>(context, listen: false);
     if (chatService.messages.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
       return;
     }
 
@@ -139,10 +128,7 @@ Future<void> exportChatFile(BuildContext context) async {
           TextButton(onPressed: () => Navigator.pop(ctx, 'transcript'), child: const Text('Transcript (JSONL)')),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, 'fpchat'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.formAccentOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
             child: const Text('Full Front Porch'),
           ),
         ],
@@ -157,9 +143,7 @@ Future<void> exportChatFile(BuildContext context) async {
       final bytes = await chatService.exportToFpchat();
       if (bytes == null) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
         return;
       }
       final fileName = '${characterName}_$timestamp.fpchat';
@@ -177,9 +161,7 @@ Future<void> exportChatFile(BuildContext context) async {
       final jsonl = chatService.exportToSillyTavern();
       if (jsonl == null) {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: const Text('No chat to export'), backgroundColor: AppColors.formAccentOf(context)));
         return;
       }
       final fileName = '${characterName}_$timestamp.jsonl';
@@ -198,10 +180,7 @@ Future<void> exportChatFile(BuildContext context) async {
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(mode == 'fpchat' ? 'Full Front Porch chat exported' : 'Transcript exported'),
-        backgroundColor: AppColors.formAccentOf(context),
-      ),
+      SnackBar(content: Text(mode == 'fpchat' ? 'Full Front Porch chat exported' : 'Transcript exported'), backgroundColor: AppColors.formAccentOf(context)),
     );
   } catch (e) {
     if (!context.mounted) return;

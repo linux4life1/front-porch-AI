@@ -53,10 +53,7 @@ class RecommendedSamplersBuilder extends StatelessWidget {
   Widget build(BuildContext context) {
     final handles = genPresetsOf(storage);
     if (handles == null) return builder(context, null);
-    return ValueListenableBuilder<RecommendedSamplers>(
-      valueListenable: handles.follower.recommended,
-      builder: (context, rec, _) => builder(context, rec),
-    );
+    return ValueListenableBuilder<RecommendedSamplers>(valueListenable: handles.follower.recommended, builder: (context, rec, _) => builder(context, rec));
   }
 }
 

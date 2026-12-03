@@ -99,9 +99,7 @@ LibraryView libraryViewOf({
   final everywhere = searching && scope == SearchScope.allCharacters;
   final recursive = searching && scope == SearchScope.folderRecursive;
   if (folderId != null && !everywhere) {
-    final names =
-        (recursive ? folders.getCharactersInFolderRecursive(folderId) : folders.getCharactersInFolder(folderId))
-            .toSet();
+    final names = (recursive ? folders.getCharactersInFolderRecursive(folderId) : folders.getCharactersInFolder(folderId)).toSet();
     cards = [
       for (final c in cards)
         if (c.imagePath != null && names.contains(path.basename(c.imagePath!))) c,
@@ -137,9 +135,7 @@ LibraryView libraryViewOf({
   }
 
   return LibraryView(
-    folders: searching
-        ? const []
-        : _sortedFolders(folders, folders.getSubfolders(activeFolderId), characters, mode, lastActivity, messageCount),
+    folders: searching ? const [] : _sortedFolders(folders, folders.getSubfolders(activeFolderId), characters, mode, lastActivity, messageCount),
     groups: sortGroups(casts),
     characters: sortCharacters(cards, mode, lastActivity: lastActivity, messageCount: messageCount),
   );

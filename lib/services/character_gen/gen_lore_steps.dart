@@ -19,16 +19,13 @@ const _loreCategoryDescriptions = {
       'Supporting characters who exist in the world: shopkeepers, rulers, rivals, mysterious figures, recurring contacts. Name, role, personality, and relationship to the setting',
   'Factions/Organizations':
       'Guilds, governments, criminal syndicates, cults, religious orders, military groups. Structure, goals, reputation, territory, and influence',
-  'Culture/Customs':
-      'Social norms, traditions, holidays, taboos, greetings, food, clothing, entertainment, laws. How people in this world live day-to-day',
+  'Culture/Customs': 'Social norms, traditions, holidays, taboos, greetings, food, clothing, entertainment, laws. How people in this world live day-to-day',
   'Abilities/Magic':
       'Magic systems, combat arts, supernatural phenomena, technology rules. How powers work, costs, limitations, who can use them, societal attitudes toward them',
-  'Flora/Fauna':
-      'Creatures, monsters, beasts, plants, and materials unique to this world. Appearance, behavior, ecological role, uses, and dangers',
+  'Flora/Fauna': 'Creatures, monsters, beasts, plants, and materials unique to this world. Appearance, behavior, ecological role, uses, and dangers',
   'History/Events':
       'World-level historical events: wars, cataclysms, discoveries, founding of nations, political upheavals. NOT the character\'s personal biography',
-  'Items/Equipment':
-      'Notable weapons, artifacts, potions, tools, currencies, trade goods. Origin, properties, rarity, cultural significance',
+  'Items/Equipment': 'Notable weapons, artifacts, potions, tools, currencies, trade goods. Origin, properties, rarity, cultural significance',
   'Secrets/Hidden Lore':
       'Forbidden knowledge, hidden locations, conspiracies, prophecies, sealed powers, forgotten truths that most people in the world don\'t know about',
 };
@@ -61,12 +58,7 @@ class GenLoreSteps {
     for (final field in missingFields) {
       switch (field) {
         case 'personality':
-          final fieldVoice =
-              cardFieldVoiceClause(
-                voice: _state.narrativeVoice,
-                pronouns: resolveNarrativePronouns(_state.narrativeSex),
-              ) ??
-              'third person';
+          final fieldVoice = cardFieldVoiceClause(voice: _state.narrativeVoice, pronouns: resolveNarrativePronouns(_state.narrativeSex)) ?? 'third person';
           fieldSpecs.add('- "personality": (string) 1-2 paragraphs, $fieldVoice, core traits + motivations + quirks');
           break;
         case 'scenario':
@@ -187,9 +179,7 @@ ${authorDirection(direction, 'Write the lorebook')}Output ONLY the JSON:''';
       try {
         data = json.decode(cleaned) as Map<String, dynamic>;
       } catch (_) {
-        final fixed = JsonSanitizer.escapeControlCharsInStrings(
-          cleaned,
-        ).replaceAll(RegExp(r',\s*}'), '}').replaceAll(RegExp(r',\s*]'), ']');
+        final fixed = JsonSanitizer.escapeControlCharsInStrings(cleaned).replaceAll(RegExp(r',\s*}'), '}').replaceAll(RegExp(r',\s*]'), ']');
         data = json.decode(fixed) as Map<String, dynamic>;
       }
 

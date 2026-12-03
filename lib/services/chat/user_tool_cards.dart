@@ -36,12 +36,7 @@ class UserToolHttpResult {
 }
 
 typedef UserToolHttpSend =
-    Future<UserToolHttpResult> Function({
-      required String method,
-      required Uri url,
-      required Map<String, String> headers,
-      required String body,
-    });
+    Future<UserToolHttpResult> Function({required String method, required Uri url, required Map<String, String> headers, required String body});
 
 int copyJsonFilesIntoTools(Directory toolsDir, Iterable<String> sourcePaths) {
   try {
@@ -117,11 +112,7 @@ List<UserToolCard> loadUserToolCards(Directory toolsDir) {
   return out;
 }
 
-Future<UserToolHttpResult> executeUserToolCard(
-  UserToolCard card,
-  Map<String, dynamic> arguments, {
-  UserToolHttpSend? send,
-}) async {
+Future<UserToolHttpResult> executeUserToolCard(UserToolCard card, Map<String, dynamic> arguments, {UserToolHttpSend? send}) async {
   final body = jsonEncode(_requestBody(card, arguments));
   final headers = <String, String>{'Content-Type': 'application/json', ...card.headers};
   debugPrint(
@@ -163,12 +154,7 @@ Map<String, dynamic> _substitute(Map<String, dynamic> template, Map<String, dyna
   return out;
 }
 
-Future<UserToolHttpResult> _httpSend({
-  required String method,
-  required Uri url,
-  required Map<String, String> headers,
-  required String body,
-}) async {
+Future<UserToolHttpResult> _httpSend({required String method, required Uri url, required Map<String, String> headers, required String body}) async {
   final request = http.Request(method, url)
     ..headers.addAll(headers)
     ..body = body

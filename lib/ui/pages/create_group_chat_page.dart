@@ -86,9 +86,7 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
     final settingBrief = _settingBrief();
     _draft.update(() => _draft.isGeneratingScenario = true);
     try {
-      final result = await GroupOpeningGenerator(
-        service,
-      ).scenario(members: _draft.members, dynamicsContext: dynamicsContext, settingBrief: settingBrief);
+      final result = await GroupOpeningGenerator(service).scenario(members: _draft.members, dynamicsContext: dynamicsContext, settingBrief: settingBrief);
       if (result.isNotEmpty) {
         _draft.scenarioController.text = result;
       }
@@ -156,12 +154,7 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
     final storage = Provider.of<StorageService>(context, listen: false);
     final database = liveDatabase(context);
 
-    final group = await GroupChatCommitter(
-      repo: repo,
-      groupRepo: groupRepo,
-      storage: storage,
-      database: database,
-    ).commit(_draft, name);
+    final group = await GroupChatCommitter(repo: repo, groupRepo: groupRepo, storage: storage, database: database).commit(_draft, name);
 
     if (enterChat) {
       final chatService = Provider.of<ChatService>(context, listen: false);
@@ -184,8 +177,7 @@ class _CreateGroupChatPageState extends State<CreateGroupChatPage> {
   Widget _buildStep() {
     final d = _draft;
     final a = _actions;
-    Widget scroll(Widget child, {double padding = 32}) =>
-        SingleChildScrollView(padding: EdgeInsets.all(padding), child: child);
+    Widget scroll(Widget child, {double padding = 32}) => SingleChildScrollView(padding: EdgeInsets.all(padding), child: child);
     return switch (d.currentStep) {
       GroupWizardSteps.members => scroll(GroupMembersStep(draft: d, actions: a), padding: 24),
       GroupWizardSteps.identity => scroll(GroupIdentityStep(draft: d, actions: a)),

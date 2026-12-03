@@ -42,11 +42,7 @@ class ChatTemplateFit {
       : 'This template may not fit $modelName. The model\'s own template '
             'uses ${modelMarkers.take(3).join(', ')} and this one does not.';
 
-  Map<String, dynamic> toJson(String modelName) => {
-    'message': message(modelName),
-    'missing': missing,
-    'modelMarkers': modelMarkers,
-  };
+  Map<String, dynamic> toJson(String modelName) => {'message': message(modelName), 'missing': missing, 'modelMarkers': modelMarkers};
 }
 
 ChatTemplateFit checkChatTemplateFit({required String template, Set<String>? vocab, String? embedded}) {
@@ -58,11 +54,7 @@ ChatTemplateFit checkChatTemplateFit({required String template, Set<String>? voc
     final bracket = shaped(_bracket);
     for (final marker in picked) {
       if (vocab.contains(marker)) continue;
-      final decisive =
-          _whole(_pipe, marker) ||
-          _whole(_wide, marker) ||
-          (angle && _whole(_angle, marker)) ||
-          (bracket && _whole(_bracket, marker));
+      final decisive = _whole(_pipe, marker) || _whole(_wide, marker) || (angle && _whole(_angle, marker)) || (bracket && _whole(_bracket, marker));
       if (decisive) missing.add(marker);
     }
   }
@@ -108,10 +100,7 @@ Future<_ModelFacts?> _readModelFacts(String modelPath) async {
     if (header == null) return null;
     final total = header.meta['tokenizer.ggml.tokens'];
     final embedded = header.meta['tokenizer.chat_template'];
-    return (
-      vocab: total is int && total > 0 && seen == total ? kept : null,
-      embedded: embedded is String && embedded.isNotEmpty ? embedded : null,
-    );
+    return (vocab: total is int && total > 0 && seen == total ? kept : null, embedded: embedded is String && embedded.isNotEmpty ? embedded : null);
   } finally {
     await raf.close();
   }
@@ -135,21 +124,13 @@ Future<Set<String>> _accepted(String engineDir) async {
   }
 }
 
-Future<ChatTemplateFit?> koboldTemplateWarning({
-  required String engineDir,
-  required String templatePath,
-  required String modelPath,
-}) async {
+Future<ChatTemplateFit?> koboldTemplateWarning({required String engineDir, required String templatePath, required String modelPath}) async {
   if (templatePath.isEmpty || modelPath.isEmpty) return null;
   try {
     final bytes = await File(templatePath).readAsBytes();
     final model = await _modelFacts(modelPath);
     if (model == null) return null;
-    final fit = checkChatTemplateFit(
-      template: utf8.decode(bytes, allowMalformed: true),
-      vocab: model.vocab,
-      embedded: model.embedded,
-    );
+    final fit = checkChatTemplateFit(template: utf8.decode(bytes, allowMalformed: true), vocab: model.vocab, embedded: model.embedded);
     if (fit.fits) return null;
     final key = '${_templateId(bytes)}|${await _modelId(modelPath)}';
     return (await _accepted(engineDir)).contains(key) ? null : fit;
@@ -159,11 +140,7 @@ Future<ChatTemplateFit?> koboldTemplateWarning({
   }
 }
 
-Future<void> acceptKoboldTemplate({
-  required String engineDir,
-  required String templatePath,
-  required String modelPath,
-}) async {
+Future<void> acceptKoboldTemplate({required String engineDir, required String templatePath, required String modelPath}) async {
   final key =
       '${_templateId(await File(templatePath).readAsBytes())}|'
       '${await _modelId(modelPath)}';

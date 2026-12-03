@@ -132,10 +132,7 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('1', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
-                Text(
-                  '~${_ramForWorkers(settings.ttsConcurrency)} RAM',
-                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
-                ),
+                Text('~${_ramForWorkers(settings.ttsConcurrency)} RAM', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
                 Text('8', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
               ],
             ),
@@ -146,10 +143,7 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
 
         SwitchListTile(
           title: Text('Auto-Play', style: TextStyle(color: AppColors.textPrimary(context))),
-          subtitle: Text(
-            'Automatically speak new character messages',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-          ),
+          subtitle: Text('Automatically speak new character messages', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           value: settings.ttsAutoPlay,
           activeTrackColor: AppColors.formAccentOf(context),
           contentPadding: EdgeInsets.zero,
@@ -167,10 +161,7 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
         const SizedBox(height: 4),
         SwitchListTile(
           title: Text('Only narrate "quotes"', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14)),
-          subtitle: Text(
-            'TTS will only read text inside quotation marks',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
-          ),
+          subtitle: Text('TTS will only read text inside quotation marks', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
           value: settings.ttsNarrateQuotedOnly,
           activeTrackColor: AppColors.formAccentOf(context),
           contentPadding: EdgeInsets.zero,
@@ -178,14 +169,8 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
           onChanged: (val) => settings.setTtsNarrateQuotedOnly(val),
         ),
         SwitchListTile(
-          title: Text(
-            'Ignore *text inside asterisks*',
-            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
-          ),
-          subtitle: Text(
-            'TTS will skip all narration in *asterisks*, even quotes',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
-          ),
+          title: Text('Ignore *text inside asterisks*', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14)),
+          subtitle: Text('TTS will skip all narration in *asterisks*, even quotes', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
           value: settings.ttsIgnoreAsterisks,
           activeTrackColor: AppColors.formAccentOf(context),
           contentPadding: EdgeInsets.zero,
@@ -193,10 +178,7 @@ class _TtsCommonSettingsState extends State<TtsCommonSettings> {
           onChanged: (val) => settings.setTtsIgnoreAsterisks(val),
         ),
         SwitchListTile(
-          title: Text(
-            'Replace curly quotation marks',
-            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
-          ),
+          title: Text('Replace curly quotation marks', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14)),
           subtitle: Text(
             'Converts “curly quotes” to "straight quotes" before sending to TTS',
             style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),

@@ -48,9 +48,7 @@ extension AppDatabaseChatQueries on AppDatabase {
     return map;
   }
 
-  Future<Map<String, ({int count, int userCount, String? previewSwipes, int previewIndex})>> getSessionListStats(
-    List<String> sessionIds,
-  ) async {
+  Future<Map<String, ({int count, int userCount, String? previewSwipes, int previewIndex})>> getSessionListStats(List<String> sessionIds) async {
     if (sessionIds.isEmpty) return {};
     final placeholders = List.filled(sessionIds.length, '?').join(',');
     final vars = [for (final id in sessionIds) Variable.withString(id)];
@@ -71,29 +69,19 @@ extension AppDatabaseChatQueries on AppDatabase {
     ).get();
     final previewBySession = <String, ({String swipes, int index})>{};
     for (final row in previews) {
-      previewBySession[row.read<String>('session_id')] = (
-        swipes: row.read<String>('swipes'),
-        index: row.read<int>('swipe_index'),
-      );
+      previewBySession[row.read<String>('session_id')] = (swipes: row.read<String>('swipes'), index: row.read<int>('swipe_index'));
     }
     final map = <String, ({int count, int userCount, String? previewSwipes, int previewIndex})>{};
     for (final row in counts) {
       final id = row.read<String>('session_id');
       final preview = previewBySession[id];
-      map[id] = (
-        count: row.read<int>('cnt'),
-        userCount: row.read<int?>('user_cnt') ?? 0,
-        previewSwipes: preview?.swipes,
-        previewIndex: preview?.index ?? 0,
-      );
+      map[id] = (count: row.read<int>('cnt'), userCount: row.read<int?>('user_cnt') ?? 0, previewSwipes: preview?.swipes, previewIndex: preview?.index ?? 0);
     }
     return map;
   }
 
   Future<void> markChatWorldsInitialized(String chatId) async {
-    await (update(
-      sessions,
-    )..where((t) => t.id.equals(chatId))).write(const SessionsCompanion(worldsInitialized: Value(true)));
+    await (update(sessions)..where((t) => t.id.equals(chatId))).write(const SessionsCompanion(worldsInitialized: Value(true)));
   }
 
   Future<bool> chatWorldsInitialized(String chatId) async {
@@ -150,35 +138,22 @@ extension AppDatabaseChatQueries on AppDatabase {
   }
 
   Future<String?> getThemeOverrides(String sessionId) async {
-    final rows = await customSelect(
-      'SELECT theme_overrides FROM sessions WHERE id = ?',
-      variables: [Variable(sessionId)],
-    ).get();
+    final rows = await customSelect('SELECT theme_overrides FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).get();
     return rows.isNotEmpty ? rows.first.read<String?>('theme_overrides') : null;
   }
 
   Future<void> setComposerDraft(String sessionId, String? draft) async {
-    await customUpdate(
-      'UPDATE sessions SET composer_draft = ? WHERE id = ?',
-      variables: [Variable(draft), Variable(sessionId)],
-      updates: {sessions},
-    );
+    await customUpdate('UPDATE sessions SET composer_draft = ? WHERE id = ?', variables: [Variable(draft), Variable(sessionId)], updates: {sessions});
     await bumpSyncVersion();
   }
 
   Future<String?> getComposerDraft(String sessionId) async {
-    final rows = await customSelect(
-      'SELECT composer_draft FROM sessions WHERE id = ?',
-      variables: [Variable(sessionId)],
-    ).get();
+    final rows = await customSelect('SELECT composer_draft FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).get();
     return rows.isNotEmpty ? rows.first.read<String?>('composer_draft') : null;
   }
 
   Future<bool> sessionExists(String sessionId) async {
-    final rows = await customSelect(
-      'SELECT 1 FROM sessions WHERE id = ? LIMIT 1',
-      variables: [Variable(sessionId)],
-    ).get();
+    final rows = await customSelect('SELECT 1 FROM sessions WHERE id = ? LIMIT 1', variables: [Variable(sessionId)]).get();
     return rows.isNotEmpty;
   }
 
@@ -232,17 +207,13 @@ extension AppDatabaseChatQueries on AppDatabase {
   Future<List<Message>> getMessagesBeforePosition(String sessionId, int position, {int? limit}) async {
     if (limit == null) {
       return (select(messages)
-            ..where(
-              (m) => m.sessionId.equals(sessionId) & m.deletedAt.isNull() & m.position.isSmallerThanValue(position),
-            )
+            ..where((m) => m.sessionId.equals(sessionId) & m.deletedAt.isNull() & m.position.isSmallerThanValue(position))
             ..orderBy([(m) => OrderingTerm.asc(m.position)]))
           .get();
     }
     final newestFirst =
         await (select(messages)
-              ..where(
-                (m) => m.sessionId.equals(sessionId) & m.deletedAt.isNull() & m.position.isSmallerThanValue(position),
-              )
+              ..where((m) => m.sessionId.equals(sessionId) & m.deletedAt.isNull() & m.position.isSmallerThanValue(position))
               ..orderBy([(m) => OrderingTerm.desc(m.position)])
               ..limit(limit))
             .get();
@@ -259,9 +230,7 @@ extension AppDatabaseChatQueries on AppDatabase {
   }
 
   Future<int> deleteMessagesAtPosition(String sessionId, int position) async {
-    final count = await (delete(
-      messages,
-    )..where((m) => m.sessionId.equals(sessionId) & m.position.equals(position))).go();
+    final count = await (delete(messages)..where((m) => m.sessionId.equals(sessionId) & m.position.equals(position))).go();
     if (count > 0) await bumpSyncVersion();
     return count;
   }

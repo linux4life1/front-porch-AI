@@ -25,13 +25,7 @@ class PersonaHoverScaleCard extends StatefulWidget {
   final VoidCallback onTap;
   final Widget child;
 
-  const PersonaHoverScaleCard({
-    super.key,
-    required this.isActive,
-    required this.accentColor,
-    required this.onTap,
-    required this.child,
-  });
+  const PersonaHoverScaleCard({super.key, required this.isActive, required this.accentColor, required this.onTap, required this.child});
 
   @override
   State<PersonaHoverScaleCard> createState() => _PersonaHoverScaleCardState();
@@ -46,10 +40,7 @@ class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard> with Sing
   void initState() {
     super.initState();
     _borderAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 2));
-    _borderAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _borderAnimController, curve: Curves.linear));
+    _borderAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(parent: _borderAnimController, curve: Curves.linear));
     if (widget.isActive) _borderAnimController.repeat();
   }
 
@@ -100,9 +91,7 @@ class _PersonaHoverScaleCardState extends State<PersonaHoverScaleCard> with Sing
                   boxShadow: [
                     if (_isHovered || widget.isActive)
                       BoxShadow(
-                        color: widget.isActive
-                            ? widget.accentColor.withValues(alpha: 0.08)
-                            : InkColors.washOf(context, 0.02, 0.04),
+                        color: widget.isActive ? widget.accentColor.withValues(alpha: 0.08) : InkColors.washOf(context, 0.02, 0.04),
                         blurRadius: 16,
                         spreadRadius: -4,
                       ),

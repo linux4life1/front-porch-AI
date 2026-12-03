@@ -70,19 +70,13 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                     ? 'Author\'s Note — injected for every character in the group.\n'
                           'For per-character author\'s notes, go to Edit group → Advanced Prompts.'
                     : 'Author\'s Note — injected into the character\'s context.',
-                child: SidebarSubHeader(
-                  icon: Icons.sticky_note_2_outlined,
-                  label: "Author's Note",
-                  accent: AppColors.porchHoneyOf(context),
-                ),
+                child: SidebarSubHeader(icon: Icons.sticky_note_2_outlined, label: "Author's Note", accent: AppColors.porchHoneyOf(context)),
               ),
             ),
             SizedBox(
               height: 24,
               child: Tooltip(
-                message: on
-                    ? 'Turn the note off without losing what you wrote.'
-                    : 'The note is kept but not sent. Turn it on to send it again.',
+                message: on ? 'Turn the note off without losing what you wrote.' : 'The note is kept but not sent. Turn it on to send it again.',
                 child: Switch(
                   key: const Key('author-note-switch'),
                   value: on,
@@ -161,10 +155,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                           'Subtle: a gentle suggestion the AI may follow.\n'
                           'Moderate: standard injection into context.\n'
                           'Strong: an urgent directive the AI should apply immediately.',
-                      child: Text(
-                        'Strength: ',
-                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
-                      ),
+                      child: Text('Strength: ', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
                     ),
                     Expanded(
                       child: SliderTheme(
@@ -184,10 +175,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                           label: '$strength — $tierLabel',
                           onChanged: on
                               ? (val) {
-                                  widget.chatService.setAuthorNote(
-                                    widget.chatService.authorNote,
-                                    strength: val.round(),
-                                  );
+                                  widget.chatService.setAuthorNote(widget.chatService.authorNote, strength: val.round());
                                 }
                               : null,
                         ),
@@ -195,11 +183,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                     ),
                     Text(
                       '$strength',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -216,11 +200,7 @@ class _AuthorNoteSectionState extends State<AuthorNoteSection> {
                         ),
                         child: Text(
                           tierLabel,
-                          style: TextStyle(
-                            color: AppColors.textPrimary(context),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 10, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ],

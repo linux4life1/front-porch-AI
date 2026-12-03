@@ -17,14 +17,7 @@ import 'studio_expression_tab/expression_draft_pane.dart';
 import 'studio_widgets.dart';
 
 class StudioExpressionTab extends StatefulWidget {
-  const StudioExpressionTab({
-    super.key,
-    this.initialCharacterId,
-    this.onCraftPrompt,
-    this.lastStudioImage,
-    this.onImported,
-    this.onPackChanged,
-  });
+  const StudioExpressionTab({super.key, this.initialCharacterId, this.onCraftPrompt, this.lastStudioImage, this.onImported, this.onPackChanged});
 
   final String? initialCharacterId;
   final Future<String> Function(CharacterCard, String?)? onCraftPrompt;
@@ -203,12 +196,7 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
       _source = normalized?.bytes;
       _prepared = normalized == null
           ? null
-          : (
-              bytes: normalized.bytes,
-              width: normalized.width,
-              height: normalized.height,
-              note: normalized.converted ? kPackConvertedNote : null,
-            );
+          : (bytes: normalized.bytes, width: normalized.width, height: normalized.height, note: normalized.converted ? kPackConvertedNote : null);
       _packKey = GlobalKey();
     });
   }
@@ -284,12 +272,8 @@ class StudioExpressionTabState extends State<StudioExpressionTab> {
               ),
               if (hasPack)
                 Tooltip(
-                  message:
-                      'Clear pack results and unlock the target, prompt, and source. Imported expressions stay in the library.',
-                  child: TextButton(
-                    onPressed: _loading || _crafting ? null : _newPack,
-                    child: const Text('Reset pack'),
-                  ),
+                  message: 'Clear pack results and unlock the target, prompt, and source. Imported expressions stay in the library.',
+                  child: TextButton(onPressed: _loading || _crafting ? null : _newPack, child: const Text('Reset pack')),
                 ),
             ],
           ),

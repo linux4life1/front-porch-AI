@@ -133,8 +133,7 @@ class ChatImporter {
         } else if (!openIsGroup && _session.activeCharacter != null && !pkgIsGroup) {
           final activeId = _session.activeCharacter!.stableGroupId;
           final mismatch =
-              (pkgId.isNotEmpty && pkgId != activeId) ||
-              (pkgName.isNotEmpty && pkgName.toLowerCase() != _session.activeCharacter!.name.toLowerCase());
+              (pkgId.isNotEmpty && pkgId != activeId) || (pkgName.isNotEmpty && pkgName.toLowerCase() != _session.activeCharacter!.name.toLowerCase());
           if (mismatch && onCharacterMismatch != null) {
             final cont = await onCharacterMismatch(pkgName.isEmpty ? pkgId : pkgName, _session.activeCharacter!.name);
             if (!cont) {
@@ -157,20 +156,12 @@ class ChatImporter {
 
     await _host.sessions().seed.seedImported();
 
-    final extras = full && fpai != null
-        ? rekeyFpchatMessageOwner(fpai['messages_extra'] as List?, ownerRemapFrom, remapTo)
-        : null;
+    final extras = full && fpai != null ? rekeyFpchatMessageOwner(fpai['messages_extra'] as List?, ownerRemapFrom, remapTo) : null;
     final msgs = messagesFromPackage(laneA: laneA, extras: extras);
 
     _session.currentSessionId = DateTime.now().millisecondsSinceEpoch.toString();
     if (full && decoded.images.isNotEmpty) {
-      await materializeFpchatImages(
-        msgs,
-        decoded.images,
-        sid: _session.currentSessionId ?? 'import',
-        imageGen: _host.imageGen(),
-        storage: _host.storage,
-      );
+      await materializeFpchatImages(msgs, decoded.images, sid: _session.currentSessionId ?? 'import', imageGen: _host.imageGen(), storage: _host.storage);
     }
 
     _session.messages
@@ -224,10 +215,7 @@ class ChatImporter {
         live.frontPorchExtensions = stamped;
         if (live.dbId != null) {
           await _host.db().updateGroupMember(
-            GroupMembersCompanion(
-              id: drift.Value(live.dbId!),
-              frontPorchExtensions: drift.Value(encodeMemberFrontPorch(stamped)),
-            ),
+            GroupMembersCompanion(id: drift.Value(live.dbId!), frontPorchExtensions: drift.Value(encodeMemberFrontPorch(stamped))),
           );
         }
         changed = true;
@@ -256,9 +244,6 @@ List<dynamic> _rekeyPackageOwners(List<dynamic> rows, String? from, String? to) 
   if (from == null || to == null || from == to) return rows;
   return [
     for (final r in rows)
-      if (r is Map && (r['character_id'] as String? ?? '').trim() == from)
-        {...Map<String, dynamic>.from(r), 'character_id': to}
-      else
-        r,
+      if (r is Map && (r['character_id'] as String? ?? '').trim() == from) {...Map<String, dynamic>.from(r), 'character_id': to} else r,
   ];
 }

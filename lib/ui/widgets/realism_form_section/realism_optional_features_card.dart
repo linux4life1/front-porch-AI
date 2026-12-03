@@ -132,25 +132,13 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
             memberStartsAwayRow(context, startsAwayEnabled, onStartsAwayChanged!, memberName: startsAwayMemberName),
           ],
           if (showChaosToggle) ...[
-            if (showSwitch || showRecovery)
-              Divider(
-                color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4),
-                height: 24,
-              ),
-            realismChaosRow(
-              context,
-              value: chaosModeEnabled,
-              onChanged: onChaosModeChanged,
-              lockedTooltip: chaosLockedTooltip,
-            ),
+            if (showSwitch || showRecovery) Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4), height: 24),
+            realismChaosRow(context, value: chaosModeEnabled, onChanged: onChaosModeChanged, lockedTooltip: chaosLockedTooltip),
           ],
 
           if (showVerificationToggle) ...[
             if (showChaosToggle || showRecovery || showSwitch)
-              Divider(
-                color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4),
-                height: 24,
-              ),
+              Divider(color: (context.creatorPalette?.line ?? AppColors.borderOf(context)).withValues(alpha: 0.4), height: 24),
             _lockIf(
               verificationLockedTooltip,
               RealismVerificationControls(
@@ -171,12 +159,7 @@ class RealismOptionalFeaturesCard extends StatelessWidget {
   }
 }
 
-Widget realismChaosRow(
-  BuildContext context, {
-  required bool value,
-  required ValueChanged<bool> onChanged,
-  String? lockedTooltip,
-}) {
+Widget realismChaosRow(BuildContext context, {required bool value, required ValueChanged<bool> onChanged, String? lockedTooltip}) {
   final row = buildRealismToggleRow(
     icon: Icons.casino,
     label: 'Chaos Mode (Chance Time)',

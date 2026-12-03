@@ -42,11 +42,7 @@ class ImageStudioRecent {
       'limit': limit,
       'choices': kStudioRecentChoices,
       'folder': store.folderPath,
-      'usage': {
-        'bytes': entries.fold<int>(0, (sum, e) => sum + e.bytes),
-        'count': entries.length,
-        'kept': entries.where((e) => e.kept).length,
-      },
+      'usage': {'bytes': entries.fold<int>(0, (sum, e) => sum + e.bytes), 'count': entries.length, 'kept': entries.where((e) => e.kept).length},
       'entries': [
         for (final e in entries) {...e.toJson(), 'url': '/api/image/saved/${Uri.encodeComponent(e.name)}'},
       ],

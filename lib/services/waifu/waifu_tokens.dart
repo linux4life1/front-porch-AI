@@ -31,10 +31,7 @@ const kWaifuMcpToolSchemaTokens = 160;
 
 int waifuOpenCodePromptEstimate({required String systemPrompt, required String speech, int mcpToolCount = 0}) {
   final mcp = mcpToolCount < 0 ? 0 : mcpToolCount;
-  return waifuEstimateTokens(systemPrompt) +
-      waifuEstimateTokens(speech) +
-      kWaifuOpenCodeNativeToolTokens +
-      mcp * kWaifuMcpToolSchemaTokens;
+  return waifuEstimateTokens(systemPrompt) + waifuEstimateTokens(speech) + kWaifuOpenCodeNativeToolTokens + mcp * kWaifuMcpToolSchemaTokens;
 }
 
 bool waifuLooksLikeOmlxUrl(String url) {
@@ -50,5 +47,4 @@ int waifuResolveContextBudget({required int porchContextSize, required String? a
   return porch;
 }
 
-int waifuFillUsed({required int tokensUsed, required bool fromApi, required int estimated}) =>
-    fromApi && tokensUsed > 0 ? tokensUsed : estimated;
+int waifuFillUsed({required int tokensUsed, required bool fromApi, required int estimated}) => fromApi && tokensUsed > 0 ? tokensUsed : estimated;

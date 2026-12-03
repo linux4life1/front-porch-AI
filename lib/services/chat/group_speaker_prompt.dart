@@ -40,15 +40,9 @@ const String kDirectorSceneRules =
     'the scene should go. Act on them through the characters; never quote '
     'them or mention a director.';
 
-String withGroupSceneRules(String systemPrompt, {required bool directing}) =>
-    '$systemPrompt\n\n${directing ? kDirectorSceneRules : kGroupSceneRules}';
+String withGroupSceneRules(String systemPrompt, {required bool directing}) => '$systemPrompt\n\n${directing ? kDirectorSceneRules : kGroupSceneRules}';
 
-String buildGroupRosterLine({
-  required List<String> memberNames,
-  required String userName,
-  bool observerMode = false,
-  Set<String> visitorNames = const {},
-}) {
+String buildGroupRosterLine({required List<String> memberNames, required String userName, bool observerMode = false, Set<String> visitorNames = const {}}) {
   final names = [
     for (final n in memberNames)
       if (_safeName(n).isNotEmpty) visitorNames.contains(n) ? '${_safeName(n)} (visitor)' : _safeName(n),
@@ -61,11 +55,7 @@ String buildGroupRosterLine({
   return 'Also present: ${names.join(', ')}.';
 }
 
-List<String> groupTurnOthers({
-  required List<String> otherMemberNames,
-  required String userName,
-  bool observerMode = false,
-}) {
+List<String> groupTurnOthers({required List<String> otherMemberNames, required String userName, bool observerMode = false}) {
   final others = <String>[
     for (final n in otherMemberNames)
       if (_safeName(n).isNotEmpty) _safeName(n),
@@ -83,12 +73,7 @@ String _turnNote(String head, String speaker, List<String> others) {
       'thoughts.$ban]\n';
 }
 
-String buildLiteGroupTurnNote({
-  required String speakerName,
-  required List<String> otherMemberNames,
-  required String userName,
-  bool observerMode = false,
-}) {
+String buildLiteGroupTurnNote({required String speakerName, required List<String> otherMemberNames, required String userName, bool observerMode = false}) {
   final speaker = _safeName(speakerName);
   return _turnNote(
     'SCENE GUEST TURN. You are $speaker, a visitor in this scene.',
@@ -97,12 +82,7 @@ String buildLiteGroupTurnNote({
   );
 }
 
-String buildSpeakerTurnNote({
-  required String speakerName,
-  required List<String> otherMemberNames,
-  required String userName,
-  bool observerMode = false,
-}) {
+String buildSpeakerTurnNote({required String speakerName, required List<String> otherMemberNames, required String userName, bool observerMode = false}) {
   final speaker = _safeName(speakerName);
   return _turnNote(
     'GROUP TURN. You are $speaker.',
@@ -137,20 +117,12 @@ String buildSpeakerExamplesBlock({required String name, required String examples
 }
 
 String buildSpeakerInstructionsBlock({required String name, String instructions = '', String postHistory = ''}) {
-  final parts = [
-    if (instructions.trim().isNotEmpty) instructions.trim(),
-    if (postHistory.trim().isNotEmpty) postHistory.trim(),
-  ];
+  final parts = [if (instructions.trim().isNotEmpty) instructions.trim(), if (postHistory.trim().isNotEmpty) postHistory.trim()];
   if (parts.isEmpty) return '';
   return '[Instructions for ${_safeName(name)}]\n${parts.join('\n')}\n';
 }
 
-String buildGroupTurnCard({
-  required String turnNote,
-  required String personaLine,
-  String examplesBlock = '',
-  String instructionsBlock = '',
-}) {
+String buildGroupTurnCard({required String turnNote, required String personaLine, String examplesBlock = '', String instructionsBlock = ''}) {
   final buf = StringBuffer('\n')
     ..write(turnNote)
     ..writeln(personaLine)

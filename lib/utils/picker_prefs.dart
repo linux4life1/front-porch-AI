@@ -104,8 +104,7 @@ class PickerPrefs {
   }
 
   @visibleForTesting
-  static Future<FilePickerResult?> Function({required String category, List<String>? allowedExtensions})?
-  testPickFilesOverride;
+  static Future<FilePickerResult?> Function({required String category, List<String>? allowedExtensions})? testPickFilesOverride;
 
   @visibleForTesting
   static Future<String?> Function({
@@ -252,14 +251,7 @@ class PickerPrefs {
     final suggested = fileName == null ? null : _safeFileName(fileName);
     final override = testSaveFileOverride;
     if (override != null) {
-      return override(
-        category: category,
-        bytes: bytes,
-        dialogTitle: dialogTitle,
-        fileName: suggested,
-        type: type,
-        allowedExtensions: allowedExtensions,
-      );
+      return override(category: category, bytes: bytes, dialogTitle: dialogTitle, fileName: suggested, type: type, allowedExtensions: allowedExtensions);
     }
     final prefs = await SharedPreferences.getInstance();
     final initialDirectory = await _initialDirectory(prefs, category);
@@ -314,7 +306,9 @@ class PickerPrefs {
     } finally {
       try {
         await dir.delete(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -329,11 +323,7 @@ class PickerPrefs {
     return out.path;
   }
 
-  static Future<String?> getDirectoryPath({
-    required String category,
-    String? dialogTitle,
-    bool lockParentWindow = false,
-  }) async {
+  static Future<String?> getDirectoryPath({required String category, String? dialogTitle, bool lockParentWindow = false}) async {
     final prefs = await SharedPreferences.getInstance();
     final initialDirectory = await _initialDirectory(prefs, category);
     final path = await _callPicker(

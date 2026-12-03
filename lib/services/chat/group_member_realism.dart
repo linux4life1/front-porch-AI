@@ -32,9 +32,7 @@ class GroupMemberRealism {
 
   static Map<String, dynamic> _deepCopy(Map<dynamic, dynamic> src) => <String, dynamic>{
     for (final e in src.entries)
-      e.key.toString(): e.value is Map
-          ? _deepCopy(e.value as Map)
-          : (e.value is List ? List<dynamic>.from(e.value as List) : e.value),
+      e.key.toString(): e.value is Map ? _deepCopy(e.value as Map) : (e.value is List ? List<dynamic>.from(e.value as List) : e.value),
   };
 
   final Map<String, dynamic> _data;

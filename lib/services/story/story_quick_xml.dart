@@ -100,19 +100,8 @@ abstract final class StoryQuickXml {
       'scenes': [
         for (final s in scenes)
           {
-            ..._fields(s, const [
-              'number',
-              'title',
-              'description',
-              'active_thread_ids',
-              'location',
-              'cast_names',
-              'valence',
-            ]),
-            'causality': _fields(StoryXml.all(s, 'causality', limit: 1).firstOrNull ?? '', const [
-              'interaction_type',
-              'description',
-            ]),
+            ..._fields(s, const ['number', 'title', 'description', 'active_thread_ids', 'location', 'cast_names', 'valence']),
+            'causality': _fields(StoryXml.all(s, 'causality', limit: 1).firstOrNull ?? '', const ['interaction_type', 'description']),
           },
       ],
       'new_characters': _each(t, 'new_characters', 'character', const ['name', 'role', 'description']),
@@ -131,12 +120,7 @@ abstract final class StoryQuickXml {
       return null;
     }
     return {
-      'cast_updates': _each(t, 'cast_updates', 'update', const [
-        'name',
-        'append_history',
-        'append_story_events',
-        'update_goals',
-      ]),
+      'cast_updates': _each(t, 'cast_updates', 'update', const ['name', 'append_history', 'append_story_events', 'update_goals']),
       'lore_updates': _each(t, 'lore_updates', 'entry', const ['topic', 'detail', 'related_to']),
     };
   }

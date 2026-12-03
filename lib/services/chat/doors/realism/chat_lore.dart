@@ -45,10 +45,7 @@ class ChatLore {
       final start = _session.messages.length > count ? _session.messages.length - count : 0;
       return [
         for (final m in _session.messages.sublist(start))
-          if (!m.isStatusBanner)
-            m.characterId == '__director__'
-                ? m.toPromptHistoryLine()
-                : (includeNames ? m.toPromptHistoryLine() : m.promptText),
+          if (!m.isStatusBanner) m.characterId == '__director__' ? m.toPromptHistoryLine() : (includeNames ? m.toPromptHistoryLine() : m.promptText),
       ];
     },
     getGlobalScanDepth: () => _storageService.lorebookSettings.scanDepth,
@@ -57,8 +54,7 @@ class ChatLore {
     timedEffects: timedEffects,
     getChatLength: () => _session.messages.length,
     resolveKeyMacros: (key) {
-      final ch =
-          _session.activeCharacter ?? (_session.groupCharacters.isNotEmpty ? _session.groupCharacters.first : null);
+      final ch = _session.activeCharacter ?? (_session.groupCharacters.isNotEmpty ? _session.groupCharacters.first : null);
       if (ch == null) return key;
       return _g.deps.services.macros.resolve(key, _g.deps.doors.prompts().macroContext(ch), section: 'lorekeys');
     },
@@ -108,9 +104,7 @@ class ChatLore {
     final slots = _g.places.slots;
     final inherit = inheritOverride ?? (group?.inheritCharacterLorebooks ?? true);
     final scanning = inheritOverride == true;
-    var characters = group != null
-        ? _session.groupCharacters
-        : (_session.activeCharacter != null ? [_session.activeCharacter!] : const <CharacterCard>[]);
+    var characters = group != null ? _session.groupCharacters : (_session.activeCharacter != null ? [_session.activeCharacter!] : const <CharacterCard>[]);
     CharacterCard? speaker;
     if (!scanning && group != null) {
       speaker = _g.groups.workSpeakerCard();

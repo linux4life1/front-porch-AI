@@ -31,14 +31,7 @@ class CallRealismStrip extends StatelessWidget {
     final chips = <Widget>[];
     final emotion = chat.characterEmotion;
     if (emotion.isNotEmpty) {
-      chips.add(
-        _stripChip(
-          context,
-          Icons.mood,
-          emotion[0].toUpperCase() + emotion.substring(1),
-          AppColors.porchHoneyOf(context),
-        ),
-      );
+      chips.add(_stripChip(context, Icons.mood, emotion[0].toUpperCase() + emotion.substring(1), AppColors.porchHoneyOf(context)));
     }
     final messages = chat.messages;
     final last = messages.isNotEmpty ? messages.last : null;
@@ -46,23 +39,11 @@ class CallRealismStrip extends StatelessWidget {
     final bond = meta?['bond_delta'] as int? ?? 0;
     final trust = meta?['trust_delta'] as int? ?? 0;
     if (bond != 0) {
-      chips.add(
-        _stripChip(
-          context,
-          Icons.favorite,
-          bond > 0 ? '+$bond' : '$bond',
-          bond > 0 ? AppColors.bondHighOf(context) : AppColors.bondNegOf(context),
-        ),
-      );
+      chips.add(_stripChip(context, Icons.favorite, bond > 0 ? '+$bond' : '$bond', bond > 0 ? AppColors.bondHighOf(context) : AppColors.bondNegOf(context)));
     }
     if (trust != 0) {
       chips.add(
-        _stripChip(
-          context,
-          Icons.handshake,
-          trust > 0 ? '+$trust' : '$trust',
-          trust > 0 ? AppColors.trustHighOf(context) : AppColors.bondNegOf(context),
-        ),
+        _stripChip(context, Icons.handshake, trust > 0 ? '+$trust' : '$trust', trust > 0 ? AppColors.trustHighOf(context) : AppColors.bondNegOf(context)),
       );
     }
     if (chips.isEmpty) return const SizedBox(height: 22);

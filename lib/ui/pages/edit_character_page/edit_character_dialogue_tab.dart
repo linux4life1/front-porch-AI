@@ -74,10 +74,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       child: Center(
-                        child: Text(
-                          'No alternate greetings yet',
-                          style: TextStyle(color: InkColors.washOf(context, 0.25, 0.25), fontSize: 13),
-                        ),
+                        child: Text('No alternate greetings yet', style: TextStyle(color: InkColors.washOf(context, 0.25, 0.25), fontSize: 13)),
                       ),
                     )
                   else
@@ -93,12 +90,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
-                                  child: kit.styledField(
-                                    controller: ctrl,
-                                    label: 'Greeting ${idx + 2}',
-                                    maxLines: 4,
-                                    expandable: true,
-                                  ),
+                                  child: kit.styledField(controller: ctrl, label: 'Greeting ${idx + 2}', maxLines: 4, expandable: true),
                                 ),
                                 const SizedBox(width: 8),
                                 Padding(
@@ -108,11 +100,7 @@ class EditCharacterDialogueTab extends StatelessWidget {
                                       d.removeAltGreeting(idx);
                                       onChanged();
                                     },
-                                    icon: Icon(
-                                      Icons.remove_circle_outline,
-                                      color: AppColors.negativeAccentOf(context),
-                                      size: 20,
-                                    ),
+                                    icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 20),
                                     tooltip: 'Remove greeting',
                                   ),
                                 ),

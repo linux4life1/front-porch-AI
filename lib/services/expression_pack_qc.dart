@@ -109,11 +109,7 @@ PackQcVerdict? _parseVerdict(String reply, String targetEmotion) {
   final matches = _observedMatchesTarget(observed, targetEmotion);
   final flawRaw = evalJsonString(reply, 'flaw')?.trim() ?? '';
   final flaw = flawRaw.toLowerCase() == 'none' ? '' : flawRaw;
-  return PackQcVerdict(
-    samePerson: samePerson,
-    expressionMatches: matches,
-    note: [if (!matches) 'reads as "$observed"', if (flaw.isNotEmpty) flaw].join('; '),
-  );
+  return PackQcVerdict(samePerson: samePerson, expressionMatches: matches, note: [if (!matches) 'reads as "$observed"', if (flaw.isNotEmpty) flaw].join('; '));
 }
 
 bool _observedMatchesTarget(String observed, String target) {

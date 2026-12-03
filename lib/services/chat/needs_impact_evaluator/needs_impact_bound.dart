@@ -19,11 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/body_clock.dart';
 
-void boundSceneNeedDeltas(
-  Map<String, int> deltas, {
-  required FrontPorchExtensions? ext,
-  required Map<String, int> vector,
-}) {
+void boundSceneNeedDeltas(Map<String, int> deltas, {required FrontPorchExtensions? ext, required Map<String, int> vector}) {
   final off = ext?.needsOff ?? const <String>[];
   if (off.isNotEmpty) deltas.removeWhere((key, _) => off.contains(key));
   final pace = BodyPace.parse(ext?.needsPace);

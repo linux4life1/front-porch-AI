@@ -68,12 +68,7 @@ class StoryChip extends StatelessWidget {
           if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 4)],
           Text(
             label,
-            style: StudioType.ui(
-              context,
-              size: 11.5,
-              color: fg,
-              weight: selected || tone.isNotEmpty ? FontWeight.w600 : FontWeight.w500,
-            ),
+            style: StudioType.ui(context, size: 11.5, color: fg, weight: selected || tone.isNotEmpty ? FontWeight.w600 : FontWeight.w500),
           ),
         ],
       ),
@@ -201,14 +196,7 @@ class StoryTextArea extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final bool prose;
 
-  const StoryTextArea({
-    super.key,
-    required this.controller,
-    this.hint = '',
-    this.minLines = 2,
-    this.onChanged,
-    this.prose = false,
-  });
+  const StoryTextArea({super.key, required this.controller, this.hint = '', this.minLines = 2, this.onChanged, this.prose = false});
 
   @override
   Widget build(BuildContext context) => TextField(
@@ -266,11 +254,7 @@ class StoryPickField extends StatelessWidget {
               child: Text(
                 empty ? (placeholder ?? '') : value,
                 overflow: TextOverflow.ellipsis,
-                style: StudioType.ui(
-                  context,
-                  size: 13,
-                  color: empty ? StudioColors.faintOf(context) : StudioColors.inkOf(context),
-                ),
+                style: StudioType.ui(context, size: 13, color: empty ? StudioColors.faintOf(context) : StudioColors.inkOf(context)),
               ),
             ),
             const SizedBox(width: 8),
@@ -289,14 +273,7 @@ class StoryToggleRow extends StatelessWidget {
   final String? detail;
   final String? trailing;
 
-  const StoryToggleRow({
-    super.key,
-    required this.value,
-    required this.onChanged,
-    required this.label,
-    this.detail,
-    this.trailing,
-  });
+  const StoryToggleRow({super.key, required this.value, required this.onChanged, required this.label, this.detail, this.trailing});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -318,13 +295,11 @@ class StoryToggleRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(label, style: StudioType.ui(context)),
-                if (detail != null)
-                  Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
+                if (detail != null) Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
               ],
             ),
           ),
-          if (trailing != null)
-            Text(trailing!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
+          if (trailing != null) Text(trailing!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
         ],
       ),
     ),
@@ -365,8 +340,7 @@ class StoryRadioRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: StudioType.ui(context, weight: FontWeight.w600)),
-                  if (detail != null)
-                    Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
+                  if (detail != null) Text(detail!, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                 ],
               ),
             ),

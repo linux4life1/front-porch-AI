@@ -10,8 +10,7 @@ const String kDirectorCharacterId = '__director__';
 
 const String kDirectingSessionKey = 'directing';
 
-ChatMessage directorNoteMessage(String text) =>
-    ChatMessage(text: text, sender: 'Director', isUser: true, characterId: kDirectorCharacterId);
+ChatMessage directorNoteMessage(String text) => ChatMessage(text: text, sender: 'Director', isUser: true, characterId: kDirectorCharacterId);
 
 bool? directingFromSessionBlob(String? json) {
   if (json == null || json.isEmpty || json == '{}') return null;

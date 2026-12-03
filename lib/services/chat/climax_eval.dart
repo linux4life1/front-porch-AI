@@ -60,10 +60,7 @@ class ClimaxEval {
     final parts = <String>[
       if ((ext?.intimateInto ?? const []).isNotEmpty) 'Into: ${ext!.intimateInto.join('; ')}',
       if ((ext?.intimateNotInto ?? const []).isNotEmpty) 'Not into: ${ext!.intimateNotInto.join('; ')}',
-      if (card.personality.trim().isNotEmpty)
-        card.personality.trim()
-      else if (card.description.trim().isNotEmpty)
-        card.description.trim(),
+      if (card.personality.trim().isNotEmpty) card.personality.trim() else if (card.description.trim().isNotEmpty) card.description.trim(),
     ];
     final joined = parts.join('\n');
     return joined.length > 600 ? joined.substring(0, 600) : joined;
@@ -110,13 +107,8 @@ class ClimaxEval {
       final raw = await fire(
         debugLabel: 'climax',
         tools: tools,
-        buildPrompt: ({required bool toolsMode}) => buildPrompt(
-          charName: charName,
-          reply: reply,
-          recentExchange: recentExchange,
-          toolsMode: toolsMode,
-          physiology: physiology,
-        ),
+        buildPrompt: ({required bool toolsMode}) =>
+            buildPrompt(charName: charName, reply: reply, recentExchange: recentExchange, toolsMode: toolsMode, physiology: physiology),
       );
       final turns = parseRefractory(raw);
       if (turns == null) return null;

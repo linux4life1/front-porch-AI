@@ -69,12 +69,8 @@ enum ToolCallSupport { untested, supported, unsupported }
 
 typedef StudioToolCheck = ({ToolCallSupport support, bool testing, bool backendReady});
 
-String evalBackendIdentityFor({
-  required String backendName,
-  required String remoteApiUrl,
-  required String remoteModelName,
-  required String? modelPath,
-}) => '$backendName|${remoteApiUrl.trim()}|$remoteModelName|${modelPath ?? ''}';
+String evalBackendIdentityFor({required String backendName, required String remoteApiUrl, required String remoteModelName, required String? modelPath}) =>
+    '$backendName|${remoteApiUrl.trim()}|$remoteModelName|${modelPath ?? ''}';
 
 bool resolveOneShotMode({
   required OneShotMode mode,
@@ -120,8 +116,7 @@ class ToolTransportProbe extends ChangeNotifier {
 
   bool isXmlOnly(String backendIdentity) => _verdictFor(backendIdentity) == false;
 
-  bool isKept(String backendIdentity) =>
-      !_verdicts.containsKey(backendIdentity) && _verdictFor(backendIdentity) != null;
+  bool isKept(String backendIdentity) => !_verdicts.containsKey(backendIdentity) && _verdictFor(backendIdentity) != null;
 
   bool isPausedUntilPing(String backendIdentity) => _pausedUntilPing.contains(backendIdentity);
 

@@ -63,12 +63,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
                   else
                     BookWikiSection(state: state, storage: storage, wide: wide),
                   const SizedBox(height: 18),
-                  BookDepthSection(
-                    storage: storage,
-                    wide: wide,
-                    enabled: !state.busy,
-                    forCharacter: state.wizardSource.isCharacter,
-                  ),
+                  BookDepthSection(storage: storage, wide: wide, enabled: !state.busy, forCharacter: state.wizardSource.isCharacter),
                   const SizedBox(height: 18),
                   _makeCard(context, wide),
                 ],
@@ -88,9 +83,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
                           : 'Scout · reading the index, not the articles · '
                                 'the model is thinking',
                       stages: state.wizardSource.isCharacter ? kWorldCharacterScoutStages : kWorldScoutStages,
-                      stage: state.wizardSource.isCharacter
-                          ? worldCharacterScoutStageOf(state.status)
-                          : worldScoutStageOf(state.status),
+                      stage: state.wizardSource.isCharacter ? worldCharacterScoutStageOf(state.status) : worldScoutStageOf(state.status),
                       onStop: state.abortWrite,
                     ),
                     const SizedBox(height: 18),
@@ -122,10 +115,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
         style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
       ),
       const SizedBox(height: 6),
-      Text(
-        state.wizardSource.bookBlurb,
-        style: TextStyle(color: StudioColors.proseOf(context), fontSize: 15, height: 1.45),
-      ),
+      Text(state.wizardSource.bookBlurb, style: TextStyle(color: StudioColors.proseOf(context), fontSize: 15, height: 1.45)),
     ],
   );
 
@@ -152,11 +142,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
       minLines: 1,
       maxLines: 3,
       style: TextStyle(color: ink),
-      decoration: _field(
-        context,
-        'One-line premise',
-        hint: 'The Wandenreich invades Soul Society and the Gotei 13 must answer',
-      ),
+      decoration: _field(context, 'One-line premise', hint: 'The Wandenreich invades Soul Society and the Gotei 13 must answer'),
     );
     return WorldSectionCard(
       icon: Icons.public,
@@ -334,10 +320,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
               ),
-              Text(
-                'Optional notes the writer may read; they never override the wiki.',
-                style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
-              ),
+              Text('Optional notes the writer may read; they never override the wiki.', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
             ],
           ),
         ],
@@ -376,11 +359,7 @@ class WorldFromWikiBookStep extends StatelessWidget {
               ],
             ),
           ),
-          Switch(
-            value: value,
-            activeTrackColor: StudioColors.amberOf(context),
-            onChanged: state.busy ? null : onChanged,
-          ),
+          Switch(value: value, activeTrackColor: StudioColors.amberOf(context), onChanged: state.busy ? null : onChanged),
         ],
       ),
     );

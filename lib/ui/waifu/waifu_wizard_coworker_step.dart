@@ -26,12 +26,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_motion.dart';
 
 class WaifuWizardCoworkerStep extends StatefulWidget {
-  const WaifuWizardCoworkerStep({
-    super.key,
-    required this.characters,
-    required this.selected,
-    required this.onSelected,
-  });
+  const WaifuWizardCoworkerStep({super.key, required this.characters, required this.selected, required this.onSelected});
 
   final List<CharacterCard> characters;
   final CharacterCard? selected;
@@ -65,10 +60,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
     final honey = AppColors.porchHoneyOf(context);
     if (widget.characters.isEmpty) {
       return Center(
-        child: Text(
-          'Create a character first — $kWaifuCoderName needs a coworker.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        child: Text('Create a character first — $kWaifuCoderName needs a coworker.', style: TextStyle(color: AppColors.textSecondary(context))),
       );
     }
     final visible = _visible;
@@ -79,9 +71,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
         children: [
           Text(
             'Coworker',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           Text(
@@ -118,10 +108,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
           Expanded(
             child: visible.isEmpty
                 ? Center(
-                    child: Text(
-                      'No coworker matches “${_search.text.trim()}”.',
-                      style: TextStyle(color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text('No coworker matches “${_search.text.trim()}”.', style: TextStyle(color: AppColors.textSecondary(context))),
                   )
                 : GridView.builder(
                     gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -135,13 +122,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
                       final card = visible[i];
                       final picked = widget.selected;
                       final isSelected = picked != null && waifuSameCard(picked, card);
-                      return _CoworkerPick(
-                        card: card,
-                        selected: isSelected,
-                        amber: amber,
-                        honey: honey,
-                        onTap: () => widget.onSelected(card),
-                      );
+                      return _CoworkerPick(card: card, selected: isSelected, amber: amber, honey: honey, onTap: () => widget.onSelected(card));
                     },
                   ),
           ),
@@ -152,13 +133,7 @@ class _WaifuWizardCoworkerStepState extends State<WaifuWizardCoworkerStep> {
 }
 
 class _CoworkerPick extends StatelessWidget {
-  const _CoworkerPick({
-    required this.card,
-    required this.selected,
-    required this.amber,
-    required this.honey,
-    required this.onTap,
-  });
+  const _CoworkerPick({required this.card, required this.selected, required this.amber, required this.honey, required this.onTap});
 
   final CharacterCard card;
   final bool selected;

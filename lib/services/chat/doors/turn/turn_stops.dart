@@ -166,8 +166,7 @@ class TurnStops {
     };
     final live = <String, Pockets>{
       for (final id in ids)
-        if (id.isNotEmpty && _pocketsLedger.pocketsWriteAllowed(id))
-          id: (_g.pocketsLedger.pocketsFor(id) ?? Pockets()).copy(),
+        if (id.isNotEmpty && _pocketsLedger.pocketsWriteAllowed(id)) id: (_g.pocketsLedger.pocketsFor(id) ?? Pockets()).copy(),
     };
     invertDeletedPocketTurn(
       speakerId: speakerId,
@@ -185,9 +184,7 @@ class TurnStops {
 
   Map<String, int> needsBeforeDelete(String? deletedSid) {
     if (_activeGroup != null && deletedSid != null) {
-      return _groupStore.needsOnFor(deletedSid)
-          ? Map<String, int>.from(_groupStore.needsOf(deletedSid))
-          : const <String, int>{};
+      return _groupStore.needsOnFor(deletedSid) ? Map<String, int>.from(_groupStore.needsOf(deletedSid)) : const <String, int>{};
     }
     if (!_needsSimEnabled || _activeGroup != null) {
       return const <String, int>{};

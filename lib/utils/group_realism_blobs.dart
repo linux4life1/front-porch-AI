@@ -75,15 +75,7 @@ Map<String, dynamic> defaultGroupMemberRealismSeed() => {
   'emotionIntensity': 'mild',
   'timeOfDay': 'morning',
   'dayCount': 1,
-  'needs': <String, int>{
-    'hunger': 75,
-    'bladder': 80,
-    'energy': 80,
-    'social': 65,
-    'fun': 65,
-    'hygiene': 75,
-    'comfort': 70,
-  },
+  'needs': <String, int>{'hunger': 75, 'bladder': 80, 'energy': 80, 'social': 65, 'fun': 65, 'hygiene': 75, 'comfort': 70},
   'enjoysLowHygiene': false,
   'verificationEnabled': false,
   'verificationMaxReprocesses': 1,
@@ -101,10 +93,7 @@ Map<String, dynamic> defaultGroupMemberRealismSeed() => {
   'relationships': <String, int>{},
 };
 
-Map<String, Map<String, dynamic>> remapSeedsToMemberIds(
-  Map<String, Map<String, dynamic>> seedsBySourceId,
-  Map<String, String> idMap,
-) {
+Map<String, Map<String, dynamic>> remapSeedsToMemberIds(Map<String, Map<String, dynamic>> seedsBySourceId, Map<String, String> idMap) {
   String mapId(String id) => idMap[id] ?? id;
   final out = <String, Map<String, dynamic>>{};
   seedsBySourceId.forEach((sourceId, seed) {
@@ -128,10 +117,7 @@ Map<String, Map<String, dynamic>> parseGroupRealismSeeds(String defaultMemberJso
   return perChar.map((k, v) => MapEntry(k.toString(), Map<String, dynamic>.from(v as Map)));
 }
 
-({int dayCount, String timeOfDay, String? storyStartDate, String? storyStartTime})? parseGroupTimeSeed(
-  String defaultMemberJson,
-  String baselineJson,
-) {
+({int dayCount, String timeOfDay, String? storyStartDate, String? storyStartTime})? parseGroupTimeSeed(String defaultMemberJson, String baselineJson) {
   Map<String, dynamic>? source;
   try {
     if (defaultMemberJson.isNotEmpty && defaultMemberJson != '{}') {
@@ -193,10 +179,7 @@ String withGroupPockets(String definitionJson, bool on) {
   return decoded.isEmpty ? '{}' : jsonEncode(decoded);
 }
 
-Map<String, dynamic> _groupOpeningAltsFragment(
-  List<String> alternateGreetings,
-  List<GreetingRealismSeed?> greetingSeeds,
-) {
+Map<String, dynamic> _groupOpeningAltsFragment(List<String> alternateGreetings, List<GreetingRealismSeed?> greetingSeeds) {
   final paired = compactGreetingPairs(alternateGreetings, greetingSeeds);
   return {
     if (paired.greetings.isNotEmpty) 'alternateGreetings': paired.greetings,
@@ -260,11 +243,7 @@ bool migrateGroupRealismBlobKeys(Map<String, dynamic> blob, Iterable<CharacterCa
   return changed;
 }
 
-String withGroupOpeningAlts(
-  String defaultMemberJson, {
-  required List<String> alternateGreetings,
-  required List<GreetingRealismSeed?> greetingSeeds,
-}) {
+String withGroupOpeningAlts(String defaultMemberJson, {required List<String> alternateGreetings, required List<GreetingRealismSeed?> greetingSeeds}) {
   final map = _decodeGroupBlob(defaultMemberJson);
   map.remove('alternateGreetings');
   map.remove('greetingSeeds');
@@ -274,10 +253,7 @@ String withGroupOpeningAlts(
 
 ({bool realismOn, bool needsOn}) groupTemplateRealismOf(String defaultMemberJson) {
   final seeds = parseGroupRealismSeeds(defaultMemberJson);
-  return (
-    realismOn: seeds.isNotEmpty,
-    needsOn: seeds.isEmpty || seeds.values.any((s) => s['needs'] is Map && (s['needs'] as Map).isNotEmpty),
-  );
+  return (realismOn: seeds.isNotEmpty, needsOn: seeds.isEmpty || seeds.values.any((s) => s['needs'] is Map && (s['needs'] as Map).isNotEmpty));
 }
 
 GroupRealismBlobs switchGroupTemplateRealism({
@@ -296,11 +272,8 @@ GroupRealismBlobs switchGroupTemplateRealism({
       baselineJson: '{}',
     );
   }
-  final seeds = <String, Map<String, dynamic>>{
-    for (final e in parseGroupRealismSeeds(defaultMemberJson).entries) e.key: Map<String, dynamic>.from(e.value),
-  };
-  Map<String, dynamic> first(String id) =>
-      memberCards.containsKey(id) ? groupMemberStartingSeed(memberCards[id]) : defaultGroupMemberRealismSeed();
+  final seeds = <String, Map<String, dynamic>>{for (final e in parseGroupRealismSeeds(defaultMemberJson).entries) e.key: Map<String, dynamic>.from(e.value)};
+  Map<String, dynamic> first(String id) => memberCards.containsKey(id) ? groupMemberStartingSeed(memberCards[id]) : defaultGroupMemberRealismSeed();
   for (final id in memberIds) {
     seeds.putIfAbsent(id, () => first(id));
   }

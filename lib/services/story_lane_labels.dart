@@ -38,9 +38,7 @@ Map<String, dynamic> storyLaneOptionsFor(StorageService storage, LLMProvider llm
       : storage.workerBackendType == 'kobold'
       ? 'KoboldCpp · ${_modelName('', storage.workerKoboldModelPath ?? settings.lastUsedModelPath)}'
       : '${remoteProviderLabel(storage.workerBackendType, resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl))} · ${_modelName(storage.workerRemoteModelName, null)}';
-  final chatModel = settings.backendType == 'kobold'
-      ? _modelName('', settings.lastUsedModelPath)
-      : _modelName(settings.remoteModelName, null);
+  final chatModel = settings.backendType == 'kobold' ? _modelName('', settings.lastUsedModelPath) : _modelName(settings.remoteModelName, null);
   final workerModel = storage.workerBackendType == 'kobold'
       ? _modelName('', storage.workerKoboldModelPath ?? settings.lastUsedModelPath)
       : _modelName(storage.workerRemoteModelName, null);
@@ -64,10 +62,7 @@ Map<String, dynamic> storyLaneOptionsFor(StorageService storage, LLMProvider llm
               final u? => storage.remoteApiKeyFor(u).isNotEmpty,
               null => false,
             },
-            'local':
-                kind == RemoteProviderKind.kobold ||
-                kind == RemoteProviderKind.lmStudio ||
-                kind == RemoteProviderKind.omlx,
+            'local': kind == RemoteProviderKind.kobold || kind == RemoteProviderKind.lmStudio || kind == RemoteProviderKind.omlx,
           },
     ],
     'koboldModels': _files(storage.modelsDir, const ['.gguf']),
@@ -84,12 +79,9 @@ String storyLaneLabel(StorageService storage, LLMProvider llm, StoryLaneChoice c
       return 'Same as chat · ${storyShortModelName(options['chat']['model'])}';
     case StoryModelLane.worker:
       final worker = options['worker'];
-      return worker == null
-          ? 'Same as chat · ${storyShortModelName(options['chat']['model'])}'
-          : 'Worker model · ${storyShortModelName(worker['model'])}';
+      return worker == null ? 'Same as chat · ${storyShortModelName(options['chat']['model'])}' : 'Worker model · ${storyShortModelName(worker['model'])}';
     case StoryModelLane.host:
-      return llm.laneLabel(type: choice.backendType, url: choice.apiUrl, model: choice.model) ??
-          'Another host · no model picked';
+      return llm.laneLabel(type: choice.backendType, url: choice.apiUrl, model: choice.model) ?? 'Another host · no model picked';
   }
 }
 
@@ -104,9 +96,8 @@ String _modelName(String remote, String? local) {
 List<Map<String, String>> _files(Directory dir, List<String> extensions) {
   try {
     if (!dir.existsSync()) return const [];
-    final files =
-        dir.listSync().whereType<File>().where((f) => extensions.any((e) => f.path.toLowerCase().endsWith(e))).toList()
-          ..sort((a, b) => path.basename(a.path).compareTo(path.basename(b.path)));
+    final files = dir.listSync().whereType<File>().where((f) => extensions.any((e) => f.path.toLowerCase().endsWith(e))).toList()
+      ..sort((a, b) => path.basename(a.path).compareTo(path.basename(b.path)));
     return [
       for (final f in files) {'name': path.basename(f.path), 'path': f.path},
     ];

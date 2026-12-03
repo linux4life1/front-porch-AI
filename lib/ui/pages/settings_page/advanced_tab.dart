@@ -71,10 +71,7 @@ class SettingsAdvancedTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Data Directory', style: theme.textTheme.bodySmall),
-                      Text(
-                        storageService.rootPath ?? 'Not set',
-                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                      ),
+                      Text(storageService.rootPath ?? 'Not set', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -131,10 +128,7 @@ class DatabaseMaintenanceSection extends StatelessWidget {
                   Icon(Icons.cleaning_services, color: AppColors.porchAmberOf(context), size: 18),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      'Orphaned Data',
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
-                    ),
+                    child: Text('Orphaned Data', style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold)),
                   ),
                   ElevatedButton.icon(
                     icon: const Icon(Icons.search, size: 16),

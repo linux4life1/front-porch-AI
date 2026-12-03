@@ -18,34 +18,24 @@ import 'web_theme_tokens.dart';
 class RealismColors {
   RealismColors._();
 
-  static Color hungerOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.orangeAccent, const Color(0xFFA03C08));
-  static Color bladderOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.lightBlueAccent, const Color(0xFF075985));
-  static Color energyOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFD97706), const Color(0xFF92400E));
+  static Color hungerOf(BuildContext context) => AppColors.resolve(context, Colors.orangeAccent, const Color(0xFFA03C08));
+  static Color bladderOf(BuildContext context) => AppColors.resolve(context, Colors.lightBlueAccent, const Color(0xFF075985));
+  static Color energyOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFD97706), const Color(0xFF92400E));
   static Color socialOf(BuildContext context) => AppColors.resolve(context, Colors.pinkAccent, const Color(0xFF9D174D));
-  static Color funOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.deepPurpleAccent, const Color(0xFF6D28D9));
-  static Color hygieneOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.cyanAccent, const Color(0xFF155E75));
-  static Color comfortOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.greenAccent, const Color(0xFF1B5E20));
+  static Color funOf(BuildContext context) => AppColors.resolve(context, Colors.deepPurpleAccent, const Color(0xFF6D28D9));
+  static Color hygieneOf(BuildContext context) => AppColors.resolve(context, Colors.cyanAccent, const Color(0xFF155E75));
+  static Color comfortOf(BuildContext context) => AppColors.resolve(context, Colors.greenAccent, const Color(0xFF1B5E20));
 
-  static Color energyBarOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.amberAccent, const Color(0xFF92400E));
+  static Color energyBarOf(BuildContext context) => AppColors.resolve(context, Colors.amberAccent, const Color(0xFF92400E));
 
   static Color otherNeedOf(BuildContext context) => AppColors.resolve(context, Colors.grey, const Color(0xFF575757));
 
   static Color bondUpOf(BuildContext context) => socialOf(context);
-  static Color bondDownOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.redAccent, const Color(0xFFB71C1C));
+  static Color bondDownOf(BuildContext context) => AppColors.resolve(context, Colors.redAccent, const Color(0xFFB71C1C));
 
-  static Color trustUpOf(BuildContext context) =>
-      AppColors.resolve(context, AppColors.bondMid, const Color(0xFF1D4ED8));
+  static Color trustUpOf(BuildContext context) => AppColors.resolve(context, AppColors.bondMid, const Color(0xFF1D4ED8));
   static Color trustDownOf(BuildContext context) => funOf(context);
-  static Color lustUpOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.deepOrangeAccent, const Color(0xFFA3330F));
+  static Color lustUpOf(BuildContext context) => AppColors.resolve(context, Colors.deepOrangeAccent, const Color(0xFFA3330F));
   static Color lustDownOf(BuildContext context) => bladderOf(context);
 
   static Color timeOddOf(BuildContext context) => hygieneOf(context);
@@ -109,8 +99,7 @@ class RealismColors {
     MoodTone.charged => Colors.orangeAccent,
   };
 
-  static Color needHueOf(BuildContext context, String need) =>
-      AppColors.resolve(context, needHueFor(need, dark: true), needHueFor(need, dark: false));
+  static Color needHueOf(BuildContext context, String need) => AppColors.resolve(context, needHueFor(need, dark: true), needHueFor(need, dark: false));
 
   static Color needHueFor(String need, {required bool dark}) => switch (need.toLowerCase()) {
     'hunger' => dark ? Colors.orangeAccent : const Color(0xFFA03C08),

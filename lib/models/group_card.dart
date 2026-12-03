@@ -185,13 +185,9 @@ class GroupCard {
     bool flag(Object? v, bool fallback) => v is bool ? v : fallback;
     List<dynamic> list(Object? v) => v is List ? v : const [];
 
-    final rawMembers = list(
-      json['members'],
-    ).whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList();
+    final rawMembers = list(json['members']).whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList();
 
-    final suppliedRaw = list(
-      json['raw_member_data'],
-    ).whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList();
+    final suppliedRaw = list(json['raw_member_data']).whereType<Map<String, dynamic>>().map((e) => Map<String, dynamic>.from(e)).toList();
     final effectiveRaw = suppliedRaw.isNotEmpty ? suppliedRaw : rawMembers;
 
     final members = rawMembers.map((m) {
@@ -243,9 +239,7 @@ class GroupCard {
       baselineRealismState: json['baseline_realism_state']?.toString() ?? '{}',
       defaultMemberRealismState: json['default_member_realism_state']?.toString() ?? '{}',
       memberObjectives: (json['member_objectives'] is Map)
-          ? (json['member_objectives'] as Map).map(
-              (k, v) => MapEntry(k.toString(), list(v).whereType<Map>().map(Map<String, dynamic>.from).toList()),
-            )
+          ? (json['member_objectives'] as Map).map((k, v) => MapEntry(k.toString(), list(v).whereType<Map>().map(Map<String, dynamic>.from).toList()))
           : const {},
       extensions: json['extensions'] is Map ? Map<String, dynamic>.from(json['extensions']) : null,
     );

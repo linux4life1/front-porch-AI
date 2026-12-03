@@ -50,10 +50,7 @@ class PorchMemoryMailbox {
     return out;
   }
 
-  static Future<List<PorchMemoryBundle>> listPendingBundles({
-    String? fpaRootPath,
-    List<Directory>? dirsOverride,
-  }) async {
+  static Future<List<PorchMemoryBundle>> listPendingBundles({String? fpaRootPath, List<Directory>? dirsOverride}) async {
     final dirs = dirsOverride ?? detectMailboxDirs(fpaRootPath: fpaRootPath);
     final byGameId = <String, PorchMemoryBundle>{};
 

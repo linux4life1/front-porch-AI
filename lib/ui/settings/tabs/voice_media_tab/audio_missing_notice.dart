@@ -42,10 +42,7 @@ class _AudioMissingNoticeState extends State<AudioMissingNotice> {
           width: double.infinity,
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: StatusColors.warningPanelOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: StatusColors.warningPanelOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -108,18 +108,12 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     if (apiUrl == _apiUrl && apiKey == _apiKey) _health.markReachable();
   }
 
-  Future<String> testConnection({String? apiUrl, String? apiKey}) =>
-      _health.testConnection(liveUrl: _apiUrl, liveKey: _apiKey, apiUrl: apiUrl, apiKey: apiKey);
+  Future<String> testConnection({String? apiUrl, String? apiKey}) => _health.testConnection(liveUrl: _apiUrl, liveKey: _apiKey, apiUrl: apiUrl, apiKey: apiKey);
 
-  Future<List<RemoteModelInfo>> fetchAvailableModels({String? apiUrl, String? apiKey}) => fetchOpenAiModelCatalog(
-    url: apiUrl ?? _apiUrl,
-    key: apiKey ?? _apiKey,
-    clientFactory: httpClientFactory,
-    onReachable: noteReachable,
-  );
+  Future<List<RemoteModelInfo>> fetchAvailableModels({String? apiUrl, String? apiKey}) =>
+      fetchOpenAiModelCatalog(url: apiUrl ?? _apiUrl, key: apiKey ?? _apiKey, clientFactory: httpClientFactory, onReachable: noteReachable);
 
-  Future<LlmToolResponse?> generateStructuredJson(GenerationParams params, List<Map<String, dynamic>> tools) =>
-      generateWithTools(params, tools);
+  Future<LlmToolResponse?> generateStructuredJson(GenerationParams params, List<Map<String, dynamic>> tools) => generateWithTools(params, tools);
 
   @override
   Future<LlmToolResponse?> generateWithTools(GenerationParams params, List<Map<String, dynamic>> tools) async {
@@ -265,7 +259,9 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
             for (final out in ingestChoice(json['choices']?[0])) {
               yield out;
             }
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
       }
 
@@ -278,17 +274,16 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
             for (final out in ingestChoice(json['choices']?[0])) {
               yield out;
             }
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
       }
 
       final tail = wrapper.finish();
       if (tail.isNotEmpty) yield tail;
 
-      final askedOff = askedToDisableThinking(
-        reasoningEnabled: params.reasoningEnabled,
-        reasoningMaxTokens: params.reasoningMaxTokens,
-      );
+      final askedOff = askedToDisableThinking(reasoningEnabled: params.reasoningEnabled, reasoningMaxTokens: params.reasoningMaxTokens);
       final silentStarve = isSilentMandatoryReasoningStarve(
         finishReasonLength: finishReasonLength,
         emittedContent: emittedContent,
@@ -325,12 +320,7 @@ class OpenRouterService extends LLMService implements LlmApiEndpoint {
     final client = http.Client();
     _clients.add(client, params);
     try {
-      final response = await postOpenAiCompletions(
-        apiUrl: _apiUrl,
-        headers: _chatHeaders,
-        payload: payload,
-        client: client,
-      );
+      final response = await postOpenAiCompletions(apiUrl: _apiUrl, headers: _chatHeaders, payload: payload, client: client);
       if (response.statusCode != 200) {
         final body = await response.stream.bytesToString();
         throw Exception('API error: ${openRouterApiErrorMessage(body, response.statusCode)}');

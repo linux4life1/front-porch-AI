@@ -84,8 +84,7 @@ class TurnProgress {
 
   String sentenceBuffer = '';
 
-  double get prefillElapsedSeconds =>
-      prefillStartTime != null ? DateTime.now().difference(prefillStartTime!).inMilliseconds / 1000.0 : 0.0;
+  double get prefillElapsedSeconds => prefillStartTime != null ? DateTime.now().difference(prefillStartTime!).inMilliseconds / 1000.0 : 0.0;
 
   double get tokensPerSecond {
     if (tokenTimestamps.length < 2) return 0.0;

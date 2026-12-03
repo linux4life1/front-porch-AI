@@ -10,13 +10,7 @@ class BackendChip extends StatelessWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const BackendChip({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.isSelected,
-    required this.onTap,
-  });
+  const BackendChip({super.key, required this.label, required this.icon, required this.isSelected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

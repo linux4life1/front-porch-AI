@@ -46,11 +46,7 @@ class CalendarDayDetail extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.all(12),
         child: Center(
-          child: SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
-          ),
+          child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context))),
         ),
       );
     }
@@ -76,12 +72,7 @@ class CalendarDayDetail extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8, bottom: 4),
           child: Text(
             'DAY $day — ${StoryClock.formatDate(date, realYear: StoryClock.todayAnchor().year).toUpperCase()}',
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              color: AppColors.journalAccentOf(context),
-            ),
+            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: AppColors.journalAccentOf(context)),
           ),
         ),
         for (final card in cards)
@@ -103,20 +94,13 @@ class CalendarDayDetail extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          card.content,
-                          style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textPrimary(context)),
-                        ),
+                        Text(card.content, style: TextStyle(fontSize: 12, height: 1.35, color: AppColors.textPrimary(context))),
                         if (journalFeelingLine(card) != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               journalFeelingLine(card)!,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontStyle: FontStyle.italic,
-                                color: AppColors.textTertiary(context),
-                              ),
+                              style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                             ),
                           ),
                       ],

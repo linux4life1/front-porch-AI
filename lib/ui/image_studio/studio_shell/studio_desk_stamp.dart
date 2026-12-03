@@ -24,8 +24,7 @@ class StudioDeskStamp {
 
   bool changed(ImageGenSettings settings) {
     final graph = '${settings.comfyCreateWorkflowId}|${settings.comfyEditWorkflowId}';
-    final model =
-        '${settings.imageGenModel}|${settings.imageGenEditModel}|${settings.comfyCreateModelChoices}|${settings.comfyEditModelChoices}';
+    final model = '${settings.imageGenModel}|${settings.imageGenEditModel}|${settings.comfyCreateModelChoices}|${settings.comfyEditModelChoices}';
     final first = _graph.isEmpty && _model.isEmpty;
     if (graph == _graph && model == _model) return false;
     _graph = graph;

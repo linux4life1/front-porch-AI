@@ -46,24 +46,14 @@ class CharacterImporter {
 
     final isJson = file.path.toLowerCase().endsWith('.json');
 
-    CharacterCard? card = isJson
-        ? await v2Service.readCardFromJsonFile(file.path)
-        : await v2Service.readCard(file.path);
+    CharacterCard? card = isJson ? await v2Service.readCardFromJsonFile(file.path) : await v2Service.readCard(file.path);
 
-    card ??= CharacterCard(
-      name: p.basenameWithoutExtension(file.path),
-      description: '',
-      imagePath: isJson ? null : file.path,
-    );
+    card ??= CharacterCard(name: p.basenameWithoutExtension(file.path), description: '', imagePath: isJson ? null : file.path);
 
     return await _persist(card, sourceFileForCopy: isJson ? null : file, forceReplaceTarget: forceReplaceTarget);
   }
 
-  Future<CharacterCard?> _persist(
-    CharacterCard card, {
-    File? sourceFileForCopy,
-    CharacterCard? forceReplaceTarget,
-  }) async {
+  Future<CharacterCard?> _persist(CharacterCard card, {File? sourceFileForCopy, CharacterCard? forceReplaceTarget}) async {
     final charDir = _storage.charactersDir;
     if (!await charDir.exists()) {
       await charDir.create(recursive: true);
@@ -256,9 +246,7 @@ class CharacterImporter {
       }
       final baseForName = forcedBasename ?? newName;
       final safeName = baseForName.replaceAll(RegExp(r'[^\w\s\-]'), '').replaceAll(' ', '_');
-      final destPath = targetDirOverride != null
-          ? '${charDir.path}/$safeName.png'
-          : '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
+      final destPath = targetDirOverride != null ? '${charDir.path}/$safeName.png' : '${charDir.path}/${safeName}_${DateTime.now().millisecondsSinceEpoch}.png';
 
       final v2Service = V2CardService();
       debugPrint('[Duplicate] Source had no usable avatar — generating placeholder PNG for $newName at $destPath');

@@ -59,28 +59,17 @@ class BoonBogeySection extends StatelessWidget {
             children: [
               Text(
                 title.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.1,
-                  color: AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: AppColors.textTertiary(context)),
               ),
               const Spacer(),
-              if (trailing != null)
-                Text(trailing!, style: TextStyle(fontSize: 9.5, color: AppColors.textTertiary(context))),
+              if (trailing != null) Text(trailing!, style: TextStyle(fontSize: 9.5, color: AppColors.textTertiary(context))),
             ],
           ),
           const SizedBox(height: 4),
           for (final ring in rings)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: BoonBogeyCard(
-                ring: ring,
-                chatService: chatService,
-                characterId: characterId,
-                onJumpToMessage: onJumpToMessage,
-              ),
+              child: BoonBogeyCard(ring: ring, chatService: chatService, characterId: characterId, onJumpToMessage: onJumpToMessage),
             ),
         ],
       ),
@@ -94,13 +83,7 @@ class BoonBogeyCard extends StatelessWidget {
   final String characterId;
   final ValueChanged<int>? onJumpToMessage;
 
-  const BoonBogeyCard({
-    super.key,
-    required this.ring,
-    required this.chatService,
-    required this.characterId,
-    this.onJumpToMessage,
-  });
+  const BoonBogeyCard({super.key, required this.ring, required this.chatService, required this.characterId, this.onJumpToMessage});
 
   @override
   Widget build(BuildContext context) {
@@ -159,11 +142,7 @@ class BoonBogeyCard extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Text(
                       'Undo',
-                      style: TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary(context)),
                     ),
                   ),
                 ),
@@ -197,10 +176,7 @@ class BoonBogeyCard extends StatelessWidget {
                     onTap: onJumpToMessage == null ? null : () => onJumpToMessage!(pos),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
                       child: Text(
                         '#${pos + 1}',
                         style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: color),
@@ -211,10 +187,7 @@ class BoonBogeyCard extends StatelessWidget {
               if (receipts.length > 3)
                 Padding(
                   padding: const EdgeInsets.only(left: 3),
-                  child: Text(
-                    '+${receipts.length - 3}',
-                    style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context)),
-                  ),
+                  child: Text('+${receipts.length - 3}', style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context))),
                 ),
             ],
           ),

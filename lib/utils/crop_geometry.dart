@@ -55,14 +55,7 @@ CropHandle? hitTestCropHandle(Offset p, Rect cropVp, double grabRadius) {
   return cropVp.contains(p) ? CropHandle.move : null;
 }
 
-Rect applyCropDrag(
-  Rect rect,
-  CropHandle handle,
-  Offset delta, {
-  required Rect world,
-  required double minSize,
-  double? aspect,
-}) {
+Rect applyCropDrag(Rect rect, CropHandle handle, Offset delta, {required Rect world, required double minSize, double? aspect}) {
   if (handle == CropHandle.move) {
     final dx = delta.dx.clamp(world.left - rect.left, world.right - rect.right);
     final dy = delta.dy.clamp(world.top - rect.top, world.bottom - rect.bottom);
@@ -75,8 +68,7 @@ Rect applyCropDrag(
   final movesLeft = handle == CropHandle.topLeft || handle == CropHandle.left || handle == CropHandle.bottomLeft;
   final movesRight = handle == CropHandle.topRight || handle == CropHandle.right || handle == CropHandle.bottomRight;
   final movesTop = handle == CropHandle.topLeft || handle == CropHandle.top || handle == CropHandle.topRight;
-  final movesBottom =
-      handle == CropHandle.bottomLeft || handle == CropHandle.bottom || handle == CropHandle.bottomRight;
+  final movesBottom = handle == CropHandle.bottomLeft || handle == CropHandle.bottom || handle == CropHandle.bottomRight;
 
   final min = math.min(minSize, math.min(world.width, world.height));
   double edge(double current, double next, double lo, double hi) => hi < lo ? current : next.clamp(lo, hi);
@@ -89,14 +81,7 @@ Rect applyCropDrag(
   return Rect.fromLTRB(l, t, r, b);
 }
 
-Rect _applyAspectCornerDrag(
-  Rect rect,
-  CropHandle handle,
-  Offset delta, {
-  required Rect world,
-  required double minSize,
-  required double aspect,
-}) {
+Rect _applyAspectCornerDrag(Rect rect, CropHandle handle, Offset delta, {required Rect world, required double minSize, required double aspect}) {
   final (Offset anchor, int dirX, int dirY) = switch (handle) {
     CropHandle.topLeft => (rect.bottomRight, -1, -1),
     CropHandle.topRight => (rect.bottomLeft, 1, -1),
@@ -201,18 +186,7 @@ Uint8List cropCompositeSync(List<Object> args) {
   final sx1 = math.min(src.width, left + width);
   final sy1 = math.min(src.height, top + height);
   if (sx1 > sx0 && sy1 > sy0) {
-    img.compositeImage(
-      out,
-      src,
-      srcX: sx0,
-      srcY: sy0,
-      srcW: sx1 - sx0,
-      srcH: sy1 - sy0,
-      dstX: sx0 - left,
-      dstY: sy0 - top,
-      dstW: sx1 - sx0,
-      dstH: sy1 - sy0,
-    );
+    img.compositeImage(out, src, srcX: sx0, srcY: sy0, srcW: sx1 - sx0, srcH: sy1 - sy0, dstX: sx0 - left, dstY: sy0 - top, dstW: sx1 - sx0, dstH: sy1 - sy0);
   }
   return img.encodePng(out);
 }

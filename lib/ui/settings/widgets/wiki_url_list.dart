@@ -58,18 +58,10 @@ class _WikiUrlListState extends State<WikiUrlList> {
                   Expanded(
                     child: Text(
                       saved.isEmpty ? 'Saved wikis' : 'Saved wikis (${saved.length})',
-                      style: TextStyle(
-                        color: AppColors.textSecondary(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ),
-                  Icon(
-                    _open ? Icons.expand_less : Icons.expand_more,
-                    size: 20,
-                    color: AppColors.iconSecondary(context),
-                  ),
+                  Icon(_open ? Icons.expand_less : Icons.expand_more, size: 20, color: AppColors.iconSecondary(context)),
                 ],
               ),
             ),

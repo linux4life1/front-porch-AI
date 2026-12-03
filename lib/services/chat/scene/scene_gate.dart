@@ -51,9 +51,7 @@ class SceneGate {
       level: allowed,
       minute: minute,
       moonPhase: moonPhase,
-      seed: allowed == SceneLevel.effects
-          ? sceneSeed(sessionSeed: sessionSeed, dayCount: dayCount, daypart: daypart, condition: condition.name)
-          : 0,
+      seed: allowed == SceneLevel.effects ? sceneSeed(sessionSeed: sessionSeed, dayCount: dayCount, daypart: daypart, condition: condition.name) : 0,
       pauseWhileGenerating: pauseWhileGenerating,
     );
   }

@@ -59,10 +59,7 @@ class PhotoTurns {
     if (provider == null) return true;
     _inFlight = true;
     try {
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: provider.activeBackend,
-        storage: _storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: provider.activeBackend, storage: _storage);
       if (_sceneChanged(token)) return false;
       if (support.supported) return true;
       LocalCaptionService.instance.configure(_storage.rootPath);
@@ -81,10 +78,7 @@ class PhotoTurns {
     if (_llmProvider() == null || _sceneChanged(token)) return;
     _inFlight = true;
     try {
-      final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-        backend: _llmProvider()!.activeBackend,
-        storage: _storage,
-      );
+      final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: _llmProvider()!.activeBackend, storage: _storage);
       if (!support.supported || _sceneChanged(token)) return;
       final caption = await captionChatImage(llm: _llmProvider()!.activeService, imagePath: imagePath);
       if (caption != null && caption.isNotEmpty && !_sceneChanged(token)) {
@@ -120,10 +114,7 @@ class PhotoTurns {
     final isContinueOfReply = mode == GenerationMode.continue_ && lastUserIdx == last - 1 && !messages.last.isUser;
     if (!isFreshOrRegen && !isContinueOfReply) return null;
 
-    final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-      backend: _llmProvider()!.activeBackend,
-      storage: _storage,
-    );
+    final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: _llmProvider()!.activeBackend, storage: _storage);
     if (!support.supported) return null;
     try {
       return [base64Encode(await File(path).readAsBytes())];

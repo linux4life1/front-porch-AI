@@ -51,13 +51,7 @@ class HeatMeter {
     return 1.5;
   }
 
-  static int next({
-    required int heat,
-    required HeatContact contact,
-    required int lust,
-    required int lustDelta,
-    required bool hardLock,
-  }) {
+  static int next({required int heat, required HeatContact contact, required int lust, required int lustDelta, required bool hardLock}) {
     if (contact == HeatContact.none) {
       final half = heat ~/ 2;
       return half < 5 ? 0 : half;
@@ -67,8 +61,7 @@ class HeatMeter {
     return (heat + gain).clamp(0, maxHeat);
   }
 
-  static int afterClimax({required int heat, required bool soft}) =>
-      soft ? (heat < softAfterClimax ? heat : softAfterClimax) : 0;
+  static int afterClimax({required int heat, required bool soft}) => soft ? (heat < softAfterClimax ? heat : softAfterClimax) : 0;
 
   static String tierName(int heat) {
     if (heat <= 0) return 'Cool';

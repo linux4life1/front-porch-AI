@@ -25,10 +25,6 @@ part 'milestone_providers.g.dart';
 @riverpod
 class MilestoneTimeline extends _$MilestoneTimeline {
   @override
-  Future<List<MilestoneEntry>> build({
-    required MilestoneFeed feed,
-    required String sessionId,
-    required String characterId,
-    required int revision,
-  }) => feed.entriesFor(sessionId: sessionId, characterId: characterId);
+  Future<List<MilestoneEntry>> build({required MilestoneFeed feed, required String sessionId, required String characterId, required int revision}) =>
+      feed.entriesFor(sessionId: sessionId, characterId: characterId);
 }

@@ -65,8 +65,7 @@ class StoryWriterBottomBar extends StatelessWidget {
             onPressed: busy || written == 0 ? null : () => onRewriteWithNote(written - 1),
           ),
           const SizedBox(width: 10),
-          if (studio && project.lensesEnabled)
-            StoryButton('Change lens', key: const ValueKey('story-change-lens'), onPressed: onChangeLens),
+          if (studio && project.lensesEnabled) StoryButton('Change lens', key: const ValueKey('story-change-lens'), onPressed: onChangeLens),
           const Spacer(),
           StoryButton.primary(
             done ? 'Scene written' : 'Write next beat',

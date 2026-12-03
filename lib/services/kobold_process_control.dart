@@ -43,21 +43,13 @@ Future<void> killOrphanedKoboldProcesses(void Function(String) log, {required St
         await run('pkill', ['-KILL', '-f', pattern]);
       }
     }
-    log(
-      killed
-          ? 'Killed orphaned KoboldCPP processes.'
-          : 'No orphaned KoboldCPP process was running; nothing was stopped.',
-    );
+    log(killed ? 'Killed orphaned KoboldCPP processes.' : 'No orphaned KoboldCPP process was running; nothing was stopped.');
   } catch (e) {
     debugPrint('[KoboldService] killOrphanedBackend failed (OK): $e');
   }
 }
 
-Future<void> terminateKoboldTree(
-  Process process, {
-  required String? executablePath,
-  required void Function(String) log,
-}) async {
+Future<void> terminateKoboldTree(Process process, {required String? executablePath, required void Function(String) log}) async {
   final pid = process.pid;
   if (Platform.isWindows) {
     try {
@@ -106,7 +98,9 @@ Future<void> terminateKoboldTree(
 
   try {
     await process.exitCode.timeout(const Duration(seconds: 2));
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 }
 
 Future<void> _sweepByName(String? executablePath, void Function(String) log) async {
@@ -117,7 +111,9 @@ Future<void> _sweepByName(String? executablePath, void Function(String) log) asy
     for (final pattern in koboldOwnedPatterns(executablePath, isFolder: false)) {
       await Process.run('pkill', ['-KILL', '-f', pattern]);
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 }
 
 const String _engineNamePrefix = 'koboldcpp';
@@ -131,11 +127,11 @@ List<String> koboldOwnedPatterns(String ownedPath, {required bool isFolder}) {
   final folders = <String>{folder};
   try {
     folders.add(Directory(folder).resolveSymbolicLinksSync());
-  } on FileSystemException { /* no-op */ }
+  } on FileSystemException {
+    /* no-op */
+  }
   return {
     for (final f in folders)
-      isFolder
-          ? '^${RegExp.escape(path.join(f, _engineNamePrefix))}'
-          : '^${RegExp.escape(path.join(f, path.basename(ownedPath)))}( |\$)',
+      isFolder ? '^${RegExp.escape(path.join(f, _engineNamePrefix))}' : '^${RegExp.escape(path.join(f, path.basename(ownedPath)))}( |\$)',
   }.toList();
 }

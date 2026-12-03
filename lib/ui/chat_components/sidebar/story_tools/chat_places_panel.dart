@@ -70,13 +70,7 @@ class ChatPlacesPanel extends StatelessWidget {
                       tooltip: 'Attach place',
                       icon: Icon(Icons.add, size: 18, color: AppColors.formAccentOf(context)),
                       visualDensity: VisualDensity.compact,
-                      onPressed: () => showAttachPlacePicker(
-                        context,
-                        chat: chat,
-                        places: places,
-                        primaryId: primaryId,
-                        loreIds: loreIds,
-                      ),
+                      onPressed: () => showAttachPlacePicker(context, chat: chat, places: places, primaryId: primaryId, loreIds: loreIds),
                     ),
             ),
             const SizedBox(height: 4),
@@ -91,18 +85,12 @@ class ChatPlacesPanel extends StatelessWidget {
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
             ),
             const SizedBox(height: 6),
-            if (primary == null)
-              const ChatPlaceEmptySettingCard()
-            else
-              ChatPlaceSettingCard(chat: chat, world: primary, loreIds: loreIds, worlds: worlds),
+            if (primary == null) const ChatPlaceEmptySettingCard() else ChatPlaceSettingCard(chat: chat, world: primary, loreIds: loreIds, worlds: worlds),
 
             const SizedBox(height: 12),
 
             if (primary == null) ...[
-              Text(
-                'Weather stays off until you choose a setting.',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), height: 1.3),
-              ),
+              Text('Weather stays off until you choose a setting.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context), height: 1.3)),
             ] else if (!climateAuthors) ...[
               Text(
                 weatherOffRoot == null
@@ -202,10 +190,7 @@ class ChatPlacesPanel extends StatelessWidget {
               ),
               if (activeClimate.feel.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Text(
-                  activeClimate.feel,
-                  style: TextStyle(fontSize: 10, height: 1.3, color: AppColors.textTertiary(context)),
-                ),
+                Text(activeClimate.feel, style: TextStyle(fontSize: 10, height: 1.3, color: AppColors.textTertiary(context))),
               ],
             ],
 
@@ -216,21 +201,12 @@ class ChatPlacesPanel extends StatelessWidget {
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
             ),
             const SizedBox(height: 4),
-            Text(
-              'Extra books for the chat. No weather.',
-              style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context), height: 1.3),
-            ),
+            Text('Extra books for the chat. No weather.', style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context), height: 1.3)),
             const SizedBox(height: 8),
             if (places.isEmpty)
-              Text(
-                'No places yet — open Worlds to create one.',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-              )
+              Text('No places yet — open Worlds to create one.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)))
             else if (lore.isEmpty)
-              Text(
-                'None yet. Tap + to add a lore place.',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-              )
+              Text('None yet. Tap + to add a lore place.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)))
             else
               ReorderableListView.builder(
                 shrinkWrap: true,

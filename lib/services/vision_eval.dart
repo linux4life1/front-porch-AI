@@ -24,12 +24,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chargen/char_macro.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
-Future<String?> fireVisionEval({
-  required LLMService llm,
-  required String prompt,
-  required List<String> imagesB64,
-  int maxLength = 1000,
-}) async {
+Future<String?> fireVisionEval({required LLMService llm, required String prompt, required List<String> imagesB64, int maxLength = 1000}) async {
   final params = GenerationParams(
     prompt: prompt,
     maxLength: maxLength,

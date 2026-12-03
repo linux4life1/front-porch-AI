@@ -36,14 +36,7 @@ const double kSceneFogHazeFloor = 0.3;
 
 @immutable
 class SceneEffectSpec {
-  const SceneEffectSpec({
-    required this.kind,
-    this.density = 0,
-    this.clouds = 0,
-    this.fog = false,
-    this.lightning = false,
-    this.wind = 0,
-  });
+  const SceneEffectSpec({required this.kind, this.density = 0, this.clouds = 0, this.fog = false, this.lightning = false, this.wind = 0});
 
   final SceneEffectKind kind;
 
@@ -66,14 +59,7 @@ class SceneEffectSpec {
       'overcast' => const SceneEffectSpec(kind: SceneEffectKind.clouds, clouds: 9),
       'fog' => SceneEffectSpec(kind: SceneEffectKind.fog, fog: fog),
       'rain' => SceneEffectSpec(kind: SceneEffectKind.rain, density: 0.00035, clouds: 6, fog: fog, wind: 0.18),
-      'storm' => SceneEffectSpec(
-        kind: SceneEffectKind.rain,
-        density: 0.00065,
-        clouds: 9,
-        fog: fog,
-        lightning: true,
-        wind: 0.42,
-      ),
+      'storm' => SceneEffectSpec(kind: SceneEffectKind.rain, density: 0.00065, clouds: 9, fog: fog, lightning: true, wind: 0.42),
       'snow' => SceneEffectSpec(kind: SceneEffectKind.snow, density: 0.00022, clouds: 5, fog: fog),
       _ => none,
     };
@@ -86,14 +72,7 @@ class SceneEffectSpec {
 
   bool get isEmpty => density == 0 && clouds == 0 && !fog;
 
-  Map<String, Object> toWire() => {
-    'kind': kind.name,
-    'density': density,
-    'clouds': clouds,
-    'fog': fog,
-    'lightning': lightning,
-    'wind': wind,
-  };
+  Map<String, Object> toWire() => {'kind': kind.name, 'density': density, 'clouds': clouds, 'fog': fog, 'lightning': lightning, 'wind': wind};
 
   @override
   bool operator ==(Object other) =>

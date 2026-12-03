@@ -9,14 +9,7 @@ import 'package:front_porch_ai/services/chargen/archetype_presets.dart';
 import 'package:front_porch_ai/services/chargen/creator_template_schema.dart';
 
 class CreatorTemplate {
-  const CreatorTemplate({
-    required this.slug,
-    required this.name,
-    this.savedAt,
-    this.builtIn = false,
-    this.form = const {},
-    this.problem,
-  });
+  const CreatorTemplate({required this.slug, required this.name, this.savedAt, this.builtIn = false, this.form = const {}, this.problem});
 
   final String slug;
   final String name;
@@ -39,8 +32,7 @@ class CreatorTemplate {
     blurb: builtIn ? _keywordsOf(name).join(', ') : null,
   );
 
-  CreatorTemplate renamed(String slug, String name) =>
-      CreatorTemplate(slug: slug, name: name, savedAt: savedAt, form: form);
+  CreatorTemplate renamed(String slug, String name) => CreatorTemplate(slug: slug, name: name, savedAt: savedAt, form: form);
 
   Map<String, Object?> toJson() => {
     'slug': slug,
@@ -53,12 +45,7 @@ class CreatorTemplate {
     'form': form,
   };
 
-  Map<String, Object?> toFile() => {
-    'version': kTemplateFormVersion,
-    'name': name,
-    'savedAt': savedAt?.toUtc().toIso8601String(),
-    'form': form,
-  };
+  Map<String, Object?> toFile() => {'version': kTemplateFormVersion, 'name': name, 'savedAt': savedAt?.toUtc().toIso8601String(), 'form': form};
 
   static CreatorTemplate fromFile(String slug, Object? json) {
     var data = json;
@@ -94,14 +81,7 @@ class CreatorTemplate {
 }
 
 class TemplateSummary {
-  const TemplateSummary({
-    required this.mode,
-    required this.perspective,
-    required this.tense,
-    required this.lore,
-    required this.nsfw,
-    this.blurb,
-  });
+  const TemplateSummary({required this.mode, required this.perspective, required this.tense, required this.lore, required this.nsfw, this.blurb});
 
   final String mode;
   final String perspective;
@@ -111,14 +91,7 @@ class TemplateSummary {
 
   final String? blurb;
 
-  Map<String, Object?> toJson() => {
-    'mode': mode,
-    'perspective': perspective,
-    'tense': tense,
-    'lore': lore,
-    'nsfw': nsfw,
-    'blurb': blurb,
-  };
+  Map<String, Object?> toJson() => {'mode': mode, 'perspective': perspective, 'tense': tense, 'lore': lore, 'nsfw': nsfw, 'blurb': blurb};
 }
 
 List<String> _keywordsOf(String archetype) => [
@@ -140,10 +113,7 @@ CreatorTemplate _builtIn(String name, Map<String, String> preset) {
     slug: templateSlug(name),
     name: name,
     builtIn: true,
-    form: Map.unmodifiable({
-      for (final MapEntry(:key, :value) in form.entries)
-        key: value is List<String> ? List<String>.unmodifiable(value) : value,
-    }),
+    form: Map.unmodifiable({for (final MapEntry(:key, :value) in form.entries) key: value is List<String> ? List<String>.unmodifiable(value) : value}),
   );
 }
 
@@ -172,12 +142,7 @@ String templateSummaryLine(CreatorTemplate t, {bool phone = false}) {
   if (t.builtIn) {
     return '$mode · ${_keywordsOf(t.name).take(phone ? 1 : 2).join(', ')}';
   }
-  return [
-    mode,
-    if (!phone) '${s.perspective == 'third' ? '3rd' : '1st'} person, ${s.tense}',
-    if (s.lore) 'lore on',
-    if (s.nsfw) '18+',
-  ].join(' · ');
+  return [mode, if (!phone) '${s.perspective == 'third' ? '3rd' : '1st'} person, ${s.tense}', if (s.lore) 'lore on', if (s.nsfw) '18+'].join(' · ');
 }
 
 const List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

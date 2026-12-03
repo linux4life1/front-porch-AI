@@ -26,11 +26,7 @@ const String _stopPressed = 'KoboldCpp was not started: it was stopped while it 
 extension KoboldServiceProcess on KoboldService {
   Future<KoboldLaunchResult> _launch(String executablePath, {String? pickedModel, required int port}) async {
     final b = _storageService.backendSettings;
-    final launch = resolveKoboldLaunch(
-      _storageService,
-      pickedModel: pickedModel,
-      engineDir: path.dirname(executablePath),
-    );
+    final launch = resolveKoboldLaunch(_storageService, pickedModel: pickedModel, engineDir: path.dirname(executablePath));
     if (launch.note != null) _addLog(launch.note!);
     if (launch.kcppsPath == null && (b.activeKcppsPath ?? '').isNotEmpty) {
       await b.setActiveKcppsPath(null);
@@ -129,16 +125,7 @@ extension KoboldServiceProcess on KoboldService {
           'not be prepared ($e).',
         );
       }
-      return await _spawn(
-        executablePath,
-        modelPath,
-        kcppsPath,
-        args,
-        staged,
-        port: port,
-        useRocm: useRocm,
-        generation: generation,
-      );
+      return await _spawn(executablePath, modelPath, kcppsPath, args, staged, port: port, useRocm: useRocm, generation: generation);
     } finally {
       _isStarting = false;
       notify();
@@ -278,10 +265,7 @@ extension KoboldServiceProcess on KoboldService {
     }
   }
 
-  static final RegExp _progressLinePattern = RegExp(
-    r'^(Generating \(|Processing Prompt(?: \[BATCH\])? \()',
-    caseSensitive: false,
-  );
+  static final RegExp _progressLinePattern = RegExp(r'^(Generating \(|Processing Prompt(?: \[BATCH\])? \()', caseSensitive: false);
 
   void _noteReplyFinished(Process from, List<String> lines) {
     if (identical(from, _process) && lines.any(koboldReplyFinishedIn)) {

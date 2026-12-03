@@ -77,9 +77,7 @@ class GroupMember {
           return decoded.map((e) => e.toString()).toList();
         }
       } catch (e) {
-        debugPrint(
-          '[GroupMember.fromRow] parseStringList failed: $e (silent default [] used; data may be lost on bad import/sync)',
-        );
+        debugPrint('[GroupMember.fromRow] parseStringList failed: $e (silent default [] used; data may be lost on bad import/sync)');
       }
       return [];
     }
@@ -105,9 +103,7 @@ class GroupMember {
           return Map<String, dynamic>.from(decoded);
         }
       } catch (e) {
-        debugPrint(
-          '[GroupMember.fromRow] parseMap failed: $e (silent default null used; data may be lost on bad import/sync)',
-        );
+        debugPrint('[GroupMember.fromRow] parseMap failed: $e (silent default null used; data may be lost on bad import/sync)');
       }
       return null;
     }
@@ -159,7 +155,9 @@ class GroupMember {
     if (frontPorchExtensions != null) {
       try {
         fpExt = FrontPorchExtensions.fromJson(frontPorchExtensions!, alternateGreetings: alternateGreetings);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     final card = CharacterCard(

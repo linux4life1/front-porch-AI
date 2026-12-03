@@ -31,8 +31,7 @@ import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 const kOutfitSourceExtensionKey = 'outfit_read_from';
 
-String outfitSourceOf(String firstMessage, {String name = ''}) =>
-    sha1.convert(utf8.encode(applyCharMacro(firstMessage, name).trim())).toString();
+String outfitSourceOf(String firstMessage, {String name = ''}) => sha1.convert(utf8.encode(applyCharMacro(firstMessage, name).trim())).toString();
 
 void stampOutfitSource(CharacterCard card) {
   final raw = Map<String, dynamic>.from(card.rawExtensions ?? {});
@@ -131,11 +130,7 @@ class ChargenOutfit {
     _hub?.broadcast(
       ok
           ? {'event': 'chargen_outfit_done', 'characterId': job.id}
-          : {
-              'event': 'chargen_outfit_error',
-              'characterId': job.id,
-              'error': 'The outfit was read but could not be saved.',
-            },
+          : {'event': 'chargen_outfit_error', 'characterId': job.id, 'error': 'The outfit was read but could not be saved.'},
     );
   }
 

@@ -20,13 +20,7 @@ import 'dart:io';
 
 import 'package:front_porch_ai/utils/utils.dart';
 
-String koboldExecutableName({
-  required bool onLinux,
-  required bool hasAvx2,
-  required bool useRocm,
-  required bool hasCuda,
-  required bool intelCpu,
-}) {
+String koboldExecutableName({required bool onLinux, required bool hasAvx2, required bool useRocm, required bool hasCuda, required bool intelCpu}) {
   if (Platform.isWindows) {
     return hasAvx2 ? 'koboldcpp.exe' : 'koboldcpp-oldpc.exe';
   }
@@ -42,13 +36,7 @@ String koboldExecutableName({
   return 'koboldcpp';
 }
 
-String koboldDownloadUrl({
-  required bool onLinux,
-  required bool hasAvx2,
-  required bool useRocm,
-  required bool hasCuda,
-  required bool intelCpu,
-}) {
+String koboldDownloadUrl({required bool onLinux, required bool hasAvx2, required bool useRocm, required bool hasCuda, required bool intelCpu}) {
   const base = 'https://github.com/LostRuins/koboldcpp/releases/latest/download';
   if (Platform.isWindows) {
     return hasAvx2 ? '$base/koboldcpp.exe' : '$base/koboldcpp-oldpc.exe';

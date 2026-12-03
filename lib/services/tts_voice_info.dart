@@ -23,11 +23,5 @@ class TtsVoiceInfo {
   final String language;
   final String engine; // 'kokoro', 'openai', 'piper'
 
-  const TtsVoiceInfo({
-    required this.id,
-    required this.name,
-    required this.gender,
-    required this.language,
-    required this.engine,
-  });
+  const TtsVoiceInfo({required this.id, required this.name, required this.gender, required this.language, required this.engine});
 }

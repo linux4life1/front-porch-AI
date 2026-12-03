@@ -23,12 +23,7 @@ String? lmStudioModelsRoot() {
 
 String compactLmStudioId(String s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
-Future<String?> findLmStudioGguf({
-  required String modelsRoot,
-  required String modelId,
-  String? publisher,
-  String? quantization,
-}) async {
+Future<String?> findLmStudioGguf({required String modelsRoot, required String modelId, String? publisher, String? quantization}) async {
   if (modelsRoot.isEmpty || modelId.isEmpty) return null;
   final root = Directory(modelsRoot);
   if (!await root.exists()) return null;

@@ -64,24 +64,13 @@ class UserPersonaService extends ChangeNotifier {
 
       if (dbPersonas.isEmpty) {
         final defaultId = newPersonaId();
-        await _db.insertPersona(
-          PersonasCompanion.insert(id: defaultId, name: const Value('User'), isActive: const Value(true)),
-        );
+        await _db.insertPersona(PersonasCompanion.insert(id: defaultId, name: const Value('User'), isActive: const Value(true)));
         _personas = [UserPersona(id: defaultId, name: 'User')];
         _defaultPersonaId = defaultId;
         _activePersonaId = defaultId;
       } else {
         _personas = dbPersonas
-            .map(
-              (p) => UserPersona(
-                id: p.id,
-                title: p.title,
-                name: p.name,
-                persona: p.persona,
-                avatarPath: p.avatarPath,
-                birthday: p.birthday ?? '',
-              ),
-            )
+            .map((p) => UserPersona(id: p.id, title: p.title, name: p.name, persona: p.persona, avatarPath: p.avatarPath, birthday: p.birthday ?? ''))
             .toList();
 
         final storedDefault = dbPersonas.where((p) => p.isActive).firstOrNull;
@@ -95,14 +84,7 @@ class UserPersonaService extends ChangeNotifier {
     }
   }
 
-  Future<String> createPersona(
-    String title,
-    String name,
-    String persona,
-    String? avatarPath, {
-    String birthday = '',
-    bool activate = true,
-  }) async {
+  Future<String> createPersona(String title, String name, String persona, String? avatarPath, {String birthday = '', bool activate = true}) async {
     final id = newPersonaId();
 
     await _db.insertPersona(
@@ -119,14 +101,7 @@ class UserPersonaService extends ChangeNotifier {
 
     if (activate) await _db.setActivePersona(id);
 
-    final newPersona = UserPersona(
-      id: id,
-      title: title,
-      name: name,
-      persona: persona,
-      avatarPath: avatarPath,
-      birthday: birthday,
-    );
+    final newPersona = UserPersona(id: id, title: title, name: name, persona: persona, avatarPath: avatarPath, birthday: birthday);
     _personas.add(newPersona);
     if (activate) {
       _defaultPersonaId = id;
@@ -220,14 +195,7 @@ class UserPersonaService extends ChangeNotifier {
   Future<void> _addImportedPersona(UserPersona p) async {
     final existingIds = _personas.map((e) => e.id).toSet();
     final toInsert = existingIds.contains(p.id)
-        ? UserPersona(
-            id: newPersonaId(),
-            title: p.title,
-            name: p.name,
-            persona: p.persona,
-            avatarPath: p.avatarPath,
-            birthday: p.birthday,
-          )
+        ? UserPersona(id: newPersonaId(), title: p.title, name: p.name, persona: p.persona, avatarPath: p.avatarPath, birthday: p.birthday)
         : p;
 
     await _db.insertPersona(_insertCompanion(toInsert, isActive: true));

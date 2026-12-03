@@ -113,10 +113,7 @@ class CalendarMonthGrid extends StatelessWidget {
                   ? Container(
                       width: 4,
                       height: 4,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isCurrent ? AppColors.onAccentOf(context) : amber,
-                      ),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: isCurrent ? AppColors.onAccentOf(context) : amber),
                     )
                   : null,
             ),

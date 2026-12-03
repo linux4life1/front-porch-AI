@@ -143,24 +143,13 @@ class EnhanceStepIndicator extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 10, color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context))),
       ],
     );
   }
 
   Widget _stepLine(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.borderOf(context).withValues(alpha: 0.35),
-    );
+    return Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35));
   }
 }
 
@@ -238,9 +227,7 @@ class EnhanceWizardNavBar extends StatelessWidget {
               height: 52,
               child: ElevatedButton.icon(
                 onPressed: onNext,
-                icon: saving
-                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(nextIcon, size: 20),
+                icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(nextIcon, size: 20),
                 label: Text(nextLabel, style: const TextStyle(fontSize: 16)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.porchAmberOf(context),

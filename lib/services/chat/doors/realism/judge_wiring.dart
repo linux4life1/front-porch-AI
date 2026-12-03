@@ -33,8 +33,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 extension RealismJudgeWiring on RealismGraph {
   RealismEvals buildEvals() {
     return RealismEvals(
-      fireLLMEval: (p, {onChunk}) =>
-          transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'realism'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'realism'),
       fireTightEval: (prompt, {onChunk, wallClockTimeout}) async {
         var aborted = false;
         final raw = await transport.fireLLMEval(
@@ -97,10 +96,7 @@ extension RealismJudgeWiring on RealismGraph {
       ),
       getPrimaryObjective: () => _doors.objectives().primaryObjective,
       getActiveObjectives: () => _doors.objectives().activeObjectives,
-      getAmbitions: () =>
-          session.activeCharacter == null ||
-              !_storageService.realismSettings.ambitionsEnabled ||
-              !controls.objectivesActive
+      getAmbitions: () => session.activeCharacter == null || !_storageService.realismSettings.ambitionsEnabled || !controls.objectivesActive
           ? const []
           : ambitionsFor(session.activeCharacter!),
       getMutualOpening: mutualAfterglowOpening,
@@ -126,15 +122,14 @@ extension RealismJudgeWiring on RealismGraph {
         return card != null && sideQuestCooldownActive(session.messages, session.characterIdFor(card));
       },
       getSideQuestCap: () => deps.services.maxSecondaryObjectives,
-      setObjective: (text, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) =>
-          _doors.objectives().writer.setObjective(
-            text,
-            isPrimary: isPrimary,
-            autoGenerateTasks: autoGenerateTasks,
-            servedAmbition: servedAmbition,
-            origin: kObjectiveOriginCharacter,
-            recordTurnOps: true,
-          ),
+      setObjective: (text, {isPrimary = false, autoGenerateTasks = false, servedAmbition}) => _doors.objectives().writer.setObjective(
+        text,
+        isPrimary: isPrimary,
+        autoGenerateTasks: autoGenerateTasks,
+        servedAmbition: servedAmbition,
+        origin: kObjectiveOriginCharacter,
+        recordTurnOps: true,
+      ),
       verifyRealismOutput: verifier.verify,
     );
   }
@@ -182,9 +177,7 @@ extension RealismJudgeWiring on RealismGraph {
         if (sessionId == null) return;
         final card =
             session.groupCharacters.where((c) => session.characterIdFor(c) == obj.characterId).firstOrNull ??
-            (session.activeCharacter != null && session.characterIdFor(session.activeCharacter!) == obj.characterId
-                ? session.activeCharacter
-                : null);
+            (session.activeCharacter != null && session.characterIdFor(session.activeCharacter!) == obj.characterId ? session.activeCharacter : null);
         final ambitionList = card?.frontPorchExtensions?.ambitions ?? const [];
         if (card == null || ambitionList.isEmpty) return;
         unawaited(

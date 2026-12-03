@@ -53,11 +53,7 @@ class BackporchCatalogApi {
       ..files.add(http.MultipartFile.fromBytes('avatar', avatarBytes, filename: avatarFilename));
     final res = await http.Response.fromStream(await req.send().timeout(const Duration(seconds: 60)));
     final json = _t.parse(res);
-    return (
-      id: json['id'] as String? ?? characterId,
-      version: (json['version'] as num?)?.toInt() ?? 2,
-      status: json['status'] as String? ?? 'PENDING',
-    );
+    return (id: json['id'] as String? ?? characterId, version: (json['version'] as num?)?.toInt() ?? 2, status: json['status'] as String? ?? 'PENDING');
   }
 
   Future<List<StoopCharacter>> myCharacters(String accessToken) async {
@@ -124,12 +120,7 @@ class BackporchCatalogApi {
     }
   }
 
-  Future<void> reportCharacter(
-    String accessToken,
-    String characterId, {
-    required String category,
-    String reason = '',
-  }) async {
+  Future<void> reportCharacter(String accessToken, String characterId, {required String category, String reason = ''}) async {
     await _t.post('/reports', {'characterId': characterId, 'category': category, 'reason': reason}, token: accessToken);
   }
 

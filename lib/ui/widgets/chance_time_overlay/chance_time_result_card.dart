@@ -23,14 +23,7 @@ import 'package:front_porch_ai/ui/theme/chance_time_palette.dart';
 enum ChanceTimeRevealEffect { fortune, misfortune, chaos, wildCard }
 
 class ChanceTimeResultCard extends StatelessWidget {
-  const ChanceTimeResultCard({
-    super.key,
-    required this.event,
-    required this.effect,
-    required this.kind,
-    required this.reveal,
-    required this.onAccept,
-  });
+  const ChanceTimeResultCard({super.key, required this.event, required this.effect, required this.kind, required this.reveal, required this.onAccept});
 
   final String event;
   final ChanceTimeRevealEffect? effect;
@@ -123,10 +116,7 @@ class ChanceTimeResultCard extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(50)),
             ),
             onPressed: onAccept,
-            child: const Text(
-              'Accept Your Fate 🎲',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.5),
-            ),
+            child: const Text('Accept Your Fate 🎲', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: 0.5)),
           ),
         ),
       ],

@@ -43,14 +43,7 @@ class CallControls extends StatelessWidget {
         ),
         const SizedBox(width: 32),
         if (canSend) ...[
-          _controlButton(
-            context,
-            icon: Icons.send,
-            label: 'Send',
-            color: AppColors.porchAmberOf(context),
-            size: 64,
-            onTap: () => stt.call.sendNow(),
-          ),
+          _controlButton(context, icon: Icons.send, label: 'Send', color: AppColors.porchAmberOf(context), size: 64, onTap: () => stt.call.sendNow()),
           const SizedBox(width: 32),
         ],
         _controlButton(context, icon: Icons.call_end, label: 'End', color: AppColors.bondNegOf(context), onTap: onEnd),

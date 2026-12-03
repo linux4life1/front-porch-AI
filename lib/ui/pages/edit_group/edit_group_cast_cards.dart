@@ -38,14 +38,7 @@ class CastActions {
 }
 
 class EditGroupIdentityCard extends StatelessWidget {
-  const EditGroupIdentityCard({
-    super.key,
-    required this.draft,
-    required this.members,
-    required this.onEditMember,
-    required this.cast,
-    required this.onChanged,
-  });
+  const EditGroupIdentityCard({super.key, required this.draft, required this.members, required this.onEditMember, required this.cast, required this.onChanged});
 
   final EditGroupDraft draft;
   final List<CharacterCard> members;
@@ -93,17 +86,13 @@ class EditGroupIdentityCard extends StatelessWidget {
         const SizedBox(height: 16),
         kit.fieldLabel('Cast'),
         const SizedBox(height: 8),
-        if (members.isEmpty)
-          Text('No members in this group.', style: TextStyle(color: AppColors.textTertiary(context))),
+        if (members.isEmpty) Text('No members in this group.', style: TextStyle(color: AppColors.textTertiary(context))),
         for (final m in members)
           Container(
             key: Key('cast-row-${m.dbId}'),
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerOf(context),
-              borderRadius: BorderRadius.circular(10),
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(10)),
             child: Row(
               children: [
                 groupMemberAvatar(context, m, radius: 16),
@@ -208,9 +197,7 @@ class EditGroupVoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kit = EditCharacterFormKit(context);
-    final voices = members
-        .map((m) => '${m.name} · ${(m.ttsVoice ?? '').isEmpty ? 'Global voice' : m.ttsVoice}')
-        .join(', ');
+    final voices = members.map((m) => '${m.name} · ${(m.ttsVoice ?? '').isEmpty ? 'Global voice' : m.ttsVoice}').join(', ');
     return kit.sectionCard(
       icon: Icons.record_voice_over_outlined,
       title: 'Voice',

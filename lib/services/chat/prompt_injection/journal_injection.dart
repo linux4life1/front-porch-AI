@@ -75,10 +75,7 @@ class JournalInjection {
     final pinned = cards.where((c) => c.pinned).toList();
     final hot = cards.where((c) => !c.pinned && JournalPhysics.isHot(c)).toList()
       ..sort((a, b) {
-        final byKey = JournalPhysics.hotSortKey(
-          b,
-          currentEmotion,
-        ).compareTo(JournalPhysics.hotSortKey(a, currentEmotion));
+        final byKey = JournalPhysics.hotSortKey(b, currentEmotion).compareTo(JournalPhysics.hotSortKey(a, currentEmotion));
         return byKey != 0 ? byKey : b.createdAt.compareTo(a.createdAt);
       });
 
@@ -104,11 +101,7 @@ class JournalInjection {
       }
     }
 
-    final resurfaced = await _retrieveColdCards(
-      coldCards.where((c) => !lexical.contains(c)).toList(),
-      queryVector,
-      currentEmotion,
-    );
+    final resurfaced = await _retrieveColdCards(coldCards.where((c) => !lexical.contains(c)).toList(), queryVector, currentEmotion);
 
     final injected = [...pinned, ...hot, ...lexical, ...resurfaced];
     final lines = <String>[];
@@ -124,9 +117,7 @@ class JournalInjection {
     }
     if (lines.isEmpty) return empty;
 
-    final (excerpt, expandedPositions) = isReachingForQuote(lastWords)
-        ? _expandBestCard(injected, queryVector, messageCount)
-        : ('', <int>{});
+    final (excerpt, expandedPositions) = isReachingForQuote(lastWords) ? _expandBestCard(injected, queryVector, messageCount) : ('', <int>{});
 
     final impulse = speechImpulse(injected: injected, lastWords: lastWords, seed: Object.hash(lastWords, messageCount));
     final impulseBlock = impulse == null ? '' : '\n$impulse';
@@ -204,11 +195,7 @@ class JournalInjection {
     );
   }
 
-  Future<List<JournalMemoryData>> _retrieveColdCards(
-    List<JournalMemoryData> cold,
-    List<double>? query,
-    String currentEmotion,
-  ) async {
+  Future<List<JournalMemoryData>> _retrieveColdCards(List<JournalMemoryData> cold, List<double>? query, String currentEmotion) async {
     if (cold.isEmpty || query == null) return const [];
     final withVectors = cold.where((c) => c.embedding != null).toList();
     if (withVectors.isEmpty) return const [];

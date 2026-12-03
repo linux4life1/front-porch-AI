@@ -60,11 +60,7 @@ class WalkBack {
     final keepNsfwCooldown = _nsfwService.storedNsfwCooldownEnabled;
 
     _relationshipService.resetForFreshChat();
-    _relationshipService.seedFromCardV2OrExt(
-      shortTermBond: ext.shortTermBond,
-      longTermBond: ext.longTermBond,
-      trustLevel: ext.trustLevel,
-    );
+    _relationshipService.seedFromCardV2OrExt(shortTermBond: ext.shortTermBond, longTermBond: ext.longTermBond, trustLevel: ext.trustLevel);
     _s.expression().resetForFreshChat();
     if (seedClock) {
       _timeService.seedFromV2OrExt(
@@ -139,9 +135,7 @@ class WalkBack {
         final keptAfterglow = old?.afterglowSwitch;
         final keptObjectives = old?.objectivesSwitch;
         final seed = seeds[sid];
-        _groupRealism[sid] = seed != null
-            ? GroupMemberRealism.fromJson(Map<String, dynamic>.from(seed))
-            : GroupMemberRealism();
+        _groupRealism[sid] = seed != null ? GroupMemberRealism.fromJson(Map<String, dynamic>.from(seed)) : GroupMemberRealism();
         _groupRealism[sid]!
           ..realismSwitch = keptRealism
           ..needsSwitch = keptNeedsSwitch

@@ -67,22 +67,8 @@ class HomeModeToggle extends StatelessWidget {
                 studio: studio,
                 onTap: onShowChats,
               ),
-              _ModeButton(
-                label: 'Porch Stories',
-                icon: Icons.auto_stories,
-                isActive: showStories,
-                showLabel: showLabels,
-                studio: studio,
-                onTap: onShowStories,
-              ),
-              _ModeButton(
-                label: kWaifuCoderName,
-                icon: Icons.code,
-                isActive: showWaifu,
-                showLabel: showLabels,
-                studio: studio,
-                onTap: onShowWaifu ?? () {},
-              ),
+              _ModeButton(label: 'Porch Stories', icon: Icons.auto_stories, isActive: showStories, showLabel: showLabels, studio: studio, onTap: onShowStories),
+              _ModeButton(label: kWaifuCoderName, icon: Icons.code, isActive: showWaifu, showLabel: showLabels, studio: studio, onTap: onShowWaifu ?? () {}),
             ],
           ),
         );
@@ -92,14 +78,7 @@ class HomeModeToggle extends StatelessWidget {
 }
 
 class _ModeButton extends StatelessWidget {
-  const _ModeButton({
-    required this.label,
-    required this.icon,
-    required this.isActive,
-    required this.showLabel,
-    required this.studio,
-    required this.onTap,
-  });
+  const _ModeButton({required this.label, required this.icon, required this.isActive, required this.showLabel, required this.studio, required this.onTap});
 
   final String label;
   final IconData icon;

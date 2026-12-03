@@ -27,10 +27,7 @@ Uint8List encodeFpchatZip({required Map<String, dynamic> chatJson, Map<String, L
   return Uint8List.fromList(encoded);
 }
 
-({Map<String, dynamic> chatJson, Map<String, List<int>> images}) decodeFpchatBytes(
-  Uint8List bytes, {
-  int maxUncompressedBytes = kFpchatMaxUncompressedBytes,
-}) {
+({Map<String, dynamic> chatJson, Map<String, List<int>> images}) decodeFpchatBytes(Uint8List bytes, {int maxUncompressedBytes = kFpchatMaxUncompressedBytes}) {
   if (bytes.isNotEmpty && (bytes[0] == 0x7B /* { */ || bytes[0] == 0x5B)) {
     final text = utf8.decode(bytes);
     final jsonl = tryParseSillyTavernJsonl(text);
@@ -55,9 +52,7 @@ Uint8List encodeFpchatZip({required Map<String, dynamic> chatJson, Map<String, L
     if (name == kFpchatChatJsonName || name.endsWith('/$kFpchatChatJsonName')) {
       chatJson = decodeChatJson(utf8.decode(data));
     } else if (name.startsWith(kFpchatImagesDir) || name.contains('/$kFpchatImagesDir')) {
-      final rel = name.contains(kFpchatImagesDir)
-          ? name.substring(name.indexOf(kFpchatImagesDir) + kFpchatImagesDir.length)
-          : name;
+      final rel = name.contains(kFpchatImagesDir) ? name.substring(name.indexOf(kFpchatImagesDir) + kFpchatImagesDir.length) : name;
       if (rel.isNotEmpty) images[rel] = data;
     }
   }

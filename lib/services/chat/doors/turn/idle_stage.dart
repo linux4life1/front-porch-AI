@@ -59,9 +59,7 @@ class IdleStage {
 
     final afkSid = afkSpeaker == null ? '' : _getCharacterIdFromCard(afkSpeaker);
     return _s.graph.groups.asSpeaker(afkSid, () {
-      if (_needsPass.active &&
-          _needsSimulation.vector.isNotEmpty &&
-          (afkSpeaker == null || !_speakerIsSoft(afkSpeaker))) {
+      if (_needsPass.active && _needsSimulation.vector.isNotEmpty && (afkSpeaker == null || !_speakerIsSoft(afkSpeaker))) {
         _pendingRealismMetadata ??= {};
         _pendingRealismMetadata!['needs_pre_turn_vector'] = Map<String, int>.from(_needsSimulation.vector);
       }
@@ -90,9 +88,7 @@ class IdleStage {
     final timeStr = timeAdvancing ? '${_timeService.timeOfDay} (Day ${_timeService.dayCount})' : '';
 
     if (!_needsPass.active || _needsSimulation.vector.isEmpty) {
-      final preamble = timeAdvancing
-          ? '*${AfkFlavor.timePhrase(pace)} It is now $timeStr.\n\n'
-          : '*A while has passed.\n\n';
+      final preamble = timeAdvancing ? '*${AfkFlavor.timePhrase(pace)} It is now $timeStr.\n\n' : '*A while has passed.\n\n';
       return '$preamble'
           'Describe a quiet snapshot from part of $charName\'s day '
           '— something they have been doing, a moment of rest, '
@@ -105,10 +101,7 @@ class IdleStage {
           'This is a solitary scene observed from outside the chat.*';
     }
 
-    final lowNeeds = _needsSimulation.getLowNeedsForInjection(
-      _needsSimulation.vector,
-      enjoysLowHygieneOverride: who.enjoysLowHygiene,
-    );
+    final lowNeeds = _needsSimulation.getLowNeedsForInjection(_needsSimulation.vector, enjoysLowHygieneOverride: who.enjoysLowHygiene);
     String needsStr = '';
     if (lowNeeds.isNotEmpty) {
       needsStr = lowNeeds
@@ -124,9 +117,7 @@ class IdleStage {
           .join(', ');
     }
 
-    final preamble = timeAdvancing
-        ? '*${AfkFlavor.timePhrase(pace)} It is now $timeStr.\n\n'
-        : '*A while has passed.\n\n';
+    final preamble = timeAdvancing ? '*${AfkFlavor.timePhrase(pace)} It is now $timeStr.\n\n' : '*A while has passed.\n\n';
     return '$preamble'
         'While you were away, $charName has been going about their day '
         '— handling meals, rest, and personal needs as life went on.'

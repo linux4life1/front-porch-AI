@@ -95,9 +95,7 @@ class ContextBudget {
     if (_activeGroup != null) {
       final g = _activeGroup!;
       systemPrompt = _source.groupBasePrompt;
-      scenario = g.scenario.isNotEmpty
-          ? g.scenario
-          : (_groupCharacters.isNotEmpty ? _groupCharacters.first.scenario : '');
+      scenario = g.scenario.isNotEmpty ? g.scenario : (_groupCharacters.isNotEmpty ? _groupCharacters.first.scenario : '');
       personaBlock = buildGroupRosterLine(
         memberNames: [for (final c in _groupCharacters) c.name],
         userName: _userPersonaService.persona.name,
@@ -107,8 +105,7 @@ class ContextBudget {
             if (c.isLite) c.name,
         },
       );
-      final speaker =
-          _session.groupManager?.nextSpeaker ?? (_groupCharacters.isNotEmpty ? _groupCharacters.first : null);
+      final speaker = _session.groupManager?.nextSpeaker ?? (_groupCharacters.isNotEmpty ? _groupCharacters.first : null);
       if (speaker != null) {
         speakerCard = _a.blocks.groupSpeakerCard(speaker, userName: _userPersonaService.persona.name);
       }
@@ -118,10 +115,7 @@ class ContextBudget {
       scenario = c.scenario;
       examples = c.mesExample;
       postHistory = c.postHistoryInstructions;
-      final block = [
-        if (c.description.trim().isNotEmpty) c.description.trim(),
-        if (c.personality.trim().isNotEmpty) c.personality.trim(),
-      ].join('\n');
+      final block = [if (c.description.trim().isNotEmpty) c.description.trim(), if (c.personality.trim().isNotEmpty) c.personality.trim()].join('\n');
       if (block.isNotEmpty) identity.writeln('${c.name}: $block');
     }
 

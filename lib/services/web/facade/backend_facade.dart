@@ -151,11 +151,8 @@ class BackendFacade {
 
   Future<Map<String, dynamic>> modelCard(String repoId) async => (await _models.fetchModelCard(repoId)).toJson();
 
-  Future<Map<String, dynamic>> modelFiles(String repoId) async => HfFilesView.toJson(
-    await _models.listModelFiles(repoId),
-    vramMb: _hardware?.hardwareInfo?.vramMb ?? 0,
-    contextSize: _storage.backendSettings.contextSize,
-  );
+  Future<Map<String, dynamic>> modelFiles(String repoId) async =>
+      HfFilesView.toJson(await _models.listModelFiles(repoId), vramMb: _hardware?.hardwareInfo?.vramMb ?? 0, contextSize: _storage.backendSettings.contextSize);
 
   Future<String?> queueDownload(String repoId, String filename) async {
     final quants = HfQuant.group(await _models.getModelFiles(repoId));
@@ -218,11 +215,7 @@ class BackendFacade {
     }
     final stored = _storage.backendSettings.remoteApiUrl;
     if (isLocalRemoteUrl(stored)) {
-      await ReasoningSupportResolver.instance.resolveLmStudio(
-        apiUrl: stored,
-        modelName: model,
-        apiKey: apiKey ?? _storage.backendSettings.remoteApiKey,
-      );
+      await ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: stored, modelName: model, apiKey: apiKey ?? _storage.backendSettings.remoteApiKey);
       return {
         'efforts': reasoningEffortChipsFor(model),
         'mandatory': reasoningEffortIsMandatory(model),

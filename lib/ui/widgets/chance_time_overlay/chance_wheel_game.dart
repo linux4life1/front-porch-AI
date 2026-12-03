@@ -105,12 +105,7 @@ class ChanceWheelGame extends FlameGame {
       return;
     }
     _node.add(MoveToEffect(Vector2(size.x / 2, centreY), EffectController(duration: 0.6, curve: Curves.easeInOut)));
-    _node.add(
-      ScaleEffect.to(
-        Vector2.all(radius / kChanceWheelBaseRadius),
-        EffectController(duration: 0.6, curve: Curves.easeInOut),
-      ),
-    );
+    _node.add(ScaleEffect.to(Vector2.all(radius / kChanceWheelBaseRadius), EffectController(duration: 0.6, curve: Curves.easeInOut)));
   }
 
   void spin({required int seed, required int slot, required ChanceTimeRevealEffect effect}) {
@@ -155,12 +150,7 @@ class ChanceWheelGame extends FlameGame {
     _pop = 1;
     _flash = 1;
     final r = radiusNow;
-    _node.add(
-      MoveByEffect(
-        Vector2(r * 0.04, r * 0.02),
-        EffectController(duration: 0.04, reverseDuration: 0.04, repeatCount: 5),
-      ),
-    );
+    _node.add(MoveByEffect(Vector2(r * 0.04, r * 0.02), EffectController(duration: 0.04, reverseDuration: 0.04, repeatCount: 5)));
     final a = s.plan.slot * kChanceSlotAngle - pi / 2 + kChanceSlotAngle / 2 + s.angle;
     add(
       _bursts!.emojiFlight(
@@ -263,13 +253,7 @@ class _WheelNode extends PositionComponent {
         ..moveTo(0, 0)
         ..arcTo(Rect.fromCircle(center: Offset.zero, radius: rr), start, kChanceSlotAngle, false)
         ..close();
-      canvas.drawPath(
-        slice,
-        Paint()
-          ..color = ChanceTimePalette.segments[sim.plan.slot % ChanceTimePalette.segments.length].withValues(
-            alpha: game.pop * 0.9,
-          ),
-      );
+      canvas.drawPath(slice, Paint()..color = ChanceTimePalette.segments[sim.plan.slot % ChanceTimePalette.segments.length].withValues(alpha: game.pop * 0.9));
       canvas.drawPath(slice, Paint()..color = ChanceTimePalette.goldPale.withValues(alpha: game.flash * 0.7));
     }
 
@@ -280,11 +264,7 @@ class _WheelNode extends PositionComponent {
         ..color = ChanceTimePalette.pointerEdge
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
-    canvas.drawCircle(
-      Offset.zero,
-      14,
-      Paint()..shader = Gradient.radial(Offset.zero, 14, [ChanceTimePalette.goldPale, ChanceTimePalette.gold]),
-    );
+    canvas.drawCircle(Offset.zero, 14, Paint()..shader = Gradient.radial(Offset.zero, 14, [ChanceTimePalette.goldPale, ChanceTimePalette.gold]));
 
     final swing = sim == null ? 0.0 : sim.pointer * (sim.omega < 0 ? -1 : 1);
     canvas.save();

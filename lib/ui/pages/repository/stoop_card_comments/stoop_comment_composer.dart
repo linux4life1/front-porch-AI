@@ -46,10 +46,7 @@ class StoopCommentComposer extends StatelessWidget {
         child: TextButton(
           key: const Key('stoop-comment-signin'),
           onPressed: onNudgeSignIn,
-          style: TextButton.styleFrom(
-            foregroundColor: stoopEmberText(context),
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-          ),
+          style: TextButton.styleFrom(foregroundColor: stoopEmberText(context), padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4)),
           child: const Text('Sign in to comment.'),
         ),
       );
@@ -59,10 +56,7 @@ class StoopCommentComposer extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: onNudgeVerify,
-          style: TextButton.styleFrom(
-            foregroundColor: stoopEmberText(context),
-            padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
-          ),
+          style: TextButton.styleFrom(foregroundColor: stoopEmberText(context), padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4)),
           child: const Text('Confirm email to comment.'),
         ),
       );
@@ -81,11 +75,7 @@ class StoopCommentComposer extends StatelessWidget {
             minLines: 2,
             maxLength: kStoopCommentMaxLength,
             style: TextStyle(color: stoopCream(context), fontSize: 14),
-            decoration: stoopInput(
-              context,
-              'Write a comment',
-              counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : '',
-            ),
+            decoration: stoopInput(context, 'Write a comment', counterText: draft.text.length >= 900 ? '${draft.text.length}/$kStoopCommentMaxLength' : ''),
             onChanged: (_) => onDraftChanged(),
           ),
         ),

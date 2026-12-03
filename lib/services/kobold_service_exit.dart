@@ -7,13 +7,7 @@
 part of 'kobold_service.dart';
 
 extension KoboldServiceExit on KoboldService {
-  void _noteExit(
-    int code,
-    Process launched, {
-    required bool wasReady,
-    required String executablePath,
-    required int port,
-  }) {
+  void _noteExit(int code, Process launched, {required bool wasReady, required String executablePath, required int port}) {
     if (identical(_stoppingProcess, launched)) return;
     final failure = classifyKoboldExit(log: _logs, exitCode: code, wasReady: wasReady);
     _lastFailure = failure;

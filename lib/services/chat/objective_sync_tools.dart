@@ -67,11 +67,7 @@ String? objectiveSyncCallToJson(List<LlmToolCall> calls) {
     if (goals is List) return jsonEncode({'goals': goals});
     final status = call.arguments['status'];
     if (status is List) {
-      return jsonEncode({
-        'status': status,
-        'steps_done': call.arguments['steps_done'],
-        'next_step': call.arguments['next_step'],
-      });
+      return jsonEncode({'status': status, 'steps_done': call.arguments['steps_done'], 'next_step': call.arguments['next_step']});
     }
   }
   return null;
@@ -118,12 +114,7 @@ String _itemBlock(int n, ObjectiveSyncItem item) {
   return sb.toString();
 }
 
-String buildObjectiveSyncPrompt({
-  required String contextText,
-  required List<ObjectiveSyncItem> items,
-  required bool toolsMode,
-  String elapsedSpan = '',
-}) {
+String buildObjectiveSyncPrompt({required String contextText, required List<ObjectiveSyncItem> items, required bool toolsMode, String elapsedSpan = ''}) {
   final goals = [for (var i = 0; i < items.length; i++) _itemBlock(i + 1, items[i])].join('\n');
   const rules =
       'For each goal give:\n'

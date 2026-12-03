@@ -7,15 +7,7 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 class WorldProgressPanel extends StatelessWidget {
-  const WorldProgressPanel({
-    super.key,
-    required this.state,
-    required this.fallback,
-    this.subtitle = '',
-    this.stages = const [],
-    this.stage = 0,
-    this.onStop,
-  });
+  const WorldProgressPanel({super.key, required this.state, required this.fallback, this.subtitle = '', this.stages = const [], this.stage = 0, this.onStop});
 
   final WorldFromWikiState state;
 
@@ -57,11 +49,7 @@ class WorldProgressPanel extends StatelessWidget {
               SizedBox(
                 width: 40,
                 height: 40,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  color: amber,
-                  backgroundColor: StudioColors.lineOf(context),
-                ),
+                child: CircularProgressIndicator(strokeWidth: 3, color: amber, backgroundColor: StudioColors.lineOf(context)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -73,10 +61,7 @@ class WorldProgressPanel extends StatelessWidget {
                       key: const Key('world-from-wiki-progress'),
                       style: TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w700, height: 1.3),
                     ),
-                    if (subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(subtitle, style: TextStyle(color: muted, fontSize: 13)),
-                    ],
+                    if (subtitle.isNotEmpty) ...[const SizedBox(height: 4), Text(subtitle, style: TextStyle(color: muted, fontSize: 13))],
                   ],
                 ),
               ),
@@ -87,12 +72,7 @@ class WorldProgressPanel extends StatelessWidget {
                   Text(
                     log.elapsedLabel,
                     key: const Key('world-from-wiki-elapsed'),
-                    style: TextStyle(
-                      color: ink,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                    style: TextStyle(color: ink, fontSize: 22, fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
                   ),
                   if (onStep.isNotEmpty)
                     Text(
@@ -149,11 +129,7 @@ class WorldProgressPanel extends StatelessWidget {
       ),
       child: Text(
         '${i + 1} · $label',
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: lit ? FontWeight.w700 : FontWeight.w400,
-          color: lit ? amber : StudioColors.mutedOf(context),
-        ),
+        style: TextStyle(fontSize: 12, fontWeight: lit ? FontWeight.w700 : FontWeight.w400, color: lit ? amber : StudioColors.mutedOf(context)),
       ),
     );
   }

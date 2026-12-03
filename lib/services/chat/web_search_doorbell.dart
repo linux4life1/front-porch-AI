@@ -85,19 +85,14 @@ List<WikiWindowTurn> selectWikiLookupWindow(List<WikiWindowTurn> chronological) 
     }
   }
 
-  return [
-    if (olderUser >= 0) chronological[olderUser],
-    if (character >= 0) chronological[character],
-    chronological[latestUser],
-  ];
+  return [if (olderUser >= 0) chronological[olderUser], if (character >= 0) chronological[character], chronological[latestUser]];
 }
 
 String formatWikiLookupWindow(List<WikiWindowTurn> chronological) {
   final selected = selectWikiLookupWindow(chronological);
   if (selected.isEmpty) return '';
   return [
-    for (final turn in selected)
-      '${turn.speaker.trim().isEmpty ? (turn.isUser ? 'User' : 'Character') : turn.speaker.trim()}: ${turn.text.trim()}',
+    for (final turn in selected) '${turn.speaker.trim().isEmpty ? (turn.isUser ? 'User' : 'Character') : turn.speaker.trim()}: ${turn.text.trim()}',
   ].join('\n');
 }
 

@@ -57,12 +57,7 @@ class OpenCodeSessionIdle extends OpenCodeBusEvent {
 }
 
 class OpenCodePermissionAsked extends OpenCodeBusEvent {
-  const OpenCodePermissionAsked({
-    required this.permissionId,
-    required this.sessionId,
-    required this.permission,
-    required this.patterns,
-  });
+  const OpenCodePermissionAsked({required this.permissionId, required this.sessionId, required this.permission, required this.patterns});
   final String permissionId;
   final String sessionId;
   final String permission;
@@ -108,13 +103,7 @@ bool openCodeErrorIsAbort({required String name, required String message}) {
 
 abstract class OpenCodeEventSink {
   void onTextDelta(String delta, {String messageId = '', bool thinking = false});
-  void onTool({
-    required String name,
-    required String detail,
-    required bool ok,
-    bool pending = false,
-    String callId = '',
-  });
+  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''});
   void onPermissionAsk(OpenCodePermissionAsked ask);
   void onTodo(List<OpenCodeTodoItem> todos);
   void onIdle();

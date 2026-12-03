@@ -72,12 +72,7 @@ enum PickerFailureKind {
   final IconData icon;
 }
 
-Future<bool> showPickerFailure(
-  BuildContext context, {
-  required PickerFailureKind kind,
-  required Object error,
-  String? tip,
-}) async {
+Future<bool> showPickerFailure(BuildContext context, {required PickerFailureKind kind, required Object error, String? tip}) async {
   final again = await showWarmDialog<bool>(
     context,
     title: kind.title,
@@ -90,10 +85,7 @@ Future<bool> showPickerFailure(
         WarmDialogText(kind.body),
         if (tip != null) ...[const SizedBox(height: 12), WarmDialogText(tip)],
         const SizedBox(height: 12),
-        SelectableText(
-          'Details for a bug report: $error',
-          style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-        ),
+        SelectableText('Details for a bug report: $error', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
       ],
     ),
     actions: [
@@ -132,19 +124,13 @@ class GuardedPicker {
     ),
   );
 
-  static Future<String?> getDirectoryPath(
-    BuildContext context, {
-    required String category,
-    String? dialogTitle,
-    bool lockParentWindow = false,
-    String? tip,
-  }) => _guard(
-    context,
-    PickerFailureKind.folder,
-    tip,
-    () =>
-        PickerPrefs.getDirectoryPath(category: category, dialogTitle: dialogTitle, lockParentWindow: lockParentWindow),
-  );
+  static Future<String?> getDirectoryPath(BuildContext context, {required String category, String? dialogTitle, bool lockParentWindow = false, String? tip}) =>
+      _guard(
+        context,
+        PickerFailureKind.folder,
+        tip,
+        () => PickerPrefs.getDirectoryPath(category: category, dialogTitle: dialogTitle, lockParentWindow: lockParentWindow),
+      );
 
   static Future<String?> saveFile(
     BuildContext context, {
@@ -196,12 +182,7 @@ class GuardedPicker {
     ),
   );
 
-  static Future<T?> _guard<T>(
-    BuildContext context,
-    PickerFailureKind kind,
-    String? tip,
-    Future<T?> Function() open,
-  ) async {
+  static Future<T?> _guard<T>(BuildContext context, PickerFailureKind kind, String? tip, Future<T?> Function() open) async {
     while (true) {
       try {
         return await open();

@@ -108,9 +108,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
   }
 
   static void _openDashboard(BuildContext context, StoryProject project) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)),
-    );
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)));
   }
 
   Widget _choiceRow<T>({
@@ -150,10 +148,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
   Widget _leadRow(BuildContext context) {
     final members = _members;
     final personaName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
-    final options = [
-      for (final m in members) (id: m.id, name: m.name),
-      (id: kStoryLeadPersona, name: 'You ($personaName)'),
-    ];
+    final options = [for (final m in members) (id: m.id, name: m.name), (id: kStoryLeadPersona, name: 'You ($personaName)')];
     final selected = _lead ?? members.firstOrNull?.id;
     return _choiceRow<String>(
       label: 'Lead',
@@ -230,9 +225,7 @@ class _ChatToStoryDialogState extends State<ChatToStoryDialog> {
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: amber, foregroundColor: AppColors.onAccentOf(context)),
           onPressed: _creating ? null : _create,
-          child: _creating
-              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Create story project'),
+          child: _creating ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Create story project'),
         ),
       ],
     );

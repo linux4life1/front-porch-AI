@@ -23,8 +23,7 @@ import 'package:flutter/foundation.dart';
 import 'package:front_porch_ai/services/chat/eval_json_merge.dart';
 import 'package:front_porch_ai/services/chat/pass_support.dart';
 import 'package:front_porch_ai/services/chat/tool_eval_spec.dart';
-import 'package:front_porch_ai/services/services.dart'
-    show LlmRequestCancel, LlmToolCall, LlmToolResponse, isToolTransportFailure;
+import 'package:front_porch_ai/services/services.dart' show LlmRequestCancel, LlmToolCall, LlmToolResponse, isToolTransportFailure;
 
 bool _matchesEvalSchema(Object? value, Map<dynamic, dynamic> schema, {String? field}) {
   if (value == null) return false;
@@ -116,9 +115,7 @@ String? usableEvalJsonText(
   if (!required.every(normalizedJson.containsKey)) {
     return null;
   }
-  if (required.isEmpty &&
-      decoded.isNotEmpty &&
-      !normalizedJson.values.any((value) => value != null && (value is! String || value.isNotEmpty))) {
+  if (required.isEmpty && decoded.isNotEmpty && !normalizedJson.values.any((value) => value != null && (value is! String || value.isNotEmpty))) {
     return null;
   }
   return normalized;

@@ -47,10 +47,7 @@ class TemperatureUnitControl extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: selected ? accent : surface.withValues(alpha: 0),
-              borderRadius: BorderRadius.circular(7),
-            ),
+            decoration: BoxDecoration(color: selected ? accent : surface.withValues(alpha: 0), borderRadius: BorderRadius.circular(7)),
             child: Text(
               label,
               style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -132,9 +129,7 @@ class AwayThreshold extends StatelessWidget {
         Text('Away for at least', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
         const Spacer(),
         DropdownButton<int>(
-          value: known.contains(storage.realismSettings.absenceThresholdHours)
-              ? storage.realismSettings.absenceThresholdHours
-              : 24,
+          value: known.contains(storage.realismSettings.absenceThresholdHours) ? storage.realismSettings.absenceThresholdHours : 24,
           dropdownColor: AppColors.cardOf(context),
           style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12),
           items: const [
@@ -223,10 +218,7 @@ class _WebSearchKeyFieldState extends State<WebSearchKeyField> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.porchAmberOf(context),
-                foregroundColor: AppColors.onAccentOf(context),
-              ),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Saving…' : 'Save key'),
             ),
@@ -240,13 +232,7 @@ class _WebSearchKeyFieldState extends State<WebSearchKeyField> {
         ),
         if (_message != null) ...[
           const SizedBox(height: 6),
-          Text(
-            _message!,
-            style: TextStyle(
-              color: _saveFailed ? AppColors.negativeAccentOf(context) : AppColors.textSecondary(context),
-              fontSize: 11,
-            ),
-          ),
+          Text(_message!, style: TextStyle(color: _saveFailed ? AppColors.negativeAccentOf(context) : AppColors.textSecondary(context), fontSize: 11)),
         ],
       ],
     );

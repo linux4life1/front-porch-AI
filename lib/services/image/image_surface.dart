@@ -96,10 +96,7 @@ ImageSurfaceControls imageSurfaceControls(ImageSurfaceCapabilities caps) {
   );
 }
 
-ImageSurfaceCapabilities capabilitiesFor({
-  required ImageGenBackend backend,
-  required ImageReferenceCapability reference,
-}) {
+ImageSurfaceCapabilities capabilitiesFor({required ImageGenBackend backend, required ImageReferenceCapability reference}) {
   switch (backend) {
     case ImageGenBackend.a1111:
       return ImageSurfaceCapabilities(

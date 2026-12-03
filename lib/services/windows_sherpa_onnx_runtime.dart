@@ -24,25 +24,17 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
     return;
   }
   final kernel = DynamicLibrary.open('kernel32.dll');
-  final moduleHandle = kernel
-      .lookupFunction<Pointer<Void> Function(Pointer<Utf16>), Pointer<Void> Function(Pointer<Utf16>)>(
-        'GetModuleHandleW',
-      );
+  final moduleHandle = kernel.lookupFunction<Pointer<Void> Function(Pointer<Utf16>), Pointer<Void> Function(Pointer<Utf16>)>('GetModuleHandleW');
   final loadLibrary = kernel
-      .lookupFunction<
-        Pointer<Void> Function(Pointer<Utf16>, Pointer<Void>, Uint32),
-        Pointer<Void> Function(Pointer<Utf16>, Pointer<Void>, int)
-      >('LoadLibraryExW');
-  final getProcAddress = kernel
-      .lookupFunction<
-        Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>),
-        Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>)
-      >('GetProcAddress');
-  final moduleFilename = kernel
-      .lookupFunction<
-        Uint32 Function(Pointer<Void>, Pointer<Utf16>, Uint32),
-        int Function(Pointer<Void>, Pointer<Utf16>, int)
-      >('GetModuleFileNameW');
+      .lookupFunction<Pointer<Void> Function(Pointer<Utf16>, Pointer<Void>, Uint32), Pointer<Void> Function(Pointer<Utf16>, Pointer<Void>, int)>(
+        'LoadLibraryExW',
+      );
+  final getProcAddress = kernel.lookupFunction<Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>), Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>)>(
+    'GetProcAddress',
+  );
+  final moduleFilename = kernel.lookupFunction<Uint32 Function(Pointer<Void>, Pointer<Utf16>, Uint32), int Function(Pointer<Void>, Pointer<Utf16>, int)>(
+    'GetModuleFileNameW',
+  );
   final basename = 'onnxruntime.dll'.toNativeUtf16();
   final symbol = 'OrtGetApiBase'.toNativeUtf8();
   final filename = calloc<Uint16>(32768).cast<Utf16>();
@@ -58,9 +50,7 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
           'Reinstall the matching application runtime and restart.',
         );
       }
-      final base = address
-          .cast<NativeFunction<Pointer<_OrtApiBase> Function()>>()
-          .asFunction<Pointer<_OrtApiBase> Function()>()();
+      final base = address.cast<NativeFunction<Pointer<_OrtApiBase> Function()>>().asFunction<Pointer<_OrtApiBase> Function()>()();
       if (base == nullptr || base.ref.getApi == nullptr) {
         throw StateError(
           'Windows Sherpa requires ONNX Runtime API '
@@ -69,9 +59,7 @@ void ensureWindowsSherpaOnnxRuntime(String? sherpaDirectory) {
       }
       final api = base.ref.getApi.asFunction<Pointer<Void> Function(int)>()(_requiredOrtApi);
       if (api == nullptr) {
-        final version = base.ref.getVersionString == nullptr
-            ? 'unknown'
-            : base.ref.getVersionString.asFunction<Pointer<Utf8> Function()>()().toDartString();
+        final version = base.ref.getVersionString == nullptr ? 'unknown' : base.ref.getVersionString.asFunction<Pointer<Utf8> Function()>()().toDartString();
         throw StateError(
           'Windows Sherpa requires ONNX Runtime API '
           '$_requiredOrtApi, but $actual (version $version) is incompatible. '

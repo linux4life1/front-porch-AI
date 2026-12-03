@@ -15,21 +15,9 @@ abstract class StoopCommentsClient {
 
   Future<StoopComment> create({required String cardId, required String body, required BackporchUser author});
 
-  Future<StoopComment> delete({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    String? cardOwnerId,
-    bool canModerate = false,
-  });
+  Future<StoopComment> delete({required String cardId, required String commentId, required BackporchUser actor, String? cardOwnerId, bool canModerate = false});
 
-  Future<void> report({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    required String category,
-    required String reason,
-  });
+  Future<void> report({required String cardId, required String commentId, required BackporchUser actor, required String category, required String reason});
 
   Future<StoopComment> createReply({
     required String cardId,
@@ -47,13 +35,7 @@ abstract class StoopCommentsClient {
     bool canModerate = false,
   });
 
-  Future<void> reportReply({
-    required String cardId,
-    required String commentId,
-    required BackporchUser actor,
-    required String category,
-    required String reason,
-  });
+  Future<void> reportReply({required String cardId, required String commentId, required BackporchUser actor, required String category, required String reason});
 }
 
 class MemoryStoopCommentsClient implements StoopCommentsClient {
@@ -143,12 +125,7 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     }
     final now = _now();
     final dup = _items.any(
-      (c) =>
-          !c.deleted &&
-          c.cardId == cardId &&
-          c.authorId == author.id &&
-          c.body == trimmed &&
-          now.difference(c.createdAt).abs() <= duplicateWindow,
+      (c) => !c.deleted && c.cardId == cardId && c.authorId == author.id && c.body == trimmed && now.difference(c.createdAt).abs() <= duplicateWindow,
     );
     if (dup) {
       throw const BackporchApiException(409, 'duplicate_comment');
@@ -219,13 +196,7 @@ class MemoryStoopCommentsClient implements StoopCommentsClient {
     required BackporchUser author,
     String? cardOwnerId,
   }) async {
-    lastCreateReplyPayload = {
-      'cardId': cardId,
-      'commentId': commentId,
-      'body': body,
-      'authorId': author.id,
-      'displayName': author.displayName,
-    };
+    lastCreateReplyPayload = {'cardId': cardId, 'commentId': commentId, 'body': body, 'authorId': author.id, 'displayName': author.displayName};
     _requireVerified(author);
     _requireCommentsEnabled(cardId);
     if (cardOwnerId == null || author.id != cardOwnerId) {

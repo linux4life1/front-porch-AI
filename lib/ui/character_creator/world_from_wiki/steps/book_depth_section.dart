@@ -10,13 +10,7 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_wiki_state.dart';
 
 class BookDepthSection extends StatelessWidget {
-  const BookDepthSection({
-    super.key,
-    required this.storage,
-    required this.wide,
-    required this.enabled,
-    this.forCharacter = false,
-  });
+  const BookDepthSection({super.key, required this.storage, required this.wide, required this.enabled, this.forCharacter = false});
 
   final StorageService storage;
   final bool wide;
@@ -24,8 +18,7 @@ class BookDepthSection extends StatelessWidget {
 
   final bool forCharacter;
 
-  List<WorldWikiDepth> get _depths =>
-      forCharacter ? const [WorldWikiDepth.quick, WorldWikiDepth.full] : WorldWikiDepth.values;
+  List<WorldWikiDepth> get _depths => forCharacter ? const [WorldWikiDepth.quick, WorldWikiDepth.full] : WorldWikiDepth.values;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +44,7 @@ class BookDepthSection extends StatelessWidget {
               );
             },
           ),
-          if (forCharacter) ...[
-            const SizedBox(height: 8),
-            Text(kWorldCharacterNoDeepCopy, style: TextStyle(fontSize: 12, color: muted, height: 1.4)),
-          ],
+          if (forCharacter) ...[const SizedBox(height: 8), Text(kWorldCharacterNoDeepCopy, style: TextStyle(fontSize: 12, color: muted, height: 1.4))],
           const SizedBox(height: 14),
           _contextRow(context),
           const SizedBox(height: 6),
@@ -89,17 +79,11 @@ class BookDepthSection extends StatelessWidget {
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: ink),
               ),
               const Spacer(),
-              Text(
-                forCharacter ? '~${worldCharacterCardTarget(d)} cards' : d.cardsLabel,
-                style: TextStyle(fontSize: 12, color: selected ? amber : muted),
-              ),
+              Text(forCharacter ? '~${worldCharacterCardTarget(d)} cards' : d.cardsLabel, style: TextStyle(fontSize: 12, color: selected ? amber : muted)),
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            forCharacter ? worldCharacterDepthBlurb(d) : d.blurb,
-            style: TextStyle(fontSize: 12, height: 1.4, color: selected ? prose : muted),
-          ),
+          Text(forCharacter ? worldCharacterDepthBlurb(d) : d.blurb, style: TextStyle(fontSize: 12, height: 1.4, color: selected ? prose : muted)),
           const SizedBox(height: 6),
           Text(forCharacter ? worldCharacterDepthTime(d) : d.timeHint, style: TextStyle(fontSize: 12, color: prose)),
         ],

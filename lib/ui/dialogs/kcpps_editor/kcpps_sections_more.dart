@@ -29,8 +29,7 @@ class KcppsSmartCacheSection extends StatelessWidget {
         : 'This computer has ${_gb(free)} of memory free, and the model '
               'already needs ${_gb(need)} of it';
     return switch (s.limit) {
-      SmartCacheLimit.noRoom =>
-        room.isEmpty ? 'This computer has no memory to spare for them.' : '$room, so slots would slow it down.',
+      SmartCacheLimit.noRoom => room.isEmpty ? 'This computer has no memory to spare for them.' : '$room, so slots would slow it down.',
       SmartCacheLimit.memory => room.isEmpty ? 'That is what fits.' : '$room: that is what fits.',
       SmartCacheLimit.promptKinds =>
         c.recurrent
@@ -48,12 +47,7 @@ class KcppsSmartCacheSection extends StatelessWidget {
       return KeSection(
         title: 'Switching between chats (smart cache)',
         gap: 10,
-        children: [
-          Text(
-            'Smart cache needs fast forward, which sliding window turns off.',
-            style: keText(context, size: 13, color: muted, height: 1.45),
-          ),
-        ],
+        children: [Text('Smart cache needs fast forward, which sliding window turns off.', style: keText(context, size: 13, color: muted, height: 1.45))],
       );
     }
     final s = c.suggestedSlots;
@@ -107,10 +101,7 @@ class KcppsSmartCacheSection extends StatelessWidget {
               const KeLabel('Slots', size: 13),
               box,
               if (problem ?? hint case final note?)
-                Text(
-                  note,
-                  style: keText(context, size: 12, color: problem != null ? AppColors.alertRedOf(context) : faint),
-                ),
+                Text(note, style: keText(context, size: 12, color: problem != null ? AppColors.alertRedOf(context) : faint)),
             ],
           ),
         ),
@@ -125,12 +116,7 @@ class KcppsExtrasSection extends StatelessWidget {
   final KcppsEditorController c;
 
   Future<String?> _pick(BuildContext context) async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['gguf'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['gguf']);
     return result?.files.single.path;
   }
 
@@ -139,10 +125,7 @@ class KcppsExtrasSection extends StatelessWidget {
       Expanded(
         child: Text(label, style: keText(context, size: 13, color: AppColors.slateMutedOf(context))),
       ),
-      if (path.isNotEmpty) ...[
-        KeButton('Remove', height: 36, padding: 12, fontSize: 13, onPressed: () => set('')),
-        const SizedBox(width: 6),
-      ],
+      if (path.isNotEmpty) ...[KeButton('Remove', height: 36, padding: 12, fontSize: 13, onPressed: () => set('')), const SizedBox(width: 6)],
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 240),
         child: KeButton(
@@ -181,11 +164,7 @@ class KcppsExtrasSection extends StatelessWidget {
         box,
         Text(
           problem ?? 'Empty: KoboldCpp guesses 4.',
-          style: keText(
-            context,
-            size: 12,
-            color: problem != null ? AppColors.alertRedOf(context) : AppColors.slateFaintOf(context),
-          ),
+          style: keText(context, size: 12, color: problem != null ? AppColors.alertRedOf(context) : AppColors.slateFaintOf(context)),
         ),
       ],
     ),
@@ -242,13 +221,7 @@ class KcppsPlainWords extends StatelessWidget {
       children: [
         Text(
           'IN PLAIN WORDS',
-          style: keText(
-            context,
-            size: 12,
-            weight: FontWeight.w700,
-            spacing: 0.72,
-            color: AppColors.slateFaintOf(context),
-          ),
+          style: keText(context, size: 12, weight: FontWeight.w700, spacing: 0.72, color: AppColors.slateFaintOf(context)),
         ),
         const SizedBox(height: 4),
         Text(text, key: const ValueKey('kcpps-plain-words'), style: keText(context, size: 14, height: 1.5)),

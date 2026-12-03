@@ -11,13 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 
 class WorldLibraryGrid extends StatelessWidget {
-  const WorldLibraryGrid({
-    super.key,
-    required this.worlds,
-    required this.openId,
-    required this.cardBuilder,
-    required this.panelBuilder,
-  });
+  const WorldLibraryGrid({super.key, required this.worlds, required this.openId, required this.cardBuilder, required this.panelBuilder});
 
   final List<World> worlds;
 
@@ -38,9 +32,7 @@ class WorldLibraryGrid extends StatelessWidget {
         final columns = math.max(1, (width / (_maxCardWidth + _gap)).ceil());
         final cardWidth = (width - _gap * (columns - 1)) / columns;
         final cardHeight = math.max(cardWidth / 1.2, _minCardHeight);
-        final rows = <List<World>>[
-          for (var i = 0; i < worlds.length; i += columns) worlds.sublist(i, math.min(i + columns, worlds.length)),
-        ];
+        final rows = <List<World>>[for (var i = 0; i < worlds.length; i += columns) worlds.sublist(i, math.min(i + columns, worlds.length))];
         final items = <Widget Function(BuildContext)>[];
         for (final row in rows) {
           items.add(

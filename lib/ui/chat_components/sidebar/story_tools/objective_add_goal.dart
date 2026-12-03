@@ -71,12 +71,7 @@ class _ObjectiveAddGoalState extends State<ObjectiveAddGoal> {
         if (hasNoQuest) ...[
           Text(
             'STARTING QUEST',
-            style: TextStyle(
-              fontSize: 9,
-              color: AppColors.taskAccentOf(context),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-            ),
+            style: TextStyle(fontSize: 9, color: AppColors.taskAccentOf(context), fontWeight: FontWeight.bold, letterSpacing: 1.2),
           ),
           const SizedBox(height: 4),
           Text(
@@ -111,9 +106,7 @@ class _ObjectiveAddGoalState extends State<ObjectiveAddGoal> {
               child: const Text('As Primary'),
             ),
             ElevatedButton(
-              onPressed: chatService.secondaryObjectives.length >= kMaxSecondaryObjectives
-                  ? null
-                  : () => _submitGoal(isPrimary: false),
+              onPressed: chatService.secondaryObjectives.length >= kMaxSecondaryObjectives ? null : () => _submitGoal(isPrimary: false),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.surfaceContainerOf(context),
                 foregroundColor: AppColors.textPrimary(context),

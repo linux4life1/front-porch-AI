@@ -71,12 +71,7 @@ LookupForceParse parseLookupForce(String raw) {
   return _parseCommands(text.substring(at).trimLeft(), prefixBody: text.substring(0, at).trimRight());
 }
 
-String? lookupForceUnavailable({
-  required String? webQuery,
-  required String? wikiQuery,
-  required bool webEnabled,
-  required bool hasWiki,
-}) {
+String? lookupForceUnavailable({required String? webQuery, required String? wikiQuery, required bool webEnabled, required bool hasWiki}) {
   final lines = <String>[];
   if (webQuery != null && webQuery.trim().isNotEmpty && !webEnabled) {
     lines.add(_kLookupWebOff);
@@ -96,12 +91,7 @@ class ForcedLookupOutcome {
   final Map<String, dynamic>? wikiReceipt;
 }
 
-Future<ForcedLookupOutcome> runForcedLookups({
-  required WebSearchService web,
-  required WikiSearchService wiki,
-  String? webQuery,
-  String? wikiQuery,
-}) async {
+Future<ForcedLookupOutcome> runForcedLookups({required WebSearchService web, required WikiSearchService wiki, String? webQuery, String? wikiQuery}) async {
   final parts = <String>[];
   Map<String, dynamic>? searchReceipt;
   Map<String, dynamic>? wikiReceipt;
@@ -109,9 +99,7 @@ Future<ForcedLookupOutcome> runForcedLookups({
   if (webWords.isNotEmpty) {
     final outcome = await web.lookup(webWords);
     final query = outcome.query.isEmpty ? webWords : outcome.query;
-    parts.add(
-      outcome.ok ? SearchInjection.resultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(query),
-    );
+    parts.add(outcome.ok ? SearchInjection.resultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(query));
     searchReceipt = {'query': query, 'ok': outcome.ok, 'cached': outcome.fromCache};
   }
   final wikiWords = wikiQuery?.trim() ?? '';
@@ -122,11 +110,7 @@ Future<ForcedLookupOutcome> runForcedLookups({
     wikiReceipt = {'query': query, 'ok': page.ok, 'cached': page.fromCache, 'source': 'wiki'};
     searchReceipt ??= wikiReceipt;
   }
-  return ForcedLookupOutcome(
-    injection: collateCatalogInjections(parts),
-    searchReceipt: searchReceipt,
-    wikiReceipt: wikiReceipt,
-  );
+  return ForcedLookupOutcome(injection: collateCatalogInjections(parts), searchReceipt: searchReceipt, wikiReceipt: wikiReceipt);
 }
 
 Future<WebSearchResult> _openWiki(WikiSearchService wiki, String words) async {
@@ -141,9 +125,7 @@ Future<WebSearchResult> _openWiki(WikiSearchService wiki, String words) async {
   }
   final opened = await wiki.getArticle(words);
   if (opened.ok) return opened;
-  return found.query.isEmpty
-      ? WebSearchResult(query: words, snippet: '', fromCache: false, httpAttempted: found.httpAttempted)
-      : found;
+  return found.query.isEmpty ? WebSearchResult(query: words, snippet: '', fromCache: false, httpAttempted: found.httpAttempted) : found;
 }
 
 int _commandSuffixStart(String text) {

@@ -33,12 +33,7 @@ const String kTavilySearchEndpoint = 'https://api.tavily.com/search';
 const String kWikipediaSearchEndpoint = 'https://en.wikipedia.org/w/rest.php/v1/search/page';
 
 class WebSearchResult {
-  const WebSearchResult({
-    required this.query,
-    required this.snippet,
-    required this.fromCache,
-    required this.httpAttempted,
-  });
+  const WebSearchResult({required this.query, required this.snippet, required this.fromCache, required this.httpAttempted});
 
   final String query;
   final String snippet;
@@ -137,10 +132,7 @@ class WebSearchService {
       final custom = fetch;
       if (custom != null) {
         debugPrint('[WebSearch] HTTP Tavily (test fetch) query="$query"');
-        final body = await custom(
-          Uri.parse(kTavilySearchEndpoint).replace(queryParameters: {'q': query}),
-          key,
-        ).timeout(kWebSearchTimeout);
+        final body = await custom(Uri.parse(kTavilySearchEndpoint).replace(queryParameters: {'q': query}), key).timeout(kWebSearchTimeout);
         return _parseSnippets(body);
       }
       debugPrint('[WebSearch] HTTP Tavily query="$query"');

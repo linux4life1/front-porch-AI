@@ -21,9 +21,7 @@ String? placeWeatherTag(World place, {required bool isPlace, required bool hasWe
 String worldClimateLine(World world) {
   if (!world.climateEnabled) return 'Weather off for the whole world';
   final id = world.biomeId;
-  final name = id != null && id.isNotEmpty
-      ? Biome.builtInById(id)?.displayName ?? id
-      : (world.biomeJson != null ? 'Custom climate' : 'temperate');
+  final name = id != null && id.isNotEmpty ? Biome.builtInById(id)?.displayName ?? id : (world.biomeJson != null ? 'Custom climate' : 'temperate');
   return 'Weather: $name';
 }
 

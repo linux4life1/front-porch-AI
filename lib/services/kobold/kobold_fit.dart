@@ -10,13 +10,7 @@ import 'kobold_launch_config.dart';
 const int kKoboldDesktopReserveMb = 512;
 
 class KoboldMachine {
-  const KoboldMachine({
-    required this.backend,
-    required this.totalGraphicsMb,
-    required this.totalSystemMb,
-    this.freeGraphicsMb,
-    this.freeSystemMb,
-  });
+  const KoboldMachine({required this.backend, required this.totalGraphicsMb, required this.totalSystemMb, this.freeGraphicsMb, this.freeSystemMb});
 
   final KoboldMemoryBackend backend;
   final int totalGraphicsMb;
@@ -98,18 +92,10 @@ class KoboldFit {
   );
 }
 
-int koboldModelSystemMb(KoboldLoad load, KoboldMachine machine) =>
-    machine.unified ? load.cardMb + load.ramMb : load.ramMb;
+int koboldModelSystemMb(KoboldLoad load, KoboldMachine machine) => machine.unified ? load.cardMb + load.ramMb : load.ramMb;
 
 class KoboldAutoTuning {
-  const KoboldAutoTuning({
-    required this.batchSize,
-    required this.load,
-    required this.slots,
-    required this.smartCache,
-    this.chats = 0,
-    this.recurrent = false,
-  });
+  const KoboldAutoTuning({required this.batchSize, required this.load, required this.slots, required this.smartCache, this.chats = 0, this.recurrent = false});
 
   final int batchSize;
 
@@ -123,17 +109,14 @@ class KoboldAutoTuning {
 
   final bool recurrent;
 
-  ({int asked, bool contextShift}) cacheSetting({required bool keeper}) =>
-      keeper && !recurrent ? (asked: 0, contextShift: true) : smartCache;
+  ({int asked, bool contextShift}) cacheSetting({required bool keeper}) => keeper && !recurrent ? (asked: 0, contextShift: true) : smartCache;
 }
 
 const List<int> kKoboldAutoBatches = [512, 1024, 2048];
 
-int koboldStartBatch(KoboldMachine machine) =>
-    machine.backend == KoboldMemoryBackend.cuda && machine.totalGraphicsMb > 0 ? 1024 : 512;
+int koboldStartBatch(KoboldMachine machine) => machine.backend == KoboldMemoryBackend.cuda && machine.totalGraphicsMb > 0 ? 1024 : 512;
 
-int koboldBatchFloor(KoboldFit fit, KoboldMachine machine) =>
-    fit.recurrent && machine.backend == KoboldMemoryBackend.vulkan ? 1024 : 512;
+int koboldBatchFloor(KoboldFit fit, KoboldMachine machine) => fit.recurrent && machine.backend == KoboldMemoryBackend.vulkan ? 1024 : 512;
 
 const int kKoboldBatch2048SpareMb = 2048;
 
@@ -145,18 +128,14 @@ List<int> koboldBatchCandidates(KoboldFit fit, KoboldMachine machine, {int paddi
   return [
     for (final b in kKoboldAutoBatches)
       if (b == floor ||
-          (b > floor &&
-              _noWorse(_at(fit, machine, budget, b), base, budget) &&
-              (b < 2048 || _plentySpare(_at(fit, machine, budget, b), machine))))
+          (b > floor && _noWorse(_at(fit, machine, budget, b), base, budget) && (b < 2048 || _plentySpare(_at(fit, machine, budget, b), machine))))
         b,
   ];
 }
 
-bool _plentySpare(KoboldLoad l, KoboldMachine machine) =>
-    l.allOnCard && machine.graphicsMb - l.cardMb >= kKoboldBatch2048SpareMb;
+bool _plentySpare(KoboldLoad l, KoboldMachine machine) => l.allOnCard && machine.graphicsMb - l.cardMb >= kKoboldBatch2048SpareMb;
 
-int _budget(KoboldMachine machine, int paddingMb) =>
-    machine.unified ? machine.graphicsMb : machine.graphicsMb - paddingMb;
+int _budget(KoboldMachine machine, int paddingMb) => machine.unified ? machine.graphicsMb : machine.graphicsMb - paddingMb;
 
 KoboldLoad _at(KoboldFit fit, KoboldMachine machine, int budget, int b) =>
     machine.unified ? fit.copyWith(batchSize: b).load() : fit.copyWith(batchSize: b).mostThatFits(budget);
@@ -165,13 +144,7 @@ const int _promptKinds = 3;
 
 const int _recurrentPromptKinds = 7;
 
-KoboldAutoTuning koboldAutoTuning(
-  KoboldFit fit,
-  KoboldMachine machine, {
-  int paddingMb = kKoboldFitPaddingMb,
-  int? batchSize,
-  int? measured,
-}) {
+KoboldAutoTuning koboldAutoTuning(KoboldFit fit, KoboldMachine machine, {int paddingMb = kKoboldFitPaddingMb, int? batchSize, int? measured}) {
   final budget = _budget(machine, paddingMb);
   KoboldLoad at(int b) => _at(fit, machine, budget, b);
   final floor = koboldBatchFloor(fit, machine);
@@ -180,10 +153,7 @@ KoboldAutoTuning koboldAutoTuning(
     batch = batchSize < floor ? floor : batchSize;
   } else {
     final base = at(512);
-    batch = [
-      ?measured,
-      koboldStartBatch(machine),
-    ].firstWhere((b) => b == floor || (b > floor && _noWorse(at(b), base, budget)), orElse: () => floor);
+    batch = [?measured, koboldStartBatch(machine)].firstWhere((b) => b == floor || (b > floor && _noWorse(at(b), base, budget)), orElse: () => floor);
   }
   final load = at(batch);
   final slots = suggestSmartCacheSlots(
@@ -198,13 +168,7 @@ KoboldAutoTuning koboldAutoTuning(
     slots: slots,
     smartCache: koboldSmartCacheSetting(slots: slots.slots, recurrent: fit.recurrent),
     recurrent: fit.recurrent,
-    chats: fit.recurrent
-        ? 0
-        : koboldKeeperRoom((
-            slotMb: fit.slotMb,
-            freeRamMb: machine.systemMb,
-            modelRamMb: koboldModelSystemMb(load, machine),
-          )),
+    chats: fit.recurrent ? 0 : koboldKeeperRoom((slotMb: fit.slotMb, freeRamMb: machine.systemMb, modelRamMb: koboldModelSystemMb(load, machine))),
   );
 }
 
@@ -215,6 +179,4 @@ bool _noWorse(KoboldLoad l, KoboldLoad base, int budget) {
 }
 
 KoboldLoad koboldPlacedLoad(KoboldFit fit, KoboldAutoTuning tuning, {int? gpuLayers, int moeCpuBlocks = 0}) =>
-    gpuLayers == null
-    ? tuning.load
-    : fit.copyWith(batchSize: tuning.batchSize).load(gpuLayers: gpuLayers, moeCpuBlocks: moeCpuBlocks);
+    gpuLayers == null ? tuning.load : fit.copyWith(batchSize: tuning.batchSize).load(gpuLayers: gpuLayers, moeCpuBlocks: moeCpuBlocks);

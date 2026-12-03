@@ -51,8 +51,7 @@ class TemplateNameDialog extends StatefulWidget {
 }
 
 class _TemplateNameDialogState extends State<TemplateNameDialog> {
-  late final _name = TextEditingController(text: widget.initialName)
-    ..selection = TextSelection.collapsed(offset: widget.initialName.length);
+  late final _name = TextEditingController(text: widget.initialName)..selection = TextSelection.collapsed(offset: widget.initialName.length);
 
   String? _failed;
   bool _busy = false;
@@ -108,23 +107,14 @@ class _TemplateNameDialogState extends State<TemplateNameDialog> {
             Text(
               caption,
               key: const ValueKey('template-name-caption'),
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: problem != null ? StudioColors.badOf(context) : StudioColors.amberOf(context),
-              ),
+              style: TextStyle(fontSize: 12, height: 1.5, color: problem != null ? StudioColors.badOf(context) : StudioColors.amberOf(context)),
             ),
           ],
         ],
       ),
       actions: [
         warmDialogCancel(context),
-        warmDialogConfirm(
-          context,
-          key: const ValueKey('template-name-confirm'),
-          label: widget.confirmLabel,
-          onPressed: canSave ? _confirm : null,
-        ),
+        warmDialogConfirm(context, key: const ValueKey('template-name-confirm'), label: widget.confirmLabel, onPressed: canSave ? _confirm : null),
       ],
     );
   }

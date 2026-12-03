@@ -106,10 +106,7 @@ class _NoticeCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: 10),
                                 ],
-                                Text(
-                                  _timeAgo(notice.createdAt),
-                                  style: TextStyle(fontSize: 12, color: stoopFaint(context)),
-                                ),
+                                Text(_timeAgo(notice.createdAt), style: TextStyle(fontSize: 12, color: stoopFaint(context))),
                               ],
                             ),
                           ],

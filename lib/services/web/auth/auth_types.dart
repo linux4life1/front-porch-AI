@@ -33,16 +33,7 @@ class TotpEnrollment {
   final String provisioningUri;
 }
 
-enum CredentialChangeStatus {
-  success,
-  invalidCurrentPassword,
-  totpRequired,
-  invalidInput,
-  notSetUp,
-  lockedOut,
-
-  alreadyEnabled,
-}
+enum CredentialChangeStatus { success, invalidCurrentPassword, totpRequired, invalidInput, notSetUp, lockedOut, alreadyEnabled }
 
 class TotpBeginResult {
   const TotpBeginResult(this.status, {this.enrollment});

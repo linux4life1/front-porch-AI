@@ -26,8 +26,7 @@ class SidebarReorderLock extends InheritedWidget {
 
   const SidebarReorderLock({super.key, required this.locked, required super.child});
 
-  static bool of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SidebarReorderLock>()?.locked ?? false;
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SidebarReorderLock>()?.locked ?? false;
 
   @override
   bool updateShouldNotify(SidebarReorderLock oldWidget) => oldWidget.locked != locked;
@@ -57,8 +56,7 @@ class SidebarReorderHandle extends StatelessWidget {
   }
 }
 
-Widget opaqueReorderHandle(Widget handle) =>
-    GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: handle);
+Widget opaqueReorderHandle(Widget handle) => GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: handle);
 
 class ReorderScrollPump extends InheritedWidget {
   final ValueNotifier<bool> dragging;
@@ -67,8 +65,7 @@ class ReorderScrollPump extends InheritedWidget {
 
   const ReorderScrollPump({super.key, required this.dragging, required this.onWheel, required super.child});
 
-  static ReorderScrollPump? maybeOf(BuildContext context) =>
-      context.getElementForInheritedWidgetOfExactType<ReorderScrollPump>()?.widget as ReorderScrollPump?;
+  static ReorderScrollPump? maybeOf(BuildContext context) => context.getElementForInheritedWidgetOfExactType<ReorderScrollPump>()?.widget as ReorderScrollPump?;
 
   void reportDrag(bool active) => dragging.value = active;
 
@@ -88,11 +85,7 @@ class WheelPump extends StatelessWidget {
     if (pump == null) return child;
     return ValueListenableBuilder<bool>(
       valueListenable: pump.dragging,
-      builder: (context, dragging, child) => Listener(
-        behavior: HitTestBehavior.translucent,
-        onPointerSignal: dragging ? pump.onWheel : null,
-        child: child,
-      ),
+      builder: (context, dragging, child) => Listener(behavior: HitTestBehavior.translucent, onPointerSignal: dragging ? pump.onWheel : null, child: child),
       child: child,
     );
   }

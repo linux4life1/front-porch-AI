@@ -32,14 +32,7 @@ import 'package:front_porch_ai/services/chat/wiki_search_tools.dart';
 import 'package:front_porch_ai/services/llm_service.dart';
 
 class CatalogRound {
-  const CatalogRound({
-    this.injection,
-    this.searchReceipt,
-    this.wikiReceipt,
-    this.toolReceipt,
-    this.scrap = '',
-    this.dispatchRounds = 0,
-  });
+  const CatalogRound({this.injection, this.searchReceipt, this.wikiReceipt, this.toolReceipt, this.scrap = '', this.dispatchRounds = 0});
 
   final String? injection;
   final Map<String, dynamic>? searchReceipt;
@@ -68,10 +61,7 @@ Future<CatalogRound> runCatalogRound({
   );
 
   final messages = <Map<String, Object>>[
-    if (params.chatMessages != null && params.chatMessages!.isNotEmpty)
-      ...params.chatMessages!
-    else
-      {'role': 'user', 'content': params.prompt},
+    if (params.chatMessages != null && params.chatMessages!.isNotEmpty) ...params.chatMessages! else {'role': 'user', 'content': params.prompt},
   ];
   final injections = <String>[];
   Map<String, dynamic>? searchReceipt;
@@ -129,13 +119,7 @@ Future<CatalogRound> runCatalogRound({
       break;
     }
 
-    final round = await _dispatchCall(
-      call: call,
-      entry: entry,
-      search: search,
-      wiki: wiki,
-      executeUserTool: executeUserTool,
-    );
+    final round = await _dispatchCall(call: call, entry: entry, search: search, wiki: wiki, executeUserTool: executeUserTool);
     dispatchRounds++;
     final injection = round.injection;
     if (injection != null && injection.isNotEmpty) {
@@ -212,9 +196,7 @@ Future<CatalogRound> _dispatchWiki(LlmToolCall call, WikiSearchService? wiki) as
 }
 
 Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki) async {
-  final title = WebSearchService.prepareQuery(
-    call.arguments['title']?.toString() ?? call.arguments['page']?.toString() ?? '',
-  );
+  final title = WebSearchService.prepareQuery(call.arguments['title']?.toString() ?? call.arguments['page']?.toString() ?? '');
   if (wiki == null || !wiki.isActive) {
     return CatalogRound(
       injection: SearchInjection.emptyResultFragment(title),
@@ -228,9 +210,7 @@ Future<CatalogRound> _dispatchWikiPage(LlmToolCall call, WikiSearchService? wiki
 }
 
 CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome) {
-  final injection = outcome.ok
-      ? SearchInjection.wikiResultFragment(outcome.snippet)
-      : SearchInjection.emptyResultFragment(outcome.query);
+  final injection = outcome.ok ? SearchInjection.wikiResultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(outcome.query);
   final base = parseWikiBaseUrl(wiki.getBaseUrl());
   final receipt = <String, dynamic>{
     'query': outcome.query,
@@ -239,13 +219,7 @@ CatalogRound _wikiRound(WikiSearchService wiki, WebSearchResult outcome) {
     'source': 'wiki',
     if (base != null) 'url': (base.path.isEmpty || base.path == '/') ? base.origin : '${base.origin}${base.path}',
   };
-  return CatalogRound(
-    injection: injection,
-    searchReceipt: receipt,
-    wikiReceipt: receipt,
-    scrap: outcome.ok ? outcome.snippet : '',
-    dispatchRounds: 1,
-  );
+  return CatalogRound(injection: injection, searchReceipt: receipt, wikiReceipt: receipt, scrap: outcome.ok ? outcome.snippet : '', dispatchRounds: 1);
 }
 
 String? firstWikiHitTitle(String snippet) {
@@ -258,11 +232,7 @@ String? firstWikiHitTitle(String snippet) {
   final lower = title.toLowerCase();
   if (lower.startsWith(r'$:/')) return null;
   if (lower.startsWith('draft of')) return null;
-  if (lower.contains('.png') ||
-      lower.contains('.jpg') ||
-      lower.contains('.jpeg') ||
-      lower.contains('.gif') ||
-      lower.contains('.mp3')) {
+  if (lower.contains('.png') || lower.contains('.jpg') || lower.contains('.jpeg') || lower.contains('.gif') || lower.contains('.mp3')) {
     return null;
   }
   return title;
@@ -272,9 +242,7 @@ Future<CatalogRound> _dispatchSearch(LlmToolCall call, WebSearchService search) 
   final query = WebSearchService.prepareQuery(call.arguments['query']?.toString() ?? '');
   debugPrint('[Tools] dispatch in-process web_search query="$query"');
   final outcome = await search.lookup(query);
-  final injection = outcome.ok
-      ? SearchInjection.resultFragment(outcome.snippet)
-      : SearchInjection.emptyResultFragment(outcome.query);
+  final injection = outcome.ok ? SearchInjection.resultFragment(outcome.snippet) : SearchInjection.emptyResultFragment(outcome.query);
   return CatalogRound(
     injection: injection,
     searchReceipt: {'query': outcome.query, 'ok': outcome.ok, 'cached': outcome.fromCache},
@@ -301,10 +269,5 @@ Future<CatalogRound> _dispatchUserCard({
     }
   }
   final injection = result.ok ? UserToolInjection.resultFragment(result.text) : UserToolInjection.emptyResultFragment;
-  return CatalogRound(
-    injection: injection,
-    toolReceipt: {'tool': entry.name, 'ok': result.ok},
-    scrap: result.ok ? result.text : '',
-    dispatchRounds: 1,
-  );
+  return CatalogRound(injection: injection, toolReceipt: {'tool': entry.name, 'ok': result.ok}, scrap: result.ok ? result.text : '', dispatchRounds: 1);
 }

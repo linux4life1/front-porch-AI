@@ -22,12 +22,7 @@ import 'package:provider/provider.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-Future<String?> pickRemoteModel(
-  BuildContext context, {
-  required String apiUrl,
-  required String apiKey,
-  required String currentModel,
-}) async {
+Future<String?> pickRemoteModel(BuildContext context, {required String apiUrl, required String apiKey, required String currentModel}) async {
   final openRouter = Provider.of<OpenRouterService>(context, listen: false);
 
   if (!context.mounted) return null;
@@ -52,9 +47,7 @@ Future<String?> pickRemoteModel(
   Navigator.pop(context); // dismiss loading
 
   if (models.isEmpty) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('No models available. Check your API URL and key.')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No models available. Check your API URL and key.')));
     return null;
   }
 
@@ -79,9 +72,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = searchQuery.isEmpty
-        ? widget.models
-        : widget.models.where((m) => m.id.toLowerCase().contains(searchQuery.toLowerCase())).toList();
+    final filtered = searchQuery.isEmpty ? widget.models : widget.models.where((m) => m.id.toLowerCase().contains(searchQuery.toLowerCase())).toList();
 
     return AlertDialog(
       backgroundColor: AppColors.cardOf(context),
@@ -149,11 +140,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
                             ),
                             child: Text(
                               'FREE',
-                              style: TextStyle(
-                                color: StatusColors.successOf(context),
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(color: StatusColors.successOf(context), fontSize: 9, fontWeight: FontWeight.bold),
                             ),
                           ),
                         Flexible(
@@ -165,9 +152,7 @@ class _RemoteModelPickerDialogState extends State<RemoteModelPickerDialog> {
                         ),
                       ],
                     ),
-                    trailing: isSelected
-                        ? Icon(Icons.check_circle, color: AppColors.formAccentOf(context), size: 18)
-                        : null,
+                    trailing: isSelected ? Icon(Icons.check_circle, color: AppColors.formAccentOf(context), size: 18) : null,
                     onTap: () => Navigator.pop(ctx, model.id),
                   );
                 },

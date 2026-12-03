@@ -21,13 +21,7 @@ class EvalTraffic {
 
   final List<({String label, String lane, int promptChars, int outputChars, int ms})> _records = [];
 
-  void record({
-    required String label,
-    required String lane,
-    required int promptChars,
-    required int outputChars,
-    required int ms,
-  }) {
+  void record({required String label, required String lane, required int promptChars, required int outputChars, required int ms}) {
     _records.add((label: label, lane: lane, promptChars: promptChars, outputChars: outputChars, ms: ms));
   }
 

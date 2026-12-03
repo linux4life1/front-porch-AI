@@ -27,22 +27,11 @@ class CharacterFolder {
   final List<String> characterPaths; // filename-only references (e.g. "Miku_123.png")
   final List<String> groupIds; // group-chat ids (groups have no image key)
 
-  CharacterFolder({
-    required this.id,
-    required this.name,
-    this.parentId,
-    List<String>? characterPaths,
-    List<String>? groupIds,
-  }) : characterPaths = characterPaths ?? [],
-       groupIds = groupIds ?? [];
+  CharacterFolder({required this.id, required this.name, this.parentId, List<String>? characterPaths, List<String>? groupIds})
+    : characterPaths = characterPaths ?? [],
+      groupIds = groupIds ?? [];
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    if (parentId != null) 'parentId': parentId,
-    'characterPaths': characterPaths,
-    'groupIds': groupIds,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, if (parentId != null) 'parentId': parentId, 'characterPaths': characterPaths, 'groupIds': groupIds};
 }
 
 class FolderService extends ChangeNotifier {
@@ -126,9 +115,7 @@ class FolderService extends ChangeNotifier {
     final folder = _folders.firstWhere((f) => f.id == folderId);
     folder.name = newName;
 
-    await _db.updateFolder(
-      FoldersCompanion(id: Value(folderId), name: Value(newName), updatedAt: Value(DateTime.now())),
-    );
+    await _db.updateFolder(FoldersCompanion(id: Value(folderId), name: Value(newName), updatedAt: Value(DateTime.now())));
     notifyListeners();
   }
 
@@ -141,9 +128,7 @@ class FolderService extends ChangeNotifier {
     final chars = await _db.getAllCharacters();
     for (final c in chars) {
       if (c.folderId == folderId) {
-        await _db.updateCharacter(
-          CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: const Value(null)),
-        );
+        await _db.updateCharacter(CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: const Value(null)));
       }
     }
 
@@ -165,14 +150,7 @@ class FolderService extends ChangeNotifier {
     final chars = await _db.getAllCharacters();
     for (final c in chars) {
       if (c.imagePath != null && _normalize(c.imagePath!) == filename) {
-        await _db.updateCharacter(
-          CharactersCompanion(
-            id: Value(c.id),
-            name: Value(c.name),
-            folderId: Value(folderId),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
+        await _db.updateCharacter(CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: Value(folderId), updatedAt: Value(DateTime.now())));
         break;
       }
     }
@@ -186,14 +164,7 @@ class FolderService extends ChangeNotifier {
     final chars = await _db.getAllCharacters();
     for (final c in chars) {
       if (c.imagePath != null && _normalize(c.imagePath!) == filename && (folderId == null || c.folderId == folderId)) {
-        await _db.updateCharacter(
-          CharactersCompanion(
-            id: Value(c.id),
-            name: Value(c.name),
-            folderId: const Value(null),
-            updatedAt: Value(DateTime.now()),
-          ),
-        );
+        await _db.updateCharacter(CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: const Value(null), updatedAt: Value(DateTime.now())));
         break;
       }
     }
@@ -201,11 +172,7 @@ class FolderService extends ChangeNotifier {
     await _load();
   }
 
-  Future<int> moveMany({
-    required String? folderId,
-    Iterable<String> characterPaths = const [],
-    Iterable<String> groupIds = const [],
-  }) async {
+  Future<int> moveMany({required String? folderId, Iterable<String> characterPaths = const [], Iterable<String> groupIds = const []}) async {
     final files = {for (final p in characterPaths) _normalize(p)};
     final groups = groupIds.toSet();
     if (files.isEmpty && groups.isEmpty) return 0;
@@ -218,9 +185,7 @@ class FolderService extends ChangeNotifier {
           if (path == null || !files.remove(_normalize(path))) continue;
           moved++;
           if (c.folderId == folderId) continue;
-          await _db.updateCharacter(
-            CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: Value(folderId), updatedAt: Value(now)),
-          );
+          await _db.updateCharacter(CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: Value(folderId), updatedAt: Value(now)));
         }
       }
       if (groups.isNotEmpty) {

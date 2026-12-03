@@ -71,13 +71,9 @@ class KokoroChunker {
           prefix: prefix,
         );
         if (trimmed.length < 25) {
-          debugPrint(
-            '[KokoroChunker] ⚠️  Very small chunk created #${chunk.originalIndex} (len=${trimmed.length}): "${_preview(trimmed)}"',
-          );
+          debugPrint('[KokoroChunker] ⚠️  Very small chunk created #${chunk.originalIndex} (len=${trimmed.length}): "${_preview(trimmed)}"');
         } else {
-          debugPrint(
-            '[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${trimmed.length}): "${_preview(trimmed)}"',
-          );
+          debugPrint('[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${trimmed.length}): "${_preview(trimmed)}"');
         }
         chunks.add(chunk);
       } else {
@@ -95,13 +91,9 @@ class KokoroChunker {
               prefix: prefix,
             );
             if (sub.length < 25) {
-              debugPrint(
-                '[KokoroChunker] ⚠️  Very small FORCED chunk #${chunk.originalIndex} (len=${sub.length}): "${_preview(sub)}"',
-              );
+              debugPrint('[KokoroChunker] ⚠️  Very small FORCED chunk #${chunk.originalIndex} (len=${sub.length}): "${_preview(sub)}"');
             } else {
-              debugPrint(
-                '[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${sub.length}, FORCED): "${_preview(sub)}"',
-              );
+              debugPrint('[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${sub.length}, FORCED): "${_preview(sub)}"');
             }
             chunks.add(chunk);
           }
@@ -251,13 +243,9 @@ class KokoroChunker {
         );
 
         if (chunkText.length < 25) {
-          debugPrint(
-            '[KokoroChunker] ⚠️  Very small chunk created #${chunk.originalIndex} (len=${chunkText.length}): "${_preview(chunkText)}"',
-          );
+          debugPrint('[KokoroChunker] ⚠️  Very small chunk created #${chunk.originalIndex} (len=${chunkText.length}): "${_preview(chunkText)}"');
         } else {
-          debugPrint(
-            '[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${chunkText.length}): "${_preview(chunkText)}"',
-          );
+          debugPrint('[KokoroChunker] Created chunk #${chunk.originalIndex} (len=${chunkText.length}): "${_preview(chunkText)}"');
         }
 
         chunks.add(chunk);

@@ -52,8 +52,7 @@ class PromiseLedger {
     final sessionId = _session.currentSessionId;
     if (sessionId == null) return false;
     if (_e.isTurnBusy) return false;
-    final isGroupMember =
-        _activeGroup != null && _groupCharacters.any((c) => _getCharacterIdFromCard(c) == characterId);
+    final isGroupMember = _activeGroup != null && _groupCharacters.any((c) => _getCharacterIdFromCard(c) == characterId);
     if (isGroupMember) _realismDance.loadIntoScalars(characterId);
     final ok = await _promiseDebtService.resolveManually(
       sessionId: sessionId,

@@ -19,11 +19,7 @@
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 
-void seedMemberStartsAway(
-  Iterable<CharacterCard> members,
-  GroupRealismStore store, {
-  required String Function(CharacterCard) idOf,
-}) {
+void seedMemberStartsAway(Iterable<CharacterCard> members, GroupRealismStore store, {required String Function(CharacterCard) idOf}) {
   for (final member in members) {
     if (!(member.frontPorchExtensions?.startsAway ?? false)) continue;
     final slot = store.memberForWrite(idOf(member));

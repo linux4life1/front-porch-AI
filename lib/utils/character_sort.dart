@@ -111,8 +111,7 @@ List<T> sortFolders<T>(
   });
 }
 
-List<GroupChat> sortGroups(List<GroupChat> groups) =>
-    List<GroupChat>.from(groups)..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+List<GroupChat> sortGroups(List<GroupChat> groups) => List<GroupChat>.from(groups)..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
 DateTime dateAdded(CharacterCard card) {
   final created = card.createdAt;

@@ -31,12 +31,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'create_group_chat_page.dart';
 
 class GroupChatCommitter {
-  const GroupChatCommitter({
-    required this.repo,
-    required this.groupRepo,
-    required this.storage,
-    required this.database,
-  });
+  const GroupChatCommitter({required this.repo, required this.groupRepo, required this.storage, required this.database});
 
   final CharacterRepository repo;
   final GroupChatRepository groupRepo;
@@ -61,12 +56,7 @@ class GroupChatCommitter {
       final avDir = Directory(p.join(storage.groupsDir.path, groupId, 'avatars'));
       await avDir.create(recursive: true);
 
-      await repo.duplicateCharacter(
-        source,
-        targetDirOverride: avDir.path,
-        forcedBasename: mid,
-        skipLibraryInsert: true,
-      );
+      await repo.duplicateCharacter(source, targetDirOverride: avDir.path, forcedBasename: mid, skipLibraryInsert: true);
 
       final id = d.stableId(source);
       memberIdMap[id] = mid;
@@ -74,16 +64,8 @@ class GroupChatCommitter {
       if (promptCtrl != null && promptCtrl.text.trim().isNotEmpty) {
         charPrompts[mid] = promptCtrl.text.trim();
       }
-      final seed = seeds[id] = groupMemberStartingSeed(
-        source.frontPorchExtensions,
-        d.memberRealismSeeds[id] ?? const {},
-      );
-      final memberFp = groupMemberExtensions(
-        source,
-        seed,
-        realismEnabled: d.realismEnabled,
-        startsAway: d.characterStartsAway[id],
-      );
+      final seed = seeds[id] = groupMemberStartingSeed(source.frontPorchExtensions, d.memberRealismSeeds[id] ?? const {});
+      final memberFp = groupMemberExtensions(source, seed, realismEnabled: d.realismEnabled, startsAway: d.characterStartsAway[id]);
 
       await database.insertGroupMember(
         db.GroupMembersCompanion(
@@ -104,14 +86,10 @@ class GroupChatCommitter {
           lorebook: Value(source.lorebook != null ? jsonEncode(source.lorebook!.toJson()) : null),
           worldNames: Value(jsonEncode(source.allWorldNames)),
           frontPorchExtensions: Value(
-            memberFp != null
-                ? jsonEncode(memberFp.toJson())
-                : (source.frontPorchExtensions != null ? jsonEncode(source.frontPorchExtensions!.toJson()) : null),
+            memberFp != null ? jsonEncode(memberFp.toJson()) : (source.frontPorchExtensions != null ? jsonEncode(source.frontPorchExtensions!.toJson()) : null),
           ),
           rawExtensions: Value(source.rawExtensions != null ? jsonEncode(source.rawExtensions!) : null),
-          memberState: Value(
-            GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId),
-          ),
+          memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
         ),
       );
     }

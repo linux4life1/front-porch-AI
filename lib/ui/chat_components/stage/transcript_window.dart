@@ -11,13 +11,7 @@ class TranscriptWindow {
 
   int get length => end > start ? end - start : 0;
 
-  void apply({
-    required int previousLength,
-    required int nextLength,
-    required bool opened,
-    required bool prepended,
-    required bool nearTop,
-  }) {
+  void apply({required int previousLength, required int nextLength, required bool opened, required bool prepended, required bool nearTop}) {
     if (nextLength <= 0) {
       start = 0;
       end = 0;

@@ -157,12 +157,7 @@ class WorldEntryNote {
     return i <= 0 ? added.trim() : added.substring(0, i).trim();
   }
 
-  Map<String, dynamic> toJson() => {
-    'tries': tries,
-    'passed': passed,
-    if (problem.isNotEmpty) 'problem': problem,
-    if (added.isNotEmpty) 'added': added,
-  };
+  Map<String, dynamic> toJson() => {'tries': tries, 'passed': passed, if (problem.isNotEmpty) 'problem': problem, if (added.isNotEmpty) 'added': added};
 
   static WorldEntryNote? fromJson(Object? raw) {
     if (raw is! Map) return null;

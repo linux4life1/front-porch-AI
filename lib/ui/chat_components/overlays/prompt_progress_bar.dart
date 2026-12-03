@@ -21,13 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class PromptProgressBar extends StatelessWidget {
-  const PromptProgressBar({
-    super.key,
-    required this.confirmed,
-    required this.estimated,
-    required this.passEpoch,
-    required this.color,
-  });
+  const PromptProgressBar({super.key, required this.confirmed, required this.estimated, required this.passEpoch, required this.color});
 
   final double confirmed;
   final double estimated;

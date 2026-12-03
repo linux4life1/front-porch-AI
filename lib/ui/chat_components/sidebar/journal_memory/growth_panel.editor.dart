@@ -29,23 +29,13 @@ class GrowthRingEditorDialog extends StatefulWidget {
   final String initialContent;
   final String initialCategory;
 
-  const GrowthRingEditorDialog({
-    super.key,
-    required this.title,
-    this.initialContent = '',
-    this.initialCategory = 'trait',
-  });
+  const GrowthRingEditorDialog({super.key, required this.title, this.initialContent = '', this.initialCategory = 'trait'});
 
-  static Future<(String, String)?> show(
-    BuildContext context, {
-    required String title,
-    String initialContent = '',
-    String initialCategory = 'trait',
-  }) => showDialog<(String, String)>(
-    context: context,
-    builder: (_) =>
-        GrowthRingEditorDialog(title: title, initialContent: initialContent, initialCategory: initialCategory),
-  );
+  static Future<(String, String)?> show(BuildContext context, {required String title, String initialContent = '', String initialCategory = 'trait'}) =>
+      showDialog<(String, String)>(
+        context: context,
+        builder: (_) => GrowthRingEditorDialog(title: title, initialContent: initialContent, initialCategory: initialCategory),
+      );
 
   @override
   State<GrowthRingEditorDialog> createState() => _GrowthRingEditorDialogState();
@@ -53,9 +43,7 @@ class GrowthRingEditorDialog extends StatefulWidget {
 
 class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
   late final TextEditingController _content = TextEditingController(text: widget.initialContent);
-  late final String _startCategory = kGrowthCategories.contains(widget.initialCategory)
-      ? widget.initialCategory
-      : 'trait';
+  late final String _startCategory = kGrowthCategories.contains(widget.initialCategory) ? widget.initialCategory : 'trait';
   late String _category = _startCategory;
 
   @override
@@ -66,10 +54,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return UnsavedChangesGuard(
-      isDirty: () => _content.text.trim() != widget.initialContent.trim() || _category != _startCategory,
-      child: _dialog(context),
-    );
+    return UnsavedChangesGuard(isDirty: () => _content.text.trim() != widget.initialContent.trim() || _category != _startCategory, child: _dialog(context));
   }
 
   Widget _dialog(BuildContext context) {
@@ -122,12 +107,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
                   ChoiceChip(
                     label: Text(
                       GrowthPanel.categoryLabel(c),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: _category == c
-                            ? GrowthPanel.categoryAccent(context, c)
-                            : AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 11, color: _category == c ? GrowthPanel.categoryAccent(context, c) : AppColors.textSecondary(context)),
                     ),
                     selected: _category == c,
                     selectedColor: GrowthPanel.categoryAccent(context, c).withValues(alpha: 0.18),
@@ -146,9 +126,7 @@ class _GrowthRingEditorDialogState extends State<GrowthRingEditorDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: accent),
-          onPressed: _content.text.trim().isEmpty
-              ? null
-              : () => Navigator.of(context).pop((_content.text.trim(), _category)),
+          onPressed: _content.text.trim().isEmpty ? null : () => Navigator.of(context).pop((_content.text.trim(), _category)),
           child: const Text('Save'),
         ),
       ],

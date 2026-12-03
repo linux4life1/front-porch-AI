@@ -95,9 +95,7 @@ class GrowthRingDeleter {
     if (db == null) return;
     await db.withGrowthDeleteCaller(caller, () async {
       await db.deleteGrowthRingsForCharacter(sessionId, characterId);
-      await (db.delete(
-        db.growthMoments,
-      )..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(characterId))).go();
+      await (db.delete(db.growthMoments)..where((g) => g.sessionId.equals(sessionId) & g.characterId.equals(characterId))).go();
     });
     debugPrint(
       '[Growth] tombstone: every ring of $characterId in $sessionId '

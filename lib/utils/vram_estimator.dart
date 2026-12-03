@@ -23,12 +23,7 @@ const int defaultContextSize = 16384;
 const int tightThresholdMb = 2048; // 2 GB
 
 class VramEstimator {
-  static int estimateVramNeeded({
-    required int fileSizeBytes,
-    int contextSize = defaultContextSize,
-    int? kvBytesPerToken,
-    double? paramCountB,
-  }) {
+  static int estimateVramNeeded({required int fileSizeBytes, int contextSize = defaultContextSize, int? kvBytesPerToken, double? paramCountB}) {
     final weightsBytes = fileSizeBytes;
 
     final kvBytes = kvBytesPerToken ?? _estimateKvBytesPerToken(paramCountB);
@@ -54,17 +49,8 @@ class VramEstimator {
     return VramFitStatus.fits;
   }
 
-  static int estimateForHfFile({
-    required HFModelFile file,
-    int contextSize = defaultContextSize,
-    int? kvBytesPerToken,
-  }) {
-    return estimateVramNeeded(
-      fileSizeBytes: file.sizeBytes,
-      contextSize: contextSize,
-      kvBytesPerToken: kvBytesPerToken,
-      paramCountB: file.paramCountB,
-    );
+  static int estimateForHfFile({required HFModelFile file, int contextSize = defaultContextSize, int? kvBytesPerToken}) {
+    return estimateVramNeeded(fileSizeBytes: file.sizeBytes, contextSize: contextSize, kvBytesPerToken: kvBytesPerToken, paramCountB: file.paramCountB);
   }
 
   static String formatVramEstimate(int mb) {

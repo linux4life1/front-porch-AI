@@ -174,8 +174,7 @@ class GuestFlow {
   }
 
   void armExitUndo(CharacterCard guest) {
-    final departure =
-        (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
+    final departure = (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
         ? _session.messages.last
         : null;
     state.exitUndoGuest = guest;
@@ -257,10 +256,7 @@ class GuestFlow {
     unawaited(() async {
       String? tmpPath;
       try {
-        final bytes = await withImageSource(
-          ImageSource(ImageSourceKind.guest, card.name),
-          () => igs.generateImage(prompt: prompt, isPortrait: true),
-        );
+        final bytes = await withImageSource(ImageSource(ImageSourceKind.guest, card.name), () => igs.generateImage(prompt: prompt, isPortrait: true));
         if (bytes == null || bytes.isEmpty) return;
         if (_door.sceneChanged(token)) return;
         if (dbId != null && !state.ids.contains(dbId)) return;
@@ -281,7 +277,9 @@ class GuestFlow {
           try {
             final f = File(tmpPath);
             if (f.existsSync()) await f.delete();
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
       }
     }());

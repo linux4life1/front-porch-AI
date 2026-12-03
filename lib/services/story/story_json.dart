@@ -100,7 +100,9 @@ abstract final class StoryJson {
 
     try {
       return jsonDecode(cleaned) as Map<String, dynamic>;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     try {
       final repaired = _repairTruncatedJson(cleaned);
@@ -108,9 +110,7 @@ abstract final class StoryJson {
       return jsonDecode(repaired) as Map<String, dynamic>;
     } catch (e) {
       debugPrint('[StoryPipeline] JSON parse error: $e');
-      debugPrint(
-        '[StoryPipeline] Cleaned text (first 500): ${cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned}',
-      );
+      debugPrint('[StoryPipeline] Cleaned text (first 500): ${cleaned.length > 500 ? cleaned.substring(0, 500) : cleaned}');
       return null;
     }
   }

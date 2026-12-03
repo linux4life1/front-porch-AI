@@ -37,8 +37,7 @@ class StorySnapshotBuilder {
     if (project.chatHistoryCharacterIds.isNotEmpty) {
       final selected = project.chatHistoryCharacterIds.toSet();
       final priorRoles = _rolesFromPrevious(previous);
-      var assignedProtagonist =
-          requestRoles.values.contains('Protagonist') || priorRoles.values.contains('Protagonist');
+      var assignedProtagonist = requestRoles.values.contains('Protagonist') || priorRoles.values.contains('Protagonist');
 
       String roleFor(String id, String name) {
         var role = requestRoles[id] ?? priorRoles[name];

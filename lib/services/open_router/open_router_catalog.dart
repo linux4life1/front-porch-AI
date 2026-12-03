@@ -97,9 +97,7 @@ Future<List<RemoteModelInfo>> fetchOpenAiModelCatalog({
         if (completionRaw != null) completionCost = completionRaw * 1000000;
       }
 
-      models.add(
-        RemoteModelInfo(id: id, name: name, promptCostPerMillion: promptCost, completionCostPerMillion: completionCost),
-      );
+      models.add(RemoteModelInfo(id: id, name: name, promptCostPerMillion: promptCost, completionCostPerMillion: completionCost));
     }
 
     debugPrint('[OpenRouter] Parsed ${models.length} models');

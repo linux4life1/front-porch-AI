@@ -19,16 +19,15 @@
 import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
 import 'package:front_porch_ai/services/storage/settings/backend_settings.dart';
 
-GpuBackend neededEngineBackend(BackendSettings b, {required bool hasCuda, required bool onMac}) =>
-    GpuBackendResolver.resolve(
-      userCublas: b.useCublas,
-      userVulkan: b.useVulkan,
-      userRocm: b.useRocm,
-      userMetal: b.useMetal,
-      hasCuda: hasCuda,
-      vendor: 'Unknown',
-      onMac: onMac,
-    );
+GpuBackend neededEngineBackend(BackendSettings b, {required bool hasCuda, required bool onMac}) => GpuBackendResolver.resolve(
+  userCublas: b.useCublas,
+  userVulkan: b.useVulkan,
+  userRocm: b.useRocm,
+  userMetal: b.useMetal,
+  hasCuda: hasCuda,
+  vendor: 'Unknown',
+  onMac: onMac,
+);
 
 class EngineChoiceWatch {
   String? _root;

@@ -48,9 +48,7 @@ class BackgroundSettingsDialog extends StatelessWidget {
       onTap: () => storageService.uiSettings.setChatBackground(key),
     );
 
-    final builtInBackgrounds = [
-      for (final (key, label, assetPath) in _builtInBackgrounds) thumb(key, label, assetPath),
-    ];
+    final builtInBackgrounds = [for (final (key, label, assetPath) in _builtInBackgrounds) thumb(key, label, assetPath)];
 
     final customBackgrounds = storageService.uiSettings.customBackgrounds
         .map(
@@ -59,12 +57,7 @@ class BackgroundSettingsDialog extends StatelessWidget {
             filePath: entry['filePath'] ?? '',
             isSelected: storageService.uiSettings.chatBackground == entry['id'],
             onTap: () => storageService.uiSettings.setChatBackground(entry['id']!),
-            onDelete: () => showDeleteBackgroundConfirmation(
-              context,
-              id: entry['id']!,
-              filePath: entry['filePath'] ?? '',
-              name: entry['name'] ?? 'Custom',
-            ),
+            onDelete: () => showDeleteBackgroundConfirmation(context, id: entry['id']!, filePath: entry['filePath'] ?? '', name: entry['name'] ?? 'Custom'),
           ),
         )
         .toList();
@@ -111,15 +104,7 @@ class BackgroundSettingsDialog extends StatelessWidget {
                 ),
               ),
             ),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 3,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.4,
-                children: allBackgrounds,
-              ),
-            ),
+            Expanded(child: GridView.count(crossAxisCount: 3, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.4, children: allBackgrounds)),
           ],
         ),
       ),

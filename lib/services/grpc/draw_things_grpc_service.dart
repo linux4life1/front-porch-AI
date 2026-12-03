@@ -37,20 +37,7 @@ class DrawThingsGrpcService {
   }
 
   static List<String> _filterCheckpoints(List<String> raw) {
-    const encoderKeywords = [
-      'clip',
-      't5',
-      'text_encoder',
-      'encoder',
-      'gemma',
-      'llama',
-      'mistral',
-      'ministral',
-      'qwen',
-      'phi',
-      'vicuna',
-      'alpaca',
-    ];
+    const encoderKeywords = ['clip', 't5', 'text_encoder', 'encoder', 'gemma', 'llama', 'mistral', 'ministral', 'qwen', 'phi', 'vicuna', 'alpaca'];
     const skip = [
       'vae',
 
@@ -203,10 +190,7 @@ class DrawThingsGrpcService {
     );
 
     if (!DtFpzip.instance.isAvailable) {
-      EngineHealth.instance.reportFailure(
-        EngineHealth.drawThings,
-        'libfpzip not found — cannot decode generated images',
-      );
+      EngineHealth.instance.reportFailure(EngineHealth.drawThings, 'libfpzip not found — cannot decode generated images');
       throw Exception(
         'libfpzip is missing from this build — Draw Things images cannot '
         'be decoded (dev checkouts: run scripts/build-fpzip-macos.sh).',

@@ -38,9 +38,7 @@ class ObjectiveTurnOps {
 
   void record(Map<String, dynamic> op) {
     final r = reply;
-    final Map<String, dynamic> target = r != null
-        ? (r.activeMetadata ??= <String, dynamic>{})
-        : _d.hooks.pendingMetadata();
+    final Map<String, dynamic> target = r != null ? (r.activeMetadata ??= <String, dynamic>{}) : _d.hooks.pendingMetadata();
     final list = (target['objective_turn_ops'] ??= <dynamic>[]) as List;
     list.add(op);
   }
@@ -113,9 +111,7 @@ class ObjectiveTurnOps {
           ),
         );
       case 'status':
-        await db.updateObjective(
-          ObjectivesCompanion(id: drift.Value(id), status: drift.Value(entry['prev'] as String?)),
-        );
+        await db.updateObjective(ObjectivesCompanion(id: drift.Value(id), status: drift.Value(entry['prev'] as String?)));
       case 'demoted':
         final charId = entry['charId'] as String?;
         var otherPrimaryExists = false;

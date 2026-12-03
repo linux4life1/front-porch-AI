@@ -58,13 +58,7 @@ class EpisodeCrumbMinter {
 
     for (final card in people) {
       final work = workFieldsFor(card);
-      if (!clockedOutOfShift(
-        occupation: work.occupation,
-        hours: work.hours,
-        workDays: work.workDays,
-        before: before,
-        after: after,
-      )) {
+      if (!clockedOutOfShift(occupation: work.occupation, hours: work.hours, workDays: work.workDays, before: before, after: after)) {
         continue;
       }
       if (heldAwayFor(card)) continue;
@@ -73,12 +67,7 @@ class EpisodeCrumbMinter {
       if (alreadyHasWorkEpisodeToday(cards: existing, storyDay: leftDay)) {
         continue;
       }
-      final seed = workCrumbSeed(
-        sessionId: sid,
-        characterId: owner,
-        storyDay: leftDay,
-        shiftEndMinutes: shiftEndMinutesOf(work.hours),
-      );
+      final seed = workCrumbSeed(sessionId: sid, characterId: owner, storyDay: leftDay, shiftEndMinutes: shiftEndMinutesOf(work.hours));
       if (!shouldMintWorkCrumb(seed)) continue;
       await journalStore().addCard(
         sessionId: sid,

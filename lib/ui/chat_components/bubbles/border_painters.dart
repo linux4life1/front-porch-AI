@@ -179,11 +179,7 @@ class GlitchBorderPainter extends ThemeBorderPainter {
     paint.strokeWidth = 2.0;
     for (int i = 0; i < 3; i++) {
       final offset = rng.nextDouble() * 4 - 2;
-      canvas.drawLine(
-        Offset(rng.nextDouble() * size.width, 0),
-        Offset(rng.nextDouble() * size.width, size.height),
-        paint..strokeWidth = 0.5,
-      );
+      canvas.drawLine(Offset(rng.nextDouble() * size.width, 0), Offset(rng.nextDouble() * size.width, size.height), paint..strokeWidth = 0.5);
       canvas.drawRect(rect.shift(Offset(offset, 0)).deflate(2), paint..strokeWidth = 1.0);
     }
   }

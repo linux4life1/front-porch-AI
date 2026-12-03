@@ -42,13 +42,7 @@ double moodStrength({required MoodTone? tone, required int rank, required int he
 
 @immutable
 class MoodAtmosphere {
-  const MoodAtmosphere({
-    required this.tone,
-    required this.rank,
-    required this.held,
-    required this.strength,
-    this.label = '',
-  });
+  const MoodAtmosphere({required this.tone, required this.rank, required this.held, required this.strength, this.label = ''});
 
   factory MoodAtmosphere.of(MoodState mood, {required double drama}) {
     final tone = mood.isNeutral ? null : moodToneOf(mood.label);
@@ -74,12 +68,7 @@ class MoodAtmosphere {
 
   @override
   bool operator ==(Object other) =>
-      other is MoodAtmosphere &&
-      other.tone == tone &&
-      other.rank == rank &&
-      other.held == held &&
-      other.strength == strength &&
-      other.label == label;
+      other is MoodAtmosphere && other.tone == tone && other.rank == rank && other.held == held && other.strength == strength && other.label == label;
 
   @override
   int get hashCode => Object.hash(tone, rank, held, strength, label);

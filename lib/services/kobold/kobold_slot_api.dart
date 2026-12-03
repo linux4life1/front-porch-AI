@@ -89,16 +89,11 @@ class KoboldHttpSlotApi implements KoboldSlotApi {
   @override
   Future<KoboldSlotSave> save(int slot) async {
     final body = await _post('save_state', {'slot': slot});
-    return KoboldSlotSave(
-      ok: koboldAdminSuccessFlag(body['success']),
-      bytes: _int(body['new_state_size']),
-      tokens: _int(body['new_tokens']),
-    );
+    return KoboldSlotSave(ok: koboldAdminSuccessFlag(body['success']), bytes: _int(body['new_state_size']), tokens: _int(body['new_tokens']));
   }
 
   @override
-  Future<bool> clear() async =>
-      koboldAdminSuccessFlag((await _post('clear_state', const <String, Object>{}))['success']);
+  Future<bool> clear() async => koboldAdminSuccessFlag((await _post('clear_state', const <String, Object>{}))['success']);
 
   static int _int(Object? v) => v is num ? v.toInt() : 0;
 
@@ -106,11 +101,7 @@ class KoboldHttpSlotApi implements KoboldSlotApi {
     final client = _client();
     try {
       final response = await client
-          .post(
-            Uri.parse('${_baseUrl()}/api/admin/$call'),
-            headers: const {'Content-Type': 'application/json'},
-            body: jsonEncode(body),
-          )
+          .post(Uri.parse('${_baseUrl()}/api/admin/$call'), headers: const {'Content-Type': 'application/json'}, body: jsonEncode(body))
           .timeout(_timeout);
       if (response.statusCode == 429 || response.statusCode == 503) {
         throw KoboldSlotException('KoboldCpp was busy (HTTP ${response.statusCode}).', busy: true);

@@ -79,7 +79,9 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
         if (!llm.hasManagedProcess) {
           creatorState.loadAvailableModels(llm);
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
   }
 
@@ -152,10 +154,7 @@ class _CharacterCreatorPageState extends State<CharacterCreatorPage> {
     } else {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            creatorState.engineError ?? 'Failed to save character.',
-            style: TextStyle(color: StudioColors.amberInkOf(context)),
-          ),
+          content: Text(creatorState.engineError ?? 'Failed to save character.', style: TextStyle(color: StudioColors.amberInkOf(context))),
           backgroundColor: StudioColors.badOf(context),
           behavior: SnackBarBehavior.floating,
         ),

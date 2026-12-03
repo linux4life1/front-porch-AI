@@ -34,5 +34,4 @@ Map<String, Object> omlxSamplerFields(GenerationParams params) => {
   if (params.dryMultiplier > 0) 'no_repeat_ngram_size': omlxNoRepeatNgramSize(params.dryMultiplier),
 };
 
-int omlxNoRepeatNgramSize(double dryMultiplier) =>
-    (16 / dryMultiplier).clamp(kOmlxNoRepeatNgramMin.toDouble(), kOmlxNoRepeatNgramMax.toDouble()).round();
+int omlxNoRepeatNgramSize(double dryMultiplier) => (16 / dryMultiplier).clamp(kOmlxNoRepeatNgramMin.toDouble(), kOmlxNoRepeatNgramMax.toDouble()).round();

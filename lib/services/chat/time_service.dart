@@ -185,13 +185,7 @@ class TimeService {
     _state.clock = DateTime.utc(clock.year, clock.month, clock.day, clock.hour, clock.minute);
   }
 
-  void seedFromV2OrExt({
-    required int dayCount,
-    required String timeOfDay,
-    String? storyStartDate,
-    String? storyStartTime,
-    bool? passageOfTimeEnabled,
-  }) {
+  void seedFromV2OrExt({required int dayCount, required String timeOfDay, String? storyStartDate, String? storyStartTime, bool? passageOfTimeEnabled}) {
     _state.seedFromV2OrExt(
       dayCount: dayCount,
       timeOfDay: timeOfDay,
@@ -202,21 +196,9 @@ class TimeService {
     todayLine = null;
   }
 
-  void loadTimeScalars({
-    required String timeOfDay,
-    required int dayCount,
-    required int startDayOfWeek,
-    String? storyClock,
-    String? storyStartDate,
-  }) {
+  void loadTimeScalars({required String timeOfDay, required int dayCount, required int startDayOfWeek, String? storyClock, String? storyStartDate}) {
     clearTodayLine();
-    _state.loadTimeScalars(
-      timeOfDay: timeOfDay,
-      dayCount: dayCount,
-      startDayOfWeek: startDayOfWeek,
-      storyClock: storyClock,
-      storyStartDate: storyStartDate,
-    );
+    _state.loadTimeScalars(timeOfDay: timeOfDay, dayCount: dayCount, startDayOfWeek: startDayOfWeek, storyClock: storyClock, storyStartDate: storyStartDate);
   }
 
   Future<void> nudgeTimePeriod(int delta) => _applier.nudgeTimePeriod(delta);
@@ -239,8 +221,7 @@ class TimeService {
 
   Future<int> applyUserSkip(SkipVerdict verdict) => _applier.applyUserSkip(verdict);
 
-  void renoteSkip(int minutes, {String? to, bool slept = false}) =>
-      _applier.renoteSkip(minutes, destination: to, slept: slept);
+  void renoteSkip(int minutes, {String? to, bool slept = false}) => _applier.renoteSkip(minutes, destination: to, slept: slept);
 
   DateTime get clock => _state.clock;
   DateTime get startDate => _state.startDate;
@@ -274,10 +255,8 @@ class TimeService {
 
   String get displayClock => _state.displayClock;
   String get displayShortDate => _state.displayShortDate;
-  String get displayDate => StoryClock.formatDate(
-    _state.clock,
-    realYear: StoryClock.yearAnchorFor(_state.clock, _state.startDate, realYear: StoryClock.todayAnchor().year),
-  );
+  String get displayDate =>
+      StoryClock.formatDate(_state.clock, realYear: StoryClock.yearAnchorFor(_state.clock, _state.startDate, realYear: StoryClock.todayAnchor().year));
 
   void setPassageOfTimeEnabled(bool enabled) {
     _state.passageOfTimeEnabled = enabled;

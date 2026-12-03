@@ -38,21 +38,9 @@ class EditGroupPersonalityCard extends StatelessWidget {
       title: 'Personality & World',
       color: AppColors.porchHoneyOf(context),
       children: [
-        kit.styledField(
-          controller: draft.personality,
-          label: 'Personality',
-          maxLines: 3,
-          expandable: true,
-          hint: 'How the group acts, speaks, thinks...',
-        ),
+        kit.styledField(controller: draft.personality, label: 'Personality', maxLines: 3, expandable: true, hint: 'How the group acts, speaks, thinks...'),
         const SizedBox(height: 16),
-        kit.styledField(
-          controller: draft.scenario,
-          label: 'Scenario',
-          maxLines: 3,
-          expandable: true,
-          hint: 'The setting, situation, or context...',
-        ),
+        kit.styledField(controller: draft.scenario, label: 'Scenario', maxLines: 3, expandable: true, hint: 'The setting, situation, or context...'),
       ],
     );
   }
@@ -76,13 +64,7 @@ class EditGroupAdvancedPromptsCard extends StatelessWidget {
       color: AppColors.textTertiary(context),
       collapsed: true,
       children: [
-        kit.styledField(
-          controller: draft.systemPrompt,
-          label: 'System Prompt',
-          maxLines: 4,
-          expandable: true,
-          hint: 'Custom system prompt for this group...',
-        ),
+        kit.styledField(controller: draft.systemPrompt, label: 'System Prompt', maxLines: 4, expandable: true, hint: 'Custom system prompt for this group...'),
         const SizedBox(height: 16),
         kit.styledField(
           controller: draft.postHistory,
@@ -179,9 +161,7 @@ class EditGroupTagsCard extends StatelessWidget {
       icon: Icons.sell_outlined,
       title: 'Tags',
       color: AppColors.formAccentOf(context),
-      children: [
-        EditorTagsField(tags: draft.tags, controller: draft.tagController, onChanged: onChanged, showLabel: false),
-      ],
+      children: [EditorTagsField(tags: draft.tags, controller: draft.tagController, onChanged: onChanged, showLabel: false)],
     );
   }
 }

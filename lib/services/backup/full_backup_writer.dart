@@ -46,11 +46,7 @@ class FullBackupWriter {
 
   final Future<bool> Function(String path) snapshotDatabase;
 
-  Future<BackupManifest> write(
-    File out, {
-    required bool includeSecrets,
-    void Function(int done, int total)? onFile,
-  }) async {
+  Future<BackupManifest> write(File out, {required bool includeSecrets, void Function(int done, int total)? onFile}) async {
     final files = await listUserFiles(exclude: out.path);
     final part = File('${out.path}.part');
     final dbTmp = File(p.join(Directory.systemTemp.path, 'fpai_backup_${DateTime.now().microsecondsSinceEpoch}.db'));

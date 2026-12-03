@@ -64,11 +64,7 @@ class OpenAiTtsSettings extends StatelessWidget {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             suffixIcon: IconButton(
-              icon: Icon(
-                obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                color: AppColors.iconSecondary(context),
-                size: 18,
-              ),
+              icon: Icon(obscureApiKey ? Icons.visibility_off : Icons.visibility, color: AppColors.iconSecondary(context), size: 18),
               onPressed: onToggleObscure,
             ),
           ),
@@ -81,10 +77,7 @@ class OpenAiTtsSettings extends StatelessWidget {
           style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        Text(
-          'OpenAI uses tts-1 or tts-1-hd. Other providers may differ.',
-          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-        ),
+        Text('OpenAI uses tts-1 or tts-1-hd. Other providers may differ.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
         const SizedBox(height: 8),
         TextField(
           controller: modelController,
@@ -106,10 +99,7 @@ class OpenAiTtsSettings extends StatelessWidget {
           style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Change this to use an OpenAI-compatible TTS provider',
-          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-        ),
+        Text('Change this to use an OpenAI-compatible TTS provider', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
         const SizedBox(height: 8),
         TextField(
           controller: baseUrlController,
@@ -164,12 +154,7 @@ class OpenAiTtsSettings extends StatelessWidget {
                             : v.gender == 'Male'
                             ? '♂ '
                             : '⚬ ',
-                        style: TextStyle(
-                          color: v.gender == 'Female'
-                              ? LegendColors.voiceFemaleOf(context)
-                              : LegendColors.voiceMaleOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: v.gender == 'Female' ? LegendColors.voiceFemaleOf(context) : LegendColors.voiceMaleOf(context), fontSize: 13),
                       ),
                       Text(v.name),
                       const SizedBox(width: 6),
@@ -187,10 +172,7 @@ class OpenAiTtsSettings extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
               const Icon(

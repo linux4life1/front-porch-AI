@@ -106,8 +106,7 @@ Uint8List encodePorch(PorchCharacter c, {String appVersion = ''}) {
       for (var i = 0; i < c.looks.length; i++) {'file': looks[i], 'starred': c.looks[i].starred},
     ],
     'expressions': [
-      for (var i = 0; i < c.expressions.length; i++)
-        {'file': faces[i], 'label': c.expressions[i].label, 'starred': c.expressions[i].starred},
+      for (var i = 0; i < c.expressions.length; i++) {'file': faces[i], 'label': c.expressions[i].label, 'starred': c.expressions[i].starred},
     ],
   };
   add(kPorchManifestName, utf8.encode(jsonEncode(manifest)));
@@ -146,12 +145,7 @@ PorchCharacter decodePorch(Uint8List bytes, {required String fileName}) {
     if (list is! List) return const [];
     return [
       for (final e in list)
-        if (e is Map)
-          PorchImage(
-            bytes: need(e['file']),
-            label: withLabel && e['label'] is String ? e['label'] : null,
-            starred: e['starred'] == true,
-          ),
+        if (e is Map) PorchImage(bytes: need(e['file']), label: withLabel && e['label'] is String ? e['label'] : null, starred: e['starred'] == true),
     ];
   }
 
@@ -187,12 +181,7 @@ Uint8List encodePorchPack(List<({String name, Uint8List bytes})> characters, {St
     archive.addFile(ArchiveFile(file, c.bytes.length, c.bytes));
   }
   final manifest = utf8.encode(
-    jsonEncode({
-      'format': kPorchPackFormatId,
-      'version': kPorchPackFormatVersion,
-      if (appVersion.isNotEmpty) 'app_version': appVersion,
-      'entries': entries,
-    }),
+    jsonEncode({'format': kPorchPackFormatId, 'version': kPorchPackFormatVersion, if (appVersion.isNotEmpty) 'app_version': appVersion, 'entries': entries}),
   );
   archive.addFile(ArchiveFile(kPorchManifestName, manifest.length, manifest));
   return Uint8List.fromList(ZipEncoder().encode(archive));
@@ -268,12 +257,7 @@ Map<String, Uint8List> _unzip(Uint8List bytes, String fileName) {
   return out;
 }
 
-Map<String, dynamic> _manifest(
-  Map<String, Uint8List> files,
-  String fileName,
-  String formatId,
-  String Function() notOurs,
-) {
+Map<String, dynamic> _manifest(Map<String, Uint8List> files, String fileName, String formatId, String Function() notOurs) {
   final raw = files[kPorchManifestName];
   if (raw == null) throw PorchRefused(notOurs());
   Object? decoded;

@@ -85,12 +85,7 @@ class ImageDeskRoutes {
       return refused(const DeskRefused('not_graph', 'That file isn’t a ComfyUI graph.'));
     }
     try {
-      final stored = await image.saveGraphFile(
-        bytes: bytes,
-        name: '${body['name'] ?? ''}',
-        edit: body['mode'] == 'edit',
-        useFor: body['useFor']?.toString(),
-      );
+      final stored = await image.saveGraphFile(bytes: bytes, name: '${body['name'] ?? ''}', edit: body['mode'] == 'edit', useFor: body['useFor']?.toString());
       return JsonResponse.ok({...stored, 'config': image.config()});
     } on DeskRefused catch (e) {
       return refused(e);
@@ -114,9 +109,7 @@ class ImageDeskRoutes {
     }
     final prompt = await chat.craftStudioPrompt(subject, instruction);
     if (prompt == null || prompt.trim().isEmpty) {
-      return refused(
-        const DeskRefused('no_prompt', 'Image generation is not set up, so no prompt could be written.', 409),
-      );
+      return refused(const DeskRefused('no_prompt', 'Image generation is not set up, so no prompt could be written.', 409));
     }
     return JsonResponse.ok({'prompt': prompt.trim()});
   }

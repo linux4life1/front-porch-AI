@@ -7,18 +7,7 @@ import 'comfy_edit_workflow.dart';
 import 'comfy_template_index.dart';
 import 'model_family.dart';
 
-enum StudioReady {
-  ready,
-  missingFile,
-  missingNodeClass,
-  unreachable,
-  loraMismatch,
-  needsUnetGraph,
-
-  needsLoaderUpdate,
-
-  needsComfyRestart,
-}
+enum StudioReady { ready, missingFile, missingNodeClass, unreachable, loraMismatch, needsUnetGraph, needsLoaderUpdate, needsComfyRestart }
 
 class StudioReadiness {
   final StudioReady kind;
@@ -104,7 +93,9 @@ String? pngWorkflowText(Map<String, String> texts) {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is Map) return raw;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
   return null;
 }

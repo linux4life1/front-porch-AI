@@ -81,10 +81,7 @@ class _WorldEntryCardState extends State<WorldEntryCard> {
                   ),
                 ),
                 if (kind.isNotEmpty) ...[const SizedBox(width: 8), _chip(context, kind)],
-                if ((state.noteFor(_name)?.addedLabel ?? '').isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  _chip(context, state.noteFor(_name)!.addedLabel),
-                ],
+                if ((state.noteFor(_name)?.addedLabel ?? '').isNotEmpty) ...[const SizedBox(width: 8), _chip(context, state.noteFor(_name)!.addedLabel)],
                 const SizedBox(width: 8),
                 IconButton(
                   key: Key('world-entry-pin-$_name'),

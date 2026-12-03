@@ -21,11 +21,7 @@ class WorldShelfAudit {
   bool get ok => problems.isEmpty;
 }
 
-WorldShelfAudit auditWorldShelf(
-  List<WorldProposedCard> cards, {
-  required List<WorldProposedPlace> places,
-  required bool tagged,
-}) {
+WorldShelfAudit auditWorldShelf(List<WorldProposedCard> cards, {required List<WorldProposedPlace> places, required bool tagged}) {
   final problems = <String>[];
   if (cards.length < kWorldShelfJudgeFrom) return WorldShelfAudit(problems);
   final eras = cards.where((c) => c.role == WorldCraftRole.era).length;
@@ -122,24 +118,15 @@ List<WorldCoverageGap> auditWorldCoverage({
     return out;
   }
 
-  final topPlaces = pick(
-    titles.take(kWorldGapPlaceRank).where((t) => _tagsSay(tags[t] ?? const [], kWorldPlaceTagWords)),
-    max: 8,
-  );
+  final topPlaces = pick(titles.take(kWorldGapPlaceRank).where((t) => _tagsSay(tags[t] ?? const [], kWorldPlaceTagWords)), max: 8);
   if (topPlaces.isNotEmpty) {
     gaps.add(WorldCoverageGap(kind: 'place', name: 'places', candidates: topPlaces));
   }
 
   for (final f in cards.where((c) => c.kind == 'faction' && depth.memberCards)) {
-    final members = pick(
-      titles.where(
-        (t) => _tagsName(tags[t] ?? const [], f.name) && _tagsSay(tags[t] ?? const [], kWorldPersonTagWords),
-      ),
-    );
+    final members = pick(titles.where((t) => _tagsName(tags[t] ?? const [], f.name) && _tagsSay(tags[t] ?? const [], kWorldPersonTagWords)));
     if (members.length >= 2) {
-      gaps.add(
-        WorldCoverageGap(kind: 'faction', name: f.name, candidates: members, place: f.place.isEmpty ? null : f.place),
-      );
+      gaps.add(WorldCoverageGap(kind: 'faction', name: f.name, candidates: members, place: f.place.isEmpty ? null : f.place));
     }
   }
 
@@ -152,10 +139,7 @@ List<WorldCoverageGap> auditWorldCoverage({
     }
   }
 
-  final people = pick(
-    titles.take(depth.topPeople * 2).where((t) => _tagsSay(tags[t] ?? const [], kWorldPersonTagWords)),
-    max: depth.topPeople,
-  );
+  final people = pick(titles.take(depth.topPeople * 2).where((t) => _tagsSay(tags[t] ?? const [], kWorldPersonTagWords)), max: depth.topPeople);
   if (people.isNotEmpty) {
     gaps.add(WorldCoverageGap(kind: 'people', name: 'people', candidates: people));
   }

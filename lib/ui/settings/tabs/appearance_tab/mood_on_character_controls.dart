@@ -61,20 +61,11 @@ class MoodOnCharacterControls extends StatelessWidget {
               children: [
                 Text(
                   'REALISM MOOD',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.textSecondary(context)),
                 ),
                 Text(
                   'Realism Active',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.verifiedAccentOf(context),
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.verifiedAccentOf(context)),
                 ),
               ],
             ),

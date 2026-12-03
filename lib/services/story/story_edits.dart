@@ -103,9 +103,7 @@ abstract final class StoryEdits {
       final headAt = flatHay.indexOf(head);
       if (headAt != -1 && flatHay.indexOf(head, headAt + 1) == -1) {
         final tailAt = flatHay.indexOf(tail, headAt + head.length);
-        if (tailAt != -1 &&
-            flatHay.indexOf(tail, tailAt + 1) == -1 &&
-            tailAt + tail.length - headAt <= 3 * flatNeedle.length) {
+        if (tailAt != -1 && flatHay.indexOf(tail, tailAt + 1) == -1 && tailAt + tail.length - headAt <= 3 * flatNeedle.length) {
           return (start: headAt, end: tailAt + tail.length);
         }
       }

@@ -60,8 +60,7 @@ class WorldFromWikiEngine {
   int? _writeConcurrency;
 
   int get writeConcurrency =>
-      _writeConcurrency ??
-      (llm is LlmApiEndpoint && !isLocalRemoteUrl((llm as LlmApiEndpoint).apiUrl) ? kWorldWriteConcurrencyRemote : 1);
+      _writeConcurrency ?? (llm is LlmApiEndpoint && !isLocalRemoteUrl((llm as LlmApiEndpoint).apiUrl) ? kWorldWriteConcurrencyRemote : 1);
   set writeConcurrency(int value) => _writeConcurrency = value;
 
   Duration callTimeout = kWorldToolCallTimeout;
@@ -87,14 +86,8 @@ class WorldFromWikiEngine {
     debugPrint('[World] abort');
   }
 
-  void bindSource() => source.bind(
-    llm: llm,
-    budget: budget,
-    onProgress: onProgress,
-    callTimeout: callTimeout,
-    retryPause: retryPause,
-    isAborted: () => _aborted,
-  );
+  void bindSource() =>
+      source.bind(llm: llm, budget: budget, onProgress: onProgress, callTimeout: callTimeout, retryPause: retryPause, isAborted: () => _aborted);
 
   String get sourceLabel => mode == null ? 'ARTICLES:' : 'SOURCE LINES:';
 
@@ -118,27 +111,14 @@ class WorldFromWikiEngine {
       return WorldScoutResult(catalog: catalog, proposed: const []);
     }
     onProgress?.call(worldProgressCatalog(catalog.titles.length, ranked: catalog.ranked));
-    final runner =
-        WorldScoutRunner(
-            llm: llm,
-            budget: budget,
-            depth: depth,
-            moment: moment,
-            onProgress: onProgress,
-            isAborted: () => _aborted,
-          )
-          ..callTimeout = callTimeout
-          ..concurrency = writeConcurrency
-          ..retryPause = retryPause
-          ..mode = mode
-          ..cardTargetOverride = source.cardTarget(depth)
-          ..scoutRangeOverride = source.scoutRange(depth);
-    final scouted = await runner.run(
-      titles: catalog.titles,
-      tags: lastCatalogTags,
-      worldName: worldName,
-      premise: premise,
-    );
+    final runner = WorldScoutRunner(llm: llm, budget: budget, depth: depth, moment: moment, onProgress: onProgress, isAborted: () => _aborted)
+      ..callTimeout = callTimeout
+      ..concurrency = writeConcurrency
+      ..retryPause = retryPause
+      ..mode = mode
+      ..cardTargetOverride = source.cardTarget(depth)
+      ..scoutRangeOverride = source.scoutRange(depth);
+    final scouted = await runner.run(titles: catalog.titles, tags: lastCatalogTags, worldName: worldName, premise: premise);
     final proposed = scouted.cards;
     onProgress?.call(worldProgressShelfReady(proposed.length, scouted.places.length));
     debugPrint(
@@ -203,13 +183,7 @@ class WorldFromWikiEngine {
         'names=${batch.cards.map((c) => c.name).join(', ')}',
       );
       onProgress?.call(worldProgressWriting(done - batch.cards.length + 1, done, k));
-      final generated = await writeBatch(
-        cards: batch.cards,
-        articles: batch.articles,
-        worldName: worldName,
-        premise: premise,
-        extraLore: extraLore,
-      );
+      final generated = await writeBatch(cards: batch.cards, articles: batch.articles, worldName: worldName, premise: premise, extraLore: extraLore);
       return reviewBatch(
         cards: batch.cards,
         articles: batch.articles,

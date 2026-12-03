@@ -57,12 +57,7 @@ extension KcppsEditorTiming on KcppsEditorController {
       final run = await koboldTimeSettings(
         start: start,
         facts: KoboldSpeedFacts(batches: batches, mmq: !batch, mmap: false, mlock: false, flashAttention: false),
-        mapFor: (k) async => kcppsPresetLaunchMap(
-          _map(_trial(knob, k)),
-          modelPath: draft.modelPath,
-          mmprojPath: '',
-          engineDir: storage.binDir.path,
-        ),
+        mapFor: (k) async => kcppsPresetLaunchMap(_map(_trial(knob, k)), modelPath: draft.modelPath, mmprojPath: '', engineDir: storage.binDir.path),
         load: (config) => load(kSpeedTrialConfig, config),
         time: kobold.timeTurn,
         onTry: (run, k) => say('Timing ${_valueWords(knob, k)}…'),
@@ -118,14 +113,8 @@ extension KcppsEditorTiming on KcppsEditorController {
       return draft.copyWith(mmq: k.mmq, slidingWindow: draft.slidingWindow);
     }
     final split = KoboldBinaryVersion.splitsBatch(engineVersion);
-    return draft.copyWith(
-      batchSize: k.batch,
-      logicalBatchSize: split ? kKoboldLogicalBatch : null,
-      singleBatch: !split,
-      slidingWindow: draft.slidingWindow,
-    );
+    return draft.copyWith(batchSize: k.batch, logicalBatchSize: split ? kKoboldLogicalBatch : null, singleBatch: !split, slidingWindow: draft.slidingWindow);
   }
 
-  String _valueWords(KoboldKnob knob, KoboldKnobs k) =>
-      knob == KoboldKnob.mmq ? 'MMQ ${k.mmq ? 'on' : 'off'}' : koboldTokens(k.batch);
+  String _valueWords(KoboldKnob knob, KoboldKnobs k) => knob == KoboldKnob.mmq ? 'MMQ ${k.mmq ? 'on' : 'off'}' : koboldTokens(k.batch);
 }

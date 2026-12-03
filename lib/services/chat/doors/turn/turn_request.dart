@@ -112,10 +112,7 @@ class TurnRequest {
     if (_callEvalModelOriginal != null) {
       t.originalModelName = _callEvalModelOriginal;
       _callEvalModelOriginal = null;
-    } else if (_callMode &&
-        _storageService.sttSettings.callModelName.isNotEmpty &&
-        _llmProvider != null &&
-        !_llmProvider!.isLocal) {
+    } else if (_callMode && _storageService.sttSettings.callModelName.isNotEmpty && _llmProvider != null && !_llmProvider!.isLocal) {
       t.originalModelName = _llmProvider!.openRouterService.modelName;
       _llmProvider!.openRouterService.configure(modelName: _storageService.sttSettings.callModelName);
     }
@@ -136,9 +133,7 @@ class TurnRequest {
         temperature: g2.resolveTemperature(_storageService),
         repeatPenalty: g2.resolveRepeatPenalty(_storageService),
         repPenTokens: g2.resolveRepeatPenaltyTokens(_storageService),
-        dynatempRange: g2.resolveDynamicTempEnabled(_storageService)
-            ? g2.resolveDynamicTempRange(_storageService)
-            : null,
+        dynatempRange: g2.resolveDynamicTempEnabled(_storageService) ? g2.resolveDynamicTempRange(_storageService) : null,
         xtcThreshold: g2.resolveXtcThreshold(_storageService),
         xtcProbability: g2.resolveXtcProbability(_storageService),
         stopSequences: stopList,
@@ -147,16 +142,11 @@ class TurnRequest {
             (callOrContinue
                 ? false
                 : (_llmProvider != null && !_llmProvider!.isLocal)
-                ? reasoningEffortThinkingOn(
-                    _llmProvider!.openRouterService.modelName,
-                    g2.resolveReasoningEnabled(_storageService),
-                  )
+                ? reasoningEffortThinkingOn(_llmProvider!.openRouterService.modelName, g2.resolveReasoningEnabled(_storageService))
                 : g2.resolveReasoningEnabled(_storageService)),
         reasoningEffort: g2.resolveReasoningEffort(_storageService),
         reasoningMaxTokens: reasoningMaxTokens ?? (callOrContinue ? 0 : null),
-        bannedPhrases: g2.resolveBannedPhrases(_storageService).isNotEmpty
-            ? g2.resolveBannedPhrases(_storageService)
-            : null,
+        bannedPhrases: g2.resolveBannedPhrases(_storageService).isNotEmpty ? g2.resolveBannedPhrases(_storageService) : null,
         images: turnImages,
         kvChat: _session.currentSessionId,
         stillWant: () => !_d.doors.turn().progress.cancelRequested,
@@ -208,11 +198,7 @@ class TurnRequest {
       'autonomous=${t.autonomous} xmlOnly=$xmlOnly',
     );
     final catalog = buildToolCatalog(
-      inProcess: [
-        if (includeSearch) inProcessWebSearchTool(),
-        if (includeWiki) inProcessWikiSearchTool(),
-        if (includeWiki) inProcessWikiPageTool(),
-      ],
+      inProcess: [if (includeSearch) inProcessWebSearchTool(), if (includeWiki) inProcessWikiSearchTool(), if (includeWiki) inProcessWikiPageTool()],
       userCards: [
         if (includeUser)
           for (final c in userCards) c.toCatalogTool(),

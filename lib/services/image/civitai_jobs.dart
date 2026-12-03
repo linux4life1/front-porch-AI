@@ -50,30 +50,16 @@ class CivitaiJob {
 }
 
 typedef CivitaiRunner =
-    Future<String> Function(
-      CivitaiDownloadPlan plan, {
-      void Function(int received, int? total)? onProgress,
-      CivitaiCancel? cancel,
-      VoidCallback? onStarted,
-    });
+    Future<String> Function(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel, VoidCallback? onStarted});
 
-Future<String> _realRunner(
-  CivitaiDownloadPlan plan, {
-  void Function(int received, int? total)? onProgress,
-  CivitaiCancel? cancel,
-  VoidCallback? onStarted,
-}) {
+Future<String> _realRunner(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel, VoidCallback? onStarted}) {
   return downloadCivitaiPlan(plan, onProgress: onProgress, cancel: cancel, onStarted: onStarted);
 }
 
 class CivitaiDownloads {
-  CivitaiDownloads({
-    CivitaiRunner? run,
-    this.keepFinished = const Duration(minutes: 10),
-    this.maxKept = 50,
-    Random? random,
-  }) : _run = run ?? _realRunner,
-       _random = random ?? Random.secure();
+  CivitaiDownloads({CivitaiRunner? run, this.keepFinished = const Duration(minutes: 10), this.maxKept = 50, Random? random})
+    : _run = run ?? _realRunner,
+      _random = random ?? Random.secure();
 
   final CivitaiRunner _run;
   final Duration keepFinished;

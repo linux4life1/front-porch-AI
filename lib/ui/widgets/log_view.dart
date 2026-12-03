@@ -39,10 +39,7 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     _blinkController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800));
-    _blinkAnimation = Tween<double>(
-      begin: 0.3,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _blinkController, curve: Curves.easeInOut));
+    _blinkAnimation = Tween<double>(begin: 0.3, end: 1.0).animate(CurvedAnimation(parent: _blinkController, curve: Curves.easeInOut));
     _updateBlinking();
   }
 
@@ -75,19 +72,14 @@ class _LogViewState extends State<LogView> with SingleTickerProviderStateMixin {
     }
   }
 
-  bool _isProgressLine(String line) =>
-      line.startsWith('Generating (') || RegExp(r'^Processing Prompt', caseSensitive: false).hasMatch(line);
+  bool _isProgressLine(String line) => line.startsWith('Generating (') || RegExp(r'^Processing Prompt', caseSensitive: false).hasMatch(line);
 
   Color _lineColor(String line) {
-    if (line.toLowerCase().contains('error') ||
-        line.toLowerCase().contains('fail') ||
-        line.toLowerCase().contains('fatal')) {
+    if (line.toLowerCase().contains('error') || line.toLowerCase().contains('fail') || line.toLowerCase().contains('fatal')) {
       return AppColors.logError;
     } else if (line.toLowerCase().contains('warn')) {
       return AppColors.logWarn;
-    } else if (line.toLowerCase().contains('ready') ||
-        line.toLowerCase().contains('server listen') ||
-        line.toLowerCase().contains('please connect')) {
+    } else if (line.toLowerCase().contains('ready') || line.toLowerCase().contains('server listen') || line.toLowerCase().contains('please connect')) {
       return AppColors.logReady;
     } else if (line.toLowerCase().contains('loading') || line.toLowerCase().contains('starting')) {
       return AppColors.logLoading;

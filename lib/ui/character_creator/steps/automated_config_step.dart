@@ -89,19 +89,11 @@ class AutomatedConfigStep extends StatelessWidget {
                     onChanged: (_) => _saveSoon(),
                   ),
                   const SizedBox(height: 16),
-                  AgeGenderRow(
-                    ageController: state.ageController,
-                    genderController: state.sexController,
-                    onChanged: _saveSoon,
-                  ),
+                  AgeGenderRow(ageController: state.ageController, genderController: state.sexController, onChanged: _saveSoon),
                   const SizedBox(height: 16),
                   const CreatorInputLabel('Personality Keywords'),
                   const SizedBox(height: 8),
-                  CreatorHintField(
-                    state: state,
-                    controller: state.keywordsController,
-                    hint: 'e.g. witty, secretive, bookish, brave, loyal...',
-                  ),
+                  CreatorHintField(state: state, controller: state.keywordsController, hint: 'e.g. witty, secretive, bookish, brave, loyal...'),
                 ],
               ),
 

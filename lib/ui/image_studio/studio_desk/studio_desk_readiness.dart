@@ -14,13 +14,7 @@ import 'studio_desk_catalog.dart';
 import 'studio_desk_host.dart';
 
 class StudioDeskReadiness {
-  StudioDeskReadiness(
-    this._host, {
-    required this.catalog,
-    required this.onReadyChanged,
-    required this.onReport,
-    required this.fillSupport,
-  });
+  StudioDeskReadiness(this._host, {required this.catalog, required this.onReadyChanged, required this.onReport, required this.fillSupport});
 
   final StudioDeskHost _host;
   final StudioDeskCatalog catalog;
@@ -84,11 +78,7 @@ class StudioDeskReadiness {
   }
 }
 
-String studioDeskReadyKey(
-  ImageGenSettings settings, {
-  required bool edit,
-  required Map<String, DeskLoraCheck> loraFacts,
-}) {
+String studioDeskReadyKey(ImageGenSettings settings, {required bool edit, required Map<String, DeskLoraCheck> loraFacts}) {
   final uploaded = edit ? settings.comfyEditUploadedWorkflow : settings.comfyCreateUploadedWorkflow;
   return jsonEncode([
     edit,

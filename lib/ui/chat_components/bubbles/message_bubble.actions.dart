@@ -27,8 +27,7 @@ import '../widgets/composer_draft_scope.dart';
 import '../widgets/regen_critique_field.dart';
 import 'theme_border_resolver.dart';
 
-typedef OpenVariantPicker =
-    Future<void> Function({required String title, required Future<void> Function(int) onSelect});
+typedef OpenVariantPicker = Future<void> Function({required String title, required Future<void> Function(int) onSelect});
 
 class GreetingSwipeRow extends StatelessWidget {
   const GreetingSwipeRow({super.key, required this.index, required this.openVariantPicker});
@@ -105,8 +104,7 @@ class MessageActionRow extends StatelessWidget {
       builder: (context, chatService, _) {
         final isLastBotMessage = index == chatService.messages.length - 1 && !chatService.isGenerating;
         final hasSwipes = message.swipes.length > 1;
-        final isRegenHostBelowGuests =
-            index == chatService.regenerableHostBelowGuestsIndex && !chatService.isGenerating;
+        final isRegenHostBelowGuests = index == chatService.regenerableHostBelowGuestsIndex && !chatService.isGenerating;
 
         if (!isLastBotMessage && !hasSwipes && !isRegenHostBelowGuests) {
           return const SizedBox.shrink();
@@ -186,8 +184,7 @@ class MessageActionRow extends StatelessWidget {
                 Tooltip(
                   message: 'Select variant',
                   child: InkWell(
-                    onTap: () =>
-                        openVariantPicker(title: 'Select variant', onSelect: (i) => chatService.selectSwipe(index, i)),
+                    onTap: () => openVariantPicker(title: 'Select variant', onSelect: (i) => chatService.selectSwipe(index, i)),
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.all(4),
@@ -234,11 +231,7 @@ class SuggestActionsColumn extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (isGenerating)
-                        SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textTertiary(context)),
-                        )
+                        SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textTertiary(context)))
                       else
                         Icon(Icons.lightbulb_outline, size: 13, color: theme.accent ?? AppColors.textTertiary(context)),
                       const SizedBox(width: 5),
@@ -270,10 +263,7 @@ class SuggestActionsColumn extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: InkColors.lineOf(context)),
                         ),
-                        child: Text(
-                          action,
-                          style: TextStyle(fontSize: 12, color: theme.accent ?? AppColors.textSecondary(context)),
-                        ),
+                        child: Text(action, style: TextStyle(fontSize: 12, color: theme.accent ?? AppColors.textSecondary(context))),
                       ),
                     );
                     if (composer == null) return pill;

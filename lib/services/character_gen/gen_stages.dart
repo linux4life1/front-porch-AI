@@ -31,11 +31,7 @@ class GenStages {
     final voice = readNarrativeVoice(card);
     state.narrativeVoice = voice.voice;
     state.narrativeSex = voice.sex;
-    return state.beginRun(
-      abortInFlight: abortInFlight,
-      reasoningEnabled: recipe.reasoningEnabled,
-      includeDynamicMacros: recipe.includeDynamicMacros,
-    );
+    return state.beginRun(abortInFlight: abortInFlight, reasoningEnabled: recipe.reasoningEnabled, includeDynamicMacros: recipe.includeDynamicMacros);
   }
 
   String greetingPrompt({

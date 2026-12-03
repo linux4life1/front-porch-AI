@@ -26,9 +26,7 @@ import 'package:front_porch_ai/ui/story_studio/story_world_lookup.dart';
 Future<void> writeStoryHere(BuildContext context, WorldRepository worlds, World world) async {
   final pick = storyWorldPickFor(world, worlds);
   if (pick == null) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('That world is no longer in the library.')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That world is no longer in the library.')));
     return;
   }
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorySetupPage(fromWorld: pick)));

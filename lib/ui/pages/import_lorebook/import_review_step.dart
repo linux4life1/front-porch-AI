@@ -52,11 +52,7 @@ class ImportReviewStep extends StatelessWidget {
                     children: [
                       Text(
                         summary.formatLabel,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14.5,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, color: AppColors.textPrimary(context)),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -79,10 +75,7 @@ class ImportReviewStep extends StatelessWidget {
                 for (final f in summary.features.entries)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: honey.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
+                    decoration: BoxDecoration(color: honey.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
                     child: Text(
                       '${f.value} ${f.key}',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: honey),
@@ -106,9 +99,7 @@ class ImportReviewStep extends StatelessWidget {
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: e.constant
-                                ? AppColors.bondMidOf(context)
-                                : AppColors.textTertiary(context).withValues(alpha: 0.5),
+                            color: e.constant ? AppColors.bondMidOf(context) : AppColors.textTertiary(context).withValues(alpha: 0.5),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -117,11 +108,7 @@ class ImportReviewStep extends StatelessWidget {
                             e.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary(context),
-                            ),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -139,10 +126,7 @@ class ImportReviewStep extends StatelessWidget {
                 if (book.entries.length > 8)
                   Padding(
                     padding: const EdgeInsets.all(8),
-                    child: Text(
-                      '· · · ${book.entries.length - 8} more · · ·',
-                      style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-                    ),
+                    child: Text('· · · ${book.entries.length - 8} more · · ·', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
                   ),
               ],
             ),

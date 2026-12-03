@@ -46,13 +46,7 @@ void _markProbedAndPersist(String model) {
   }
 }
 
-Future<bool> probeReasoningEfforts({
-  required String model,
-  required String apiUrl,
-  required String apiKey,
-  http.Client? client,
-  bool allowLocal = false,
-}) {
+Future<bool> probeReasoningEfforts({required String model, required String apiUrl, required String apiKey, http.Client? client, bool allowLocal = false}) {
   if (model.isEmpty || apiUrl.isEmpty) return Future.value(false);
   if (!allowLocal && isLocalRemoteUrl(apiUrl)) return Future.value(false);
   if (_probed.contains(model)) return Future.value(false);
@@ -130,7 +124,9 @@ String _messageOf(String body) {
       if (err is String) return err;
       if (decoded['message'] != null) return decoded['message'].toString();
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return body;
 }
 

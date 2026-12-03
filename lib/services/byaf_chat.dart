@@ -83,9 +83,7 @@ List<ByafChatMessage> parseByafChatMessages(Object? raw) {
     if (type == 'human') {
       final text = msg['text']?.toString() ?? '';
       if (text.isEmpty) continue;
-      out.add(
-        ByafChatMessage(type: type, swipes: [text], createdAt: DateTime.tryParse(msg['createdAt']?.toString() ?? '')),
-      );
+      out.add(ByafChatMessage(type: type, swipes: [text], createdAt: DateTime.tryParse(msg['createdAt']?.toString() ?? '')));
     } else if (type == 'ai') {
       final swipes = <String>[];
       var activeIndex = 0;
@@ -136,18 +134,12 @@ List<MessagesCompanion> byafSessionRows({
   }
 
   final opener = convertByafPlaceholders(firstMessage ?? '').trim();
-  final firstAi = messages.isNotEmpty && messages.first.type == 'ai'
-      ? convertByafPlaceholders(messages.first.text).trim()
-      : null;
+  final firstAi = messages.isNotEmpty && messages.first.type == 'ai' ? convertByafPlaceholders(messages.first.text).trim() : null;
   if (opener.isNotEmpty && opener != firstAi) {
     add(isUser: false, swipes: [opener.replaceAll('{{char}}', characterName).replaceAll('{{user}}', persona.name)]);
   }
   for (final msg in messages) {
-    add(
-      isUser: msg.type == 'human',
-      swipes: msg.swipes.map(convertByafPlaceholders).toList(),
-      swipeIndex: msg.activeIndex,
-    );
+    add(isUser: msg.type == 'human', swipes: msg.swipes.map(convertByafPlaceholders).toList(), swipeIndex: msg.activeIndex);
   }
   return rows;
 }
@@ -157,11 +149,7 @@ String? recommendByafPersonaId(List<ByafChatMessage> messages, List<UserPersona>
   for (final p in personas) {
     final key = p.name.trim().toLowerCase();
     if (key.isEmpty || hitsByName.containsKey(key)) continue;
-    final word = RegExp(
-      '(?<![\\p{L}\\p{N}_])${RegExp.escape(key)}(?![\\p{L}\\p{N}_])',
-      caseSensitive: false,
-      unicode: true,
-    );
+    final word = RegExp('(?<![\\p{L}\\p{N}_])${RegExp.escape(key)}(?![\\p{L}\\p{N}_])', caseSensitive: false, unicode: true);
     var hits = 0;
     for (final m in messages) {
       for (final s in m.swipes) {

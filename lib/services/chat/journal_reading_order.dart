@@ -36,12 +36,6 @@ abstract final class JournalReadingOrder {
     return dated.reversed.toList();
   }
 
-  static MilestoneEntry _onDay(MilestoneEntry e, int? day) => MilestoneEntry(
-    kind: e.kind,
-    text: e.text,
-    storyDay: day,
-    position: e.position,
-    emotion: e.emotion,
-    wallTime: e.wallTime,
-  );
+  static MilestoneEntry _onDay(MilestoneEntry e, int? day) =>
+      MilestoneEntry(kind: e.kind, text: e.text, storyDay: day, position: e.position, emotion: e.emotion, wallTime: e.wallTime);
 }

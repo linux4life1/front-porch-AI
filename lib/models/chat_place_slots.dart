@@ -17,17 +17,11 @@ class ChatPlaceSlots {
   bool get hasPrimary => primaryId != null && primaryId!.isNotEmpty;
 
   ChatPlaceSlots copyWith({String? primaryId, List<String>? loreIds, bool clearPrimary = false}) {
-    return ChatPlaceSlots(
-      primaryId: clearPrimary ? null : (primaryId ?? this.primaryId),
-      loreIds: loreIds ?? this.loreIds,
-    );
+    return ChatPlaceSlots(primaryId: clearPrimary ? null : (primaryId ?? this.primaryId), loreIds: loreIds ?? this.loreIds);
   }
 }
 
-ChatPlaceSlots partitionLinkedPlaces({
-  required List<String> worldIds,
-  required bool Function(String id) isClimateEnabled,
-}) {
+ChatPlaceSlots partitionLinkedPlaces({required List<String> worldIds, required bool Function(String id) isClimateEnabled}) {
   String? primary;
   final lore = <String>[];
   final seen = <String>{};

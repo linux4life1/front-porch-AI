@@ -23,13 +23,7 @@ enum NarrativePerspective { first, third }
 enum NarrativeTense { present, past }
 
 class NarrativePronouns {
-  const NarrativePronouns({
-    required this.subject,
-    required this.object,
-    required this.possessive,
-    required this.possessiveNoun,
-    required this.reflexive,
-  });
+  const NarrativePronouns({required this.subject, required this.object, required this.possessive, required this.possessiveNoun, required this.reflexive});
 
   final String subject;
   final String object;
@@ -39,27 +33,9 @@ class NarrativePronouns {
 
   String get slashSet => '$subject/$object/$possessive';
 
-  static const they = NarrativePronouns(
-    subject: 'they',
-    object: 'them',
-    possessive: 'their',
-    possessiveNoun: 'theirs',
-    reflexive: 'themselves',
-  );
-  static const she = NarrativePronouns(
-    subject: 'she',
-    object: 'her',
-    possessive: 'her',
-    possessiveNoun: 'hers',
-    reflexive: 'herself',
-  );
-  static const he = NarrativePronouns(
-    subject: 'he',
-    object: 'him',
-    possessive: 'his',
-    possessiveNoun: 'his',
-    reflexive: 'himself',
-  );
+  static const they = NarrativePronouns(subject: 'they', object: 'them', possessive: 'their', possessiveNoun: 'theirs', reflexive: 'themselves');
+  static const she = NarrativePronouns(subject: 'she', object: 'her', possessive: 'her', possessiveNoun: 'hers', reflexive: 'herself');
+  static const he = NarrativePronouns(subject: 'he', object: 'him', possessive: 'his', possessiveNoun: 'his', reflexive: 'himself');
 }
 
 class NarrativeVoice {
@@ -137,23 +113,15 @@ String greetingPersonRule({required String name, required NarrativeVoice voice, 
     return '- First person ONLY ("I", "my", "me") — never third person, never use "$name" to refer to yourself';
   }
   if (voice.isFirst) {
-    final tenseBit = voice.isPast
-        ? 'past tense ("I walked", "I said", not "I walk")'
-        : 'present tense ("I walk", "I say", not "I walked")';
+    final tenseBit = voice.isPast ? 'past tense ("I walked", "I said", not "I walk")' : 'present tense ("I walk", "I say", not "I walked")';
     return '- First person $tenseBit ONLY ("I", "my", "me") — never third person, never use "$name" to refer to yourself';
   }
   final p = pronouns;
-  final tenseBit = voice.isPast
-      ? 'past tense ("${p.subject} walked", "${p.subject} said")'
-      : 'present tense ("${p.subject} walks", "${p.subject} says")';
+  final tenseBit = voice.isPast ? 'past tense ("${p.subject} walked", "${p.subject} said")' : 'present tense ("${p.subject} walks", "${p.subject} says")';
   return '- Third person $tenseBit ONLY — narrate $name as ${p.subject}/${p.object}/${p.possessive}. Never first person ("I", "my", "me"). You MAY use "$name" as the narrator.';
 }
 
-String? exampleDialogueVoiceRule({
-  required String name,
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) {
+String? exampleDialogueVoiceRule({required String name, required NarrativeVoice voice, required NarrativePronouns pronouns}) {
   if (voice.isDefault) return null;
   if (voice.isFirst) {
     final tenseBit = voice.isPast ? 'past tense' : 'present tense';
@@ -207,12 +175,7 @@ ResolvedNarrativeVoice readNarrativeVoice(CharacterCard? card) {
   );
 }
 
-ResolvedNarrativeVoice resolveEnhanceVoice({
-  String? narrativePerspective,
-  String? narrativeTense,
-  String? sex,
-  CharacterCard? source,
-}) {
+ResolvedNarrativeVoice resolveEnhanceVoice({String? narrativePerspective, String? narrativeTense, String? sex, CharacterCard? source}) {
   final stamped = readNarrativeVoice(source);
   final p = narrativePerspective?.trim() ?? '';
   final t = narrativeTense?.trim() ?? '';

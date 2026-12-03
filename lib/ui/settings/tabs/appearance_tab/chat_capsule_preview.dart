@@ -66,12 +66,7 @@ class ChatCapsulePreview extends StatelessWidget {
                   const SizedBox(width: 6),
                   Text(
                     'LIVE PREVIEW',
-                    style: TextStyle(
-                      color: AppColors.textTertiary(context),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.8,
-                    ),
+                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.8),
                   ),
                 ],
               ),
@@ -96,11 +91,7 @@ class ChatCapsulePreview extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   'AI',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: inkOn(AppColors.formAccentOf(context)),
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: inkOn(AppColors.formAccentOf(context))),
                 ),
               ),
               const SizedBox(width: 8),
@@ -124,10 +115,7 @@ class ChatCapsulePreview extends StatelessWidget {
                           borderRadius: corners.circular(10),
                           child: const Padding(
                             padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            child: StyledChatMessage(
-                              text: '"I found the notes," *she smiles*, right where you left them.',
-                              isUser: false,
-                            ),
+                            child: StyledChatMessage(text: '"I found the notes," *she smiles*, right where you left them.', isUser: false),
                           ),
                         ),
                       ),

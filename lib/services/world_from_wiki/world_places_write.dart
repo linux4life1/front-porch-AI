@@ -38,13 +38,7 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
     bindSource();
     rememberShelf(signed);
     if (places.isEmpty) {
-      final flat = await write(
-        signed,
-        worldName: worldName,
-        premise: premise,
-        extraLore: extraLore,
-        climateEnabled: climateEnabled,
-      );
+      final flat = await write(signed, worldName: worldName, premise: premise, extraLore: extraLore, climateEnabled: climateEnabled);
       return WorldWriteTree(
         root: WorldPlaceWrite(name: worldName.trim(), parentName: '', description: '', entries: flat, biome: biome),
         places: const [],
@@ -67,16 +61,9 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
       if (place != null && cards.isEmpty && !named.contains(bucketKey)) {
         return null;
       }
-      final drafts = await _writeCardsForPlace(
-        cards,
-        worldName: worldName,
-        premise: premise,
-        extraLore: extraLore,
-        label: label,
-      );
+      final drafts = await _writeCardsForPlace(cards, worldName: worldName, premise: premise, extraLore: extraLore, label: label);
       if (aborted) return null;
-      final ownClimate =
-          climateEnabled && place != null && (place.climateHint.isNotEmpty || climatePlaces.contains(bucketKey));
+      final ownClimate = climateEnabled && place != null && (place.climateHint.isNotEmpty || climatePlaces.contains(bucketKey));
       final profile = await _profileFor(
         place: place,
         cards: cards,
@@ -148,13 +135,7 @@ extension WorldFromWikiPlacesWrite on WorldFromWikiEngine {
       if (aborted) return const <WorldCraftDraft>[];
       done += batch.cards.length;
       onProgress?.call(worldProgressWriting(done - batch.cards.length + 1, done, k, book: label));
-      final generated = await writeBatch(
-        cards: batch.cards,
-        articles: batch.articles,
-        worldName: worldName,
-        premise: premise,
-        extraLore: extraLore,
-      );
+      final generated = await writeBatch(cards: batch.cards, articles: batch.articles, worldName: worldName, premise: premise, extraLore: extraLore);
       return reviewBatch(
         cards: batch.cards,
         articles: batch.articles,

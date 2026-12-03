@@ -17,24 +17,14 @@ class OtherExpressionPack extends StatelessWidget {
       context,
       title: 'Discard phone expression pack?',
       icon: Icons.delete_outline,
-      content: WarmDialogText(
-        'Discard the unimported results for ${run.characterName}? Imported expressions remain in the library.',
-      ),
+      content: WarmDialogText('Discard the unimported results for ${run.characterName}? Imported expressions remain in the library.'),
       actions: [
         warmDialogCancel(context, label: 'Keep pack'),
-        warmDialogConfirm(
-          context,
-          label: 'Discard',
-          destructive: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+        warmDialogConfirm(context, label: 'Discard', destructive: true, onPressed: () => Navigator.of(context).pop(true)),
       ],
     );
     if (discard != true || !context.mounted) return;
-    if (!identical(expressionPackBoard.run, run) ||
-        run.importing ||
-        run.session.isRunning ||
-        context.read<ImageGenService>().isGenerating) {
+    if (!identical(expressionPackBoard.run, run) || run.importing || run.session.isRunning || context.read<ImageGenService>().isGenerating) {
       return;
     }
     expressionPackBoard.clear();
@@ -54,9 +44,7 @@ class OtherExpressionPack extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                '${run.characterName}: another ${run.origin == PackOrigin.phone ? 'phone' : 'desktop'} screen has an expression pack.',
-              ),
+              Text('${run.characterName}: another ${run.origin == PackOrigin.phone ? 'phone' : 'desktop'} screen has an expression pack.'),
               Text(
                 run.importing
                     ? 'Importing…'

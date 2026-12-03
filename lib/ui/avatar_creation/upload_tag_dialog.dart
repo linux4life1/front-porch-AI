@@ -63,10 +63,7 @@ Future<String?> showUploadTagDialog(BuildContext context, Uint8List bytes) {
                 onPressed: () => Navigator.of(ctx).pop(kUploadTagLook),
               ),
               const SizedBox(height: 12),
-              Text(
-                'Or tag it as an expression image:',
-                style: TextStyle(color: AppColors.textSecondary(ctx), fontSize: 12),
-              ),
+              Text('Or tag it as an expression image:', style: TextStyle(color: AppColors.textSecondary(ctx), fontSize: 12)),
               const SizedBox(height: 8),
               Flexible(
                 child: SingleChildScrollView(

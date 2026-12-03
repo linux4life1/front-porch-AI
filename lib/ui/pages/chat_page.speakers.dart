@@ -77,8 +77,7 @@ class ChatSpeakerResolver {
 
     final host = cast.where((p) => p.isHost).firstOrNull;
     final isHostMsg =
-        (speaker != null && speaker.isHost) ||
-        (host != null && (msg.sender == host.name || (msg.characterId != null && msg.characterId == host.id)));
+        (speaker != null && speaker.isHost) || (host != null && (msg.sender == host.name || (msg.characterId != null && msg.characterId == host.id)));
     final img = (isHostMsg && host != null) ? coverFor(chatService, host.card) : null;
     return (img, null);
   }

@@ -25,12 +25,7 @@ import 'package:front_porch_ai/ui/pages/edit_character_page.dart';
 import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_page.dart' show GroupMemberMode;
 import 'package:front_porch_ai/ui/widgets/porch_snack_bar.dart';
 
-Future<CharacterCard?> editGroupMemberCard(
-  BuildContext context,
-  CharacterCard member,
-  String memberId, {
-  required GroupMemberMode mode,
-}) async {
+Future<CharacterCard?> editGroupMemberCard(BuildContext context, CharacterCard member, String memberId, {required GroupMemberMode mode}) async {
   final database = liveDatabase(context);
   final chat = Provider.of<ChatService>(context, listen: false);
   final afterglowBefore = member.frontPorchExtensions?.afterglowEnabled ?? true;

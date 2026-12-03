@@ -157,21 +157,11 @@ class ChargenCreate {
       _hub?.broadcast(chargenErrorEvent(chargenFailure(gen, failure, 'generation produced no card')));
       return null;
     }
-    stampCreatorInputs(
-      card,
-      inputs,
-      mode,
-      imagePrompt: gen.generatedImagePrompt,
-      artStyle: inputs.artStyle,
-      age: inputs.age,
-      sex: inputs.sex,
-    );
+    stampCreatorInputs(card, inputs, mode, imagePrompt: gen.generatedImagePrompt, artStyle: inputs.artStyle, age: inputs.age, sex: inputs.sex);
     stampOutfitSource(card);
     final realismOn = realismStartsOn?.call();
     if (realismOn != null) {
-      card.frontPorchExtensions = (card.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-        realismEnabled: realismOn,
-      );
+      card.frontPorchExtensions = (card.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(realismEnabled: realismOn);
     }
     final birthday = extras['birthday']?.toString().trim() ?? '';
     if (birthday.isNotEmpty) {

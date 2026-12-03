@@ -34,10 +34,7 @@ class KcppsMemoryBar extends StatelessWidget {
               ),
               child: LayoutBuilder(
                 builder: (context, box) => Row(
-                  children: [
-                    for (final s in shown)
-                      Expanded(flex: s.mb, child: _segment(context, s, box.maxWidth * s.mb / (total == 0 ? 1 : total))),
-                  ],
+                  children: [for (final s in shown) Expanded(flex: s.mb, child: _segment(context, s, box.maxWidth * s.mb / (total == 0 ? 1 : total)))],
                 ),
               ),
             ),

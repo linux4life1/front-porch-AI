@@ -66,7 +66,9 @@ class _AmbientStageState extends State<AmbientStage> with WidgetsBindingObserver
       if (!mounted) return;
       _windowFocused = focused;
       _applyPause();
-    } on MissingPluginException { /* no-op */ } catch (e, st) {
+    } on MissingPluginException {
+      /* no-op */
+    } catch (e, st) {
       debugPrint('AmbientStage: could not read window focus: $e\n$st');
     }
   }
@@ -120,8 +122,7 @@ class _AmbientStageState extends State<AmbientStage> with WidgetsBindingObserver
 
   bool get shouldRun => widget.animated && _appVisible && _windowFocused && !_pausedForReply;
 
-  bool get _pausedForReply =>
-      widget.generating && widget.tokens.pauseWhileGenerating && widget.tokens.level == SceneLevel.effects;
+  bool get _pausedForReply => widget.generating && widget.tokens.pauseWhileGenerating && widget.tokens.level == SceneLevel.effects;
 
   void _applyPause() {
     if (shouldRun) {

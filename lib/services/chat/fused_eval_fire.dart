@@ -40,8 +40,7 @@ FusedTextAttempt fusedTextFromRaw(String? raw, {bool aborted = false}) {
   return FusedTextAttempt.ok(raw);
 }
 
-typedef FusedTightTextEval =
-    Future<FusedTextAttempt> Function(String prompt, {void Function(String)? onChunk, Duration? wallClockTimeout});
+typedef FusedTightTextEval = Future<FusedTextAttempt> Function(String prompt, {void Function(String)? onChunk, Duration? wallClockTimeout});
 
 Future<String?> fireFusedRealismEval({
   required ToolTransportProbe probe,

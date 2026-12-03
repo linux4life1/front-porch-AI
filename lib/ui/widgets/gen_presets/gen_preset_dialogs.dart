@@ -21,11 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
-Future<String?> askGenPresetName(
-  BuildContext context, {
-  required Iterable<String> taken,
-  String title = 'Save as new preset',
-}) => showWarmDialogOf<String>(
+Future<String?> askGenPresetName(BuildContext context, {required Iterable<String> taken, String title = 'Save as new preset'}) => showWarmDialogOf<String>(
   context,
   builder: (_) => _NameDialog(title: title, taken: taken.toSet()),
 );
@@ -111,10 +107,7 @@ class _NameDialogState extends State<_NameDialog> {
           child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
         ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           onPressed: _submit,
           child: const Text('Save'),
         ),

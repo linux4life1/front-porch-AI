@@ -115,12 +115,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
             const SizedBox(height: 6),
             Text(
               '“${_clip(_q.line)}”',
-              style: TextStyle(
-                color: AppColors.textTertiary(context),
-                fontStyle: FontStyle.italic,
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: AppColors.textTertiary(context), fontStyle: FontStyle.italic, fontSize: 12, height: 1.35),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -138,30 +133,19 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
                 key: const Key('skip-other-field'),
                 controller: _otherText,
                 autofocus: true,
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: '8h, 2d, morning, 7:30 pm',
-                  errorText: otherBad ? kSkipTagUsage : null,
-                  errorMaxLines: 3,
-                ),
+                decoration: InputDecoration(isDense: true, hintText: '8h, 2d, morning, 7:30 pm', errorText: otherBad ? kSkipTagUsage : null, errorMaxLines: 3),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _answer(),
               ),
             ],
-            if (note != null) ...[
-              const SizedBox(height: 10),
-              Text(note, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
-            ],
+            if (note != null) ...[const SizedBox(height: 10), Text(note, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12))],
           ],
         ),
       ),
       actions: [
         ElevatedButton(
           key: const Key('skip-confirm'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.porchAmberOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
           onPressed: verdict == null ? null : _answer,
           child: Text(verdict == null ? 'Pick one' : skipConfirmAction(verdict, _q.clock)),
         ),
@@ -173,10 +157,7 @@ class _SkipConfirmDialogState extends State<SkipConfirmDialog> {
     final on = _picked == value;
     return ChoiceChip(
       key: Key('skip-choice-$value'),
-      label: Text(
-        label,
-        style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
-      ),
+      label: Text(label, style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context))),
       selected: on,
       showCheckmark: false,
       backgroundColor: AppColors.surfaceContainerOf(context),

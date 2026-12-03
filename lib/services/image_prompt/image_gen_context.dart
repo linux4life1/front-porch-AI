@@ -66,10 +66,7 @@ class ImageGenContext {
 
   String resolveMacros(String? text) {
     if (text == null || text.isEmpty) return '';
-    return MacroResolver().resolve(
-      text,
-      MacroContext(userName: personaName ?? 'User', characterName: characterName ?? 'Character'),
-    );
+    return MacroResolver().resolve(text, MacroContext(userName: personaName ?? 'User', characterName: characterName ?? 'Character'));
   }
 
   static String truncate(String text, int maxLen) {

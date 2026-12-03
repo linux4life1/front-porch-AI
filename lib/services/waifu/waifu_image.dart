@@ -27,9 +27,7 @@ const kWaifuInboxPhotoMaxBytes = 6 * 1024 * 1024;
 
 Future<String> waifuSaveInboxPhoto(String folderRoot, Uint8List png) async {
   const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-  final isPng =
-      png.length >= signature.length &&
-      List.generate(signature.length, (index) => png[index] == signature[index]).every((matches) => matches);
+  final isPng = png.length >= signature.length && List.generate(signature.length, (index) => png[index] == signature[index]).every((matches) => matches);
   if (!isPng || png.length > kWaifuInboxPhotoMaxBytes) {
     throw const FormatException('Waifu Coder inbox accepts only bounded, prepared PNG photos');
   }

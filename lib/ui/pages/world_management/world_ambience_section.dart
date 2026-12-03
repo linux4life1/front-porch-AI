@@ -66,12 +66,7 @@ class WorldAmbienceSection extends StatelessWidget {
       children: [
         Text(
           'Ambience',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.3),
         ),
         const SizedBox(height: 4),
         Text(
@@ -122,17 +117,10 @@ class WorldAmbienceSection extends StatelessWidget {
                     children: [
                       Text(
                         p.label,
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        kScenePlaceLoopFeel[p.file] ?? '',
-                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, height: 1.3),
-                      ),
+                      Text(kScenePlaceLoopFeel[p.file] ?? '', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, height: 1.3)),
                     ],
                   ),
                 ),
@@ -147,20 +135,14 @@ class WorldAmbienceSection extends StatelessWidget {
                   children: [
                     Text(
                       'Custom sound…',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       draft.customAmbience ?? 'Opens your sound library — your own MP3s, kept for every world',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: draft.customAmbience != null
-                            ? AppColors.formAccentOf(context)
-                            : AppColors.textSecondary(context),
+                        color: draft.customAmbience != null ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
                         fontSize: 11,
                         height: 1.3,
                       ),
@@ -203,25 +185,14 @@ class WorldAmbienceSection extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         'What it sounds like',
-                        style: TextStyle(
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    draft.customAmbience != null
-                        ? 'Your own sound — ${draft.customAmbience}'
-                        : (feel.isEmpty ? selected.label : feel),
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      height: 1.35,
-                    ),
+                    draft.customAmbience != null ? 'Your own sound — ${draft.customAmbience}' : (feel.isEmpty ? selected.label : feel),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w500, height: 1.35),
                   ),
                 ],
               ),
@@ -244,13 +215,7 @@ class WorldAmbienceSection extends StatelessWidget {
     );
   }
 
-  Widget _draftSwitch(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
+  Widget _draftSwitch(BuildContext context, {required String title, required String subtitle, required bool value, required ValueChanged<bool> onChanged}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [

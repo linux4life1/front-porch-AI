@@ -99,10 +99,7 @@ class EditCharacterScaffold extends StatelessWidget {
             padding: const EdgeInsets.only(right: 12),
             child: ElevatedButton.icon(
               onPressed: onSave,
-              icon: Icon(
-                popWithCardOnSave && saveLabel != 'Save' ? Icons.arrow_forward_rounded : Icons.save_outlined,
-                size: 18,
-              ),
+              icon: Icon(popWithCardOnSave && saveLabel != 'Save' ? Icons.arrow_forward_rounded : Icons.save_outlined, size: 18),
               label: Text(saveLabel),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.formAccentOf(context),
@@ -147,19 +144,12 @@ class EditCharacterScaffold extends StatelessWidget {
   Widget _body() {
     return Stack(
       children: [
-        TabBarView(
-          controller: tabController,
-          physics: worldsLockedTooltip == null ? null : const NeverScrollableScrollPhysics(),
-          children: tabs,
-        ),
+        TabBarView(controller: tabController, physics: worldsLockedTooltip == null ? null : const NeverScrollableScrollPhysics(), children: tabs),
         if (tokenNotifier != null)
           Positioned(
             right: 24,
             bottom: 24,
-            child: ValueListenableBuilder<int>(
-              valueListenable: tokenNotifier!,
-              builder: (context, tokens, child) => _tokenBadge(context, tokens),
-            ),
+            child: ValueListenableBuilder<int>(valueListenable: tokenNotifier!, builder: (context, tokens, child) => _tokenBadge(context, tokens)),
           ),
       ],
     );

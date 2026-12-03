@@ -32,13 +32,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 ) => compactRewrittenGreetingAlts(acceptedAlts, authoredSeeds);
 
 class EnhanceReviewBody extends StatefulWidget {
-  const EnhanceReviewBody({
-    super.key,
-    required this.original,
-    required this.enhanced,
-    required this.selection,
-    this.showIntimate = false,
-  });
+  const EnhanceReviewBody({super.key, required this.original, required this.enhanced, required this.selection, this.showIntimate = false});
 
   final CharacterCard original;
   final CharacterCard enhanced;
@@ -81,9 +75,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
       for (var i = 0; i < widget.enhanced.alternateGreetings.length; i++) {
         field('alt$i', true, widget.enhanced.alternateGreetings[i]);
       }
-      _use['greetings'] =
-          widget.enhanced.firstMessage.trim().isNotEmpty ||
-          widget.enhanced.alternateGreetings.any((g) => g.trim().isNotEmpty);
+      _use['greetings'] = widget.enhanced.firstMessage.trim().isNotEmpty || widget.enhanced.alternateGreetings.any((g) => g.trim().isNotEmpty);
     }
     _useLoreEntry = List.filled(widget.enhanced.lorebook?.entries.length ?? 0, true);
     final proposed = porchLifeIdentityOf(widget.enhanced.frontPorchExtensions);
@@ -113,10 +105,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     try {
       final repo = Provider.of<CharacterRepository>(context, listen: false);
       final folders = Provider.of<FolderService>(context, listen: false);
-      final copy = await repo.duplicateCharacter(
-        widget.original,
-        newNameOverride: '${widget.original.name} (Enhanced)',
-      );
+      final copy = await repo.duplicateCharacter(widget.original, newNameOverride: '${widget.original.name} (Enhanced)');
       if (copy == null) {
         throw Exception('could not create the new character');
       }
@@ -196,8 +185,7 @@ class EnhanceReviewBodyState extends State<EnhanceReviewBody> {
     final sections = <Widget>[
       if (widget.selection.description) _fieldSection('Description', 'description', widget.original.description),
       if (widget.selection.personality) _fieldSection('Personality', 'personality', widget.original.personality),
-      if (widget.selection.exampleDialogue)
-        _fieldSection('Example dialogue', 'exampleDialogue', widget.original.mesExample),
+      if (widget.selection.exampleDialogue) _fieldSection('Example dialogue', 'exampleDialogue', widget.original.mesExample),
       if (widget.selection.scenario) _fieldSection('Scenario', 'scenario', widget.original.scenario),
       if (widget.selection.greetings)
         EnhanceReviewGreetingsSection(

@@ -49,11 +49,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
   }
 
   Future<void> _save() async {
-    final folder = await GuardedPicker.getDirectoryPath(
-      context,
-      category: PickerPrefs.catExport,
-      dialogTitle: 'Choose where to save the backup',
-    );
+    final folder = await GuardedPicker.getDirectoryPath(context, category: PickerPrefs.catExport, dialogTitle: 'Choose where to save the backup');
     if (folder == null || !mounted) return;
     setState(() {
       _busy = true;
@@ -175,10 +171,7 @@ class _FullBackupCardState extends State<FullBackupCard> {
                       onPressed: _busy ? null : _save,
                       icon: const Icon(Icons.save_alt_rounded, size: 18),
                       label: const Text('Save Full Backup…'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: accent,
-                        foregroundColor: AppColors.onAccentOf(context),
-                      ),
+                      style: FilledButton.styleFrom(backgroundColor: accent, foregroundColor: AppColors.onAccentOf(context)),
                     ),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : _restore,

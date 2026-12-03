@@ -23,9 +23,7 @@ class _ImageBatchCandidatePictureState extends State<ImageBatchCandidatePicture>
   @override
   void didUpdateWidget(ImageBatchCandidatePicture old) {
     super.didUpdateWidget(old);
-    if (old.queue != widget.queue ||
-        old.job.id != widget.job.id ||
-        old.job.data['candidate'] != widget.job.data['candidate']) {
+    if (old.queue != widget.queue || old.job.id != widget.job.id || old.job.data['candidate'] != widget.job.data['candidate']) {
       _picture = widget.queue.picture(widget.job.id);
     }
   }
@@ -34,12 +32,7 @@ class _ImageBatchCandidatePictureState extends State<ImageBatchCandidatePicture>
   Widget build(BuildContext context) => FutureBuilder<Uint8List>(
     future: _picture,
     builder: (context, image) => image.hasData
-        ? Image.memory(
-            image.data!,
-            height: 220,
-            fit: BoxFit.contain,
-            semanticLabel: '${widget.job.characterName} ${widget.job.label} candidate',
-          )
+        ? Image.memory(image.data!, height: 220, fit: BoxFit.contain, semanticLabel: '${widget.job.characterName} ${widget.job.label} candidate')
         : Text(image.hasError ? 'Could not load candidate.' : 'Loading candidate…'),
   );
 }

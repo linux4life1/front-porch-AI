@@ -112,7 +112,9 @@ class RealismEvalSupport {
           }
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     if (fixationRaw.isEmpty) {
       fixationRaw = evalJsonString(text, 'fixation_topic')?.trim() ?? '';
     }
@@ -191,9 +193,7 @@ class RealismEvalSupport {
 
     final char = evals.getActiveCharacter();
     final verifOn =
-        (evals.getActiveGroup()?.realismVerificationEnabled ??
-            char?.frontPorchExtensions?.realismVerificationEnabled ??
-            false) &&
+        (evals.getActiveGroup()?.realismVerificationEnabled ?? char?.frontPorchExtensions?.realismVerificationEnabled ?? false) &&
         evals.getRealismEnabled() &&
         (evals.getActiveGroup() == null || !evals.getIsObserverMode());
     if (!verifOn) return textAfterStrip;
@@ -216,9 +216,7 @@ class RealismEvalSupport {
         final current = (evals.getPendingRealismMetadata() ?? <String, dynamic>{});
         current[RealismVerification.kMetaKey] = vres.toMetadata();
         evals.setPendingRealismMetadata(current);
-        debugPrint(
-          '[Realism:Verifier] Attached to pending for kind=$evalKind status=${vres.status} passes=${vres.passes}',
-        );
+        debugPrint('[Realism:Verifier] Attached to pending for kind=$evalKind status=${vres.status} passes=${vres.passes}');
       }
       return vres.correctedRaw ?? textAfterStrip;
     } catch (e) {
@@ -237,8 +235,10 @@ class RealismEvalSupport {
     evals.setPendingRealismMetadata(pending);
   }
 
-  ({int bondDelta, int trustDelta, int arousalDelta, String bondReason, String trustReason})
-  parseAndApplyRelationshipDeltas(String text, {required bool applyArousal}) {
+  ({int bondDelta, int trustDelta, int arousalDelta, String bondReason, String trustReason}) parseAndApplyRelationshipDeltas(
+    String text, {
+    required bool applyArousal,
+  }) {
     if (evals.isEvalCancelled()) {
       return (bondDelta: 0, trustDelta: 0, arousalDelta: 0, bondReason: '', trustReason: '');
     }
@@ -304,13 +304,7 @@ class RealismEvalSupport {
       evals.setPendingRealismMetadata(pending);
     }
 
-    return (
-      bondDelta: bondDelta,
-      trustDelta: trustDelta,
-      arousalDelta: arousalDelta,
-      bondReason: bondReason,
-      trustReason: trustReason,
-    );
+    return (bondDelta: bondDelta, trustDelta: trustDelta, arousalDelta: arousalDelta, bondReason: bondReason, trustReason: trustReason);
   }
 
   void _putArousalReason(Map<String, dynamic> pending, String text) {

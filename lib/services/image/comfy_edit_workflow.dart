@@ -40,20 +40,7 @@ class ComfyEditTokens {
 
   static const List<String> createRequired = [prompt];
 
-  static const List<String> all = [
-    image,
-    prompt,
-    negative,
-    seed,
-    steps,
-    cfg,
-    denoise,
-    sampler,
-    scheduler,
-    shift,
-    width,
-    height,
-  ];
+  static const List<String> all = [image, prompt, negative, seed, steps, cfg, denoise, sampler, scheduler, shift, width, height];
 }
 
 class ComfyModelSlot {
@@ -67,13 +54,7 @@ class ComfyModelSlot {
 
   final String folderHint;
 
-  const ComfyModelSlot({
-    required this.token,
-    required this.loaderClass,
-    required this.inputName,
-    required this.label,
-    this.folderHint = '',
-  });
+  const ComfyModelSlot({required this.token, required this.loaderClass, required this.inputName, required this.label, this.folderHint = ''});
 }
 
 class ComfyEditPreset {

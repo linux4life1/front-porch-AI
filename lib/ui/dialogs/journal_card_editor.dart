@@ -115,19 +115,12 @@ class _JournalCardEditorDialogState extends State<JournalCardEditorDialog> {
     super.dispose();
   }
 
-  bool _isDirty() =>
-      _content.text.trim() != widget.initialContent.trim() ||
-      _category != widget.initialCategory ||
-      _feeling != widget.initialFeeling;
+  bool _isDirty() => _content.text.trim() != widget.initialContent.trim() || _category != widget.initialCategory || _feeling != widget.initialFeeling;
 
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.journalAccentOf(context);
-    final feelings = <String?>[
-      null,
-      if (_feeling != null && !EmotionLabels.all.contains(_feeling)) _feeling,
-      ...EmotionLabels.all,
-    ];
+    final feelings = <String?>[null, if (_feeling != null && !EmotionLabels.all.contains(_feeling)) _feeling, ...EmotionLabels.all];
     final labelStyle = TextStyle(fontSize: 11, color: AppColors.textSecondary(context), fontWeight: FontWeight.w500);
 
     return UnsavedChangesGuard(
@@ -196,11 +189,7 @@ class _JournalCardEditorDialogState extends State<JournalCardEditorDialog> {
                   for (final f in feelings)
                     DropdownMenuItem(
                       value: f,
-                      child: Text(
-                        f == null
-                            ? 'No particular feeling'
-                            : '${EmotionLabels.emoji[JournalPhysics.emotionFamily(f)] ?? ''} $f',
-                      ),
+                      child: Text(f == null ? 'No particular feeling' : '${EmotionLabels.emoji[JournalPhysics.emotionFamily(f)] ?? ''} $f'),
                     ),
                 ],
                 onChanged: (v) => setState(() => _feeling = v),
@@ -217,9 +206,7 @@ class _JournalCardEditorDialogState extends State<JournalCardEditorDialog> {
             style: FilledButton.styleFrom(backgroundColor: accent),
             onPressed: _content.text.trim().isEmpty
                 ? null
-                : () => Navigator.of(
-                    context,
-                  ).pop((content: _content.text.trim(), category: _category, feeling: _feeling)),
+                : () => Navigator.of(context).pop((content: _content.text.trim(), category: _category, feeling: _feeling)),
             child: const Text('Save'),
           ),
         ],
@@ -227,12 +214,7 @@ class _JournalCardEditorDialogState extends State<JournalCardEditorDialog> {
     );
   }
 
-  Widget _dropdown<T>(
-    BuildContext context, {
-    required T value,
-    required List<DropdownMenuItem<T>> items,
-    required ValueChanged<T?> onChanged,
-  }) {
+  Widget _dropdown<T>(BuildContext context, {required T value, required List<DropdownMenuItem<T>> items, required ValueChanged<T?> onChanged}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(

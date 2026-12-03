@@ -180,14 +180,7 @@ class TimeClockApplier {
   }
 
   void renoteSkip(int minutes, {String? destination, bool slept = false}) {
-    state.noteBodyBeat(
-      minutes: minutes,
-      nextMorning: false,
-      isSkip: true,
-      offScreen: true,
-      skipDestination: destination,
-      slept: slept,
-    );
+    state.noteBodyBeat(minutes: minutes, nextMorning: false, isSkip: true, offScreen: true, skipDestination: destination, slept: slept);
     onSetPendingRealismMetadata(kSkipMinutesMeta, minutes);
     if (slept) onSetPendingRealismMetadata(kSkipSleptMeta, true);
     if (state.bodyBeatLongSkip) {
@@ -240,11 +233,7 @@ class TimeClockApplier {
     final clockBefore = state.clock;
     var moved = false;
     final namedHolds = state.namedReconcileExact && !newDay && !continuousInstant && (minutes == null || minutes <= 0);
-    final m = StoryClock.resolvedElapsedMinutes(
-      minutes: minutes,
-      newDay: newDay,
-      continuousInstant: continuousInstant || namedHolds,
-    );
+    final m = StoryClock.resolvedElapsedMinutes(minutes: minutes, newDay: newDay, continuousInstant: continuousInstant || namedHolds);
     if (m > 0 || newDay) state.namedReconcileExact = false;
     if (m > 0) {
       state.clock = state.clock.add(Duration(minutes: m));
@@ -268,20 +257,9 @@ class TimeClockApplier {
     }
     if (!stalled) {
       final jumped = newDay ? state.clock.difference(clockBefore).inMinutes : m;
-      state.noteBodyBeat(
-        minutes: jumped,
-        nextMorning: newDay,
-        isSkip: false,
-        offScreen: newDay,
-        slept: newDay && jumped >= kRestedSleepMinutes,
-      );
+      state.noteBodyBeat(minutes: jumped, nextMorning: newDay, isSkip: false, offScreen: newDay, slept: newDay && jumped >= kRestedSleepMinutes);
     } else {
-      state.noteBodyBeat(
-        minutes: state.clock.difference(stallFrom!).inMinutes,
-        nextMorning: false,
-        isSkip: false,
-        offScreen: false,
-      );
+      state.noteBodyBeat(minutes: state.clock.difference(stallFrom!).inMinutes, nextMorning: false, isSkip: false, offScreen: false);
     }
     debugPrint('[Realism:Time] committed $m min');
     await onDayChanged(dayBefore);

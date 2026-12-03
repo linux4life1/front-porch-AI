@@ -15,13 +15,7 @@ class GroupAlternateGreetingsEditor extends StatefulWidget {
   final void Function(List<String> greetings, List<GreetingRealismSeed?> seeds) onChanged;
   final bool showNeeds;
 
-  const GroupAlternateGreetingsEditor({
-    super.key,
-    required this.greetings,
-    required this.seeds,
-    required this.onChanged,
-    this.showNeeds = true,
-  });
+  const GroupAlternateGreetingsEditor({super.key, required this.greetings, required this.seeds, required this.onChanged, this.showNeeds = true});
 
   @override
   State<GroupAlternateGreetingsEditor> createState() => _GroupAlternateGreetingsEditorState();
@@ -89,10 +83,7 @@ class _GroupAlternateGreetingsEditorState extends State<GroupAlternateGreetingsE
         if (_controllers.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'No alternate greetings yet',
-              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
-            ),
+            child: Text('No alternate greetings yet', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13)),
           ),
         for (var i = 0; i < _controllers.length; i++) ...[
           const SizedBox(height: 10),
@@ -104,10 +95,7 @@ class _GroupAlternateGreetingsEditorState extends State<GroupAlternateGreetingsE
                   controller: _controllers[i],
                   maxLines: 4,
                   onChanged: (_) => _emit(),
-                  decoration: InputDecoration(
-                    labelText: 'Greeting ${i + 2}',
-                    hintText: 'Another way the scene opens...',
-                  ),
+                  decoration: InputDecoration(labelText: 'Greeting ${i + 2}', hintText: 'Another way the scene opens...'),
                 ),
               ),
               IconButton(

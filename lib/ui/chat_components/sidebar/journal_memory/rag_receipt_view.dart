@@ -18,8 +18,7 @@
 
 import 'package:flutter/material.dart';
 
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show kRagReceiptError, kRagReceiptNotOperational, kRagReceiptOk, kRagReceiptSkippedNoCues;
+import 'package:front_porch_ai/services/chat/chat.dart' show kRagReceiptError, kRagReceiptNotOperational, kRagReceiptOk, kRagReceiptSkippedNoCues;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 
@@ -89,10 +88,7 @@ class RagReceiptView extends StatelessWidget {
   }
 
   static String _countsSuffix(int trimmed, int deduped) {
-    final parts = [
-      if (trimmed > 0) '$trimmed trimmed for space',
-      if (deduped > 0) '$deduped already covered by the journal',
-    ];
+    final parts = [if (trimmed > 0) '$trimmed trimmed for space', if (deduped > 0) '$deduped already covered by the journal'];
     return parts.isEmpty ? '' : ' (${parts.join(', ')})';
   }
 

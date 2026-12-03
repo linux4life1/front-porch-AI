@@ -134,9 +134,7 @@ class AmbitionService {
 
       final tagged = servedAmbition != null && open.contains(servedAmbition) ? servedAmbition : null;
 
-      final numbered = [
-        for (var i = 0; i < open.length; i++) '${i + 1}. ${open[i]} (${stageWord(progress[open[i]] ?? 0)})',
-      ].join('\n');
+      final numbered = [for (var i = 0; i < open.length; i++) '${i + 1}. ${open[i]} (${stageWord(progress[open[i]] ?? 0)})'].join('\n');
       final raw = await fireEval(
         tagged != null
             ? '$characterName just completed: "$objectiveText"\n\n'
@@ -164,14 +162,7 @@ class AmbitionService {
       final ambition = tagged ?? open[idx - 1];
       final before = progress[ambition] ?? 0;
       final after = (before + amount).clamp(0, 100);
-      await _writeProgress(
-        sessionId: sessionId,
-        characterId: characterId,
-        ambition: ambition,
-        progress: after,
-        storyDay: storyDay,
-        storyClock: storyClock,
-      );
+      await _writeProgress(sessionId: sessionId, characterId: characterId, ambition: ambition, progress: after, storyDay: storyDay, storyClock: storyClock);
       progress[ambition] = after;
       debugPrint('[Ambitions] "$ambition": $before → $after (via "$objectiveText")');
 

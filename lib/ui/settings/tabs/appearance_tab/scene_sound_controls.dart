@@ -52,11 +52,7 @@ class _SceneSoundControlsState extends State<SceneSoundControls> {
           children: [
             Semantics(
               label: 'Scene sound',
-              child: Switch(
-                key: const ValueKey('appearance-scene-sound'),
-                value: on,
-                onChanged: appearance.setSceneSound,
-              ),
+              child: Switch(key: const ValueKey('appearance-scene-sound'), value: on, onChanged: appearance.setSceneSound),
             ),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 180),

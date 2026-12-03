@@ -44,19 +44,10 @@ class MoodState {
 
   int get intensityRank => moodIntensityRank(intensity);
 
-  MoodState copyWith({String? label, String? intensity, String? cause, int? held}) => MoodState(
-    label: label ?? this.label,
-    intensity: intensity ?? this.intensity,
-    cause: cause ?? this.cause,
-    held: held ?? this.held,
-  );
+  MoodState copyWith({String? label, String? intensity, String? cause, int? held}) =>
+      MoodState(label: label ?? this.label, intensity: intensity ?? this.intensity, cause: cause ?? this.cause, held: held ?? this.held);
 
-  Map<String, dynamic> toStamp() => {
-    kMoodStampLabel: label,
-    kMoodStampIntensity: intensity,
-    kMoodStampCause: cause,
-    kMoodStampHeld: held,
-  };
+  Map<String, dynamic> toStamp() => {kMoodStampLabel: label, kMoodStampIntensity: intensity, kMoodStampCause: cause, kMoodStampHeld: held};
 
   static MoodState fromStamp(Map<dynamic, dynamic>? stamp, MoodState fallback) {
     if (stamp == null) return fallback;
@@ -74,12 +65,7 @@ class MoodState {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is MoodState &&
-      other.label == label &&
-      other.intensity == intensity &&
-      other.cause == cause &&
-      other.held == held;
+  bool operator ==(Object other) => other is MoodState && other.label == label && other.intensity == intensity && other.cause == cause && other.held == held;
 
   @override
   int get hashCode => Object.hash(label, intensity, cause, held);
@@ -121,20 +107,10 @@ MoodChange? parseMoodChange(Object? raw) {
   if (text.startsWith('stok') || text.startsWith('fed')) {
     return MoodChange.stoked;
   }
-  if (text.startsWith('held') ||
-      text.startsWith('hold') ||
-      text.startsWith('same') ||
-      text == 'yes' ||
-      text == 'y' ||
-      text == 'true') {
+  if (text.startsWith('held') || text.startsWith('hold') || text.startsWith('same') || text == 'yes' || text == 'y' || text == 'true') {
     return MoodChange.held;
   }
-  if (text.startsWith('mov') ||
-      text.startsWith('chang') ||
-      text.startsWith('new') ||
-      text == 'no' ||
-      text == 'n' ||
-      text == 'false') {
+  if (text.startsWith('mov') || text.startsWith('chang') || text.startsWith('new') || text == 'no' || text == 'n' || text == 'false') {
     return MoodChange.moved;
   }
   return null;
@@ -146,12 +122,7 @@ String cleanMoodCause(String? raw) {
   text = text.replaceAll(RegExp(r'''^["'“”‘’]+|["'“”‘’]+$'''), '').trim();
   text = text.replaceAll(RegExp(r'[.。]+$'), '').trim();
   final lower = text.toLowerCase();
-  if (lower.isEmpty ||
-      lower == 'none' ||
-      lower == 'n/a' ||
-      lower == 'null' ||
-      lower == 'nothing' ||
-      lower == 'unknown') {
+  if (lower.isEmpty || lower == 'none' || lower == 'n/a' || lower == 'null' || lower == 'nothing' || lower == 'unknown') {
     return '';
   }
   final words = text.split(' ');
@@ -235,9 +206,7 @@ MoodState applyMoodJudge({required MoodState stored, required MoodJudgeResult ju
       if (judgedLabel == 'neutral') return const MoodState(label: 'neutral');
       return MoodState(
         label: judgedLabel,
-        intensity: moodIntensityWord(
-          judgedRank > 0 ? judgedRank : (stored.intensityRank > 0 ? stored.intensityRank : 2),
-        ),
+        intensity: moodIntensityWord(judgedRank > 0 ? judgedRank : (stored.intensityRank > 0 ? stored.intensityRank : 2)),
         cause: judgedCause,
         held: 0,
       );
@@ -253,12 +222,7 @@ MoodState applyMoodJudge({required MoodState stored, required MoodJudgeResult ju
       final current = stored.intensityRank > 0 ? stored.intensityRank : 2;
       final eased = easedMoodRank(current, held);
       final rank = judgedRank > 0 && judgedRank < eased ? judgedRank : eased;
-      return MoodState(
-        label: stored.label,
-        intensity: moodIntensityWord(rank),
-        cause: stored.cause.isNotEmpty ? stored.cause : judgedCause,
-        held: held,
-      );
+      return MoodState(label: stored.label, intensity: moodIntensityWord(rank), cause: stored.cause.isNotEmpty ? stored.cause : judgedCause, held: held);
   }
 }
 

@@ -24,12 +24,7 @@ class OutputSanitizerRule {
 
   const OutputSanitizerRule({required this.id, required this.find, required this.replace, this.stopAfterMatch = false});
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'find': find,
-    'replace': replace,
-    if (stopAfterMatch) 'stop_after_match': true,
-  };
+  Map<String, dynamic> toJson() => {'id': id, 'find': find, 'replace': replace, if (stopAfterMatch) 'stop_after_match': true};
 
   factory OutputSanitizerRule.fromJson(Map<String, dynamic> json) => OutputSanitizerRule(
     id: json['id'] as int? ?? 0,
@@ -43,12 +38,7 @@ class OutputSanitizerRule {
     if (rules.map((r) => r.id).toSet().length == rules.length) return rules;
     return [
       for (var i = 0; i < rules.length; i++)
-        OutputSanitizerRule(
-          id: i,
-          find: rules[i].find,
-          replace: rules[i].replace,
-          stopAfterMatch: rules[i].stopAfterMatch,
-        ),
+        OutputSanitizerRule(id: i, find: rules[i].find, replace: rules[i].replace, stopAfterMatch: rules[i].stopAfterMatch),
     ];
   }
 

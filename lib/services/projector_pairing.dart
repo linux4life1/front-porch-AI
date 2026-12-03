@@ -31,10 +31,7 @@ class ProjectorPairing {
     }
     return {
       for (final t in completed)
-        if (t.repoId != null &&
-            projectors.containsKey(t.repoId) &&
-            GgufSplit.isListedModel(t.filename) &&
-            !existing.containsKey(t.targetPath))
+        if (t.repoId != null && projectors.containsKey(t.repoId) && GgufSplit.isListedModel(t.filename) && !existing.containsKey(t.targetPath))
           t.targetPath: projectors[t.repoId]!,
     };
   }

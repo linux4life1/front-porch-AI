@@ -48,13 +48,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         CustomPaint(
-          painter: _PorchSkyPainter(
-            amber: amber,
-            honey: honey,
-            terra: terra,
-            chaos: chaos,
-            bg: AppColors.backgroundOf(context),
-          ),
+          painter: _PorchSkyPainter(amber: amber, honey: honey, terra: terra, chaos: chaos, bg: AppColors.backgroundOf(context)),
         ),
         for (final s in _sparks)
           Align(
@@ -82,13 +76,7 @@ class WaifuHomeAtmosphere extends StatelessWidget {
 }
 
 class _PorchSkyPainter extends CustomPainter {
-  const _PorchSkyPainter({
-    required this.amber,
-    required this.honey,
-    required this.terra,
-    required this.chaos,
-    required this.bg,
-  });
+  const _PorchSkyPainter({required this.amber, required this.honey, required this.terra, required this.chaos, required this.bg});
 
   final Color amber;
   final Color honey;
@@ -117,6 +105,5 @@ class _PorchSkyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PorchSkyPainter old) =>
-      old.amber != amber || old.honey != honey || old.terra != terra || old.chaos != chaos || old.bg != bg;
+  bool shouldRepaint(covariant _PorchSkyPainter old) => old.amber != amber || old.honey != honey || old.terra != terra || old.chaos != chaos || old.bg != bg;
 }

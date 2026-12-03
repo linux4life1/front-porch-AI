@@ -57,27 +57,14 @@ class PocketsRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         if (pockets.worn.isNotEmpty || onAdd != null)
-          _group(
-            context,
-            'Wearing',
-            pockets.worn,
-            section: PocketSection.worn,
-            emptyAction: pockets.worn.isEmpty && onAdd != null ? 'Put clothes on' : null,
-          ),
+          _group(context, 'Wearing', pockets.worn, section: PocketSection.worn, emptyAction: pockets.worn.isEmpty && onAdd != null ? 'Put clothes on' : null),
         if (pockets.carrying.isNotEmpty) _group(context, 'Carrying', pockets.carrying, section: PocketSection.carrying),
         if (aside.isNotEmpty) _group(context, 'Set aside', aside, section: PocketSection.setAside, dimmed: true),
       ],
     );
   }
 
-  Widget _group(
-    BuildContext context,
-    String label,
-    List<PocketItem> items, {
-    required PocketSection section,
-    bool dimmed = false,
-    String? emptyAction,
-  }) {
+  Widget _group(BuildContext context, String label, List<PocketItem> items, {required PocketSection section, bool dimmed = false, String? emptyAction}) {
     final amber = AppColors.porchAmberOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
@@ -86,12 +73,7 @@ class PocketsRow extends StatelessWidget {
         children: [
           Text(
             label.toUpperCase(),
-            style: TextStyle(
-              fontSize: 9,
-              letterSpacing: 0.8,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontSize: 9, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context)),
           ),
           const SizedBox(height: 3),
           Wrap(
@@ -127,10 +109,7 @@ class PocketsRow extends StatelessWidget {
                           items[i].display,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            color: dimmed ? AppColors.textSecondary(context) : AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 10.5, color: dimmed ? AppColors.textSecondary(context) : AppColors.textPrimary(context)),
                         ),
                       ),
                       if (onRemove != null)

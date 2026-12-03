@@ -150,9 +150,7 @@ class StorySetupDraft {
       final name = charRepo.characters.where((c) => c.dbId == id).map((c) => c.name).firstOrNull;
       chatSource = StoryChatSource(
         characterId: id,
-        characterName: groupId != null
-            ? (project.chatGroupName.isEmpty ? 'the group' : project.chatGroupName)
-            : name ?? 'the chat',
+        characterName: groupId != null ? (project.chatGroupName.isEmpty ? 'the group' : project.chatGroupName) : name ?? 'the chat',
         sessionId: project.chatHistorySessionIds.first,
         recap: '',
         userName: '',
@@ -278,11 +276,7 @@ class StorySetupDraft {
 
 const storyRoleOptions = ['Protagonist', 'Antagonist', 'Supporting', 'Love Interest', 'Mentor'];
 
-const storyPovOptions = {
-  'First Person': 'First person',
-  'Third Person Limited': 'Third person, close',
-  'Third Person Omniscient': 'Third person, wide',
-};
+const storyPovOptions = {'First Person': 'First person', 'Third Person Limited': 'Third person, close', 'Third Person Omniscient': 'Third person, wide'};
 
 const storyGenreOptions = [
   'Fantasy',
@@ -339,8 +333,4 @@ const storyDialogueOptions = {'Sparse': 'Sparse', 'Balanced': 'Balanced', 'Dialo
 
 const storyMaturityOptions = {'Clean': 'All ages', 'Mature': 'Mature', 'Explicit': '18+'};
 
-const storyTierOptions = {
-  PromptTier.frontier: 'Full detail',
-  PromptTier.largLocal: 'Rich',
-  PromptTier.smallLocal: 'Simplified',
-};
+const storyTierOptions = {PromptTier.frontier: 'Full detail', PromptTier.largLocal: 'Rich', PromptTier.smallLocal: 'Simplified'};

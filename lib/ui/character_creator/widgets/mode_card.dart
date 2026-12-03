@@ -40,10 +40,7 @@ class ModeCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isSelected ? accentColor.withValues(alpha: 0.08) : StudioColors.cardOf(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: isSelected ? accentColor : StudioColors.lineOf(context),
-              width: isSelected ? 2 : 1,
-            ),
+            border: Border.all(color: isSelected ? accentColor : StudioColors.lineOf(context), width: isSelected ? 2 : 1),
           ),
           child: DefaultTextStyle.merge(
             style: const TextStyle(letterSpacing: 0, height: 1.2),
@@ -54,10 +51,7 @@ class ModeCard extends StatelessWidget {
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  decoration: BoxDecoration(color: accentColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
                   child: Icon(icon, color: accentColor, size: 28),
                 ),
                 Text(

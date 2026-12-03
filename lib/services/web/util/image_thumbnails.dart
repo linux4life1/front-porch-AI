@@ -34,11 +34,7 @@ class ThumbnailCache {
 
   Future<void> _generationGate = Future.value();
 
-  Future<shelf.Response> serve(
-    shelf.Request request,
-    File? file, {
-    String cacheControl = 'public, max-age=3600',
-  }) async {
+  Future<shelf.Response> serve(shelf.Request request, File? file, {String cacheControl = 'public, max-age=3600'}) async {
     if (file == null || !await file.exists()) {
       return shelf.Response.notFound('No avatar');
     }
@@ -58,9 +54,7 @@ class ThumbnailCache {
       body = thumb.bytes;
       contentType = thumb.contentType;
       etagBody = '$sourceMtime-$width-${contentType == 'image/jpeg' ? 'j' : 'p'}';
-      cacheControl = request.url.queryParameters.containsKey('v')
-          ? 'public, max-age=604800, immutable'
-          : 'public, max-age=604800';
+      cacheControl = request.url.queryParameters.containsKey('v') ? 'public, max-age=604800, immutable' : 'public, max-age=604800';
     }
 
     final etag = '"$etagBody"';
@@ -94,9 +88,7 @@ class ThumbnailCache {
       generated = await Isolate.run(() {
         final decoded = img.decodeImage(raw);
         if (decoded == null) return null;
-        final resized = decoded.width > width
-            ? img.copyResize(decoded, width: width, interpolation: img.Interpolation.average)
-            : decoded;
+        final resized = decoded.width > width ? img.copyResize(decoded, width: width, interpolation: img.Interpolation.average) : decoded;
         return _hasRealTransparency(resized)
             ? ThumbnailBytes(img.encodePng(resized), 'image/png')
             : ThumbnailBytes(img.encodeJpg(resized, quality: 82), 'image/jpeg');
@@ -120,7 +112,9 @@ class ThumbnailCache {
       await tmp.writeAsBytes(bytes, flush: true);
       await tmp.rename(out.path);
       if (await sibling.exists()) await sibling.delete();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   int? _parseWidth(String? raw) {

@@ -27,8 +27,7 @@ String _stripThinkParts(String text) {
 
 String _squeeze(String text) => text.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
 
-String _dropCardImportLine(String text) =>
-    text.replaceAll(RegExp(r'Auto-imported from character card:.*?(?:\n|$)', caseSensitive: false), '');
+String _dropCardImportLine(String text) => text.replaceAll(RegExp(r'Auto-imported from character card:.*?(?:\n|$)', caseSensitive: false), '');
 
 String stripThinkForVisual(String text) {
   if (text.isEmpty) return text;

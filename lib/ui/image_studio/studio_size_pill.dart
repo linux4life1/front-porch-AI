@@ -6,13 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StudioSizePill extends StatelessWidget {
-  const StudioSizePill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-    this.tall = false,
-  });
+  const StudioSizePill({super.key, required this.label, required this.selected, required this.onPressed, this.tall = false});
 
   final String label;
   final bool selected;
@@ -28,9 +22,7 @@ class StudioSizePill extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: selected ? AppColors.onAccentOf(context) : accent,
         backgroundColor: selected ? accent : null,
-        padding: tall
-            ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10)
-            : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: tall ? const EdgeInsets.symmetric(horizontal: 16, vertical: 10) : const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         minimumSize: tall ? const Size(0, 40) : Size.zero,
         visualDensity: tall ? VisualDensity.standard : null,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

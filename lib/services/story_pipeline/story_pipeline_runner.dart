@@ -87,8 +87,7 @@ class StoryPipelineRunner {
 
   Future<void> runChatDistiller(StoryProject project) => guard(() => distiller.run(project));
 
-  Future<void> runStoryArchitect(StoryProject project) =>
-      guard(() => _studio(project) ? bible.bible(project) : quickPlanning.architect(project));
+  Future<void> runStoryArchitect(StoryProject project) => guard(() => _studio(project) ? bible.bible(project) : quickPlanning.architect(project));
 
   Future<void> runActStructurer(StoryProject project) => guard(() async {
     if (!_studio(project)) return quickPlanning.acts(project);
@@ -105,25 +104,15 @@ class StoryPipelineRunner {
     }
   });
 
-  Future<void> runBeatDirector(StoryProject project, int actIndex, int sceneIndex) => guard(
-    () => _studio(project)
-        ? structure.beats(project, actIndex, sceneIndex)
-        : quickPlanning.beats(project, actIndex, sceneIndex),
-  );
+  Future<void> runBeatDirector(StoryProject project, int actIndex, int sceneIndex) =>
+      guard(() => _studio(project) ? structure.beats(project, actIndex, sceneIndex) : quickPlanning.beats(project, actIndex, sceneIndex));
 
   Future<void> runDraftAndEdit(StoryProject project, int actIndex, int sceneIndex, int beatIndex) => guard(
-    () => _studio(project)
-        ? studioProse.writeBeat(project, actIndex, sceneIndex, beatIndex)
-        : quickProse.draftAndEdit(project, actIndex, sceneIndex, beatIndex),
+    () =>
+        _studio(project) ? studioProse.writeBeat(project, actIndex, sceneIndex, beatIndex) : quickProse.draftAndEdit(project, actIndex, sceneIndex, beatIndex),
   );
 
-  Future<void> rewriteBeat(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-    int beatIndex, {
-    String directive = '',
-  }) => guard(() async {
+  Future<void> rewriteBeat(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) => guard(() async {
     project.prose.remove(StoryProjectShape.beatKey(actIndex, sceneIndex, beatIndex));
     if (_studio(project)) {
       await studioProse.writeBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
@@ -132,11 +121,8 @@ class StoryPipelineRunner {
     }
   });
 
-  Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) => guard(
-    () => _studio(project)
-        ? studioProse.writeScene(project, actIndex, sceneIndex)
-        : quickProse.autoWriteScene(project, actIndex, sceneIndex),
-  );
+  Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) =>
+      guard(() => _studio(project) ? studioProse.writeScene(project, actIndex, sceneIndex) : quickProse.autoWriteScene(project, actIndex, sceneIndex));
 
   Future<void> generateFullAct(StoryProject project, int actIndex) =>
       guard(() => _studio(project) ? structure.fullAct(project, actIndex) : quickActs.fullAct(project, actIndex));
@@ -168,17 +154,11 @@ class StoryPipelineRunner {
     await bible.rewriteArc(project);
   });
 
-  Future<void> runCharacterInterview(StoryProject project, String name) =>
-      guard(() => bible.characterInterview(project, name));
+  Future<void> runCharacterInterview(StoryProject project, String name) => guard(() => bible.characterInterview(project, name));
 
   Future<void> planSequenceScenes(StoryProject project, int number) => guard(() => structure.scenes(project, number));
 
-  Future<void> runDirectorPlan(
-    StoryProject project,
-    String directive, {
-    required bool protectWrittenProse,
-    String refinement = '',
-  }) =>
+  Future<void> runDirectorPlan(StoryProject project, String directive, {required bool protectWrittenProse, String refinement = ''}) =>
       guard(() => director.plan(project, directive, protectWrittenProse: protectWrittenProse, refinement: refinement));
 
   Future<void> applyDirectorPlan(StoryProject project) => guard(() => directorApply.apply(project));
@@ -211,13 +191,9 @@ class StoryPipelineRunner {
       }
       final key = StoryProjectShape.sceneKey(next.act, next.index);
       if (project.beats[key]?.isEmpty ?? true) {
-        await (_studio(project)
-            ? structure.beats(project, next.act, next.index)
-            : quickPlanning.beats(project, next.act, next.index));
+        await (_studio(project) ? structure.beats(project, next.act, next.index) : quickPlanning.beats(project, next.act, next.index));
       }
-      await (_studio(project)
-          ? studioProse.writeScene(project, next.act, next.index)
-          : quickProse.autoWriteScene(project, next.act, next.index));
+      await (_studio(project) ? studioProse.writeScene(project, next.act, next.index) : quickProse.autoWriteScene(project, next.act, next.index));
       if (_studio(project)) {
         await memory.sequenceSummary(project, next.scene.sequence);
       }

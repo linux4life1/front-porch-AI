@@ -167,10 +167,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Append global prompt additions',
-                            style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
-                          ),
+                          child: Text('Append global prompt additions', style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context))),
                         ),
                         Switch(
                           value: _gen.promptAmendmentsEnabled ?? true,
@@ -249,8 +246,7 @@ class _ChatSettingsDialogState extends State<ChatSettingsDialog> {
                           ),
                           const SizedBox(width: 6),
                           Tooltip(
-                            message:
-                                'If any of these phrases appear during generation, the model backtracks and regenerates without them.',
+                            message: 'If any of these phrases appear during generation, the model backtracks and regenerates without them.',
                             child: Icon(Icons.info_outline, size: 16, color: AppColors.textTertiary(context)),
                           ),
                         ],

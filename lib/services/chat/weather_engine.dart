@@ -46,8 +46,7 @@ class DailyWeather {
   const DailyWeather({required this.condition, required this.temp, required this.season});
 
   @override
-  bool operator ==(Object other) =>
-      other is DailyWeather && other.condition == condition && other.temp == temp && other.season == season;
+  bool operator ==(Object other) => other is DailyWeather && other.condition == condition && other.temp == temp && other.season == season;
 
   @override
   int get hashCode => Object.hash(condition, temp, season);
@@ -235,9 +234,7 @@ class WeatherEngine {
                 'open — plan for cover before it arrives.';
     }
     if (today.temp.isExtreme && !tomorrow.temp.isExtreme) {
-      return today.temp.rank < TempBand.cold.rank
-          ? 'The deep cold should finally break by tomorrow.'
-          : 'The lethal heat should finally ease by tomorrow.';
+      return today.temp.rank < TempBand.cold.rank ? 'The deep cold should finally break by tomorrow.' : 'The lethal heat should finally ease by tomorrow.';
     }
     const wet = {WeatherCondition.rain, WeatherCondition.storm, WeatherCondition.snow, WeatherCondition.fog};
     final from = today.condition;

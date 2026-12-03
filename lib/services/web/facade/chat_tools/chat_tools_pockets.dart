@@ -43,13 +43,7 @@ class ChatToolsPockets {
     _notify();
   }
 
-  Future<void> addPocketItem({
-    String? participantId,
-    required String section,
-    required String name,
-    bool gift = false,
-    bool correction = false,
-  }) async {
+  Future<void> addPocketItem({String? participantId, required String section, required String name, bool gift = false, bool correction = false}) async {
     final focused = _ctx.focusedParticipant(participantId);
     if (_ctx.isGuestFocus(focused)) return;
     final card = _ctx.growthOwner(participantId)?.card ?? _chat.activeCharacter;
@@ -61,13 +55,7 @@ class ChatToolsPockets {
       _ => null,
     };
     if (target == null || name.trim().isEmpty) return;
-    await _chat.addPocketItem(
-      _chat.characterIdFor(card),
-      section: target,
-      name: name,
-      gift: gift,
-      correction: correction,
-    );
+    await _chat.addPocketItem(_chat.characterIdFor(card), section: target, name: name, gift: gift, correction: correction);
     _notify();
   }
 
@@ -80,13 +68,7 @@ class ChatToolsPockets {
       for (final card in await _chat.journalStore.cardsFor(sessionId, owner.id)) {
         if (card.category != 'item') continue;
         final (day, _) = JournalStore.stampOf(card);
-        rows.add({
-          'id': card.id,
-          'content': card.content,
-          'pinned': card.pinned,
-          'storyDay': day,
-          'item': JournalPhysics.itemOf(card),
-        });
+        rows.add({'id': card.id, 'content': card.content, 'pinned': card.pinned, 'storyDay': day, 'item': JournalPhysics.itemOf(card)});
       }
     }
     return {'owner': owner?.id, 'ownerName': owner?.name, 'belongings': rows};

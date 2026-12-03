@@ -59,9 +59,7 @@ void applyCharacterFields(CharacterCard card, Map<String, dynamic> fields, {requ
     card.lorebook = buildLorebookFromJson(fields['lorebook']);
   }
   final silent = card.frontPorchExtensions?.needsSimChoice == null;
-  final realismFields = silent && fields['needsSimEnabled'] == needsSimDefault
-      ? (Map<String, dynamic>.of(fields)..remove('needsSimEnabled'))
-      : fields;
+  final realismFields = silent && fields['needsSimEnabled'] == needsSimDefault ? (Map<String, dynamic>.of(fields)..remove('needsSimEnabled')) : fields;
   card.frontPorchExtensions = frontPorchFromFields(realismFields, base: card.frontPorchExtensions);
 }
 
@@ -82,10 +80,7 @@ CharacterCard? newCharacterFromFields(Map<String, dynamic> fields) {
     mesExample: fields['mesExample']?.toString() ?? '',
     systemPrompt: fields['systemPrompt']?.toString() ?? '',
     postHistoryInstructions: fields['postHistoryInstructions']?.toString() ?? '',
-    alternateGreetings: compactGreetingPairs(
-      greetingSlotsFromRaw(fields['alternateGreetings']),
-      parseGreetingSeeds(fields['greetingSeeds']),
-    ).greetings,
+    alternateGreetings: compactGreetingPairs(greetingSlotsFromRaw(fields['alternateGreetings']), parseGreetingSeeds(fields['greetingSeeds'])).greetings,
     tags: asStrList(fields['tags']),
     lorebook: buildLorebookFromJson(fields['lorebook']),
     frontPorchExtensions: fpExt,

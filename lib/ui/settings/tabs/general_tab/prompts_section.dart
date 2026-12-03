@@ -82,12 +82,7 @@ class _MacroChip extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: TextStyle(
-          fontSize: 11,
-          fontFamily: 'monospace',
-          fontWeight: FontWeight.w600,
-          color: AppColors.porchAmberOf(context),
-        ),
+        style: TextStyle(fontSize: 11, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
       ),
     );
   }

@@ -82,12 +82,7 @@ Future<Set<String>> _pendingFadeIds(GrowthMilestones? milestones, String session
   return ids;
 }
 
-Future<Map<String, List<int>>> _copesNotYetWorn(
-  GrowthStore store,
-  String sessionId,
-  String ownerId,
-  Map<String, List<int>> copes,
-) async {
+Future<Map<String, List<int>>> _copesNotYetWorn(GrowthStore store, String sessionId, String ownerId, Map<String, List<int>> copes) async {
   final byId = {for (final ring in await store.ringsFor(sessionId, ownerId)) ring.id: ring};
   final fresh = <String, List<int>>{};
   for (final entry in copes.entries) {

@@ -20,16 +20,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/group_lite.dart';
 import 'package:front_porch_ai/services/chat/relationship_tiers.dart';
 
-typedef GroupFeeling = ({
-  String memberId,
-  String name,
-  int score,
-  int tier,
-  String tierName,
-
-  int target,
-  double progress,
-});
+typedef GroupFeeling = ({String memberId, String name, int score, int tier, String tierName, int target, double progress});
 
 class GroupDynamics {
   const GroupDynamics({required this.tracked, required this.feelings});

@@ -23,12 +23,7 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'create_group_chat_page.dart';
 
 class GroupWizardActions {
-  const GroupWizardActions({
-    required this.showSnack,
-    required this.createGroup,
-    required this.generateScenario,
-    required this.generateFirstMessage,
-  });
+  const GroupWizardActions({required this.showSnack, required this.createGroup, required this.generateScenario, required this.generateFirstMessage});
 
   final void Function(String message) showSnack;
   final Future<void> Function({bool enterChat}) createGroup;
@@ -76,9 +71,7 @@ class GroupWizardStepIndicator extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: dotColor,
-            border: isCurrent
-                ? Border.all(color: borderColor, width: 2)
-                : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
+            border: isCurrent ? Border.all(color: borderColor, width: 2) : Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)),
           ),
           child: Center(
             child: isActive && !isCurrent
@@ -93,12 +86,7 @@ class GroupWizardStepIndicator extends StatelessWidget {
   }
 
   Widget _stepLine(BuildContext context) {
-    return Container(
-      width: 24,
-      height: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.borderOf(context).withValues(alpha: 0.35),
-    );
+    return Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35));
   }
 }
 

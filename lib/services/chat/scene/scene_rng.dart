@@ -42,9 +42,5 @@ int fnv1a32(String s) {
   return h;
 }
 
-int sceneSeed({
-  required String sessionSeed,
-  required int dayCount,
-  required String daypart,
-  required String condition,
-}) => fnv1a32('$sessionSeed|day-$dayCount|$daypart|$condition');
+int sceneSeed({required String sessionSeed, required int dayCount, required String daypart, required String condition}) =>
+    fnv1a32('$sessionSeed|day-$dayCount|$daypart|$condition');

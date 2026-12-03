@@ -54,25 +54,15 @@ class VisionSupportResolver {
     return resolveRemote(apiUrl: apiUrl, apiKey: apiKey, modelName: modelName);
   }
 
-  Future<ModelApiCapabilities?> capabilitiesForRemote({
-    required String apiUrl,
-    required String apiKey,
-    required String modelName,
-  }) async {
+  Future<ModelApiCapabilities?> capabilitiesForRemote({required String apiUrl, required String apiKey, required String modelName}) async {
     if (apiUrl.isEmpty || modelName.isEmpty) return null;
     if (!isCapabilityMetadataProviderUrl(apiUrl)) return null;
     final key = '$apiUrl::$modelName';
     if (_capsCache.containsKey(key)) return _capsCache[key];
     final isNanoGpt = isNanoGptUrl(apiUrl);
     final base = apiUrl.endsWith('/') ? apiUrl.substring(0, apiUrl.length - 1) : apiUrl;
-    final entry = await _fetchModelEntry(
-      uri: Uri.parse(isNanoGpt ? '$base/models?detailed=true' : '$base/models'),
-      apiKey: apiKey,
-      modelName: modelName,
-    );
-    final caps = entry == null
-        ? null
-        : (isNanoGpt ? ModelApiCapabilities.fromNanoGptEntry(entry) : ModelApiCapabilities.fromOpenRouterEntry(entry));
+    final entry = await _fetchModelEntry(uri: Uri.parse(isNanoGpt ? '$base/models?detailed=true' : '$base/models'), apiKey: apiKey, modelName: modelName);
+    final caps = entry == null ? null : (isNanoGpt ? ModelApiCapabilities.fromNanoGptEntry(entry) : ModelApiCapabilities.fromOpenRouterEntry(entry));
     _capsCache[key] = caps;
     return caps;
   }
@@ -89,11 +79,7 @@ class VisionSupportResolver {
     return info;
   }
 
-  Future<VisionSupport> resolveRemote({
-    required String apiUrl,
-    required String apiKey,
-    required String modelName,
-  }) async {
+  Future<VisionSupport> resolveRemote({required String apiUrl, required String apiKey, required String modelName}) async {
     if (modelName.isEmpty || apiUrl.isEmpty) return VisionSupport.none;
     final key = '$apiUrl::$modelName';
     final cached = _remoteCache[key];
@@ -115,12 +101,7 @@ class VisionSupportResolver {
 
       final lmUri = originEndpointUri(apiUrl, 'api/v0/models');
       if (lmUri != null) {
-        final entry = await _fetchModelEntry(
-          uri: lmUri,
-          apiKey: apiKey,
-          modelName: modelName,
-          timeout: const Duration(seconds: 6),
-        );
+        final entry = await _fetchModelEntry(uri: lmUri, apiKey: apiKey, modelName: modelName, timeout: const Duration(seconds: 6));
         if (entry != null && (entry['type'] != null || entry['capabilities'] != null)) {
           final verdict = VisionSupport.fromApi(ModelApiCapabilities.fromLmStudioEntry(entry));
           _remoteCache[key] = verdict;
@@ -130,12 +111,7 @@ class VisionSupportResolver {
 
       final omlxUri = originEndpointUri(apiUrl, 'v1/models/status');
       if (omlxUri != null) {
-        final entry = await _fetchModelEntry(
-          uri: omlxUri,
-          apiKey: apiKey,
-          modelName: modelName,
-          timeout: const Duration(seconds: 6),
-        );
+        final entry = await _fetchModelEntry(uri: omlxUri, apiKey: apiKey, modelName: modelName, timeout: const Duration(seconds: 6));
         final omlxCaps = entry == null ? null : omlxCapabilitiesFromStatusEntry(entry);
         if (omlxCaps != null) {
           final verdict = VisionSupport.fromApi(omlxCaps);
@@ -166,9 +142,7 @@ class VisionSupportResolver {
         final presetMmproj = presetOwnsModel ? storage.backendSettings.kcppsMmprojPath : null;
         return VisionSupport.fromGguf(
           info,
-          mmprojConfigured:
-              (mmproj != null && mmproj.isNotEmpty && File(mmproj).existsSync()) ||
-              (presetMmproj != null && File(presetMmproj).existsSync()),
+          mmprojConfigured: (mmproj != null && mmproj.isNotEmpty && File(mmproj).existsSync()) || (presetMmproj != null && File(presetMmproj).existsSync()),
         );
       case BackendType.openRouter:
       case BackendType.omlx:
@@ -197,9 +171,7 @@ class VisionSupportResolver {
   }) async {
     final client = httpClientFactory();
     try {
-      final response = await client
-          .get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'})
-          .timeout(timeout);
+      final response = await client.get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}).timeout(timeout);
       if (response.statusCode != 200) return null;
 
       final body = jsonDecode(response.body);
@@ -235,9 +207,7 @@ class VisionSupportResolver {
     if (uri == null) return null;
     final client = httpClientFactory();
     try {
-      final response = await client
-          .get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'})
-          .timeout(const Duration(seconds: 6));
+      final response = await client.get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 6));
       if (response.statusCode != 200) return null;
       final caps = koboldCapabilitiesFromVersionBody(response.body);
       return caps == null ? null : VisionSupport.fromApi(caps);
@@ -272,20 +242,13 @@ class VisionSupportResolver {
         ],
       };
       final response = await client
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json', if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'},
-            body: jsonEncode(payload),
-          )
+          .post(uri, headers: {'Content-Type': 'application/json', if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}, body: jsonEncode(payload))
           .timeout(const Duration(seconds: 75));
 
       if (response.statusCode == 200) return true;
       if (response.statusCode >= 400 && response.statusCode < 500) {
         final lower = response.body.toLowerCase();
-        if (lower.contains('image') ||
-            lower.contains('vision') ||
-            lower.contains('modality') ||
-            lower.contains('multimodal')) {
+        if (lower.contains('image') || lower.contains('vision') || lower.contains('modality') || lower.contains('multimodal')) {
           return false;
         }
       }

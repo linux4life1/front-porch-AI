@@ -76,10 +76,7 @@ class BannedPhrasesEditor extends StatelessWidget {
         if (phraseCount > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '$phraseCount phrase${phraseCount == 1 ? '' : 's'} banned',
-              style: TextStyle(color: AppColors.porchHoneyOf(context), fontSize: 11),
-            ),
+            child: Text('$phraseCount phrase${phraseCount == 1 ? '' : 's'} banned', style: TextStyle(color: AppColors.porchHoneyOf(context), fontSize: 11)),
           ),
       ],
     );

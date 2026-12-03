@@ -108,11 +108,7 @@ ${protect ? '- PROTECT WRITTEN PROSE is ON. For scenes marked [written], use onl
     StudioContext.cast(p, tag: 'cast_list'),
     StudioContext.relationships(p),
     StudioContext.block('story_outline', outline(p)),
-    if (previousPlan != null)
-      StudioContext.block(
-        'previous_plan',
-        previousPlan.actions.map((a) => '- ${a.type.wire}: ${a.summary}').join('\n'),
-      ),
+    if (previousPlan != null) StudioContext.block('previous_plan', previousPlan.actions.map((a) => '- ${a.type.wire}: ${a.summary}').join('\n')),
     if (refinement.trim().isNotEmpty) StudioContext.block('refinement_request', refinement),
     if (refinement.trim().isNotEmpty)
       'Revise <previous_plan>: keep what the author did not ask to change '
@@ -144,15 +140,12 @@ ${protect ? '- PROTECT WRITTEN PROSE is ON. For scenes marked [written], use onl
 
   static String review(StoryProject p, DirectorPlan plan) => StudioContext.join([
     reviewRole,
-    StudioContext.block(
-      'review_criteria',
-      '''
+    StudioContext.block('review_criteria', '''
 1. Would the plan contradict something the story has already established (who knows what, where people are, what has happened)?
 2. Does it leave the change half done — a secret planted but never revealed, a character removed but still in scenes?
 3. Do the actions contradict each other?
 
-PASS when the plan would leave the story consistent. FAIL only for a real contradiction or a clearly missing step, and say which.''',
-    ),
+PASS when the plan would leave the story consistent. FAIL only for a real contradiction or a clearly missing step, and say which.'''),
     StudioContext.block('author_request', plan.directive),
     StudioContext.block('consistency_notes', plan.consistencyNotes),
     StudioContext.block('story_outline', outline(p)),

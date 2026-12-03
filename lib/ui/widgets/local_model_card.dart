@@ -34,14 +34,7 @@ class LocalModelCard extends StatefulWidget {
 
   final VoidCallback? onOpenLocation;
 
-  const LocalModelCard({
-    super.key,
-    required this.model,
-    required this.availableVramMb,
-    required this.onDelete,
-    this.onSettings,
-    this.onOpenLocation,
-  });
+  const LocalModelCard({super.key, required this.model, required this.availableVramMb, required this.onDelete, this.onSettings, this.onOpenLocation});
 
   @override
   State<LocalModelCard> createState() => _LocalModelCardState();
@@ -67,9 +60,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
             decoration: BoxDecoration(
               color: AppColors.isLight(context)
                   ? AppColors.cardOf(context)
-                  : (_isHovered
-                        ? AppColors.porchAmberOf(context).withValues(alpha: 0.12)
-                        : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
+                  : (_isHovered ? AppColors.porchAmberOf(context).withValues(alpha: 0.12) : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
@@ -79,10 +70,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
                   child: const Icon(Icons.storage_rounded, color: DownloadStatusColors.downloading, size: 22),
                 ),
                 const SizedBox(width: 12),
@@ -96,17 +84,9 @@ class _LocalModelCardState extends State<LocalModelCard> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: ModelColors.quantOf(
-                                context,
-                                widget.model.quantType.colorCategory,
-                              ).withValues(alpha: 0.15),
+                              color: ModelColors.quantOf(context, widget.model.quantType.colorCategory).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                color: ModelColors.quantOf(
-                                  context,
-                                  widget.model.quantType.colorCategory,
-                                ).withValues(alpha: 0.3),
-                              ),
+                              border: Border.all(color: ModelColors.quantOf(context, widget.model.quantType.colorCategory).withValues(alpha: 0.3)),
                             ),
                             child: Text(
                               widget.model.quantType.label,
@@ -122,11 +102,7 @@ class _LocalModelCardState extends State<LocalModelCard> {
                           Expanded(
                             child: Text(
                               widget.model.filename,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -148,26 +124,16 @@ class _LocalModelCardState extends State<LocalModelCard> {
                       ),
                       const SizedBox(height: 8),
 
-                      if (!vramKnown)
-                        Text(
-                          kGraphicsMemoryUnknown,
-                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
-                        ),
+                      if (!vramKnown) Text(kGraphicsMemoryUnknown, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
                       if (vramKnown) ...[
                         Container(
                           height: 4,
-                          decoration: BoxDecoration(
-                            color: InkColors.trackOf(context),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+                          decoration: BoxDecoration(color: InkColors.trackOf(context), borderRadius: BorderRadius.circular(2)),
                           child: FractionallySizedBox(
                             alignment: Alignment.centerLeft,
                             widthFactor: usagePercent,
                             child: Container(
-                              decoration: BoxDecoration(
-                                color: _getUsageColor(usagePercent),
-                                borderRadius: BorderRadius.circular(2),
-                              ),
+                              decoration: BoxDecoration(color: _getUsageColor(usagePercent), borderRadius: BorderRadius.circular(2)),
                             ),
                           ),
                         ),

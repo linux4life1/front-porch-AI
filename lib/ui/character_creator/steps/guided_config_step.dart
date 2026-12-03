@@ -63,11 +63,7 @@ class GuidedConfigStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CreatorConfigHeader(
-                state: state,
-                title: 'Guided Character Creator',
-                intro: 'Write your vision in your own words. The AI fleshes out the rest.',
-              ),
+              CreatorConfigHeader(state: state, title: 'Guided Character Creator', intro: 'Write your vision in your own words. The AI fleshes out the rest.'),
               const SizedBox(height: 16),
 
               _sectionHeading(
@@ -88,12 +84,7 @@ class GuidedConfigStep extends StatelessWidget {
                 onChanged: (_) => _saveSoon(),
               ),
               const SizedBox(height: 16),
-              AgeGenderRow(
-                ageController: state.ageController,
-                genderController: state.sexController,
-                genderLabel: 'Sex',
-                onChanged: _saveSoon,
-              ),
+              AgeGenderRow(ageController: state.ageController, genderController: state.sexController, genderLabel: 'Sex', onChanged: _saveSoon),
               const SizedBox(height: 4),
 
               CreatorSectionCard(
@@ -299,8 +290,7 @@ class GuidedConfigStep extends StatelessWidget {
                       accent: guidedAccent,
                       label: 'Sexual Personality',
                       controller: state.guidedNsfwPersonalityController,
-                      hint:
-                          "How do they act during intimacy? e.g. 'Giggly and playful, hides their face when embarrassed'",
+                      hint: "How do they act during intimacy? e.g. 'Giggly and playful, hides their face when embarrassed'",
                       maxLines: 2,
                       isNsfw: true,
                       onChanged: _saveSoon,
@@ -318,9 +308,7 @@ class GuidedConfigStep extends StatelessWidget {
 
               const SizedBox(height: 24),
 
-              if (state.guidedVisionController.text.trim().isNotEmpty &&
-                  state.guidedVisionController.text.trim().length < 20)
-                _validationTip(context),
+              if (state.guidedVisionController.text.trim().isNotEmpty && state.guidedVisionController.text.trim().length < 20) _validationTip(context),
             ],
           ),
         ),

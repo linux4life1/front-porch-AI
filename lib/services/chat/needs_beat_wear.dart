@@ -106,12 +106,7 @@ class NeedsBeatWear {
       if (before.isEmpty) return BeatWear.none;
       final carry = Map<String, double>.from(_needsSimulation.wearCarry);
       final taken = _needsSimulation.applyTimeWear(points: points, carry: carry, offScreen: false);
-      return BeatWear(
-        speakerTaken: taken,
-        before: {id: before},
-        after: {id: Map<String, int>.from(_needsSimulation.vector)},
-        carryBefore: {id: carry},
-      );
+      return BeatWear(speakerTaken: taken, before: {id: before}, after: {id: Map<String, int>.from(_needsSimulation.vector)}, carryBefore: {id: carry});
     }
     final stored = _scope.groups.needsOf(id);
     if (stored.isEmpty) return BeatWear.none;
@@ -124,12 +119,7 @@ class NeedsBeatWear {
     }
     _scope.groups.setNeeds(id, worn);
     final taken = _needsSimulation.applyTimeWear(points: points, carry: carry, offScreen: false);
-    return BeatWear(
-      speakerTaken: taken,
-      before: {id: Map<String, int>.from(stored)},
-      after: {id: worn},
-      carryBefore: {id: carry},
-    );
+    return BeatWear(speakerTaken: taken, before: {id: Map<String, int>.from(stored)}, after: {id: worn}, carryBefore: {id: carry});
   }
 
   BeatWear group(int minutes, {required bool offScreen, required bool lived, bool rested = false}) {

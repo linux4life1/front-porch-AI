@@ -30,17 +30,9 @@ List<Widget> homeToolbarSelectionChildren(
   required VoidCallback onCancelSelection,
 }) {
   final theme = Theme.of(context).textTheme;
-  final accent = TextButton.styleFrom(
-    foregroundColor: AppColors.porchAmberOf(context),
-    visualDensity: VisualDensity.compact,
-  );
+  final accent = TextButton.styleFrom(foregroundColor: AppColors.porchAmberOf(context), visualDensity: VisualDensity.compact);
   return [
-    IconButton(
-      icon: const Icon(Icons.close),
-      tooltip: 'Cancel selection',
-      visualDensity: VisualDensity.compact,
-      onPressed: onCancelSelection,
-    ),
+    IconButton(icon: const Icon(Icons.close), tooltip: 'Cancel selection', visualDensity: VisualDensity.compact, onPressed: onCancelSelection),
     const SizedBox(width: 8),
     Flexible(
       child: Text.rich(

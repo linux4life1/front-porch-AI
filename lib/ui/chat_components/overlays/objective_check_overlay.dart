@@ -45,8 +45,7 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay> with Ticke
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
-      ..repeat(reverse: true);
+    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat(reverse: true);
     _rotateController = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
     _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 400))..forward();
     _pulse = CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut);
@@ -105,11 +104,7 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay> with Ticke
                         if (widget.onMinimize != null)
                           Align(
                             alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: widget.onMinimize,
-                              icon: const Icon(Icons.minimize),
-                              label: const Text('Minimize evaluation'),
-                            ),
+                            child: TextButton.icon(onPressed: widget.onMinimize, icon: const Icon(Icons.minimize), label: const Text('Minimize evaluation')),
                           ),
                         Container(
                           padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
@@ -165,33 +160,17 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay> with Ticke
                                   children: [
                                     Text(
                                       'Objective Engine',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary(context),
-                                        letterSpacing: 0.3,
-                                      ),
+                                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context), letterSpacing: 0.3),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       'Evaluating objective & task completion',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary(context),
-                                        letterSpacing: 0.2,
-                                      ),
+                                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context), letterSpacing: 0.2),
                                     ),
                                   ],
                                 ),
                               ),
-                              SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  color: accentColor.withValues(alpha: 0.6),
-                                  strokeWidth: 1.8,
-                                ),
-                              ),
+                              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: accentColor.withValues(alpha: 0.6), strokeWidth: 1.8)),
                             ],
                           ),
                         ),
@@ -212,11 +191,7 @@ class ObjectiveCheckOverlayState extends State<ObjectiveCheckOverlay> with Ticke
                             builder: (_, _) => Text(
                               'Reviewing recent conversation to determine\nif objectives or tasks have been fulfilled...',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textPrimary(context).withValues(alpha: 0.35 + 0.15 * _pulse.value),
-                                height: 1.65,
-                              ),
+                              style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context).withValues(alpha: 0.35 + 0.15 * _pulse.value), height: 1.65),
                             ),
                           ),
                         ),

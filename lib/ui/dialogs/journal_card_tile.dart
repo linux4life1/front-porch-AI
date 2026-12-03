@@ -58,11 +58,7 @@ class JournalCardTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: card.pinned
-              ? AppColors.porchHoneyOf(context).withValues(alpha: 0.5)
-              : AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: card.pinned ? AppColors.porchHoneyOf(context).withValues(alpha: 0.5) : AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,11 +77,7 @@ class JournalCardTile extends StatelessWidget {
               children: [
                 Text(
                   card.content,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.35,
-                    color: faded ? AppColors.textTertiary(context) : AppColors.textPrimary(context),
-                  ),
+                  style: TextStyle(fontSize: 12.5, height: 1.35, color: faded ? AppColors.textTertiary(context) : AppColors.textPrimary(context)),
                 ),
                 if (feeling != null || faded) ...[
                   const SizedBox(height: 3),
@@ -96,11 +88,7 @@ class JournalCardTile extends StatelessWidget {
                           child: Text(
                             feeling,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontStyle: FontStyle.italic,
-                              color: AppColors.textTertiary(context),
-                            ),
+                            style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                           ),
                         ),
                       if (faded) ...[

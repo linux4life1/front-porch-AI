@@ -28,15 +28,7 @@ import 'settings_base.dart';
 export 'image_gen/comfy_ui_url_prefs.dart' show kDefaultComfyUiUrl;
 export 'image_gen/studio_recent_prefs.dart';
 
-class ImageGenSettings
-    with
-        SettingsBase,
-        ImageGenRemotePrefs,
-        ComfyUiUrlPrefs,
-        ComfyShiftPrefs,
-        DrawThingsGrpcPrefs,
-        ImageGenEditKnobPrefs,
-        StudioRecentPrefs {
+class ImageGenSettings with SettingsBase, ImageGenRemotePrefs, ComfyUiUrlPrefs, ComfyShiftPrefs, DrawThingsGrpcPrefs, ImageGenEditKnobPrefs, StudioRecentPrefs {
   bool _imageGenEnabled = true;
   String _imageGenBackend = 'remote'; // 'remote', 'a1111', 'drawthings', 'comfyui'
   String _localImageGenUrl = 'http://127.0.0.1:7860';
@@ -122,11 +114,7 @@ class ImageGenSettings
   Future<void> _swapBackendPicks(String from, String to) async {
     await prefs?.setString(
       k('image_gen_picks_$from'),
-      jsonEncode({
-        'model': _imageGenModel,
-        'editModel': _imageGenEditModel,
-        'loras': ImageGenLoraSlot.encode(_imageGenLoraSlots),
-      }),
+      jsonEncode({'model': _imageGenModel, 'editModel': _imageGenEditModel, 'loras': ImageGenLoraSlot.encode(_imageGenLoraSlots)}),
     );
     final parked = _decodeStringMap(prefs?.getString(k('image_gen_picks_$to')));
     _imageGenModel = parked['model'] ?? '';
@@ -308,8 +296,7 @@ class ImageGenSettings
       prefs?.setString(k('image_gen_edit_model'), _imageGenEditModel);
     }
     _imageGenSize = prefs?.getString(k('image_gen_size')) ?? '1024x1024';
-    _imageGenNegativePrompt =
-        prefs?.getString(k('image_gen_negative_prompt')) ?? 'blurry, low quality, watermark, text';
+    _imageGenNegativePrompt = prefs?.getString(k('image_gen_negative_prompt')) ?? 'blurry, low quality, watermark, text';
     _imageGenStyle = prefs?.getString(k('image_gen_style')) ?? 'photorealistic';
     _imageGenPromptParadigm = prefs?.getString(k('image_gen_prompt_paradigm')) ?? 'natural';
     _imageGenLoraSlots = ImageGenLoraSlot.decode(
@@ -348,7 +335,9 @@ class ImageGenSettings
       if (m is Map) {
         return m.map((k, v) => MapEntry(k.toString(), v.toString()));
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return {};
   }
 }

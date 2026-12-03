@@ -61,13 +61,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: accentColor.withValues(alpha: 0.25 + glow.value * 0.15),
-                        blurRadius: 24,
-                        spreadRadius: -2,
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: accentColor.withValues(alpha: 0.25 + glow.value * 0.15), blurRadius: 24, spreadRadius: -2)],
                   ),
                   child: Container(
                     width: 88,
@@ -83,27 +77,15 @@ class WorldManagementHeroHeader extends StatelessWidget {
                     children: [
                       Text(
                         'World Management',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary(context),
-                          letterSpacing: -0.3,
-                        ),
+                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context), letterSpacing: -0.3),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         children: [
-                          _WorldStatChip(
-                            key: const Key('worlds-count-chip'),
-                            icon: Icons.public,
-                            label: _worldsLabel(topLevelWorldCount(repo.placeWorlds)),
-                          ),
-                          _WorldStatChip(
-                            icon: Icons.library_books,
-                            label: '${repo.worlds.expand((w) => w.lorebook.entries).length} lore entries',
-                          ),
+                          _WorldStatChip(key: const Key('worlds-count-chip'), icon: Icons.public, label: _worldsLabel(topLevelWorldCount(repo.placeWorlds))),
+                          _WorldStatChip(icon: Icons.library_books, label: '${repo.worlds.expand((w) => w.lorebook.entries).length} lore entries'),
                         ],
                       ),
                     ],
@@ -133,8 +115,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
                     foregroundColor: AppColors.formAccentOf(context),
                     side: BorderSide(color: AppColors.formAccentOf(context)),
                   ),
-                  onPressed: () =>
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorldFromWikiPage())),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorldFromWikiPage())),
                 ),
                 OutlinedButton.icon(
                   key: const Key('worlds-from-character'),
@@ -144,9 +125,7 @@ class WorldManagementHeroHeader extends StatelessWidget {
                     foregroundColor: AppColors.formAccentOf(context),
                     side: BorderSide(color: AppColors.formAccentOf(context)),
                   ),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const WorldFromWikiPage(source: WorldWizardSource.character)),
-                  ),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WorldFromWikiPage(source: WorldWizardSource.character))),
                 ),
                 ElevatedButton.icon(
                   icon: const Icon(Icons.add, size: 18),
@@ -233,12 +212,7 @@ class WorldManagementStatsSection extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            _WorldStatItem(
-              icon: Icons.public,
-              value: repo.placeWorlds.length.toString(),
-              label: 'Places',
-              color: AppColors.formAccentOf(context),
-            ),
+            _WorldStatItem(icon: Icons.public, value: repo.placeWorlds.length.toString(), label: 'Places', color: AppColors.formAccentOf(context)),
             _WorldStatItem(
               icon: Icons.library_books,
               value: repo.placeWorlds.expand((w) => w.lorebook.entries).length.toString(),
@@ -247,10 +221,7 @@ class WorldManagementStatsSection extends StatelessWidget {
             ),
             _WorldStatItem(
               icon: Icons.thermostat,
-              value: repo.placeWorlds
-                  .where((w) => w.biomeId != null && w.biomeId!.isNotEmpty && w.biomeId != 'temperate')
-                  .length
-                  .toString(),
+              value: repo.placeWorlds.where((w) => w.biomeId != null && w.biomeId!.isNotEmpty && w.biomeId != 'temperate').length.toString(),
               label: 'Custom climates',
               color: AppColors.formAccentOf(context),
             ),

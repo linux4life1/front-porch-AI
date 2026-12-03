@@ -11,15 +11,7 @@ import 'package:flutter/foundation.dart';
 
 const List<String> kAppReasoningEfforts = ['low', 'medium', 'high'];
 
-const Map<String, int> kReasoningEffortRank = {
-  'none': 0,
-  'minimal': 1,
-  'low': 2,
-  'medium': 3,
-  'high': 4,
-  'xhigh': 5,
-  'max': 6,
-};
+const Map<String, int> kReasoningEffortRank = {'none': 0, 'minimal': 1, 'low': 2, 'medium': 3, 'high': 4, 'xhigh': 5, 'max': 6};
 
 String reasoningEffortTitle(String id) => switch (id) {
   'none' => 'Off',
@@ -142,14 +134,9 @@ bool reasoningEffortIsToggleOnly(String model) {
 
 bool reasoningEffortIsMandatory(String model) => model.isNotEmpty && kMandatoryReasoningModels.contains(model);
 
-bool askedToDisableThinking({required bool reasoningEnabled, int? reasoningMaxTokens}) =>
-    !reasoningEnabled || reasoningMaxTokens == 0;
+bool askedToDisableThinking({required bool reasoningEnabled, int? reasoningMaxTokens}) => !reasoningEnabled || reasoningMaxTokens == 0;
 
-bool shouldFailoverToMandatoryReasoning({
-  required int statusCode,
-  required bool askedToDisableThinking,
-  String errorMessage = '',
-}) {
+bool shouldFailoverToMandatoryReasoning({required int statusCode, required bool askedToDisableThinking, String errorMessage = ''}) {
   if (!askedToDisableThinking) return false;
   if (statusCode != 400 && statusCode != 422) return false;
   if (errorMessage.isNotEmpty && supportedReasoningEffortsFromError(errorMessage) != null) {
@@ -158,11 +145,8 @@ bool shouldFailoverToMandatoryReasoning({
   return true;
 }
 
-bool isSilentMandatoryReasoningStarve({
-  required bool finishReasonLength,
-  required bool emittedContent,
-  required bool askedToDisableThinking,
-}) => finishReasonLength && !emittedContent && askedToDisableThinking;
+bool isSilentMandatoryReasoningStarve({required bool finishReasonLength, required bool emittedContent, required bool askedToDisableThinking}) =>
+    finishReasonLength && !emittedContent && askedToDisableThinking;
 
 bool contentDeltaCountsAsEmitted(String? content) => content != null && content.trim().isNotEmpty;
 
@@ -217,9 +201,7 @@ Set<String>? supportedReasoningEffortsFromError(String msg) {
   if (listing < 0) return null;
   final colon = m.indexOf(':', listing);
   if (colon < 0) return null;
-  final values = RegExp(
-    r'[a-z]+',
-  ).allMatches(m.substring(colon + 1)).map((x) => x.group(0)!).where(kReasoningEffortRank.containsKey).toSet();
+  final values = RegExp(r'[a-z]+').allMatches(m.substring(colon + 1)).map((x) => x.group(0)!).where(kReasoningEffortRank.containsKey).toSet();
   return values.isEmpty ? null : values;
 }
 

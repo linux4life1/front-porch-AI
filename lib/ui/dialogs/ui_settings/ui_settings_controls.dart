@@ -36,10 +36,7 @@ class AvatarLockToggle extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Lock Avatar Size', style: TextStyle(color: AppColors.textSecondary(context))),
-              Text(
-                'Avatar won\'t grow past default size when sidebar is wider',
-                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-              ),
+              Text('Avatar won\'t grow past default size when sidebar is wider', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
             ],
           ),
         ),
@@ -57,15 +54,7 @@ class UiSettingsSlider extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final int? divisions;
 
-  const UiSettingsSlider({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.onChanged,
-    this.divisions,
-  });
+  const UiSettingsSlider({super.key, required this.label, required this.value, required this.min, required this.max, required this.onChanged, this.divisions});
 
   @override
   Widget build(BuildContext context) {

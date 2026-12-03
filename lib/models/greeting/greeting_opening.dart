@@ -152,10 +152,7 @@ List<GreetingRealismSeed?> compactGreetingSeeds(List<GreetingRealismSeed?> seeds
   return seeds.sublist(0, end);
 }
 
-({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactGreetingPairs(
-  List<String> greetings,
-  List<GreetingRealismSeed?> seeds,
-) {
+({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactGreetingPairs(List<String> greetings, List<GreetingRealismSeed?> seeds) {
   final aligned = alignGreetingSeeds(seeds, greetings.length);
   final outG = <String>[];
   final outS = <GreetingRealismSeed?>[];
@@ -167,18 +164,12 @@ List<GreetingRealismSeed?> compactGreetingSeeds(List<GreetingRealismSeed?> seeds
   return (greetings: outG, seeds: compactGreetingSeeds(outS));
 }
 
-({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactRewrittenGreetingAlts(
-  List<String> alts, [
-  List<GreetingRealismSeed?>? authoredSeeds,
-]) => compactGreetingPairs(greetingSlotsFromRaw(alts), authoredSeeds ?? const []);
+({List<String> greetings, List<GreetingRealismSeed?> seeds}) compactRewrittenGreetingAlts(List<String> alts, [List<GreetingRealismSeed?>? authoredSeeds]) =>
+    compactGreetingPairs(greetingSlotsFromRaw(alts), authoredSeeds ?? const []);
 
 bool greetingFirstMesEmpty(String firstMes) => firstMes.trim().isEmpty;
 
-GreetingRealismSeed? greetingOverlayAt(
-  List<GreetingRealismSeed?> seeds,
-  int greetingIndex, {
-  bool firstMesEmpty = false,
-}) {
+GreetingRealismSeed? greetingOverlayAt(List<GreetingRealismSeed?> seeds, int greetingIndex, {bool firstMesEmpty = false}) {
   if (firstMesEmpty) {
     if (greetingIndex < 0 || greetingIndex >= seeds.length) return null;
     return seeds[greetingIndex];

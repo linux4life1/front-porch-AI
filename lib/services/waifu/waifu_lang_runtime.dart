@@ -39,16 +39,11 @@ typedef WaifuLangWhich = Future<String?> Function(String command);
 typedef WaifuLangStart = Future<WaifuLangProc> Function(String command, List<String> args);
 
 class WaifuLangRuntime {
-  WaifuLangRuntime({
-    required this.directory,
-    List<WaifuLangDoor>? catalog,
-    WaifuLangFetch? fetch,
-    WaifuLangWhich? which,
-    WaifuLangStart? start,
-  }) : catalog = List<WaifuLangDoor>.from(catalog ?? kWaifuLangCatalog),
-       fetch = fetch ?? _defaultFetch,
-       which = which ?? _defaultWhich,
-       start = start ?? _defaultStart;
+  WaifuLangRuntime({required this.directory, List<WaifuLangDoor>? catalog, WaifuLangFetch? fetch, WaifuLangWhich? which, WaifuLangStart? start})
+    : catalog = List<WaifuLangDoor>.from(catalog ?? kWaifuLangCatalog),
+      fetch = fetch ?? _defaultFetch,
+      which = which ?? _defaultWhich,
+      start = start ?? _defaultStart;
 
   final String directory;
   final List<WaifuLangDoor> catalog;
@@ -66,12 +61,7 @@ class WaifuLangRuntime {
     return null;
   }
 
-  void addCustom({
-    required String id,
-    required String command,
-    List<String> args = const [],
-    List<String> extensions = const [],
-  }) {
+  void addCustom({required String id, required String command, List<String> args = const [], List<String> extensions = const []}) {
     catalog.removeWhere((d) => d.id == id);
     catalog.add(WaifuLangDoor(id: id, name: id, pathCommand: command, args: args, extensions: extensions));
   }

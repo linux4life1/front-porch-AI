@@ -82,15 +82,9 @@ class EnhanceReviewOldText extends StatelessWidget {
           width: double.infinity,
           constraints: const BoxConstraints(maxHeight: 140),
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: SingleChildScrollView(
-            child: Text(
-              text.isEmpty ? '(empty)' : text,
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-            ),
+            child: Text(text.isEmpty ? '(empty)' : text, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
           ),
         ),
       ],
@@ -212,12 +206,7 @@ class EnhanceReviewGreetingsSection extends StatelessWidget {
 }
 
 class EnhanceReviewLorebookSection extends StatelessWidget {
-  const EnhanceReviewLorebookSection({
-    super.key,
-    required this.entries,
-    required this.useEntry,
-    required this.onUseEntryChanged,
-  });
+  const EnhanceReviewLorebookSection({super.key, required this.entries, required this.useEntry, required this.onUseEntryChanged});
 
   final List<LorebookEntry> entries;
   final List<bool> useEntry;

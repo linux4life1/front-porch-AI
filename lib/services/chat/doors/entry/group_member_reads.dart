@@ -43,8 +43,7 @@ class GroupMemberReads {
   String _getCharacterIdFromCard(CharacterCard c) => _d.shared.characterIdFor(c);
 
   bool _realismOnFor(CharacterCard character) =>
-      (_session.groupManager?.isActive ?? false) &&
-      (_scope.realismEnabledFor?.call(_getCharacterIdFromCard(character)) ?? _realismEnabled);
+      (_session.groupManager?.isActive ?? false) && (_scope.realismEnabledFor?.call(_getCharacterIdFromCard(character)) ?? _realismEnabled);
 
   String spatialStanceForGroupCharacter(CharacterCard character) {
     final id = _getCharacterIdFromCard(character);
@@ -123,12 +122,7 @@ class GroupMemberReads {
       return (chip: '', soft: false, minutes: 0);
     }
     final body = _groupRealism[_getCharacterIdFromCard(character)]?.refractory ?? Refractory.none;
-    final words = describeRefractory(
-      body.minutes,
-      clockRunning: _clockRunning,
-      soft: body.soft,
-      peaks: body.peaksLastHour,
-    );
+    final words = describeRefractory(body.minutes, clockRunning: _clockRunning, soft: body.soft, peaks: body.peaksLastHour);
     return (chip: words.chip, soft: body.soft, minutes: body.minutes);
   }
 
@@ -139,9 +133,7 @@ class GroupMemberReads {
     if (_s.storage.expressionSettings.expressionClassificationMode == 'onnx') {
       final live = _expression.currentExpressionLabel;
       final source = _expression.onnxLabelSource;
-      final speaker = source == null || source.sender == 'System'
-          ? null
-          : resolveGroupSpeakerForMessage(_groupCharacters, source, logOnMiss: false);
+      final speaker = source == null || source.sender == 'System' ? null : resolveGroupSpeakerForMessage(_groupCharacters, source, logOnMiss: false);
       if (speaker != null && _getCharacterIdFromCard(speaker) == _getCharacterIdFromCard(character)) {
         return live;
       }
@@ -168,10 +160,7 @@ class GroupMemberReads {
   }
 
   List<(String, int)> getTopUrgentNeedsForGroupCharacter(CharacterCard character, {int count = 2}) {
-    final needs = visibleNeeds(
-      getNeedsForGroupCharacter(character),
-      character.frontPorchExtensions?.needsOff ?? const [],
-    );
+    final needs = visibleNeeds(getNeedsForGroupCharacter(character), character.frontPorchExtensions?.needsOff ?? const []);
     if (needs.isEmpty) return const [];
 
     final sorted = needs.entries.toList()..sort((a, b) => a.value.compareTo(b.value)); // lowest = most urgent

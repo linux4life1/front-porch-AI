@@ -12,15 +12,7 @@ import 'studio_refresh_button.dart';
 typedef StudioModelListing = ({List<String> items, Set<String> unfit});
 
 class StudioModelSheet extends StatefulWidget {
-  const StudioModelSheet({
-    super.key,
-    required this.edit,
-    required this.items,
-    required this.onPick,
-    this.unfit = const {},
-    this.onRefresh,
-    this.emptyNote,
-  });
+  const StudioModelSheet({super.key, required this.edit, required this.items, required this.onPick, this.unfit = const {}, this.onRefresh, this.emptyNote});
 
   final bool edit;
   final List<String> items;
@@ -78,9 +70,7 @@ class _StudioModelSheetState extends State<StudioModelSheet> {
     final groups = <ModelFamily, List<String>>{};
     final odd = <ModelFamily, List<String>>{};
     for (final item in _items) {
-      if (query.isNotEmpty &&
-          !item.toLowerCase().contains(query) &&
-          !ImageModelFamily.detectFromName(item).label.toLowerCase().contains(query)) {
+      if (query.isNotEmpty && !item.toLowerCase().contains(query) && !ImageModelFamily.detectFromName(item).label.toLowerCase().contains(query)) {
         continue;
       }
       final family = ImageModelFamily.detectFromName(item);
@@ -96,10 +86,7 @@ class _StudioModelSheetState extends State<StudioModelSheet> {
     ];
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
-      title: Text(
-        widget.edit ? 'Change model — Edit' : 'Change model — Create',
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      title: Text(widget.edit ? 'Change model — Edit' : 'Change model — Create', style: TextStyle(color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 520,
         height: 460,
@@ -146,12 +133,7 @@ class _StudioModelSheetState extends State<StudioModelSheet> {
     );
   }
 
-  List<Widget> _section(
-    BuildContext context,
-    Map<ModelFamily, List<String>> groups,
-    List<ModelFamily> order, {
-    bool marked = false,
-  }) {
+  List<Widget> _section(BuildContext context, Map<ModelFamily, List<String>> groups, List<ModelFamily> order, {bool marked = false}) {
     return [
       for (final family in order) ...[
         Padding(
@@ -164,16 +146,10 @@ class _StudioModelSheetState extends State<StudioModelSheet> {
         for (final file in groups[family]!)
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-            leading: Text(
-              studioQuantBadge(file),
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
+            leading: Text(studioQuantBadge(file), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             title: Text(file, style: TextStyle(color: AppColors.textPrimary(context))),
             subtitle: marked
-                ? Text(
-                    'The name does not look like it fits this model.',
-                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                  )
+                ? Text('The name does not look like it fits this model.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12))
                 : null,
             onTap: () {
               widget.onPick(file);

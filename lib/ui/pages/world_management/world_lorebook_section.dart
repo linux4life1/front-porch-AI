@@ -25,12 +25,7 @@ import 'world_dialog_wording.dart';
 import 'world_edit_draft.dart';
 
 class WorldLorebookSection extends StatelessWidget {
-  const WorldLorebookSection({
-    super.key,
-    required this.draft,
-    required this.setDialogState,
-    this.wording = const WorldDialogWording(isCreate: true),
-  });
+  const WorldLorebookSection({super.key, required this.draft, required this.setDialogState, this.wording = const WorldDialogWording(isCreate: true)});
 
   final WorldEditDraft draft;
   final StateSetter setDialogState;
@@ -107,10 +102,7 @@ class WorldLorebookSection extends StatelessWidget {
                   Icon(Icons.menu_book_outlined, size: 16, color: AppColors.formAccentOf(context)),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      wording.inheritedLoreLine!,
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text(wording.inheritedLoreLine!, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                   ),
                 ],
               ),
@@ -154,9 +146,7 @@ class WorldLorebookSection extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     width: 1.5,
-                    color: e.enabled
-                        ? AccentColors.emeraldOf(context).withValues(alpha: 0.2)
-                        : AppColors.borderOf(context).withValues(alpha: 0.3),
+                    color: e.enabled ? AccentColors.emeraldOf(context).withValues(alpha: 0.2) : AppColors.borderOf(context).withValues(alpha: 0.3),
                   ),
                 ),
                 child: Column(
@@ -167,11 +157,7 @@ class WorldLorebookSection extends StatelessWidget {
                         Expanded(
                           child: Text(
                             e.displayName,
-                            style: TextStyle(
-                              color: AppColors.textPrimary(context),
-                              fontWeight: FontWeight.w500,
-                              fontSize: 13,
-                            ),
+                            style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w500, fontSize: 13),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -181,8 +167,7 @@ class WorldLorebookSection extends StatelessWidget {
                           _buildBadge(
                             context,
                             'Depth ${e.stickyDepth}',
-                            Colors
-                                .blueAccent, // theme-keep: lorebook always-on vs enabled 2-state marker (pre-existing, moved verbatim in the god-file split)
+                            Colors.blueAccent, // theme-keep: lorebook always-on vs enabled 2-state marker (pre-existing, moved verbatim in the god-file split)
                           ),
                         const SizedBox(width: 4),
                         IconButton(
@@ -205,11 +190,7 @@ class WorldLorebookSection extends StatelessWidget {
                           icon: Icon(Icons.edit_outlined, size: 16, color: AppColors.textTertiary(context)),
                           tooltip: 'Edit entry',
                           onPressed: () async {
-                            final result = await showLorebookEntryDialog(
-                              context: context,
-                              existing: e,
-                              showEnabled: true,
-                            );
+                            final result = await showLorebookEntryDialog(context: context, existing: e, showEnabled: true);
                             if (result != null) {
                               setDialogState(() {
                                 draft.editingEntries[idx] = result;

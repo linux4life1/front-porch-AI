@@ -132,9 +132,7 @@ abstract final class StudioParseProse {
       if (name.isEmpty || name.length > 60 || p.castByName(name) != null) {
         continue;
       }
-      p.cast.add(
-        StoryCastMember(name: name, role: StoryXml.tag(c, 'role'), description: StoryXml.tag(c, 'description')),
-      );
+      p.cast.add(StoryCastMember(name: name, role: StoryXml.tag(c, 'role'), description: StoryXml.tag(c, 'description')));
     }
 
     for (final e in StoryXml.all(section('lore_updates'), 'entry')) {

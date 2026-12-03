@@ -47,14 +47,7 @@ class WorldFacade {
     String? name,
     String? description,
     List<String> characterIds = const [],
-  }) => importer.importLorebook(
-    json,
-    dryRun: dryRun,
-    destination: destination,
-    name: name,
-    description: description,
-    characterIds: characterIds,
-  );
+  }) => importer.importLorebook(json, dryRun: dryRun, destination: destination, name: name, description: description, characterIds: characterIds);
 
   late final WorldLocationsRelay locations = WorldLocationsRelay(_worlds);
 
@@ -76,15 +69,13 @@ class WorldFacade {
         worldSummaryJson(
           w,
           locations: locations,
-          linkedCharacterId:
-              w.linkedCharacterId ?? (w.linkedCharacterName != null ? idByName[w.linkedCharacterName!] : null),
+          linkedCharacterId: w.linkedCharacterId ?? (w.linkedCharacterName != null ? idByName[w.linkedCharacterName!] : null),
         ),
     ];
   }
 
   List<Map<String, dynamic>> climates() => [
-    for (final b in Biome.builtIns)
-      {'id': b.id, 'displayName': b.displayName, 'description': b.description, 'feel': b.feel, 'template': b.toJson()},
+    for (final b in Biome.builtIns) {'id': b.id, 'displayName': b.displayName, 'description': b.description, 'feel': b.feel, 'template': b.toJson()},
   ];
 
   Map<String, dynamic>? detail(String nameOrId) {

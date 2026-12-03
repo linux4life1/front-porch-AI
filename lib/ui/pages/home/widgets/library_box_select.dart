@@ -53,12 +53,7 @@ class LibraryGridGeometry {
       for (var i = 0; i < count; i++)
         () {
           final g = layout.getGeometryForChildIndex(i);
-          return Rect.fromLTWH(
-            padding.left + g.crossAxisOffset,
-            padding.top + g.scrollOffset,
-            g.crossAxisExtent,
-            g.mainAxisExtent,
-          );
+          return Rect.fromLTWH(padding.left + g.crossAxisOffset, padding.top + g.scrollOffset, g.crossAxisExtent, g.mainAxisExtent);
         }(),
     ];
   }
@@ -238,10 +233,7 @@ class _LibraryBoxSelectState extends State<LibraryBoxSelect> {
 
 class _BoxDragRecognizer extends PanGestureRecognizer {
   _BoxDragRecognizer({required this.gutter, required this.width})
-    : super(
-        supportedDevices: const {PointerDeviceKind.mouse},
-        allowedButtonsFilter: (buttons) => buttons == kPrimaryButton,
-      );
+    : super(supportedDevices: const {PointerDeviceKind.mouse}, allowedButtonsFilter: (buttons) => buttons == kPrimaryButton);
 
   final double gutter;
   final double Function() width;
@@ -249,8 +241,7 @@ class _BoxDragRecognizer extends PanGestureRecognizer {
   Offset _now = Offset.zero;
 
   @override
-  bool isPointerAllowed(PointerEvent event) =>
-      event.localPosition.dx < width() - gutter && super.isPointerAllowed(event);
+  bool isPointerAllowed(PointerEvent event) => event.localPosition.dx < width() - gutter && super.isPointerAllowed(event);
 
   @override
   void addAllowedPointer(PointerDownEvent event) {
@@ -265,8 +256,7 @@ class _BoxDragRecognizer extends PanGestureRecognizer {
   }
 
   @override
-  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
-      (_now - _down).distance >= kLibraryBoxSlop;
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) => (_now - _down).distance >= kLibraryBoxSlop;
 }
 
 class _BoxPlacement extends SingleChildLayoutDelegate {

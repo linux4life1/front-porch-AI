@@ -71,9 +71,7 @@ class ExpressionPackGrid extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: ExpressionIntensityPicker(
                 value: session.intensity,
-                onChanged: session.isRunning || importing || imageGen.isGenerating
-                    ? null
-                    : (level) => session.updateIntensity(level),
+                onChanged: session.isRunning || importing || imageGen.isGenerating ? null : (level) => session.updateIntensity(level),
               ),
             ),
             Padding(
@@ -94,11 +92,7 @@ class ExpressionPackGrid extends StatelessWidget {
                   const SizedBox(width: 12),
                   Text(
                     '${session.doneCount} / $total',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -113,8 +107,7 @@ class ExpressionPackGrid extends StatelessWidget {
                   childAspectRatio: 0.74,
                 ),
                 itemCount: total,
-                itemBuilder: (context, i) =>
-                    _PackCell(session: session, index: i, imageGen: imageGen, locked: importing || imported),
+                itemBuilder: (context, i) => _PackCell(session: session, index: i, imageGen: imageGen, locked: importing || imported),
               ),
             ),
             _footer(context),
@@ -131,10 +124,7 @@ class ExpressionPackGrid extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: cancelRequested ? null : onCancel,
           icon: Icon(Icons.stop_circle_outlined, size: 16, color: AppColors.iconSecondary(context)),
-          label: Text(
-            cancelRequested ? 'Stopping after current…' : 'Cancel',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-          ),
+          label: Text(cancelRequested ? 'Stopping after current…' : 'Cancel', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.borderOf(context))),
         ),
       );
@@ -149,14 +139,10 @@ class ExpressionPackGrid extends StatelessWidget {
                     final rules = await showExpressionPromptRulesEditor(
                       context,
                       rules: session.promptRules,
-                      previewPrompt: (emotion, rules) =>
-                          session.previewPromptFor(session.slots.indexWhere((s) => s.emotion == emotion), rules),
+                      previewPrompt: (emotion, rules) => session.previewPromptFor(session.slots.indexWhere((s) => s.emotion == emotion), rules),
                       globalDefaults: () => settings.expressionPromptRules,
                       saveDefaults: settings.setExpressionPromptRules,
-                      originals: {
-                        for (var i = 0; i < session.slots.length; i++)
-                          session.slots[i].emotion: session.originalPromptFor(i),
-                      },
+                      originals: {for (var i = 0; i < session.slots.length; i++) session.slots[i].emotion: session.originalPromptFor(i)},
                     );
                     if (rules != null) session.updatePromptRules(rules);
                   },
@@ -165,14 +151,7 @@ class ExpressionPackGrid extends StatelessWidget {
         );
       }
       if (session.doneCount > 0 && !importing) {
-        buttons.add(
-          PackQcFooterControls(
-            session: session,
-            qc: qc,
-            resolvingVision: resolvingVision,
-            onVisionCheck: onVisionCheck,
-          ),
-        );
+        buttons.add(PackQcFooterControls(session: session, qc: qc, resolvingVision: resolvingVision, onVisionCheck: onVisionCheck));
       }
       if (session.pendingCount > 0) {
         if (buttons.isNotEmpty) buttons.add(const SizedBox(width: 10));
@@ -180,10 +159,7 @@ class ExpressionPackGrid extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: imported || imageGen.isGenerating ? null : onResume,
             icon: Icon(Icons.play_arrow, size: 16, color: AppColors.iconSecondary(context)),
-            label: Text(
-              'Generate remaining (${session.pendingCount})',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
+            label: Text('Generate remaining (${session.pendingCount})', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
             style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.borderOf(context))),
           ),
         );
@@ -197,10 +173,7 @@ class ExpressionPackGrid extends StatelessWidget {
                 ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.download_done, size: 16),
             label: Text(imported ? 'Expressions imported' : 'Import ${session.keptCount} expressions'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.formAccentOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
           ),
         );
       }
@@ -265,9 +238,7 @@ class _PackCell extends StatelessWidget {
   Widget _body(BuildContext context, ExpressionSlot slot) {
     switch (slot.state) {
       case ExpressionSlotState.pending:
-        return Center(
-          child: Icon(Icons.hourglass_empty, size: 18, color: AppColors.iconSecondary(context).withValues(alpha: 0.5)),
-        );
+        return Center(child: Icon(Icons.hourglass_empty, size: 18, color: AppColors.iconSecondary(context).withValues(alpha: 0.5)));
       case ExpressionSlotState.generating:
         return ListenableBuilder(
           listenable: imageGen,
@@ -277,11 +248,7 @@ class _PackCell extends StatelessWidget {
               return Image.memory(preview, fit: BoxFit.cover, gaplessPlayback: true);
             }
             return Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
-              ),
+              child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
             );
           },
         );
@@ -323,9 +290,7 @@ class _PackCell extends StatelessWidget {
                       iconSize: 14,
                       tooltip: 'Re-roll (edit prompt, strength, seed)',
                       icon: Icon(Icons.casino_outlined, color: AppColors.iconPrimary(context)),
-                      onPressed: locked || session.isRunning || imageGen.isGenerating
-                          ? null
-                          : () => unawaited(showPackRerollEditor(context, session, index)),
+                      onPressed: locked || session.isRunning || imageGen.isGenerating ? null : () => unawaited(showPackRerollEditor(context, session, index)),
                     ),
                   ),
                 ],

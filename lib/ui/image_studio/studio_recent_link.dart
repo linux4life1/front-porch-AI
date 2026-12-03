@@ -32,13 +32,7 @@ class StudioRecentLink {
 
   int _turn = 0;
 
-  Future<void> remember(
-    BuildContext context,
-    Uint8List png,
-    String prompt, {
-    bool edit = false,
-    required VoidCallback onChanged,
-  }) async {
+  Future<void> remember(BuildContext context, Uint8List png, String prompt, {bool edit = false, required VoidCallback onChanged}) async {
     shown = null;
     final turn = ++_turn;
     try {

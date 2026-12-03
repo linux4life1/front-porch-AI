@@ -122,10 +122,7 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
             Expanded(
               child: _sessions.isEmpty
                   ? const Center(child: Text('No previous chats found.'))
-                  : ListView.builder(
-                      itemCount: _sessions.length,
-                      itemBuilder: (context, index) => _row(_sessions[index]),
-                    ),
+                  : ListView.builder(itemCount: _sessions.length, itemBuilder: (context, index) => _row(_sessions[index])),
             ),
           ],
         ),
@@ -158,11 +155,7 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          if (isBranch)
-            Text(
-              '↳ Branched at message #${(s['fork_index'] ?? 0) + 1}',
-              style: TextStyle(fontSize: 11, color: AppColors.formAccentOf(context)),
-            ),
+          if (isBranch) Text('↳ Branched at message #${(s['fork_index'] ?? 0) + 1}', style: TextStyle(fontSize: 11, color: AppColors.formAccentOf(context))),
         ],
       ),
       trailing: Row(
@@ -198,10 +191,7 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surfaceOf(context),
         title: const Text('Delete Chat?'),
-        content: Text(
-          'This will permanently delete this chat and all its messages.\n\n"${s['preview']}"',
-          style: const TextStyle(fontSize: 13),
-        ),
+        content: Text('This will permanently delete this chat and all its messages.\n\n"${s['preview']}"', style: const TextStyle(fontSize: 13)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(
@@ -278,10 +268,7 @@ class _ChatHistoryDialogState extends State<ChatHistoryDialog> {
               if (ctx.mounted) Navigator.of(ctx).pop();
               await _reload();
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.formAccentOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
             child: Text('Save', style: TextStyle(color: AppColors.onAccentOf(context))),
           ),
         ],

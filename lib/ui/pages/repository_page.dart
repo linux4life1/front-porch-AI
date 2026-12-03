@@ -43,12 +43,7 @@ class RepositoryPage extends StatelessWidget {
             foregroundColor: stoopCream(context),
             actions: [
               if (showAccount) const StoopInboxBell(),
-              if (showAccount)
-                IconButton(
-                  tooltip: 'Account',
-                  icon: const Icon(Icons.account_circle_outlined),
-                  onPressed: () => showStoopAccountSheet(context),
-                ),
+              if (showAccount) IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined), onPressed: () => showStoopAccountSheet(context)),
             ],
           ),
           body: _body(auth),

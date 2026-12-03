@@ -45,23 +45,17 @@ class MemberChaos {
     return false;
   }
 
-  bool nsfwFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.chaosNsfwEnabled : _g.chaos.memberNsfw(_g.groups.members[memberId]);
+  bool nsfwFor(String memberId) => _activeGroup == null ? _g.chaos.chaosNsfwEnabled : _g.chaos.memberNsfw(_g.groups.members[memberId]);
 
-  int pressureFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.chaosPressure : _g.chaos.memberPressure(_g.groups.members[memberId]);
+  int pressureFor(String memberId) => _activeGroup == null ? _g.chaos.chaosPressure : _g.chaos.memberPressure(_g.groups.members[memberId]);
 
-  int cooldownFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.cooldownTurns : _g.chaos.memberCooldown(_g.groups.members[memberId]);
+  int cooldownFor(String memberId) => _activeGroup == null ? _g.chaos.cooldownTurns : _g.chaos.memberCooldown(_g.groups.members[memberId]);
 
-  bool hasPendingFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.hasPendingChaosEvent : _g.chaos.memberHasPending(_g.groups.members[memberId]);
+  bool hasPendingFor(String memberId) => _activeGroup == null ? _g.chaos.hasPendingChaosEvent : _g.chaos.memberHasPending(_g.groups.members[memberId]);
 
-  String? pendingFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.pendingChaosInjection : _g.chaos.memberPending(_g.groups.members[memberId]);
+  String? pendingFor(String memberId) => _activeGroup == null ? _g.chaos.pendingChaosInjection : _g.chaos.memberPending(_g.groups.members[memberId]);
 
-  bool spicyFor(String memberId) =>
-      _activeGroup == null ? _g.chaos.spicyActive : _g.chaos.memberSpicyActive(_g.groups.members[memberId]);
+  bool spicyFor(String memberId) => _activeGroup == null ? _g.chaos.spicyActive : _g.chaos.memberSpicyActive(_g.groups.members[memberId]);
 
   List<({String memberId, String name, bool enabled})> castDigest() {
     if (_activeGroup == null) return const [];

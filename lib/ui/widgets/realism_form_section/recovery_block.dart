@@ -59,11 +59,7 @@ class RecoveryBlock extends StatelessWidget {
       children: [
         Text(
           'Recovery after intimacy',
-          style: TextStyle(
-            color: palette?.ink ?? AppColors.textPrimary(context),
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(color: palette?.ink ?? AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 2),
         Text('How this character comes down after climax.', style: TextStyle(color: mutedColor, fontSize: 11)),
@@ -85,11 +81,7 @@ class RecoveryBlock extends StatelessWidget {
             items: [for (final p in kRecoveryPresets) DropdownMenuItem(value: p.key, child: Text(p.label))],
             onChanged: (key) {
               if (key == null) return;
-              onChanged(
-                key == 'custom'
-                    ? recovery.withMinutes(sliderValue.round())
-                    : RecoveryProfile.fromPreset(key, pcdMood: recovery.pcdMood),
-              );
+              onChanged(key == 'custom' ? recovery.withMinutes(sliderValue.round()) : RecoveryProfile.fromPreset(key, pcdMood: recovery.pcdMood));
             },
           ),
         ),

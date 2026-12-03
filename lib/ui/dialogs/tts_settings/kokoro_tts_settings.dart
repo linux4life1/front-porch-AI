@@ -41,21 +41,14 @@ class KokoroTtsSettings extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: tts.isDownloadingModel
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
-                        ),
+                        SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
                         const SizedBox(width: 8),
                         Text(
                           'Downloading Kokoro model (${(tts.modelDownloadProgress * 100).toInt()}%)...',
@@ -103,10 +96,7 @@ class KokoroTtsSettings extends StatelessWidget {
                         Icon(Icons.download_rounded, color: AppColors.formAccentOf(context), size: 16),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            '~300MB download required (includes all voices)',
-                            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                          ),
+                          child: Text('~300MB download required (includes all voices)', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                         ),
                         const SizedBox(width: 8),
                         ElevatedButton.icon(
@@ -181,12 +171,7 @@ class KokoroTtsSettings extends StatelessWidget {
                             : v.gender == 'Male'
                             ? '♂ '
                             : '⚬ ',
-                        style: TextStyle(
-                          color: v.gender == 'Female'
-                              ? LegendColors.voiceFemaleOf(context)
-                              : LegendColors.voiceMaleOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: v.gender == 'Female' ? LegendColors.voiceFemaleOf(context) : LegendColors.voiceMaleOf(context), fontSize: 13),
                       ),
                       Text(v.name, overflow: TextOverflow.ellipsis),
                     ],

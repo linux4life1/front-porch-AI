@@ -62,11 +62,7 @@ String _words(String file, String folder, List<String> offered) {
       'lists, or put that file there and restart ComfyUI.';
 }
 
-String? comfyUnlistedFileWords({
-  required Map<String, dynamic> graph,
-  required Map<String, dynamic> objectInfo,
-  Iterable<String> loras = const [],
-}) {
+String? comfyUnlistedFileWords({required Map<String, dynamic> graph, required Map<String, dynamic> objectInfo, Iterable<String> loras = const []}) {
   for (final node in graph.values) {
     if (node is! Map) continue;
     final type = node['class_type']?.toString() ?? '';
@@ -92,11 +88,7 @@ String? comfyUnlistedFileWords({
   return null;
 }
 
-String? comfyEmptySlotWords({
-  required List<ComfyModelSlot> slots,
-  required Set<String> unfilled,
-  required Map<String, dynamic> objectInfo,
-}) {
+String? comfyEmptySlotWords({required List<ComfyModelSlot> slots, required Set<String> unfilled, required Map<String, dynamic> objectInfo}) {
   for (final slot in slots) {
     if (!unfilled.contains(slot.token)) continue;
     final offered = _offered(objectInfo, slot.loaderClass, slot.inputName);

@@ -36,16 +36,11 @@ class OpenCodePorchBackend {
   final String modelId;
 }
 
-bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) =>
-    a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
+bool openCodeBackendSame(OpenCodePorchBackend a, OpenCodePorchBackend b) => a.baseUrl == b.baseUrl && a.apiKey == b.apiKey && a.modelId == b.modelId;
 
 OpenCodePorchBackend openCodeBackendFromProvider(LLMService svc) {
   if (svc is OpenRouterService) {
-    return OpenCodePorchBackend(
-      baseUrl: svc.apiUrl,
-      apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey,
-      modelId: svc.modelName.isEmpty ? 'current' : svc.modelName,
-    );
+    return OpenCodePorchBackend(baseUrl: svc.apiUrl, apiKey: svc.apiKey.isEmpty ? 'x' : svc.apiKey, modelId: svc.modelName.isEmpty ? 'current' : svc.modelName);
   }
   if (svc is KoboldService) {
     var url = svc.baseUrl;
@@ -60,13 +55,7 @@ String openCodeAgentForMode(WaifuMode mode) => mode == WaifuMode.plan ? 'plan' :
 List<Map<String, dynamic>> openCodePromptParts({required String text, Uint8List? imagePng}) {
   return [
     {'type': 'text', 'text': text},
-    if (imagePng != null)
-      {
-        'type': 'file',
-        'mime': 'image/png',
-        'filename': 'photo.png',
-        'url': 'data:image/png;base64,${base64Encode(imagePng)}',
-      },
+    if (imagePng != null) {'type': 'file', 'mime': 'image/png', 'filename': 'photo.png', 'url': 'data:image/png;base64,${base64Encode(imagePng)}'},
   ];
 }
 
@@ -82,15 +71,7 @@ Future<void> writeWaifuOpenCodeConfig({
   await writeOpenCodeVoicePluginFile(closet);
   return writeOpenCodeConfigFile(
     closet,
-    buildWaifuOpenCodeConfigMap(
-      closet: closet,
-      coworker: coworker,
-      backend: backend,
-      pathMode: pathMode,
-      mode: mode,
-      mcp: mcp,
-      skillsDir: skillsDir,
-    ),
+    buildWaifuOpenCodeConfigMap(closet: closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir),
   );
 }
 
@@ -132,15 +113,7 @@ Future<OpenCodeSessionInfo> waifuOpenCodeSitDown({
   Directory? skillsDir,
   String? resumeSessionId,
 }) async {
-  await writeWaifuOpenCodeConfig(
-    closet: manager.closet,
-    coworker: coworker,
-    backend: backend,
-    pathMode: pathMode,
-    mode: mode,
-    mcp: mcp,
-    skillsDir: skillsDir,
-  );
+  await writeWaifuOpenCodeConfig(closet: manager.closet, coworker: coworker, backend: backend, pathMode: pathMode, mode: mode, mcp: mcp, skillsDir: skillsDir);
   await manager.stop();
   await manager.start(workingDirectory: folderRoot);
   final client = clientOf(manager.baseUri, folderRoot);

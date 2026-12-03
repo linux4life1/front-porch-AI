@@ -24,11 +24,7 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_wizard_source.dart';
 
 extension WorldFromWikiSourceActions on WorldFromWikiState {
-  Future<WorldFromWikiEngine> engineFor(
-    LLMService svc, {
-    required int contextTokens,
-    required WorldWikiDepth depth,
-  }) async {
+  Future<WorldFromWikiEngine> engineFor(LLMService svc, {required int contextTokens, required WorldWikiDepth depth}) async {
     final character = wizardSource.isCharacter;
     return WorldFromWikiEngine(
       source: character ? await characterPick.buildSource() : WikiWorldSource(wikiService()),
@@ -41,11 +37,9 @@ extension WorldFromWikiSourceActions on WorldFromWikiState {
     );
   }
 
-  String? get sourcePickError =>
-      wizardSource.isCharacter ? characterPick.pickError : (wikiUrl.trim().isEmpty ? 'Pick a wiki first.' : null);
+  String? get sourcePickError => wizardSource.isCharacter ? characterPick.pickError : (wikiUrl.trim().isEmpty ? 'Pick a wiki first.' : null);
 
-  String get sourceLabel =>
-      wizardSource.isCharacter ? characterPick.label : (wikiUrl.isEmpty ? '' : wikiHostLabel(wikiUrl));
+  String get sourceLabel => wizardSource.isCharacter ? characterPick.label : (wikiUrl.isEmpty ? '' : wikiHostLabel(wikiUrl));
 
   String get scoutLabel => !wizardSource.isCharacter
       ? 'Scout wiki'

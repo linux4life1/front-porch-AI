@@ -136,12 +136,7 @@ void _markClockBackfillDone(List<ChatMessage> messages) {
   }
 }
 
-bool backfillSlotClocks(
-  List<ChatMessage> messages, {
-  required DateTime liveClock,
-  DateTime? startDate,
-  bool floorUnstampedToDay1 = false,
-}) {
+bool backfillSlotClocks(List<ChatMessage> messages, {required DateTime liveClock, DateTime? startDate, bool floorUnstampedToDay1 = false}) {
   final alreadyGuessed = _firstBotBackfillDone(messages);
   final start = startDate ?? StoryClock.dateOnly(liveClock);
   DateTime? staleDerivedDay(Map<String, dynamic>? slot, DateTime? Function(Map<String, dynamic>?) ownDay) {
@@ -170,30 +165,17 @@ bool backfillSlotClocks(
     DateTime? storedAfter;
     DateTime? storedBefore = StoryClock.parse(knownStoryClockBefore(msg));
     for (final slot in _messageSlots(msg)) {
-      storedAfter ??= resolveSlotAfter(
-        slot,
-        isTip: false,
-        liveClock: liveClock,
-        startDate: start,
-        greetingClock: greetingClock,
-      );
+      storedAfter ??= resolveSlotAfter(slot, isTip: false, liveClock: liveClock, startDate: start, greetingClock: greetingClock);
       storedBefore ??= slotClockBefore(slot);
     }
     if (storedAfter == null && msg.metadata != null) {
-      storedAfter = resolveSlotAfter(
-        msg.metadata,
-        isTip: false,
-        liveClock: liveClock,
-        startDate: start,
-        greetingClock: greetingClock,
-      );
+      storedAfter = resolveSlotAfter(msg.metadata, isTip: false, liveClock: liveClock, startDate: start, greetingClock: greetingClock);
     }
     if (storedAfter != null) earlierAfter[i] = storedAfter;
     if (storedBefore != null) laterBefore[i] = storedBefore;
   }
 
-  DateTime? nearestReal(int index) =>
-      directionalNeighbourStamp(index: index, earlierAfter: earlierAfter, laterBefore: laterBefore);
+  DateTime? nearestReal(int index) => directionalNeighbourStamp(index: index, earlierAfter: earlierAfter, laterBefore: laterBefore);
 
   DateTime? ownDay(int index, Map<String, dynamic>? slot, {required bool tipSlot}) {
     final dc = slotDayCount(slot);
@@ -282,30 +264,16 @@ bool backfillSlotClocks(
       if (alreadyGuessed) continue;
       final after = resolveAfter(i, slot, tipSlot: tipSlot);
       if (after == null) continue;
-      if (_skipLivedInGreetingDay1(
-        messages,
-        index: i,
-        isTip: isTip,
-        after: after,
-        start: start,
-        greetingClock: greetingClock,
-      )) {
+      if (_skipLivedInGreetingDay1(messages, index: i, isTip: isTip, after: after, start: start, greetingClock: greetingClock)) {
         continue;
       }
       final keptAfter = slotClockAfter(slot);
       final keptBefore = slotClockBefore(slot);
       final mins = minutesRecordedForClockRewind(slot);
-      var before =
-          keptBefore ??
-          (mins != null && mins > 0 ? chipDerivedBefore(after: after, minutes: mins, startDate: start) : after);
+      var before = keptBefore ?? (mins != null && mins > 0 ? chipDerivedBefore(after: after, minutes: mins, startDate: start) : after);
       if (after.isBefore(before)) before = after;
       final day = dayOf(slot);
-      writeSlotClockPair(
-        dest,
-        before: before,
-        after: after,
-        fromDayCount: day != null && keptAfter == null && after == day,
-      );
+      writeSlotClockPair(dest, before: before, after: after, fromDayCount: day != null && keptAfter == null && after == day);
       persistStoryClockBefore(msg, StoryClock.serializeClock(before));
       changed = true;
     }
@@ -338,26 +306,14 @@ bool backfillSlotClocks(
       if (alreadyGuessed) continue;
       final after = resolveAfter(i, meta, tipSlot: isTip);
       if (after == null) continue;
-      if (_skipLivedInGreetingDay1(
-        messages,
-        index: i,
-        isTip: isTip,
-        after: after,
-        start: start,
-        greetingClock: greetingClock,
-      )) {
+      if (_skipLivedInGreetingDay1(messages, index: i, isTip: isTip, after: after, start: start, greetingClock: greetingClock)) {
         continue;
       }
       final keptAfter = slotClockAfter(meta);
       final day = dayOf(meta);
       var before = slotClockBefore(meta) ?? after;
       if (after.isBefore(before)) before = after;
-      writeSlotClockPair(
-        meta,
-        before: before,
-        after: after,
-        fromDayCount: day != null && keptAfter == null && after == day,
-      );
+      writeSlotClockPair(meta, before: before, after: after, fromDayCount: day != null && keptAfter == null && after == day);
       persistStoryClockBefore(msg, StoryClock.serializeClock(before));
       changed = true;
     }

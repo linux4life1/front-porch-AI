@@ -79,12 +79,7 @@ class _KcppsEditorDialogState extends State<KcppsEditorDialog> {
 
   Future<void> _open() async {
     if (!await _mayLeave()) return;
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['kcpps'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['kcpps']);
     final file = result?.files.single.path;
     if (file != null) await c.openFile(file);
   }
@@ -94,8 +89,7 @@ class _KcppsEditorDialogState extends State<KcppsEditorDialog> {
       if (!await askReplaceOwnMoeKcpps(context) || !mounted) return;
       _moeAgreed = c.loads;
     }
-    Future<KcppsSaveResult> run(bool overwrite) =>
-        use ? c.saveAndUse(overwrite: overwrite) : c.save(overwrite: overwrite);
+    Future<KcppsSaveResult> run(bool overwrite) => use ? c.saveAndUse(overwrite: overwrite) : c.save(overwrite: overwrite);
     var result = await run(false);
     if (result == KcppsSaveResult.nameTaken && mounted) {
       if (!await askReplaceKcpps(context, c.draft.name.trim())) return;
@@ -262,13 +256,7 @@ class _KcppsEditorDialogState extends State<KcppsEditorDialog> {
         ),
       );
       return Column(
-        children: [
-          pair(sections[0], sections[1]),
-          const SizedBox(height: 16),
-          pair(sections[2], sections[3]),
-          const SizedBox(height: 16),
-          sections[4],
-        ],
+        children: [pair(sections[0], sections[1]), const SizedBox(height: 16), pair(sections[2], sections[3]), const SizedBox(height: 16), sections[4]],
       );
     },
   );
@@ -324,19 +312,9 @@ class _KcppsEditorDialogState extends State<KcppsEditorDialog> {
         const SizedBox(width: 16),
         KeButton('Cancel', padding: 18, onPressed: _close),
         const SizedBox(width: 10),
-        KeButton(
-          'Save',
-          kind: KeButtonKind.amberOutline,
-          padding: 18,
-          onPressed: c.canWrite ? () => _save(use: false) : null,
-        ),
+        KeButton('Save', kind: KeButtonKind.amberOutline, padding: 18, onPressed: c.canWrite ? () => _save(use: false) : null),
         const SizedBox(width: 10),
-        KeButton(
-          'Save and use now',
-          kind: KeButtonKind.amber,
-          padding: 20,
-          onPressed: c.canWrite ? () => _save(use: true) : null,
-        ),
+        KeButton('Save and use now', kind: KeButtonKind.amber, padding: 20, onPressed: c.canWrite ? () => _save(use: true) : null),
       ],
     ),
   );

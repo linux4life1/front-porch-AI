@@ -145,10 +145,7 @@ class _StoopUploadPageState extends State<StoopUploadPage> {
     }
     _originalCreator.text = widget.initialOriginalCreator ?? '';
     if (widget.updateStoopId != null) {
-      _commentsEnabled = StoopCommentsOptIn.instance.published(
-        widget.updateStoopId!,
-        fromCard: widget.initialCommentsEnabled,
-      );
+      _commentsEnabled = StoopCommentsOptIn.instance.published(widget.updateStoopId!, fromCard: widget.initialCommentsEnabled);
     } else {
       _commentsEnabled = widget.initialCommentsEnabled;
     }
@@ -268,10 +265,7 @@ class _StoopUploadPageState extends State<StoopUploadPage> {
         foregroundColor: stoopCream(context),
         elevation: 0,
         shape: Border(bottom: BorderSide(color: stoopBorder(context))),
-        title: Text(
-          widget.isUpdate ? 'Update character' : 'Share to The Stoop',
-          style: stoopDisplay(context, size: 19),
-        ),
+        title: Text(widget.isUpdate ? 'Update character' : 'Share to The Stoop', style: stoopDisplay(context, size: 19)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: Padding(

@@ -92,9 +92,7 @@ class TokenAlternativesDialog extends StatelessWidget {
               ActionChip(
                 label: Text('${alt.token.trim()}  ${_pct(alt.p)}'),
                 side: BorderSide(color: accent.withValues(alpha: 0.5)),
-                onPressed: refusal != null
-                    ? null
-                    : () => Navigator.of(context).pop<TokenAltPick>((at: at, word: alt.token)),
+                onPressed: refusal != null ? null : () => Navigator.of(context).pop<TokenAltPick>((at: at, word: alt.token)),
               ),
           ],
         ),

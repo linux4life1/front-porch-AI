@@ -11,14 +11,7 @@ class CreatorPill extends StatelessWidget {
   final VoidCallback onTap;
   final IconData? icon;
 
-  const CreatorPill({
-    super.key,
-    required this.label,
-    required this.selected,
-    required this.accent,
-    required this.onTap,
-    this.icon,
-  });
+  const CreatorPill({super.key, required this.label, required this.selected, required this.accent, required this.onTap, this.icon});
 
   @override
   Widget build(BuildContext context) {
@@ -32,10 +25,7 @@ class CreatorPill extends StatelessWidget {
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? accent : StudioColors.raiseOf(context),
-            borderRadius: BorderRadius.circular(10),
-          ),
+          decoration: BoxDecoration(color: selected ? accent : StudioColors.raiseOf(context), borderRadius: BorderRadius.circular(10)),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

@@ -81,12 +81,7 @@ class SessionSaver {
     await _store.saveChain;
   }
 
-  Future<void> writeRow(
-    String sessionId,
-    List<ChatMessage> snapshot, {
-    bool replaceAll = false,
-    int positionBase = 0,
-  }) async {
+  Future<void> writeRow(String sessionId, List<ChatMessage> snapshot, {bool replaceAll = false, int positionBase = 0}) async {
     if (snapshot.isEmpty) return;
 
     if (_session.currentSessionId != sessionId) {
@@ -180,9 +175,7 @@ class SessionSaver {
         nsfwCooldownEnabled: drift.Value(_nsfwService.storedNsfwCooldownEnabled),
         needsSimEnabled: drift.Value(_scope.needsSimEnabled()),
         objectivesEnabled: drift.Value(_s.controls().objectivesEnabled),
-        needsVector: drift.Value(
-          _needsSimulation.vector.isNotEmpty ? jsonEncode(encodeNeedsPersist(_needsSimulation)) : '{}',
-        ),
+        needsVector: drift.Value(_needsSimulation.vector.isNotEmpty ? jsonEncode(encodeNeedsPersist(_needsSimulation)) : '{}'),
         pockets: drift.Value(_activeGroup == null && pockets != null ? jsonEncode(pockets.toJson()) : null),
         groupRealismState: drift.Value(groupRealismJson),
         arousalLevel: drift.Value(_nsfwService.arousalLevel),
@@ -226,9 +219,7 @@ class SessionSaver {
     if (_activeGroup != null) {
       final perCharObjectives = <String, List<Map<String, dynamic>>>{};
       _s.objectives().groupObjectives.forEach((charId, list) {
-        perCharObjectives[charId] = list
-            .map((o) => {'id': o.id, 'objective': o.objective, 'isPrimary': o.isPrimary, 'active': o.active})
-            .toList();
+        perCharObjectives[charId] = list.map((o) => {'id': o.id, 'objective': o.objective, 'isPrimary': o.isPrimary, 'active': o.active}).toList();
       });
 
       groupRealismJson = jsonEncode({
@@ -265,12 +256,7 @@ class SessionSaver {
     return groupRealismJson;
   }
 
-  Future<void> replaceMessages(
-    String sessionId,
-    List<ChatMessage> snapshot, {
-    bool replaceAll = false,
-    int positionBase = 0,
-  }) async {
+  Future<void> replaceMessages(String sessionId, List<ChatMessage> snapshot, {bool replaceAll = false, int positionBase = 0}) async {
     final messageBatch = <MessagesCompanion>[];
     for (int i = 0; i < snapshot.length; i++) {
       final m = snapshot[i];

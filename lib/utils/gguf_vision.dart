@@ -53,15 +53,7 @@ class GgufVisionParser {
     'cohere2vision',
   };
 
-  static const List<String> _visionTensorMarkers = [
-    'v.blk',
-    'mm.',
-    'vision_tower',
-    'multi_modal_projector',
-    'mmproj',
-    'vision_model',
-    'vision.',
-  ];
+  static const List<String> _visionTensorMarkers = ['v.blk', 'mm.', 'vision_tower', 'multi_modal_projector', 'mmproj', 'vision_model', 'vision.'];
 
   static Future<GgufVisionInfo?> getVisionInfo(String filePath) async {
     final file = File(filePath);

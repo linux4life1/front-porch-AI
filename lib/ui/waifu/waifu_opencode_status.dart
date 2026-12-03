@@ -79,11 +79,7 @@ class _WaifuOpenCodeStatusState extends State<WaifuOpenCodeStatus> {
     } on ProviderNotFoundException {
       return const SizedBox.shrink();
     }
-    final honesty = openCodeUpgradeHonesty(
-      installed: mgr.installedVersion,
-      remote: mgr.remoteVersion,
-      megabytes: mgr.downloadMegabytes,
-    );
+    final honesty = openCodeUpgradeHonesty(installed: mgr.installedVersion, remote: mgr.remoteVersion, megabytes: mgr.downloadMegabytes);
     return Padding(
       key: const Key('waifu-opencode-status'),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -118,13 +114,7 @@ class _WaifuOpenCodeStatusState extends State<WaifuOpenCodeStatus> {
             TextButton(
               key: const Key('waifu-opencode-upgrade'),
               onPressed: _onPressed(mgr),
-              child: Text(
-                openCodeUpgradeButtonLabel(
-                  installed: mgr.installedVersion,
-                  remote: mgr.remoteVersion,
-                  versionError: mgr.versionError,
-                ),
-              ),
+              child: Text(openCodeUpgradeButtonLabel(installed: mgr.installedVersion, remote: mgr.remoteVersion, versionError: mgr.versionError)),
             ),
         ],
       ),

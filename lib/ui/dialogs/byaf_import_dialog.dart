@@ -25,12 +25,7 @@ class ByafImportResult {
   final bool importChatHistory;
   final bool importGalleryImages;
   final bool applySettings;
-  ByafImportResult({
-    required this.confirmed,
-    required this.importChatHistory,
-    this.importGalleryImages = true,
-    this.applySettings = false,
-  });
+  ByafImportResult({required this.confirmed, required this.importChatHistory, this.importGalleryImages = true, this.applySettings = false});
 }
 
 class ByafImportDialog extends StatefulWidget {
@@ -49,8 +44,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
 
   int get _chatCount => widget.preview.chats.where((c) => c.messages.isNotEmpty).length;
 
-  ByafImportResult get _cancelResult =>
-      ByafImportResult(confirmed: false, importChatHistory: false, importGalleryImages: false);
+  ByafImportResult get _cancelResult => ByafImportResult(confirmed: false, importChatHistory: false, importGalleryImages: false);
 
   @override
   Widget build(BuildContext context) {
@@ -106,8 +100,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                                     preview.portraitBytes!,
                                     fit: BoxFit.cover,
                                     alignment: Alignment.topCenter,
-                                    errorBuilder: (_, _, _) =>
-                                        Icon(Icons.person, color: AppColors.iconSecondary(context), size: 48),
+                                    errorBuilder: (_, _, _) => Icon(Icons.person, color: AppColors.iconSecondary(context), size: 48),
                                   )
                                 : Icon(Icons.person, color: AppColors.iconSecondary(context), size: 48),
                           ),
@@ -119,16 +112,11 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                             children: [
                               Text(
                                 preview.name,
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary(context),
-                                ),
+                                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                               ),
                               const SizedBox(height: 8),
                               _buildInfoChip(Icons.auto_stories, '${preview.persona.length} chars persona'),
-                              if (preview.loreItems.isNotEmpty)
-                                _buildInfoChip(Icons.book, '${preview.loreItems.length} lore items'),
+                              if (preview.loreItems.isNotEmpty) _buildInfoChip(Icons.book, '${preview.loreItems.length} lore items'),
                               if (preview.exampleMessages.isNotEmpty)
                                 _buildInfoChip(
                                   Icons.format_quote,
@@ -143,8 +131,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                                             '${preview.messages.length} messages'
                                       : '${preview.messages.length} chat messages',
                                 ),
-                              if (preview.firstMessage != null && preview.firstMessage!.isNotEmpty)
-                                _buildInfoChip(Icons.chat_bubble_outline, 'Has greeting'),
+                              if (preview.firstMessage != null && preview.firstMessage!.isNotEmpty) _buildInfoChip(Icons.chat_bubble_outline, 'Has greeting'),
                               if (preview.galleryImagePaths.length > 1)
                                 _buildInfoChip(
                                   Icons.photo_library_outlined,
@@ -162,34 +149,20 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                     if (preview.persona.isNotEmpty) ...[
                       Text(
                         'Persona',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context), fontSize: 13),
                       ),
                       const SizedBox(height: 4),
-                      _buildTextPreview(
-                        preview.persona.length > 400 ? '${preview.persona.substring(0, 400)}…' : preview.persona,
-                      ),
+                      _buildTextPreview(preview.persona.length > 400 ? '${preview.persona.substring(0, 400)}…' : preview.persona),
                       const SizedBox(height: 12),
                     ],
 
                     if (preview.firstMessage != null && preview.firstMessage!.isNotEmpty) ...[
                       Text(
                         'First Message',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.formAccentOf(context), fontSize: 13),
                       ),
                       const SizedBox(height: 4),
-                      _buildTextPreview(
-                        preview.firstMessage!.length > 300
-                            ? '${preview.firstMessage!.substring(0, 300)}…'
-                            : preview.firstMessage!,
-                      ),
+                      _buildTextPreview(preview.firstMessage!.length > 300 ? '${preview.firstMessage!.substring(0, 300)}…' : preview.firstMessage!),
                       const SizedBox(height: 12),
                     ],
 
@@ -210,14 +183,8 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                             .map(
                               (e) => Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceContainerOf(context),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  '${e.key}: ${e.value.toStringAsFixed(2)}',
-                                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                                ),
+                                decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(6)),
+                                child: Text('${e.key}: ${e.value.toStringAsFixed(2)}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                               ),
                             )
                             .toList(),
@@ -234,9 +201,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                                   '${preview.messages.length} messages)'
                             : 'Import chat history '
                                   '(${preview.messages.length} messages)',
-                        subtitle: _chatCount > 1
-                            ? 'Creates one chat for each Backyard chat'
-                            : 'Creates a chat session with the imported messages',
+                        subtitle: _chatCount > 1 ? 'Creates one chat for each Backyard chat' : 'Creates a chat session with the imported messages',
                       ),
                     if (preview.galleryImagePaths.length > 1) ...[
                       const SizedBox(height: 8),
@@ -270,12 +235,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
                 ElevatedButton.icon(
                   onPressed: () => Navigator.pop(
                     context,
-                    ByafImportResult(
-                      confirmed: true,
-                      importChatHistory: _importChat,
-                      importGalleryImages: _importGallery,
-                      applySettings: _applySettings,
-                    ),
+                    ByafImportResult(confirmed: true, importChatHistory: _importChat, importGalleryImages: _importGallery, applySettings: _applySettings),
                   ),
                   icon: const Icon(Icons.download, size: 18),
                   label: const Text('Import Character'),
@@ -317,12 +277,7 @@ class _ByafImportDialogState extends State<ByafImportDialog> {
     );
   }
 
-  Widget _buildToggleTile({
-    required bool value,
-    required ValueChanged<bool?> onChanged,
-    required String title,
-    required String subtitle,
-  }) {
+  Widget _buildToggleTile({required bool value, required ValueChanged<bool?> onChanged, required String title, required String subtitle}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

@@ -158,10 +158,7 @@ class DirectorPlan {
     evaluation: storyStr(json['evaluation']),
     scope: json['scope'] == 'arc' ? 'arc' : 'local',
     consistencyNotes: storyStr(json['consistency_notes']),
-    actions: (json['actions'] as List?)
-        ?.map((a) => DirectorAction.fromJson(a as Map<String, dynamic>))
-        .whereType<DirectorAction>()
-        .toList(),
+    actions: (json['actions'] as List?)?.map((a) => DirectorAction.fromJson(a as Map<String, dynamic>)).whereType<DirectorAction>().toList(),
     review: storyStr(json['review']),
     createdAt: DateTime.tryParse(storyStr(json['created_at'])),
   );
@@ -172,14 +169,9 @@ class DirectorApplied {
   DateTime appliedAt;
   int changeCount;
 
-  DirectorApplied({this.directive = '', DateTime? appliedAt, this.changeCount = 0})
-    : appliedAt = appliedAt ?? DateTime.now();
+  DirectorApplied({this.directive = '', DateTime? appliedAt, this.changeCount = 0}) : appliedAt = appliedAt ?? DateTime.now();
 
-  Map<String, dynamic> toJson() => {
-    'directive': directive,
-    'applied_at': appliedAt.toIso8601String(),
-    'change_count': changeCount,
-  };
+  Map<String, dynamic> toJson() => {'directive': directive, 'applied_at': appliedAt.toIso8601String(), 'change_count': changeCount};
 
   factory DirectorApplied.fromJson(Map<String, dynamic> json) => DirectorApplied(
     directive: storyStr(json['directive']),

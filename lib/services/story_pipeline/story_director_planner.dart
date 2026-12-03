@@ -29,12 +29,7 @@ class StoryDirectorPlanner {
   final StoryLlmCaller _llm;
   final StoryAgent _agent;
 
-  Future<void> plan(
-    StoryProject project,
-    String directive, {
-    required bool protectWrittenProse,
-    String refinement = '',
-  }) async {
+  Future<void> plan(StoryProject project, String directive, {required bool protectWrittenProse, String refinement = ''}) async {
     final request = directive.trim();
     if (request.isEmpty) return;
     _ctx.running = true;
@@ -84,9 +79,7 @@ class StoryDirectorPlanner {
           ..verdict = verdict.pass ? 'PASS' : 'FAIL'
           ..note = verdict.feedback;
         await _llm.log(project, check.entry);
-        plan.review = verdict.pass
-            ? 'consistent'
-            : (verdict.problems.isNotEmpty ? verdict.problems.join(' ') : verdict.critique);
+        plan.review = verdict.pass ? 'consistent' : (verdict.problems.isNotEmpty ? verdict.problems.join(' ') : verdict.critique);
         await _ctx.repository.saveProject(project);
       }
       _ctx.setStatus(

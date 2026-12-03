@@ -42,17 +42,11 @@ class StudioCastCard extends StatelessWidget {
         ],
       ),
       if (project.cast.isEmpty)
-        Text(
-          'The bible invents the cast.',
-          style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-        )
+        Text('The bible invents the cast.', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)))
       else
         Row(
           children: [
-            for (final m in project.cast.take(6)) ...[
-              StoryAvatar(m.name, imagePath: m.portrait),
-              const SizedBox(width: 6),
-            ],
+            for (final m in project.cast.take(6)) ...[StoryAvatar(m.name, imagePath: m.portrait), const SizedBox(width: 6)],
             const SizedBox(width: 4),
             Expanded(
               child: Text(
@@ -126,9 +120,7 @@ class StudioEngineCard extends StatelessWidget {
             const Expanded(child: StoryKeyLabel('Engine')),
             StoryButton.ghost(
               'Change',
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => StorySetupPage(projectId: project.dbId!))),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorySetupPage(projectId: project.dbId!))),
             ),
           ],
         ),
@@ -137,8 +129,7 @@ class StudioEngineCard extends StatelessWidget {
           runSpacing: 6,
           children: [
             studio ? const StoryChip('Studio', tone: 'amber') : const StoryChip('Quick'),
-            if (studio)
-              StoryChip(project.reviewEnabled ? 'Checks on' : 'Checks off', tone: project.reviewEnabled ? 'teal' : ''),
+            if (studio) StoryChip(project.reviewEnabled ? 'Checks on' : 'Checks off', tone: project.reviewEnabled ? 'teal' : ''),
             if (studio) StoryChip(project.lensesEnabled ? 'Lenses on' : 'Lenses off'),
           ],
         ),

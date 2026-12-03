@@ -29,8 +29,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 typedef HomeImportProgress = void Function(int current, int total, String name, String? error);
 
-typedef HomeBulkImportRun =
-    Future<void> Function({required HomeImportProgress onProgress, required bool Function() isCancelled});
+typedef HomeBulkImportRun = Future<void> Function({required HomeImportProgress onProgress, required bool Function() isCancelled});
 
 class HomeBulkImport {
   const HomeBulkImport(this.context);
@@ -42,11 +41,8 @@ class HomeBulkImport {
   Future<void> importBatch({required String title, required List<File> pngs, required List<String> byafs}) =>
       _importPngAndByafBatch(title: title, pngs: pngs, byafs: byafs);
 
-  Future<void> runWithProgress({
-    required String title,
-    required int totalCount,
-    required HomeBulkImportRun runImport,
-  }) => _runBulkProgressImport(title: title, totalCount: totalCount, runImport: runImport);
+  Future<void> runWithProgress({required String title, required int totalCount, required HomeBulkImportRun runImport}) =>
+      _runBulkProgressImport(title: title, totalCount: totalCount, runImport: runImport);
 
   Future<void> importFolder() async {
     final found = await pickLibraryFolder(context);
@@ -73,13 +69,7 @@ class HomeBulkImport {
     final byafs = importByaf ? byafFiles.map((f) => f.path).toList() : <String>[];
     if (pngs.isEmpty && byafs.isEmpty) return;
 
-    await _importPngAndByafBatch(
-      title: 'Import Folder',
-      pngs: pngs,
-      byafs: byafs,
-      importChats: importChats,
-      applySettings: applySettings,
-    );
+    await _importPngAndByafBatch(title: 'Import Folder', pngs: pngs, byafs: byafs, importChats: importChats, applySettings: applySettings);
   }
 
   Future<void> _importPngAndByafBatch({
@@ -100,11 +90,7 @@ class HomeBulkImport {
         var done = 0;
         if (pngs.isNotEmpty) {
           final repo = Provider.of<CharacterRepository>(context, listen: false);
-          await repo.importCharacters(
-            pngs,
-            isCancelled: isCancelled,
-            onProgress: (current, _, name, error) => onProgress(done + current, total, name, error),
-          );
+          await repo.importCharacters(pngs, isCancelled: isCancelled, onProgress: (current, _, name, error) => onProgress(done + current, total, name, error));
           done += pngs.length;
         }
         if (byafs.isNotEmpty && !isCancelled()) {
@@ -133,11 +119,7 @@ class HomeBulkImport {
     );
   }
 
-  Future<void> _runBulkProgressImport({
-    required String title,
-    required int totalCount,
-    required HomeBulkImportRun runImport,
-  }) {
+  Future<void> _runBulkProgressImport({required String title, required int totalCount, required HomeBulkImportRun runImport}) {
     if (!context.mounted || totalCount == 0) return Future<void>.value();
     final finished = Completer<void>();
     bool cancelled = false;

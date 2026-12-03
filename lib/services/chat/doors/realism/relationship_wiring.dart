@@ -34,8 +34,7 @@ extension RealismRelationshipWiring on RealismGraph {
       getShouldTrackInterCharacterRelationships: () => entry().reads.shouldTrackInterCharacterRelationships,
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
       getCurrentGroupMemberIds: () => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).toSet(),
-      getOtherGroupMemberIds: (selfId) =>
-          fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).where((id) => id != selfId).toList(),
+      getOtherGroupMemberIds: (selfId) => fullGroupCharacters(session.groupCharacters).map(session.characterIdFor).where((id) => id != selfId).toList(),
       getOtherGroupMemberIdToLowerName: (selfId) {
         final m = <String, String>{};
         for (final other in fullGroupCharacters(session.groupCharacters)) {

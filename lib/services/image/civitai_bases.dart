@@ -45,10 +45,7 @@ const List<CivitaiBaseGroup> kCivitaiBaseGroups = [
     CivitaiBaseChoice('Qwen 2.1', 'Qwen 2.1'),
     CivitaiBaseChoice('Qwen 3', 'Qwen 3'),
   ]),
-  CivitaiBaseGroup('Z-Image', [
-    CivitaiBaseChoice('Z-Image Turbo', 'ZImageTurbo'),
-    CivitaiBaseChoice('Z-Image', 'ZImageBase'),
-  ]),
+  CivitaiBaseGroup('Z-Image', [CivitaiBaseChoice('Z-Image Turbo', 'ZImageTurbo'), CivitaiBaseChoice('Z-Image', 'ZImageBase')]),
   CivitaiBaseGroup('SD 3', [
     CivitaiBaseChoice('SD 3', 'SD 3'),
     CivitaiBaseChoice('SD 3.5', 'SD 3.5'),
@@ -152,11 +149,7 @@ bool civitaiBaseShown(List<CivitaiBaseGroup> groups, String api) {
   return false;
 }
 
-List<CivitaiBaseGroup> filterCivitaiBaseGroups(
-  List<CivitaiBaseGroup> groups, {
-  String query = '',
-  Set<String>? onlyApis,
-}) {
+List<CivitaiBaseGroup> filterCivitaiBaseGroups(List<CivitaiBaseGroup> groups, {String query = '', Set<String>? onlyApis}) {
   final needle = query.trim().toLowerCase();
   final out = <CivitaiBaseGroup>[];
   for (final group in groups) {
@@ -164,10 +157,7 @@ List<CivitaiBaseGroup> filterCivitaiBaseGroups(
     final choices = <CivitaiBaseChoice>[];
     for (final choice in group.choices) {
       if (onlyApis != null && !choice.sends.any(onlyApis.contains)) continue;
-      if (needle.isEmpty ||
-          title.contains(needle) ||
-          choice.label.toLowerCase().contains(needle) ||
-          choice.api.toLowerCase().contains(needle)) {
+      if (needle.isEmpty || title.contains(needle) || choice.label.toLowerCase().contains(needle) || choice.api.toLowerCase().contains(needle)) {
         choices.add(choice);
       }
     }
@@ -222,11 +212,7 @@ bool _civitaiSupportName(String s) {
     return true;
   }
   if (RegExp(r'qwen[ _.-]?3[ _.-]?4b').hasMatch(s)) return true;
-  if (s.contains('qwen') &&
-      s.contains('vl') &&
-      !s.contains('qwen-image') &&
-      !s.contains('qwen_image') &&
-      !s.contains('qwenimage')) {
+  if (s.contains('qwen') && s.contains('vl') && !s.contains('qwen-image') && !s.contains('qwen_image') && !s.contains('qwenimage')) {
     return true;
   }
   return RegExp(r'(^|[^a-z])ae\.(safetensors|sft|pt)').hasMatch(s);

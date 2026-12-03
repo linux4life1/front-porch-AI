@@ -6,9 +6,7 @@ class JsonSanitizer {
   static String sanitize(String input) {
     if (input.isEmpty) return input;
 
-    var cleaned = stripThinkBlocks(
-      input,
-    ).replaceAll(RegExp(r'^```json\s*', multiLine: true), '').replaceAll(RegExp(r'^```\s*$', multiLine: true), '');
+    var cleaned = stripThinkBlocks(input).replaceAll(RegExp(r'^```json\s*', multiLine: true), '').replaceAll(RegExp(r'^```\s*$', multiLine: true), '');
 
     final jsonMarker = RegExp(r'JSON:\s*').firstMatch(cleaned);
     if (jsonMarker != null) {

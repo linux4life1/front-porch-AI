@@ -43,12 +43,7 @@ class EditCharacterCardWriter {
   );
 
   ({List<String> setting, List<String>? lore}) get addedWorlds {
-    final before = {
-      ...draft.initialWorldNames,
-      ...?draft.initialLoreWorldNames,
-      ?draft.worldsAsLoaded.settingId,
-      ...draft.worldsAsLoaded.loreIds,
-    };
+    final before = {...draft.initialWorldNames, ...?draft.initialLoreWorldNames, ?draft.worldsAsLoaded.settingId, ...draft.worldsAsLoaded.loreIds};
     final f = worldFields;
     return (
       setting: [
@@ -99,11 +94,7 @@ class EditCharacterCardWriter {
         d.carrying.isNotEmpty;
 
     final hasGreetingSeeds = compactGreetingSeeds(d.altGreetingSeeds).isNotEmpty;
-    if (d.realismEnabled ||
-        d.realismSettingsModified ||
-        hasIdentityContent ||
-        hasGreetingSeeds ||
-        character.frontPorchExtensions != null) {
+    if (d.realismEnabled || d.realismSettingsModified || hasIdentityContent || hasGreetingSeeds || character.frontPorchExtensions != null) {
       debugPrint('[_saveCharacter] Saving realism: enabled=${d.realismEnabled}, modified=${d.realismSettingsModified}');
       _writeExtensions(greetingPairs.seeds);
     }

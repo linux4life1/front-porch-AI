@@ -85,9 +85,7 @@ class CreatorReviewRewriter {
     } else {
       final flags = state.lorebookEntryEnabled;
       final old = before?.entries ?? const <LorebookEntry>[];
-      state.lorebookEntryEnabled = {
-        for (var i = 0; i < book.entries.length; i++) i: _flagOf(book.entries[i], old, flags),
-      };
+      state.lorebookEntryEnabled = {for (var i = 0; i < book.entries.length; i++) i: _flagOf(book.entries[i], old, flags)};
       card.lorebook = book;
     }
     state.notify();

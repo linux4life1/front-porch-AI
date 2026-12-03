@@ -10,14 +10,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'kobold_card_note.dart';
 
 class KoboldContextControl extends StatelessWidget {
-  const KoboldContextControl({
-    super.key,
-    required this.facts,
-    required this.contextSize,
-    required this.pending,
-    required this.onPick,
-    required this.onApply,
-  });
+  const KoboldContextControl({super.key, required this.facts, required this.contextSize, required this.pending, required this.onPick, required this.onApply});
 
   final KoboldStatusFacts facts;
 
@@ -33,9 +26,7 @@ class KoboldContextControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final picked = pending ?? contextSize;
     final verdict = facts.verdicts[picked];
-    final words = verdict == null
-        ? null
-        : koboldContextWords(verdict, largestGood: facts.largestGood, isCurrent: picked == contextSize);
+    final words = verdict == null ? null : koboldContextWords(verdict, largestGood: facts.largestGood, isCurrent: picked == contextSize);
     final kind = verdict?.outcome;
     final tint = switch (kind) {
       KoboldContextOutcome.tooBig => AppColors.alertRedOf(context),
@@ -50,10 +41,7 @@ class KoboldContextControl extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Context: how much chat history the character remembers',
-            style: keText(context, size: 14, weight: FontWeight.w600),
-          ),
+          Text('Context: how much chat history the character remembers', style: keText(context, size: 14, weight: FontWeight.w600)),
           const SizedBox(height: 8),
           KeChoices<int>(
             key: const ValueKey('local-model-context'),
@@ -89,21 +77,11 @@ class KoboldContextControl extends StatelessWidget {
               spacing: 10,
               runSpacing: 8,
               children: [
-                if (best != null)
-                  KeButton(
-                    'Use ${koboldTokens(best)} tokens',
-                    kind: KeButtonKind.amber,
-                    onPressed: () => onApply(best),
-                  ),
+                if (best != null) KeButton('Use ${koboldTokens(best)} tokens', kind: KeButtonKind.amber, onPressed: () => onApply(best)),
                 KeButton(
                   'Keep ${koboldTokens(big)} anyway…',
                   onPressed: () async {
-                    final keep = await askKcpps(
-                      context,
-                      title: 'Keep ${koboldTokens(big)} tokens?',
-                      text: words?.text ?? '',
-                      yes: 'Keep it',
-                    );
+                    final keep = await askKcpps(context, title: 'Keep ${koboldTokens(big)} tokens?', text: words?.text ?? '', yes: 'Keep it');
                     if (keep && context.mounted) await onApply(big);
                   },
                 ),

@@ -20,12 +20,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/member_origin_resolver.dart';
 import 'package:front_porch_ai/services/group_chat_repository.dart';
 
-Future<Map<String, String>?> memberLibraryCharacter(
-  GroupChatRepository groups,
-  Iterable<CharacterCard> library,
-  String groupId,
-  String memberId,
-) async {
+Future<Map<String, String>?> memberLibraryCharacter(GroupChatRepository groups, Iterable<CharacterCard> library, String groupId, String memberId) async {
   final members = await groups.getMembersForGroup(groupId);
   final member = members.where((m) => m.id == memberId).firstOrNull;
   if (member == null) return null;

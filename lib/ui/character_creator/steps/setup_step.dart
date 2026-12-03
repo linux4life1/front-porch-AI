@@ -94,13 +94,9 @@ class SetupStep extends StatelessWidget {
                               Text('Model', style: TextStyle(color: CreatorPalette.of(context).muted, fontSize: 11)),
                               const SizedBox(height: 2),
                               Text(
-                                state.selectedLocalModelPath.isEmpty
-                                    ? 'Tap to select a model...'
-                                    : p.basename(state.selectedLocalModelPath),
+                                state.selectedLocalModelPath.isEmpty ? 'Tap to select a model...' : p.basename(state.selectedLocalModelPath),
                                 style: TextStyle(
-                                  color: state.selectedLocalModelPath.isEmpty
-                                      ? CreatorPalette.of(context).muted
-                                      : CreatorPalette.of(context).ink,
+                                  color: state.selectedLocalModelPath.isEmpty ? CreatorPalette.of(context).muted : CreatorPalette.of(context).ink,
                                   fontSize: 14,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -164,19 +160,12 @@ class SetupStep extends StatelessWidget {
                                 children: [
                                   Icon(Icons.tune, color: CreatorPalette.of(context).amber, size: 18),
                                   const SizedBox(width: 10),
-                                  const Text(
-                                    'Extra Settings',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                  ),
+                                  const Text('Extra Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                                   const Spacer(),
                                   AnimatedRotation(
                                     turns: state.extraSettingsExpanded ? 0.5 : 0,
                                     duration: const Duration(milliseconds: 200),
-                                    child: Icon(
-                                      Icons.keyboard_arrow_down,
-                                      color: CreatorPalette.of(context).muted,
-                                      size: 20,
-                                    ),
+                                    child: Icon(Icons.keyboard_arrow_down, color: CreatorPalette.of(context).muted, size: 20),
                                   ),
                                 ],
                               ),
@@ -185,9 +174,7 @@ class SetupStep extends StatelessWidget {
                           AnimatedCrossFade(
                             firstChild: const SizedBox(height: 0),
                             secondChild: SetupExtraSettingsBody(state: state),
-                            crossFadeState: state.extraSettingsExpanded
-                                ? CrossFadeState.showSecond
-                                : CrossFadeState.showFirst,
+                            crossFadeState: state.extraSettingsExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
                             duration: const Duration(milliseconds: 220),
                             sizeCurve: Curves.easeInOut,
                           ),
@@ -202,8 +189,7 @@ class SetupStep extends StatelessWidget {
                     final k = Provider.of<KoboldService>(ctx);
                     final isAnyRunning = k.isRunning || k.isStarting;
                     final storage = Provider.of<StorageService>(ctx, listen: false);
-                    final presetOwnsModel =
-                        storage.backendSettings.kcppsHasModel && storage.backendSettings.kcppsModelFileExists;
+                    final presetOwnsModel = storage.backendSettings.kcppsHasModel && storage.backendSettings.kcppsModelFileExists;
                     final canStart = state.selectedLocalModelPath.isNotEmpty || presetOwnsModel;
                     return SizedBox(
                       width: double.infinity,
@@ -276,9 +262,7 @@ class SetupStep extends StatelessWidget {
                               Text(
                                 state.selectedModelId.isEmpty ? 'Tap to select a model...' : state.selectedModelId,
                                 style: TextStyle(
-                                  color: state.selectedModelId.isEmpty
-                                      ? CreatorPalette.of(context).muted
-                                      : CreatorPalette.of(context).ink,
+                                  color: state.selectedModelId.isEmpty ? CreatorPalette.of(context).muted : CreatorPalette.of(context).ink,
                                   fontSize: 14,
                                 ),
                                 overflow: TextOverflow.ellipsis,

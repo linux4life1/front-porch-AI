@@ -9,14 +9,7 @@ class EmojiBurst extends StatefulWidget {
   final double size;
   final Widget child;
 
-  const EmojiBurst({
-    super.key,
-    required this.emoji,
-    required this.enabled,
-    required this.generating,
-    required this.size,
-    required this.child,
-  });
+  const EmojiBurst({super.key, required this.emoji, required this.enabled, required this.generating, required this.size, required this.child});
 
   @override
   State<EmojiBurst> createState() => _EmojiBurstState();

@@ -96,11 +96,7 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                           height: 72,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [amber, honey, terra],
-                            ),
+                            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [amber, honey, terra]),
                             boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
                           ),
                           child: Icon(Icons.add_rounded, size: 44, color: AppColors.onAccentOf(context)),
@@ -109,11 +105,7 @@ class _WaifuNewPorchCardState extends State<WaifuNewPorchCard> {
                         Text(
                           'New porch',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: AppColors.textPrimary(context)),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -144,15 +136,7 @@ class _DashFramePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(22));
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: fill,
-        ).createShader(rect),
-    );
+    canvas.drawRRect(rrect, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: fill).createShader(rect));
     final path = Path()..addRRect(rrect.deflate(1.2));
     final dashed = Path();
     for (final metric in path.computeMetrics()) {

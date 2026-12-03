@@ -39,8 +39,7 @@ String? _extractScenePlace(String text) {
   return v;
 }
 
-bool _extractContinuousInstant(String text, bool? Function(String, String) extractJsonBool) =>
-    extractJsonBool(text, 'continuous_instant') ?? false;
+bool _extractContinuousInstant(String text, bool? Function(String, String) extractJsonBool) => extractJsonBool(text, 'continuous_instant') ?? false;
 
 class SceneTimeEvaluator {
   SceneTimeEvaluator({
@@ -125,9 +124,7 @@ class SceneTimeEvaluator {
     final emotionCtx = !timeOnly && getCharacterEmotion().isNotEmpty
         ? '$charName is currently feeling ${getCharacterEmotion()} (${getEmotionIntensity()}). '
         : '';
-    final postureCtx = !timeOnly && getCurrentSpatialStance().isNotEmpty
-        ? 'Recent position reference: $charName was "${getCurrentSpatialStance()}". '
-        : '';
+    final postureCtx = !timeOnly && getCurrentSpatialStance().isNotEmpty ? 'Recent position reference: $charName was "${getCurrentSpatialStance()}". ' : '';
 
     if (postureOnly) {
       String buildPosturePrompt({required bool toolsMode}) =>
@@ -144,7 +141,9 @@ class SceneTimeEvaluator {
             setSpatialStance(posture);
           }
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       debugPrint('[Realism:Posture] ${getCurrentSpatialStance()} (post-reply)');
       return;
     }
@@ -308,12 +307,7 @@ class SceneTimeEvaluator {
     debugPrint('[Realism:Time] Time: ${state.displayClock} ${state.displayShortDate} (Day ${state.dayCount})');
   }
 
-  static String postureQuestion({
-    required String charName,
-    String emotionCtx = '',
-    String postureCtx = '',
-    required String displayClock,
-  }) =>
+  static String postureQuestion({required String charName, String emotionCtx = '', String postureCtx = '', required String displayClock}) =>
       '$emotionCtx$postureCtx'
       'Current time: $displayClock.\n\n'
       'What is $charName\'s current physical position and stance? Use "none" if unclear.\n'

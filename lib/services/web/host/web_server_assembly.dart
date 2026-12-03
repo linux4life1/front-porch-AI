@@ -57,20 +57,10 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
   };
 
   final chatFacade = (chatService != null && characters != null)
-      ? ChatFacade(
-          chatService,
-          characters,
-          personas,
-          streamHub,
-          groups,
-          resolveSavedImage: imageFacade?.chatImageFile,
-          llm: llm,
-        )
+      ? ChatFacade(chatService, characters, personas, streamHub, groups, resolveSavedImage: imageFacade?.chatImageFile, llm: llm)
       : null;
 
-  final personaConversionFacade = (characters != null && personas != null)
-      ? PersonaConversionFacade(characters, personas, storage)
-      : null;
+  final personaConversionFacade = (characters != null && personas != null) ? PersonaConversionFacade(characters, personas, storage) : null;
   characterFacade.personaPortrait = personaConversionFacade?.portraitPathFor;
   characterFacade.worlds = worlds;
   characterFacade.importPersonas = personas;
@@ -78,24 +68,12 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
   final characterAuthoringFacade = characters != null ? CharacterAuthoringFacade(characters, storage) : null;
 
-  final characterLibraryFacade = (characters != null && folders != null)
-      ? CharacterLibraryFacade(characters, folders, storage, groups)
-      : null;
+  final characterLibraryFacade = (characters != null && folders != null) ? CharacterLibraryFacade(characters, folders, storage, groups) : null;
 
-  final chargenFacade = llm != null
-      ? ChargenFacade(llm, characterFacade, streamHub, imageGen, storage, chatService)
-      : null;
+  final chargenFacade = llm != null ? ChargenFacade(llm, characterFacade, streamHub, imageGen, storage, chatService) : null;
 
   final chatToolsFacade = chatService != null
-      ? ChatToolsFacade(
-          chatService,
-          storage,
-          streamHub,
-          storyRepo: stories,
-          personas: personas,
-          db: db,
-          library: characters,
-        )
+      ? ChatToolsFacade(chatService, storage, streamHub, storyRepo: stories, personas: personas, db: db, library: characters)
       : null;
 
   final groupFacade = groups != null ? GroupFacade(groups, storage, characters, db, folders, worlds) : null;
@@ -121,33 +99,15 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
   final backendFacade = (llm != null && models != null) ? BackendFacade(llm, storage, models, services.hardware) : null;
 
   final voiceFacade = (tts != null && stt != null)
-      ? VoiceFacade(
-          tts,
-          stt,
-          storage,
-          chat: chatService,
-          expressions: services.expressions,
-          caption: LocalCaptionService.instance..configure(storage.rootPath),
-        )
+      ? VoiceFacade(tts, stt, storage, chat: chatService, expressions: services.expressions, caption: LocalCaptionService.instance..configure(storage.rootPath))
       : null;
 
   final snapshotBuilder = characters != null ? StorySnapshotBuilder(characters, personas) : null;
   final storyFacade = (stories != null && storyPipeline != null)
-      ? StoryFacade(
-          stories,
-          storyPipeline,
-          streamHub,
-          snapshotBuilder: snapshotBuilder,
-          tts: tts,
-          storage: storage,
-          llm: llm,
-          imageGen: imageGen,
-        )
+      ? StoryFacade(stories, storyPipeline, streamHub, snapshotBuilder: snapshotBuilder, tts: tts, storage: storage, llm: llm, imageGen: imageGen)
       : null;
 
-  final storyExportFacade = (stories != null && tts != null)
-      ? StoryExportFacade(stories, tts, storage, streamHub)
-      : null;
+  final storyExportFacade = (stories != null && tts != null) ? StoryExportFacade(stories, tts, storage, streamHub) : null;
 
   final deps = WebServerDeps(
     storage: storage,

@@ -46,7 +46,9 @@ Future<Uint8List> createGroupAvatarCollage(List<String?> avatarPaths, {int maxCa
         decoded = _prepareBustThumbnail(decoded, thumbSize);
         thumbs.add(decoded);
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   if (thumbs.isEmpty) {
@@ -163,14 +165,7 @@ void _drawNiceBorder(img.Image canvas, int x, int y, int size) {
 void _drawDropShadow(img.Image canvas, int x, int y, int size) {
   final shadowColor = img.ColorRgba8(0, 0, 0, 85);
   final offset = 7;
-  img.fillRect(
-    canvas,
-    x1: x + offset,
-    y1: y + offset + 5,
-    x2: x + size + offset,
-    y2: y + size + offset + 5,
-    color: shadowColor,
-  );
+  img.fillRect(canvas, x1: x + offset, y1: y + offset + 5, x2: x + size + offset, y2: y + size + offset + 5, color: shadowColor);
 }
 
 void _drawOuterFrame(img.Image canvas, int w, int h) {

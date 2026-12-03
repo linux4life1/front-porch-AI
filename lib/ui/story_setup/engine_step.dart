@@ -127,11 +127,7 @@ class EngineStep extends StatelessWidget {
         ),
       ],
     );
-    final lanes = [
-      ('Planning', 'planning', draft.planningLane),
-      ('Prose', 'prose', draft.proseLane),
-      ('Review', 'review', draft.reviewLane),
-    ];
+    final lanes = [('Planning', 'planning', draft.planningLane), ('Prose', 'prose', draft.proseLane), ('Review', 'review', draft.reviewLane)];
     final laneFields = [
       for (final (label, key, choice) in lanes)
         Column(
@@ -139,11 +135,7 @@ class EngineStep extends StatelessWidget {
           children: [
             SetupNote(label),
             const SizedBox(height: 4),
-            StoryPickField(
-              key: ValueKey('story-lane-$key'),
-              value: storyLaneLabel(storage, llm, choice),
-              onTap: () => _pick(context, label, choice),
-            ),
+            StoryPickField(key: ValueKey('story-lane-$key'), value: storyLaneLabel(storage, llm, choice), onTap: () => _pick(context, label, choice)),
           ],
         ),
     ];
@@ -178,10 +170,7 @@ class EngineStep extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < laneFields.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(child: laneFields[i]),
-                  ],
+                  for (var i = 0; i < laneFields.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: laneFields[i])],
                 ],
               )
             else

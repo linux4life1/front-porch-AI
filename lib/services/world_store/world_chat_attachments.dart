@@ -63,10 +63,7 @@ class WorldChatAttachments {
         ids.add(id);
       }
     }
-    final slots = partitionLinkedPlaces(
-      worldIds: ids,
-      isClimateEnabled: (id) => starts.contains(id) || _repo.climateAuthorFor(id) != null,
-    );
+    final slots = partitionLinkedPlaces(worldIds: ids, isClimateEnabled: (id) => starts.contains(id) || _repo.climateAuthorFor(id) != null);
     await _repo.setChatWorldAttachments(chatId, primaryId: slots.primaryId, loreIds: slots.loreIds);
   }
 
@@ -74,11 +71,7 @@ class WorldChatAttachments {
 
   Future<void> markDecided(String chatId) => _db().markChatWorldsInitialized(chatId);
 
-  Future<bool> backfillFromCharacter({
-    required String chatId,
-    required List<String> characterWorldRefs,
-    List<String>? characterLoreRefs,
-  }) async {
+  Future<bool> backfillFromCharacter({required String chatId, required List<String> characterWorldRefs, List<String>? characterLoreRefs}) async {
     if (characterWorldRefs.isEmpty && (characterLoreRefs?.isEmpty ?? true)) {
       return false;
     }
@@ -100,11 +93,7 @@ class WorldChatAttachments {
     return true;
   }
 
-  Future<List<String>> applyAddedCharacterWorlds({
-    required String characterId,
-    required List<String> addedRefs,
-    List<String>? addedLoreRefs,
-  }) async {
+  Future<List<String>> applyAddedCharacterWorlds({required String characterId, required List<String> addedRefs, List<String>? addedLoreRefs}) async {
     if (addedRefs.isEmpty && (addedLoreRefs?.isEmpty ?? true)) {
       return const [];
     }
@@ -137,12 +126,7 @@ class WorldChatAttachments {
     return touched;
   }
 
-  Future<void> applyTemplate(
-    String chatId,
-    List<String> templateWorldIds, {
-    bool startAtStar = true,
-    List<String>? loreRefs,
-  }) async {
+  Future<void> applyTemplate(String chatId, List<String> templateWorldIds, {bool startAtStar = true, List<String>? loreRefs}) async {
     await _repo.ready;
     final unresolved = <String>[];
     final ids = _resolveRefs(templateWorldIds, unresolved);

@@ -50,23 +50,12 @@ Future<PromptSourceChoice?> showPromptSourcePicker(
 }) {
   return showWarmDialogOf<PromptSourceChoice>(
     context,
-    builder: (_) => PromptSourcePickerDialog(
-      characterName: characterName,
-      cardPrompt: cardPrompt,
-      userPrompt: userPrompt,
-      amendment: amendment,
-    ),
+    builder: (_) => PromptSourcePickerDialog(characterName: characterName, cardPrompt: cardPrompt, userPrompt: userPrompt, amendment: amendment),
   );
 }
 
 class PromptSourcePickerDialog extends StatefulWidget {
-  const PromptSourcePickerDialog({
-    super.key,
-    required this.characterName,
-    required this.cardPrompt,
-    required this.userPrompt,
-    required this.amendment,
-  });
+  const PromptSourcePickerDialog({super.key, required this.characterName, required this.cardPrompt, required this.userPrompt, required this.amendment});
 
   final String characterName;
   final String cardPrompt;
@@ -94,11 +83,7 @@ class _PromptSourcePickerDialogState extends State<PromptSourcePickerDialog> {
 
   String get _baseName => _preset.usesCard ? 'card prompt' : 'your prompt';
 
-  int get _approxTokens =>
-      ((_base.length +
-                  (_preset.usesAmendments && widget.amendment.trim().isNotEmpty ? widget.amendment.trim().length : 0)) /
-              4)
-          .round();
+  int get _approxTokens => ((_base.length + (_preset.usesAmendments && widget.amendment.trim().isNotEmpty ? widget.amendment.trim().length : 0)) / 4).round();
 
   void _pop(PromptSourceChoice choice) => Navigator.of(context).pop(choice);
 
@@ -222,10 +207,7 @@ class _PromptSourcePickerDialogState extends State<PromptSourcePickerDialog> {
                     Text(
                       preset.sub,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        color: on ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-                      ),
+                      style: TextStyle(fontSize: 10.5, color: on ? AppColors.textSecondary(context) : AppColors.textTertiary(context)),
                     ),
                   ],
                 ),
@@ -262,10 +244,7 @@ class _PromptSourcePickerDialogState extends State<PromptSourcePickerDialog> {
                 children: [
                   Checkbox(value: _remember, onChanged: (v) => setState(() => _remember = v ?? false)),
                   Expanded(
-                    child: Text(
-                      'Remember my choice for ${widget.characterName}',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                    ),
+                    child: Text('Remember my choice for ${widget.characterName}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                   ),
                 ],
               ),
@@ -282,10 +261,7 @@ class _PromptSourcePickerDialogState extends State<PromptSourcePickerDialog> {
           const SizedBox(width: 12),
           FilledButton(
             onPressed: () => _pop(PromptSourceChoice(preset: _preset, remember: _remember, askEveryChat: false)),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.porchAmberOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
             child: const Text('Start chat'),
           ),
         ],

@@ -67,11 +67,7 @@ class PrefsRecovery {
         return;
       }
       final copied = await copyLegacyFiles(legacy, current);
-      final merged = await mergeLegacySettingsFile(
-        File(p.join(legacy.path, _prefsName)),
-        File(p.join(current.path, _prefsName)),
-        nightly: nightly,
-      );
+      final merged = await mergeLegacySettingsFile(File(p.join(legacy.path, _prefsName)), File(p.join(current.path, _prefsName)), nightly: nightly);
       debugPrint(
         '[Prefs] old Windows folder: $copied file(s) copied, '
         '${merged ? 'settings brought across' : 'settings already here'}',

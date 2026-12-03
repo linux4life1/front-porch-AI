@@ -60,11 +60,7 @@ class OnnxEmotionEngine {
     'neutral',
   ];
 
-  static Future<List<(String, double)>> classify({
-    required String modelPath,
-    required String vocabPath,
-    required String text,
-  }) {
+  static Future<List<(String, double)>> classify({required String modelPath, required String vocabPath, required String text}) {
     return Isolate.run(() => _classifyInIsolate(modelPath, vocabPath, text));
   }
 
@@ -105,8 +101,7 @@ class OnnxEmotionEngine {
     final exps = [for (final v in logits) math.exp(v - maxL)];
     final sum = exps.reduce((a, b) => a + b);
     final scored = <(String, double)>[
-      for (var i = 0; i < logits.length; i++)
-        (i < labels.length ? labels[i] : 'neutral', ((exps[i] / sum) * 10000).roundToDouble() / 10000),
+      for (var i = 0; i < logits.length; i++) (i < labels.length ? labels[i] : 'neutral', ((exps[i] / sum) * 10000).roundToDouble() / 10000),
     ];
     scored.sort((a, b) => b.$2.compareTo(a.$2));
     return scored;

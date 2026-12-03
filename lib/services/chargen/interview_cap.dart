@@ -3,5 +3,4 @@
 
 const kInterviewTranscriptCap = 16000;
 
-String capInterview(String transcript) =>
-    transcript.length > kInterviewTranscriptCap ? '${transcript.substring(0, kInterviewTranscriptCap)}...' : transcript;
+String capInterview(String transcript) => transcript.length > kInterviewTranscriptCap ? '${transcript.substring(0, kInterviewTranscriptCap)}...' : transcript;

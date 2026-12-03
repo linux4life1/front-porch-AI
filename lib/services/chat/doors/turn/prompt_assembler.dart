@@ -88,8 +88,7 @@ class PromptAssembler {
 
   Future<void> dispatch(GenTurn t) => _requestPhase.dispatch(t);
 
-  MacroContext macroContext(CharacterCard speaking, {String? scenario}) =>
-      blocks.macroContext(speaking, scenario: scenario);
+  MacroContext macroContext(CharacterCard speaking, {String? scenario}) => blocks.macroContext(speaking, scenario: scenario);
 
   Future<int> countTokens(String text) => history.countTokens(text);
 

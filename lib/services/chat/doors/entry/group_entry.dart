@@ -92,8 +92,7 @@ class GroupEntry {
       _store.authorNoteEnabled = true;
       _store.summary = '';
       _store.summaryLastIndex = 0;
-      _store.selectedLooks
-          .clear(); // fresh group: drop prior chat's per-chat look selection (keep reset blocks in sync)
+      _store.selectedLooks.clear(); // fresh group: drop prior chat's per-chat look selection (keep reset blocks in sync)
       _store.summaryPaused =
           false; // explicit secondary zero for _summaryPaused (symmetric; incomplete zeroing... now complete (see CLAUDE.md); see keep-sync + journal_maintenance)
       _store.isSummaryGenerating =
@@ -185,10 +184,7 @@ class GroupEntry {
 
       _chaosModeService.resetForFreshChat();
       _s.media().resetForFreshChat();
-      _chaosModeService.seedFromGroupOrExt(
-        group.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault,
-        group.chaosNsfwEnabled,
-      );
+      _chaosModeService.seedFromGroupOrExt(group.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault, group.chaosNsfwEnabled);
       if (_session.messages.isEmpty && _activeGroup != null) {
         await _store.groupState.loadGroupRealismState(null);
         _groupStore.members = groupStartMembers(group, resolved, _getCharacterIdFromCard);
@@ -202,15 +198,7 @@ class GroupEntry {
                 return n != null && n.isNotEmpty;
               });
           if (_needsSimEnabled) {
-            final defaults = <String, int>{
-              'hunger': 80,
-              'bladder': 80,
-              'energy': 80,
-              'social': 80,
-              'fun': 80,
-              'hygiene': 80,
-              'comfort': 80,
-            };
+            final defaults = <String, int>{'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80};
             _needsSimulation.initializeFreshWithDefaults(defaults);
           }
           debugPrint(
@@ -231,8 +219,7 @@ class GroupEntry {
       _store.summaryPaused = false; // explicit secondary zero for _summaryPaused (symmetric; group fresh entry zero)
       _store.isSummaryGenerating =
           false; // secondary flag zero for the journal recap state (stateless/prompt-only; see incomplete zeroing ... now complete + keep-sync lists)
-      _isGrowthPassRunning =
-          false; // growth-pass flag zero on group fresh entry (transient guard; keep reset blocks in sync)
+      _isGrowthPassRunning = false; // growth-pass flag zero on group fresh entry (transient guard; keep reset blocks in sync)
 
       await _store.loader.loadLastSession();
 
@@ -259,11 +246,7 @@ class GroupEntry {
         String? greetingCharId;
 
         if (!greetingFirstMesEmpty(group.firstMessage)) {
-          greetingText = _macroResolver.resolve(
-            group.firstMessage,
-            MacroContext(userName: _s.personas.persona.name),
-            section: 'greeting',
-          );
+          greetingText = _macroResolver.resolve(group.firstMessage, MacroContext(userName: _s.personas.persona.name), section: 'greeting');
           greetingSender = group.name;
           greetingCharId = null;
         } else {
@@ -274,14 +257,9 @@ class GroupEntry {
         }
 
         if (greetingText.isNotEmpty) {
-          _session.messages.add(
-            ChatMessage(text: greetingText, sender: greetingSender, isUser: false, characterId: greetingCharId),
-          );
+          _session.messages.add(ChatMessage(text: greetingText, sender: greetingSender, isUser: false, characterId: greetingCharId));
           _lorebookScanner.scanLatest();
-          _clockWriter.writeSlotClock(
-            _session.messages.isEmpty ? null : _session.messages.first,
-            kind: SlotClockWrite.seed,
-          );
+          _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
           if (greetingFirstMesEmpty(group.firstMessage) && greetingFirstMesEmpty(_groupCharacters.first.firstMessage)) {
             await _cast.greetings.applyGreetingOpeningSeed(card: _groupCharacters.first, index: 0);
           }

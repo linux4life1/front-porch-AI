@@ -82,9 +82,7 @@ class _RunLogSectionState extends State<RunLogSection> {
   @override
   Widget build(BuildContext context) {
     final muted = StudioColors.mutedOf(context);
-    final shown = _filter == 'failures'
-        ? _entries.where((e) => verdictTone(e.verdict) == 'bad' || e.verdict == 'INVALID').toList()
-        : _entries;
+    final shown = _filter == 'failures' ? _entries.where((e) => verdictTone(e.verdict) == 'bad' || e.verdict == 'INVALID').toList() : _entries;
     final running = widget.pipeline.isRunning;
     return ListView(
       key: const ValueKey('studio-log'),
@@ -103,18 +101,13 @@ class _RunLogSectionState extends State<RunLogSection> {
               style: StudioType.ui(context, size: 12.5, color: muted),
             ),
             if (running) const StoryChip('● live', tone: 'amber'),
-            StorySegmented(
-              options: const {'all': 'All', 'failures': 'Failures'},
-              selected: _filter,
-              onSelect: (v) => setState(() => _filter = v),
-            ),
+            StorySegmented(options: const {'all': 'All', 'failures': 'Failures'}, selected: _filter, onSelect: (v) => setState(() => _filter = v)),
             StoryButton.ghost('Clear…', onPressed: _entries.isEmpty || running ? null : _clear),
           ],
         ),
         const SizedBox(height: 10),
         if (_entries.isNotEmpty) ...[_timeCard(), const SizedBox(height: 10)],
-        if (shown.isNotEmpty)
-          StoryCard(padding: const EdgeInsets.fromLTRB(14, 8, 14, 8), children: [for (final e in shown) _row(e)]),
+        if (shown.isNotEmpty) StoryCard(padding: const EdgeInsets.fromLTRB(14, 8, 14, 8), children: [for (final e in shown) _row(e)]),
       ],
     );
   }
@@ -237,10 +230,7 @@ class _RunLogSectionState extends State<RunLogSection> {
                   for (final text in [e.prompt, e.response])
                     SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: SelectableText(
-                        text.isEmpty ? '(empty)' : text,
-                        style: StudioType.mono(context, size: 11.5, color: StudioColors.inkOf(context)),
-                      ),
+                      child: SelectableText(text.isEmpty ? '(empty)' : text, style: StudioType.mono(context, size: 11.5, color: StudioColors.inkOf(context))),
                     ),
                 ],
               ),
@@ -249,11 +239,7 @@ class _RunLogSectionState extends State<RunLogSection> {
         ),
       ),
       actions: (ctx) => [
-        StoryButton.ghost(
-          'Copy both',
-          onPressed: () =>
-              Clipboard.setData(ClipboardData(text: '### Prompt\n${e.prompt}\n\n### Reply\n${e.response}')),
-        ),
+        StoryButton.ghost('Copy both', onPressed: () => Clipboard.setData(ClipboardData(text: '### Prompt\n${e.prompt}\n\n### Reply\n${e.response}'))),
         StoryButton.primary('Close', onPressed: () => Navigator.pop(ctx)),
       ],
     );

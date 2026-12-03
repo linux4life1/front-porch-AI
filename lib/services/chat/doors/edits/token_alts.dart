@@ -33,8 +33,7 @@ class TokenAlts {
 
   ChatSessionState get _session => _d.session;
 
-  static bool isSeeded(GenerationMode mode, String continuePrefix) =>
-      mode == GenerationMode.normal && continuePrefix.isNotEmpty;
+  static bool isSeeded(GenerationMode mode, String continuePrefix) => mode == GenerationMode.normal && continuePrefix.isNotEmpty;
 
   String? takeSeed() {
     final seed = _regenSeed;

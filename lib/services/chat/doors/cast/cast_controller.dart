@@ -107,8 +107,7 @@ class CastController {
     }
     _session.groupManager?.refreshCharacters(remaining);
     _state.pendingMemberExit = member;
-    _state.exitUndoMessage =
-        (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
+    _state.exitUndoMessage = (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System')
         ? _session.messages.last
         : null;
     _state.exitUndoOfferName = member.name;
@@ -151,10 +150,7 @@ class CastController {
       if (toCharacterId == null) {
         await _d.db.deleteJournalCard(card.id);
       } else {
-        await _d.db.updateJournalCard(
-          card.id,
-          JournalMemoriesCompanion(characterId: drift.Value(toCharacterId), updatedAt: drift.Value(DateTime.now())),
-        );
+        await _d.db.updateJournalCard(card.id, JournalMemoriesCompanion(characterId: drift.Value(toCharacterId), updatedAt: drift.Value(DateTime.now())));
       }
     }
   }
@@ -174,12 +170,7 @@ class CastController {
     final cleared = cloneFrontPorchTier(live.frontPorchExtensions, lite: false);
     live.frontPorchExtensions = cleared;
     if (live.dbId != null) {
-      await _d.db.updateGroupMember(
-        GroupMembersCompanion(
-          id: drift.Value(live.dbId!),
-          frontPorchExtensions: drift.Value(encodeMemberFrontPorch(cleared)),
-        ),
-      );
+      await _d.db.updateGroupMember(GroupMembersCompanion(id: drift.Value(live.dbId!), frontPorchExtensions: drift.Value(encodeMemberFrontPorch(cleared))));
     }
     await _h.reloadGroupRoster();
     _seedPromotedNeeds(mid, cleared);

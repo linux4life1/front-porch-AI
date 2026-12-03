@@ -27,12 +27,7 @@ class HomeDropSource {
 }
 
 class HomeDropPlan {
-  const HomeDropPlan({
-    this.pngPaths = const [],
-    this.byafPaths = const [],
-    this.porchPaths = const [],
-    this.rejectedNames = const [],
-  });
+  const HomeDropPlan({this.pngPaths = const [], this.byafPaths = const [], this.porchPaths = const [], this.rejectedNames = const []});
 
   final List<String> pngPaths;
   final List<String> byafPaths;

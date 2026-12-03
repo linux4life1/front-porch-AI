@@ -28,14 +28,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/ui/theme/app_corners.dart';
 
 class PromptSlotCard extends StatefulWidget {
-  const PromptSlotCard({
-    super.key,
-    required this.slot,
-    required this.title,
-    required this.helper,
-    required this.fieldLabel,
-    this.controller,
-  });
+  const PromptSlotCard({super.key, required this.slot, required this.title, required this.helper, required this.fieldLabel, this.controller});
 
   final PromptSlot slot;
   final String title;
@@ -97,12 +90,8 @@ class _PromptSlotCardState extends State<PromptSlotCard> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prompt "$name" updated.')));
   });
 
-  void _saveAsNew() => showSavePromptDialog(
-    context,
-    _storage,
-    content: _controller.text,
-    onSaved: (name) => _guard(() => widget.slot.writeSavedName(_storage, name)),
-  );
+  void _saveAsNew() =>
+      showSavePromptDialog(context, _storage, content: _controller.text, onSaved: (name) => _guard(() => widget.slot.writeSavedName(_storage, name)));
 
   Future<void> _reset(BuiltInPrompt builtIn) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -165,10 +154,7 @@ class _PromptSlotCardState extends State<PromptSlotCard> {
                   key: ValueKey('${slot.name}-$loaded'),
                   initialValue: loaded,
                   isExpanded: true,
-                  hint: Text(
-                    pool.isEmpty ? 'No saved prompts yet' : 'Load a saved prompt...',
-                    style: const TextStyle(fontSize: 13),
-                  ),
+                  hint: Text(pool.isEmpty ? 'No saved prompts yet' : 'Load a saved prompt...', style: const TextStyle(fontSize: 13)),
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: AppColors.cardOf(context),
@@ -212,8 +198,7 @@ class _PromptSlotCardState extends State<PromptSlotCard> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (status case OnSavedPrompt(:final name, edited: true))
-                FilledButton(onPressed: () => _saveOver(name), child: Text('Save to "$name"')),
+              if (status case OnSavedPrompt(:final name, edited: true)) FilledButton(onPressed: () => _saveOver(name), child: Text('Save to "$name"')),
               OutlinedButton(onPressed: _saveAsNew, child: const Text('Save as new...')),
               _ResetButton(builtIns: slot.builtIns, onReset: _reset),
             ],
@@ -247,10 +232,7 @@ class _SlotBadge extends StatelessWidget {
         border: Border.all(color: strong ? accent : AppColors.textTertiary(context)),
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 12, color: strong ? AppColors.onAccentOf(context) : AppColors.textPrimary(context)),
-      ),
+      child: Text(label, style: TextStyle(fontSize: 12, color: strong ? AppColors.onAccentOf(context) : AppColors.textPrimary(context))),
     );
   }
 }

@@ -61,10 +61,7 @@ class GenPresetActions {
     }
   }
 
-  Future<void> resetAll() => storage.genPresetFollower.recommended.value.resetValues.applyTo(
-    storage.generationSettings,
-    storage.backendSettings,
-  );
+  Future<void> resetAll() => storage.genPresetFollower.recommended.value.resetValues.applyTo(storage.generationSettings, storage.backendSettings);
 
   static ChatGenerationSettings loadIntoChat(ChatGenerationSettings chat, SamplerValues? preset, String? name) {
     final v = preset ?? const SamplerValues();

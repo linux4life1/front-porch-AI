@@ -87,8 +87,7 @@ class MentionAutocomplete extends StatelessWidget {
             shrinkWrap: true,
             padding: const EdgeInsets.symmetric(vertical: 4),
             itemCount: matches.length,
-            separatorBuilder: (_, _) =>
-                Divider(height: 1, thickness: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4)),
+            separatorBuilder: (_, _) => Divider(height: 1, thickness: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4)),
             itemBuilder: (context, i) {
               final (name, role) = matches[i];
               return InkWell(
@@ -103,12 +102,7 @@ class MentionAutocomplete extends StatelessWidget {
                           '@$name',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'monospace',
-                            color: AppColors.porchAmberOf(context),
-                          ),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace', color: AppColors.porchAmberOf(context)),
                         ),
                       ),
                       const SizedBox(width: 12),

@@ -45,8 +45,7 @@ ThinkingSupport detectThinkingFromChatTemplate(String chatTemplate) {
 
 final _hardOnThinkingSet = RegExp(r'\{%-?\s*set\s+enable_thinking\s*=\s*true\s*-?%\}', caseSensitive: false);
 
-bool chatTemplateHardEnablesThinking(String chatTemplate) =>
-    chatTemplate.isNotEmpty && _hardOnThinkingSet.hasMatch(chatTemplate);
+bool chatTemplateHardEnablesThinking(String chatTemplate) => chatTemplate.isNotEmpty && _hardOnThinkingSet.hasMatch(chatTemplate);
 
 Set<String> effortsForThinkingSupport(ThinkingSupport support) => switch (support) {
   ThinkingSupport.graded => const {'none', 'low', 'medium', 'high'},
@@ -112,11 +111,7 @@ class ReasoningSupportResolver {
     return run.whenComplete(() => _inFlight.remove(modelName));
   }
 
-  Future<ThinkingSupport?> _resolveOmlx({
-    required String apiUrl,
-    required String modelName,
-    required String apiKey,
-  }) async {
+  Future<ThinkingSupport?> _resolveOmlx({required String apiUrl, required String modelName, required String apiKey}) async {
     final entry = await _fetchOmlxStatusEntry(apiUrl: apiUrl, modelName: modelName, apiKey: apiKey);
     if (entry == null) return null; // no verdict — no cache
 
@@ -133,18 +128,12 @@ class ReasoningSupportResolver {
     return support;
   }
 
-  Future<Map<dynamic, dynamic>?> _fetchOmlxStatusEntry({
-    required String apiUrl,
-    required String modelName,
-    required String apiKey,
-  }) async {
+  Future<Map<dynamic, dynamic>?> _fetchOmlxStatusEntry({required String apiUrl, required String modelName, required String apiKey}) async {
     final uri = originEndpointUri(apiUrl, 'v1/models/status');
     if (uri == null) return null;
     final client = httpClientFactory();
     try {
-      final response = await client
-          .get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'})
-          .timeout(const Duration(seconds: 6));
+      final response = await client.get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 6));
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map) return null;
@@ -187,11 +176,7 @@ class ReasoningSupportResolver {
     return run.whenComplete(() => _inFlight.remove(modelName));
   }
 
-  Future<ThinkingSupport?> _resolveLmStudio({
-    required String apiUrl,
-    required String modelName,
-    required String apiKey,
-  }) async {
+  Future<ThinkingSupport?> _resolveLmStudio({required String apiUrl, required String modelName, required String apiKey}) async {
     final entry = await _fetchLmStudioModelEntry(apiUrl: apiUrl, modelName: modelName, apiKey: apiKey);
     if (entry == null) return null; // not LMS / down / unknown id — no cache
 
@@ -214,18 +199,12 @@ class ReasoningSupportResolver {
     return support;
   }
 
-  Future<Map<dynamic, dynamic>?> _fetchLmStudioModelEntry({
-    required String apiUrl,
-    required String modelName,
-    required String apiKey,
-  }) async {
+  Future<Map<dynamic, dynamic>?> _fetchLmStudioModelEntry({required String apiUrl, required String modelName, required String apiKey}) async {
     final uri = originEndpointUri(apiUrl, 'api/v0/models');
     if (uri == null) return null;
     final client = httpClientFactory();
     try {
-      final response = await client
-          .get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'})
-          .timeout(const Duration(seconds: 6));
+      final response = await client.get(uri, headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 6));
       if (response.statusCode != 200) return null;
       final decoded = jsonDecode(response.body);
       if (decoded is! Map) return null;

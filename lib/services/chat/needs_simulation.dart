@@ -118,11 +118,7 @@ class NeedsSimulation {
     _hygieneCrisisAcked.clear();
   }
 
-  Map<String, int> applyTimeWear({
-    required Map<String, int> points,
-    required Map<String, double> carry,
-    required bool offScreen,
-  }) {
+  Map<String, int> applyTimeWear({required Map<String, int> points, required Map<String, double> carry, required bool offScreen}) {
     final taken = <String, int>{};
     for (final entry in points.entries) {
       final current = _vector[entry.key];
@@ -273,23 +269,12 @@ class NeedsSimulation {
     return getNeedStep(need, value);
   }
 
-  List<({String key, int value, int effectiveStep})> getLowNeedsForInjection(
-    Map<String, int> vector, {
-    bool? enjoysLowHygieneOverride,
-  }) {
+  List<({String key, int value, int effectiveStep})> getLowNeedsForInjection(Map<String, int> vector, {bool? enjoysLowHygieneOverride}) {
     if (vector.isEmpty) return const [];
     final ranked =
         [
           for (final e in vector.entries)
-            (
-              key: e.key,
-              value: e.value,
-              effectiveStep: getInjectionEffectiveStep(
-                e.key,
-                e.value,
-                enjoysLowHygieneOverride: enjoysLowHygieneOverride,
-              ),
-            ),
+            (key: e.key, value: e.value, effectiveStep: getInjectionEffectiveStep(e.key, e.value, enjoysLowHygieneOverride: enjoysLowHygieneOverride)),
         ]..sort((a, b) {
           final byStep = a.effectiveStep.compareTo(b.effectiveStep);
           return byStep != 0 ? byStep : a.value.compareTo(b.value);

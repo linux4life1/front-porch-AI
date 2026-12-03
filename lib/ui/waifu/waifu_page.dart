@@ -118,7 +118,9 @@ class _WaifuPageState extends State<WaifuPage> {
       } else if (llm.activeBackend == BackendType.openRouter) {
         apiUrl = llm.openRouterService.apiUrl;
       }
-    } on ProviderNotFoundException { /* no-op */ }
+    } on ProviderNotFoundException {
+      /* no-op */
+    }
     return waifuResolveContextBudget(porchContextSize: settings.resolveContextSize(storage), apiUrl: apiUrl);
   }
 
@@ -138,10 +140,7 @@ class _WaifuPageState extends State<WaifuPage> {
   bool? _toolsSupportedOf(BuildContext context) {
     try {
       final chat = Provider.of<ChatService>(context, listen: false);
-      return waifuResolveToolsSupported(
-        knownUnsupported: chat.toolCallSupport.name == 'unsupported',
-        paused: chat.toolCallingPaused,
-      );
+      return waifuResolveToolsSupported(knownUnsupported: chat.toolCallSupport.name == 'unsupported', paused: chat.toolCallingPaused);
     } on ProviderNotFoundException {
       return null;
     }
@@ -167,7 +166,9 @@ class _WaifuPageState extends State<WaifuPage> {
     OpenCodeManager? oc;
     try {
       oc = Provider.of<OpenCodeManager>(context, listen: false);
-    } on ProviderNotFoundException { /* no-op */ }
+    } on ProviderNotFoundException {
+      /* no-op */
+    }
     try {
       provider = Provider.of<LLMProvider>(context, listen: false);
     } on ProviderNotFoundException {
@@ -196,11 +197,7 @@ class _WaifuPageState extends State<WaifuPage> {
     final result = await showDialog<WaifuAskDecision>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => WaifuAskDialog(
-        request: request,
-        name: WaifuStage.of(_session).name,
-        portrait: waifuCoworkerFace(context, _session.coworker),
-      ),
+      builder: (_) => WaifuAskDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
     );
     return result ?? WaifuAskDecision.deny;
   }
@@ -210,11 +207,7 @@ class _WaifuPageState extends State<WaifuPage> {
     final result = await showDialog<String>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => WaifuQuestionDialog(
-        request: request,
-        name: WaifuStage.of(_session).name,
-        portrait: waifuCoworkerFace(context, _session.coworker),
-      ),
+      builder: (_) => WaifuQuestionDialog(request: request, name: WaifuStage.of(_session).name, portrait: waifuCoworkerFace(context, _session.coworker)),
     );
     return result ?? '';
   }
@@ -240,15 +233,16 @@ class _WaifuPageState extends State<WaifuPage> {
       if (root != null && root.isNotEmpty) {
         dir = p.join(waifuStoreDirectory(root), 'lang');
       }
-    } on ProviderNotFoundException { /* no-op */ }
+    } on ProviderNotFoundException {
+      /* no-op */
+    }
     return dir;
   }
 
   void _openLanguageHelp() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            WaifuLanguageHelp(langs: _controller.langs(() => _langDirOf(context)), suggested: _session.suggestedLangs),
+        builder: (_) => WaifuLanguageHelp(langs: _controller.langs(() => _langDirOf(context)), suggested: _session.suggestedLangs),
       ),
     );
   }
@@ -277,8 +271,7 @@ class _WaifuPageState extends State<WaifuPage> {
           IconButton(
             key: const Key('waifu-toggle-sidebar'),
             tooltip: 'Toggle Sidebar',
-            onPressed: () =>
-                setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
+            onPressed: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
             icon: Icon(_sidebarWidth > 0 ? Icons.last_page : Icons.first_page, color: amber),
           ),
         ],

@@ -61,10 +61,7 @@ class BookReaderView extends StatelessWidget {
         final leftIndex = i * 2;
         final rightIndex = leftIndex + 1;
         flipPages.add(
-          BookSpreadView(
-            leftPage: leftIndex < pages.length ? pages[leftIndex] : null,
-            rightPage: rightIndex < pages.length ? pages[rightIndex] : null,
-          ),
+          BookSpreadView(leftPage: leftIndex < pages.length ? pages[leftIndex] : null, rightPage: rightIndex < pages.length ? pages[rightIndex] : null),
         );
       } else {
         flipPages.add(BookPageContainer(page: pages[i]));
@@ -147,10 +144,7 @@ class BookReaderView extends StatelessWidget {
             child: Center(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: StudioColors.sideOf(context).withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(20),
-                ),
+                decoration: BoxDecoration(color: StudioColors.sideOf(context).withValues(alpha: 0.8), borderRadius: BorderRadius.circular(20)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

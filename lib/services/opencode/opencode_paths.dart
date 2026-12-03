@@ -71,13 +71,4 @@ Map<String, String> openCodeIsolatedEnvironment(OpenCodeCloset closet, {String? 
   };
 }
 
-List<String> openCodeServeArgs(int port) => [
-  'serve',
-  '--hostname',
-  '127.0.0.1',
-  '--port',
-  '$port',
-  '--print-logs',
-  '--log-level',
-  'DEBUG',
-];
+List<String> openCodeServeArgs(int port) => ['serve', '--hostname', '127.0.0.1', '--port', '$port', '--print-logs', '--log-level', 'DEBUG'];

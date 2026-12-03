@@ -102,14 +102,18 @@ class _HomePageState extends State<HomePage> {
       kobold.removeListener(_onKoboldUpdate);
       kobold.addListener(_onKoboldUpdate);
       _koboldListened = kobold;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     try {
       final charRepo = Provider.of<CharacterRepository>(context, listen: false);
       _charRepoListened?.removeListener(_onCharactersChanged);
       charRepo.removeListener(_onCharactersChanged);
       charRepo.addListener(_onCharactersChanged);
       _charRepoListened = charRepo;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     try {
       final appState = Provider.of<AppState>(context, listen: false);
       _lastHomeResetTick ??= appState.homeResetTick;
@@ -117,7 +121,9 @@ class _HomePageState extends State<HomePage> {
       appState.removeListener(_onAppStateChanged);
       appState.addListener(_onAppStateChanged);
       _appStateListened = appState;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   int? _lastHomeResetTick;
@@ -163,7 +169,9 @@ class _HomePageState extends State<HomePage> {
         _lastHomeResetTick = appState.homeResetTick;
         setState(() => _activeFolderId = null);
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _onCharactersChanged() {
@@ -231,14 +239,8 @@ class _HomePageState extends State<HomePage> {
     setState(() => _activeFolderId = current?.parentId);
   }
 
-  SelectionTally _selectionTally() => tallyHomeSelection(
-    context,
-    _selection,
-    activeFolderId: _activeFolderId,
-    query: _searchQuery,
-    scope: _searchScope,
-    sortMode: _sortMode,
-  );
+  SelectionTally _selectionTally() =>
+      tallyHomeSelection(context, _selection, activeFolderId: _activeFolderId, query: _searchQuery, scope: _searchScope, sortMode: _sortMode);
 
   void _handleSortChanged(String mode) {
     setState(() => _sortMode = mode);
@@ -258,10 +260,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _wrapChatsWithDrop(BuildContext context, Widget child) {
     return HomeDropZone(
-      onDrop: (sources) => HomeDropImport(
-        context,
-        importPorchPaths: (paths) => importHomePorchPaths(this.context, paths),
-      ).importDroppedFiles(sources),
+      onDrop: (sources) => HomeDropImport(context, importPorchPaths: (paths) => importHomePorchPaths(this.context, paths)).importDroppedFiles(sources),
       child: child,
     );
   }
@@ -333,22 +332,12 @@ class _HomePageState extends State<HomePage> {
               onToggleSelectGroup: (g) => _selection.toggle(g.id, group: true),
               onToggleSelectMode: _selection.toggleSelectMode,
               onToggleOrganizeMode: _selection.toggleOrganizeMode,
-              onContextMenuAction: (action, character) => runHomeCharacterMenuAction(
-                this.context,
-                action,
-                character,
-                chats: _chats,
-                activeFolderId: _activeFolderId,
-              ),
+              onContextMenuAction: (action, character) =>
+                  runHomeCharacterMenuAction(this.context, action, character, chats: _chats, activeFolderId: _activeFolderId),
               onImport: (source) => runHomeImportMenu(this.context, source),
               onAcceptFolderDrop: (item, folder) => _handleDropOnLevel(item, folder.id),
-              onFolderDialogAction: (action, {folder, parentId}) => runHomeFolderDialogAction(
-                this.context,
-                action,
-                folder: folder,
-                parentId: parentId,
-                onLeaveFolder: _leaveDeletedFolder,
-              ),
+              onFolderDialogAction: (action, {folder, parentId}) =>
+                  runHomeFolderDialogAction(this.context, action, folder: folder, parentId: parentId, onLeaveFolder: _leaveDeletedFolder),
               onFolderTap: (folder) => setState(() => _activeFolderId = folder.id),
               onFolderNavigateBack: _handleFolderNavigateBack,
               onFolderJump: (id) => setState(() => _activeFolderId = id),
@@ -360,25 +349,17 @@ class _HomePageState extends State<HomePage> {
                 hiddenCount: () => _selectionTally().hidden,
                 onDeleted: _selection.cancel,
               ),
-              onMoveToFolder: (_) =>
-                  showHomeMoveSelectionDialog(this.context, picks: _selectionTally(), selection: _selection),
-              onExportSelected: (ids) => exportHomeSelectionPorch(
-                this.context,
-                ids,
-                groupsLeftOut: _selection.groupIds.isNotEmpty,
-                onSaved: _selection.cancel,
-              ),
+              onMoveToFolder: (_) => showHomeMoveSelectionDialog(this.context, picks: _selectionTally(), selection: _selection),
+              onExportSelected: (ids) => exportHomeSelectionPorch(this.context, ids, groupsLeftOut: _selection.groupIds.isNotEmpty, onSaved: _selection.cancel),
               onSortChanged: _handleSortChanged,
               onGridScaleChanged: (scale) => setState(() => _gridScale = scale),
-              onGridScaleChangeEnd: (scale) =>
-                  Provider.of<StorageService>(this.context, listen: false).uiSettings.setGridScale(scale),
+              onGridScaleChangeEnd: (scale) => Provider.of<StorageService>(this.context, listen: false).uiSettings.setGridScale(scale),
               onSearchScopeChanged: _handleSearchScopeChanged,
               onSearchQueryChanged: (query) => setState(() => _searchQuery = query),
               onResolveCharImage: (c) => resolveHomeCardImage(this.context, c),
               onDeleteGroup: (group) => confirmDeleteHomeGroup(this.context, group),
               onAfterNavigateBack: _refreshLastActivityCache,
-              onGroupContextMenuAction: (action, group) =>
-                  runHomeGroupMenuAction(this.context, action, group, chats: _chats, activeFolderId: _activeFolderId),
+              onGroupContextMenuAction: (action, group) => runHomeGroupMenuAction(this.context, action, group, chats: _chats, activeFolderId: _activeFolderId),
               onSelectAll: _selection.selectAll,
               onSelectNone: _selection.selectNone,
               selection: _selection,

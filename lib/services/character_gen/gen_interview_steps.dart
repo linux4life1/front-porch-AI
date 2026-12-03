@@ -143,9 +143,7 @@ Respond with ONLY the JSON:''';
               'authoritative as the interview; match this voice, history, and '
               'relationship exactly):\n$chatGrounding\n'
         : '';
-    final fieldVoice =
-        cardFieldVoiceClause(voice: _state.narrativeVoice, pronouns: resolveNarrativePronouns(_state.narrativeSex)) ??
-        'Third-person';
+    final fieldVoice = cardFieldVoiceClause(voice: _state.narrativeVoice, pronouns: resolveNarrativePronouns(_state.narrativeSex)) ?? 'Third-person';
     final transcriptText = interviewTranscript.trim().isEmpty
         ? '(No interview was run. Work from the current fields and the '
               'direction.)'
@@ -229,11 +227,7 @@ ${authorDirection(direction, 'Rewrite the profile')}Respond with ONLY the JSON:'
               'strongest reference for voice; prefer adapting the best genuine '
               'exchanges over inventing new ones):\n$chatGrounding\n'
         : '';
-    final voiceRule = exampleDialogueVoiceRule(
-      name: name,
-      voice: _state.narrativeVoice,
-      pronouns: resolveNarrativePronouns(_state.narrativeSex),
-    );
+    final voiceRule = exampleDialogueVoiceRule(name: name, voice: _state.narrativeVoice, pronouns: resolveNarrativePronouns(_state.narrativeSex));
     final voiceRuleLine = voiceRule == null ? '' : '\n$voiceRule';
     final sourceSection = interviewTranscript.trim().isEmpty
         ? ''

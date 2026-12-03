@@ -74,10 +74,7 @@ class BookPageContainer extends StatelessWidget {
       return Container(
         decoration: BoxDecoration(
           color: book.paperInner,
-          borderRadius: BorderRadius.horizontal(
-            left: Radius.circular(isRightSpread ? 0 : 4),
-            right: Radius.circular(isLeftSpread ? 0 : 4),
-          ),
+          borderRadius: BorderRadius.horizontal(left: Radius.circular(isRightSpread ? 0 : 4), right: Radius.circular(isLeftSpread ? 0 : 4)),
         ),
       );
     }
@@ -94,16 +91,10 @@ class BookPageContainer extends StatelessWidget {
               : [book.paperEdge, book.paper, book.paperEdge],
           stops: const [0.0, 0.5, 1.0],
         ),
-        borderRadius: BorderRadius.horizontal(
-          left: Radius.circular(isRightSpread ? 0 : 4),
-          right: Radius.circular(isLeftSpread ? 0 : 4),
-        ),
+        borderRadius: BorderRadius.horizontal(left: Radius.circular(isRightSpread ? 0 : 4), right: Radius.circular(isLeftSpread ? 0 : 4)),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.horizontal(
-          left: Radius.circular(isRightSpread ? 0 : 4),
-          right: Radius.circular(isLeftSpread ? 0 : 4),
-        ),
+        borderRadius: BorderRadius.horizontal(left: Radius.circular(isRightSpread ? 0 : 4), right: Radius.circular(isLeftSpread ? 0 : 4)),
         child: Stack(
           children: [
             if (isLeftSpread)
@@ -114,11 +105,7 @@ class BookPageContainer extends StatelessWidget {
                 width: 40,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerRight,
-                      end: Alignment.centerLeft,
-                      colors: [_gutterShadow, Colors.transparent],
-                    ),
+                    gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [_gutterShadow, Colors.transparent]),
                   ),
                 ),
               ),
@@ -130,11 +117,7 @@ class BookPageContainer extends StatelessWidget {
                 width: 40,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [_gutterShadow, Colors.transparent],
-                    ),
+                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [_gutterShadow, Colors.transparent]),
                   ),
                 ),
               ),
@@ -147,11 +130,7 @@ class BookPageContainer extends StatelessWidget {
                 width: 24,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                      colors: [book.edgeShade, Colors.transparent],
-                    ),
+                    gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [book.edgeShade, Colors.transparent]),
                   ),
                 ),
               ),

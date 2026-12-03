@@ -51,8 +51,7 @@ class LoreInputSection extends StatelessWidget {
           maxLines: 4,
           minLines: 2,
           decoration: InputDecoration(
-            hintText:
-                'https://wowpedia.fandom.com/wiki/Demon_hunter, https://wowpedia.fandom.com/wiki/Illidan_Stormrage',
+            hintText: 'https://wowpedia.fandom.com/wiki/Demon_hunter, https://wowpedia.fandom.com/wiki/Illidan_Stormrage',
             hintStyle: TextStyle(color: StudioColors.faintOf(context), fontSize: 12),
             filled: true,
             fillColor: StudioColors.bgOf(context),
@@ -117,10 +116,7 @@ class LoreInputSection extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () => _attach(context),
             icon: const Icon(Icons.upload_file, size: 16),
-            label: const Text(
-              'Attach Lore File (.txt, .md, .pdf)',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-            ),
+            label: const Text('Attach Lore File (.txt, .md, .pdf)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
             style: OutlinedButton.styleFrom(
               foregroundColor: StudioColors.amberOf(context),
               side: BorderSide(color: StudioColors.amberOf(context), width: 1.5),

@@ -58,11 +58,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     required String category,
     required String reason,
   }) async {
-    await _send(
-      'POST',
-      '/characters/$cardId/comments/$commentId/report',
-      body: {'category': category, 'reason': reason},
-    );
+    await _send('POST', '/characters/$cardId/comments/$commentId/report', body: {'category': category, 'reason': reason});
   }
 
   @override
@@ -97,11 +93,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     required String category,
     required String reason,
   }) async {
-    await _send(
-      'POST',
-      '/characters/$cardId/comments/$commentId/reply/report',
-      body: {'category': category, 'reason': reason},
-    );
+    await _send('POST', '/characters/$cardId/comments/$commentId/reply/report', body: {'category': category, 'reason': reason});
   }
 
   Future<Map<String, dynamic>> _send(String method, String path, {Map<String, dynamic>? body}) async {
@@ -109,10 +101,7 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
     final client = http.Client();
     try {
       final uri = Uri.parse('$_base$path');
-      final headers = <String, String>{
-        if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-        if (body != null) 'Content-Type': 'application/json',
-      };
+      final headers = <String, String>{if (token.isNotEmpty) 'Authorization': 'Bearer $token', if (body != null) 'Content-Type': 'application/json'};
       final http.Response res;
       if (method == 'GET') {
         res = await client.get(uri, headers: headers).timeout(_timeout);
@@ -137,7 +126,9 @@ class HttpStoopCommentsClient implements StoopCommentsClient {
       try {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) json = decoded;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return json;
     throw BackporchApiException(

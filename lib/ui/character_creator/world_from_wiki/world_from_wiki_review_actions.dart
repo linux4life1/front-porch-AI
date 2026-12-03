@@ -27,12 +27,7 @@ extension WorldFromWikiReviewActions on WorldFromWikiState {
   WorldWriteTree get reviewTree =>
       tree ??
       WorldWriteTree(
-        root: WorldPlaceWrite(
-          name: nameController.text.trim(),
-          parentName: '',
-          description: descController.text.trim(),
-          entries: List.of(entries),
-        ),
+        root: WorldPlaceWrite(name: nameController.text.trim(), parentName: '', description: descController.text.trim(), entries: List.of(entries)),
         places: const [],
       );
 

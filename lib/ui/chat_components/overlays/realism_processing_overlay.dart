@@ -30,8 +30,7 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
-      ..repeat(reverse: true);
+    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..repeat(reverse: true);
     _rotateController = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
     _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 400))..forward();
     _pulse = CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut);
@@ -73,8 +72,7 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
             EvalPill(label: 'Trust', icon: Icons.handshake_outlined, color: accentColor),
           ]
         : <EvalPill>[
-            if (widget.chatService.isCheckingCompletion)
-              EvalPill(label: 'Objective', icon: Icons.flag, color: accentColor),
+            if (widget.chatService.isCheckingCompletion) EvalPill(label: 'Objective', icon: Icons.flag, color: accentColor),
             EvalPill(label: 'Relationship', icon: Icons.favorite_border, color: accentColor),
             EvalPill(label: 'Emotion', icon: Icons.mood, color: accentColor),
             EvalPill(label: 'Scene', icon: Icons.wb_twilight, color: accentColor),
@@ -114,11 +112,7 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
                         if (widget.onMinimize != null)
                           Align(
                             alignment: Alignment.centerRight,
-                            child: TextButton.icon(
-                              onPressed: widget.onMinimize,
-                              icon: const Icon(Icons.minimize),
-                              label: const Text('Minimize evaluation'),
-                            ),
+                            child: TextButton.icon(onPressed: widget.onMinimize, icon: const Icon(Icons.minimize), label: const Text('Minimize evaluation')),
                           ),
                         Container(
                           padding: const EdgeInsets.fromLTRB(28, 26, 28, 20),
@@ -162,11 +156,7 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
                                           ),
                                         ),
                                       ),
-                                      Icon(
-                                        isGreeting ? Icons.auto_awesome : Icons.psychology,
-                                        color: accentColor,
-                                        size: 22,
-                                      ),
+                                      Icon(isGreeting ? Icons.auto_awesome : Icons.psychology, color: accentColor, size: 22),
                                     ],
                                   ),
                                 ),
@@ -178,33 +168,14 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
                                   children: [
                                     Text(
                                       title,
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.textPrimary(context),
-                                        letterSpacing: 0.3,
-                                      ),
+                                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context), letterSpacing: 0.3),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      subtitle,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.textSecondary(context),
-                                        letterSpacing: 0.2,
-                                      ),
-                                    ),
+                                    Text(subtitle, style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary(context), letterSpacing: 0.2)),
                                   ],
                                 ),
                               ),
-                              SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  color: accentColor.withValues(alpha: 0.6),
-                                  strokeWidth: 1.8,
-                                ),
-                              ),
+                              SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: accentColor.withValues(alpha: 0.6), strokeWidth: 1.8)),
                             ],
                           ),
                         ),
@@ -297,14 +268,9 @@ class RealismProcessingOverlayState extends State<RealismProcessingOverlay> with
                                   Align(
                                     alignment: Alignment.centerRight,
                                     child: ElevatedButton(
-                                      onPressed: widget.chatService.isCancellingRealismEval
-                                          ? null
-                                          : () => widget.chatService.cancelRealismEval(),
+                                      onPressed: widget.chatService.isCancellingRealismEval ? null : () => widget.chatService.cancelRealismEval(),
                                       style: ElevatedButton.styleFrom(backgroundColor: StatusColors.dangerOf(context)),
-                                      child: const Text(
-                                        'Stop this reply',
-                                        style: TextStyle(color: StatusColors.onFill),
-                                      ),
+                                      child: const Text('Stop this reply', style: TextStyle(color: StatusColors.onFill)),
                                     ),
                                   ),
                                 ],

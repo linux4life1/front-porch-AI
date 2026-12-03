@@ -96,13 +96,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       }
       navigator.pop();
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            enabling
-                ? 'Two-factor authentication is on. You’ll enter a code at sign-in.'
-                : 'Two-factor authentication is off.',
-          ),
-        ),
+        SnackBar(content: Text(enabling ? 'Two-factor authentication is on. You’ll enter a code at sign-in.' : 'Two-factor authentication is off.')),
       );
     } on BackporchApiException catch (e) {
       if (mounted) {
@@ -128,11 +122,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: enabled ? _disableBody() : _enableBody(),
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: enabled ? _disableBody() : _enableBody()),
         ),
       ),
     );
@@ -182,10 +172,7 @@ class _TwoFactorSheetState extends State<_TwoFactorSheet> {
       const SizedBox(height: 16),
       FilledButton(
         onPressed: _busy ? null : () => _submit(enabling: false),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.stoopEmber,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
+        style: FilledButton.styleFrom(backgroundColor: AppColors.stoopEmber, padding: const EdgeInsets.symmetric(vertical: 14)),
         child: _busy ? _spinner() : const Text('Turn off 2FA'),
       ),
     ];

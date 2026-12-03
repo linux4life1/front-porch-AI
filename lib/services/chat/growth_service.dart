@@ -141,10 +141,7 @@ class GrowthService {
   final salienceKickGate = SalienceKickGate();
 
   String cardPersonality(CharacterCard card) {
-    return [
-      if (card.description.isNotEmpty) card.description,
-      if (card.personality.isNotEmpty) card.personality,
-    ].join('\n');
+    return [if (card.description.isNotEmpty) card.description, if (card.personality.isNotEmpty) card.personality].join('\n');
   }
 
   String effectivePersonality(CharacterCard card) {
@@ -157,11 +154,7 @@ class GrowthService {
     final charId = getCharacterIdFromCard(card);
     final session = getSessionId();
     final legacy = store.legacyBlobFor(session, charId);
-    return buildGrowthInjection(
-          charName: card.name,
-          activeRings: store.activeRingsFor(session, charId),
-          legacyBlob: legacy == null ? '' : legacy.$1,
-        ) +
+    return buildGrowthInjection(charName: card.name, activeRings: store.activeRingsFor(session, charId), legacyBlob: legacy == null ? '' : legacy.$1) +
         bogeyNudgeFor(card);
   }
 
@@ -185,9 +178,7 @@ class GrowthService {
     final session = getSessionId();
     final legacy = store.legacyBlobFor(session, charId);
     if (legacy != null && legacy.$1.isNotEmpty) return legacy.$1;
-    return GrowthPhysics.injectionSelection(
-      store.activeRingsFor(session, charId),
-    ).map((r) => GrowthPhysics.injectionLine(r, charName: card.name)).join('\n');
+    return GrowthPhysics.injectionSelection(store.activeRingsFor(session, charId)).map((r) => GrowthPhysics.injectionLine(r, charName: card.name)).join('\n');
   }
 
   Future<void> runGrowthPass({bool force = false}) async {
@@ -236,9 +227,7 @@ class GrowthService {
         final view = growthBbView(await store.ringsFor(sessionToken, ownerId), bbOn: bbOn);
         final active = view.shown;
         final legacy = store.legacyBlobFor(sessionToken, ownerId);
-        final legacyText = legacy == null
-            ? ''
-            : [if (legacy.$1.isNotEmpty) legacy.$1, if (legacy.$2.isNotEmpty) legacy.$2].join('\n\n');
+        final legacyText = legacy == null ? '' : [if (legacy.$1.isNotEmpty) legacy.$1, if (legacy.$2.isNotEmpty) legacy.$2].join('\n\n');
 
         final journalCards = (await getJournalCards(sessionToken, ownerId)).where(JournalPhysics.isHot).toList();
 
@@ -287,13 +276,7 @@ class GrowthService {
             ownerId,
             ops: proposals.ops,
             held: {...intervalHeld, ...view.frozenIds},
-            copes: resolveGrowthCopes(
-              reply.copes,
-              active,
-              windowStart: start,
-              windowLength: window.length,
-              rewound: rewound,
-            ),
+            copes: resolveGrowthCopes(reply.copes, active, windowStart: start, windowLength: window.length, rewound: rewound),
             milestones: review.getMilestones(),
           );
         }

@@ -120,10 +120,7 @@ String koboldCompletionText(Map<dynamic, dynamic> decoded) {
   return '';
 }
 
-Future<bool> probeKoboldGenerationReady({
-  required String baseUrl,
-  Future<http.Response> Function(Uri uri, String body)? send,
-}) async {
+Future<bool> probeKoboldGenerationReady({required String baseUrl, Future<http.Response> Function(Uri uri, String body)? send}) async {
   final root = baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
   final uri = Uri.parse('$root/v1/chat/completions');
   final payload = jsonEncode(koboldGenerationReadyPayload());
@@ -131,11 +128,7 @@ Future<bool> probeKoboldGenerationReady({
     final resp = send != null
         ? await send(uri, payload)
         : await http
-              .post(
-                uri,
-                headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'},
-                body: payload,
-              )
+              .post(uri, headers: const {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: payload)
               .timeout(const Duration(seconds: 8));
     return koboldCompletionIsGenerationReady(resp.statusCode, resp.body);
   } catch (_) {
@@ -218,8 +211,7 @@ Future<double?> koboldEngineUptime(String baseUrl) async {
   return uptime is num ? uptime.toDouble() : null;
 }
 
-Future<String?> koboldEngineModel(String baseUrl) async =>
-    (await _engineJson(baseUrl, 'api/v1/model'))?['result']?.toString();
+Future<String?> koboldEngineModel(String baseUrl) async => (await _engineJson(baseUrl, 'api/v1/model'))?['result']?.toString();
 
 Future<int?> koboldEngineContext(String baseUrl) async {
   final v = (await _engineJson(baseUrl, 'api/extra/true_max_context_length'))?['value'];

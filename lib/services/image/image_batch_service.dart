@@ -57,13 +57,7 @@ class ImageBatchService extends ChangeNotifier {
     fullSet: fullSet,
     promptRules: promptRules,
   );
-  Future<void> decide(
-    String id,
-    String action, {
-    String? prompt,
-    bool newSeed = true,
-    CharacterRepository? repository,
-  }) {
+  Future<void> decide(String id, String action, {String? prompt, bool newSeed = true, CharacterRepository? repository}) {
     store.repository = repository ?? store.repository;
     return _review.decide(id, action, prompt: prompt, newSeed: newSeed);
   }
@@ -141,9 +135,7 @@ class ImageBatchService extends ChangeNotifier {
               editStrength: job.edit ? (job.data['denoise'] as num).toDouble() : null,
             );
             if (bytes == null) {
-              throw StateError(
-                store.image.statusMessage.isEmpty ? 'Generation returned no image.' : store.image.statusMessage,
-              );
+              throw StateError(store.image.statusMessage.isEmpty ? 'Generation returned no image.' : store.image.statusMessage);
             }
             final normalized = await imageBatchPixels(bytes);
             if (normalized == null) {

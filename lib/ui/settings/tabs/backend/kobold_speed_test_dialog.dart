@@ -23,17 +23,8 @@ Future<void> showKoboldSpeedTest(BuildContext context, KoboldSpeedTest test) asy
       width: 440,
       content: Text(asked.ask!, key: const ValueKey('speed-test-ask'), style: keText(context, size: 14, height: 1.45)),
       actions: [
-        KeButton(
-          'Not now',
-          key: const ValueKey('speed-test-not-now'),
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        KeButton(
-          'Run it',
-          key: const ValueKey('speed-test-run'),
-          kind: KeButtonKind.amber,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+        KeButton('Not now', key: const ValueKey('speed-test-not-now'), onPressed: () => Navigator.of(context).pop(false)),
+        KeButton('Run it', key: const ValueKey('speed-test-run'), kind: KeButtonKind.amber, onPressed: () => Navigator.of(context).pop(true)),
       ],
     );
     if (run != true || !context.mounted) return;
@@ -74,20 +65,11 @@ class KoboldSpeedTestProgress extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                test.line ?? '',
-                key: const ValueKey('speed-test-line'),
-                style: keText(context, size: 15, height: 1.45),
-              ),
+              Text(test.line ?? '', key: const ValueKey('speed-test-line'), style: keText(context, size: 15, height: 1.45)),
               const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerRight,
-                child: KeButton(
-                  'Done',
-                  key: const ValueKey('speed-test-done'),
-                  kind: KeButtonKind.amber,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+                child: KeButton('Done', key: const ValueKey('speed-test-done'), kind: KeButtonKind.amber, onPressed: () => Navigator.of(context).pop()),
               ),
             ],
           ),
@@ -133,11 +115,7 @@ class KoboldSpeedTestProgress extends StatelessWidget {
         const SizedBox(height: 18),
         Align(
           alignment: Alignment.centerRight,
-          child: KeButton(
-            'Cancel',
-            key: const ValueKey('speed-test-cancel'),
-            onPressed: test.phase == KoboldSpeedPhase.stopping ? null : test.cancel,
-          ),
+          child: KeButton('Cancel', key: const ValueKey('speed-test-cancel'), onPressed: test.phase == KoboldSpeedPhase.stopping ? null : test.cancel),
         ),
       ],
     );

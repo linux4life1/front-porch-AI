@@ -127,12 +127,7 @@ class PromptSource {
       'source': _sessionGenSettings.systemPromptSource,
       'amendments': _sessionGenSettings.promptAmendmentsEnabled,
       if (promptPickerPendingFor != null)
-        'picker': {
-          'characterName': card.name,
-          'cardPrompt': card.systemPrompt,
-          'userPrompt': g.systemPrompt,
-          'amendment': g.additionalSystemPrompt,
-        },
+        'picker': {'characterName': card.name, 'cardPrompt': card.systemPrompt, 'userPrompt': g.systemPrompt, 'amendment': g.additionalSystemPrompt},
     };
   }
 }

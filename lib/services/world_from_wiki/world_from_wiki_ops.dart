@@ -74,8 +74,7 @@ List<String> worldScoutTagsFor(List<String> tags, {required Set<String> titlesLo
     for (final tag in tags)
       if (!tag.startsWith(r'$:/') && !kWorldTagNoiseWords.any(tag.toLowerCase().contains)) tag,
   ];
-  final ranked = [for (var i = 0; i < kept.length; i++) (rank(kept[i]), i)]
-    ..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+  final ranked = [for (var i = 0; i < kept.length; i++) (rank(kept[i]), i)]..sort((a, b) => a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
   return [for (final r in ranked.take(max)) kept[r.$2]];
 }
 
@@ -173,9 +172,8 @@ bool _signedFlag(dynamic raw) {
   return false;
 }
 
-bool _worldScoutHasList(LlmToolResponse resp) => resp.calls.any(
-  (c) => c.name == kWorldScoutToolName && (c.arguments['cards'] is List || c.arguments['card'] is List),
-);
+bool _worldScoutHasList(LlmToolResponse resp) =>
+    resp.calls.any((c) => c.name == kWorldScoutToolName && (c.arguments['cards'] is List || c.arguments['card'] is List));
 
 bool worldScoutReplyWasCut(LlmToolResponse? resp) {
   if (resp == null) return false;
@@ -248,9 +246,8 @@ const Duration kWorldToolCallTimeout = Duration(minutes: 6);
 
 const int kWorldTimeoutTokensPerBase = 4096;
 
-Duration worldToolTimeoutFor(Duration base, int replyTokens) => Duration(
-  microseconds: base.inMicroseconds + base.inMicroseconds * max(0, replyTokens) ~/ kWorldTimeoutTokensPerBase,
-);
+Duration worldToolTimeoutFor(Duration base, int replyTokens) =>
+    Duration(microseconds: base.inMicroseconds + base.inMicroseconds * max(0, replyTokens) ~/ kWorldTimeoutTokensPerBase);
 
 const int kWorldThinkTokens = 4096;
 
@@ -363,7 +360,9 @@ Map<String, dynamic>? worldToolArgsFromText(String text, {required String key}) 
             if (decoded is Map && decoded[key] != null) {
               return Map<String, dynamic>.from(decoded);
             }
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
           break;
         }
       }

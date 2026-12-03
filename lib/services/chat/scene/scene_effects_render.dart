@@ -110,12 +110,7 @@ double flashShape(double flash) {
   return flash / 0.42 * 0.6;
 }
 
-({List<math.Point<double>> trunk, List<math.Point<double>> branch}) sceneBolt(
-  int seed,
-  double nextFlashAt,
-  double width,
-  double height,
-) {
+({List<math.Point<double>> trunk, List<math.Point<double>> branch}) sceneBolt(int seed, double nextFlashAt, double width, double height) {
   final r = Mulberry32(seed ^ (nextFlashAt * 1000).floor()).next;
   const segments = 9;
   final trunk = <math.Point<double>>[];

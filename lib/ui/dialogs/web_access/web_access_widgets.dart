@@ -26,11 +26,8 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 Future<void> launchWebAccessUrl(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
-ButtonStyle webAccessFilledStyle(BuildContext context, {EdgeInsetsGeometry? padding}) => FilledButton.styleFrom(
-  backgroundColor: AppColors.porchAmberOf(context),
-  foregroundColor: Theme.of(context).colorScheme.onPrimary,
-  padding: padding,
-);
+ButtonStyle webAccessFilledStyle(BuildContext context, {EdgeInsetsGeometry? padding}) =>
+    FilledButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: Theme.of(context).colorScheme.onPrimary, padding: padding);
 
 class WebUrlBox extends StatefulWidget {
   const WebUrlBox({super.key, required this.url});
@@ -69,11 +66,7 @@ class _WebUrlBoxState extends State<WebUrlBox> {
               style: TextStyle(color: AppColors.porchAmberOf(context), fontWeight: FontWeight.w600, fontSize: 15),
             ),
           ),
-          TextButton.icon(
-            onPressed: _copy,
-            icon: Icon(_copied ? Icons.check : Icons.copy, size: 16),
-            label: Text(_copied ? 'Copied' : 'Copy'),
-          ),
+          TextButton.icon(onPressed: _copy, icon: Icon(_copied ? Icons.check : Icons.copy, size: 16), label: Text(_copied ? 'Copied' : 'Copy')),
         ],
       ),
     );
@@ -157,9 +150,7 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
         FilledButton.icon(
           style: webAccessFilledStyle(context),
           onPressed: _busy ? null : _install,
-          icon: _busy
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.download, size: 18),
+          icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.download, size: 18),
           label: Text(_busy ? 'Starting install…' : 'Install Tailscale for me'),
         ),
         if (_result != null) ...[const SizedBox(height: 8), _feedback(context, _result!)],
@@ -191,10 +182,7 @@ class _TailscaleInstallButtonState extends State<TailscaleInstallButton> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Paste this into a terminal to install Tailscale, then Re-check:',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-            ),
+            Text('Paste this into a terminal to install Tailscale, then Re-check:', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
             const SizedBox(height: 6),
             WebUrlBox(url: r.command ?? TailscaleInstaller.linuxCommand),
           ],
@@ -238,10 +226,7 @@ class PhoneInstallCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            '1. Get the free Tailscale app:',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-          ),
+          Text('1. Get the free Tailscale app:', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           const SizedBox(height: 6),
           Row(
             children: [
@@ -275,14 +260,7 @@ class PhoneInstallCard extends StatelessWidget {
 }
 
 class WebBanner extends StatelessWidget {
-  const WebBanner({
-    super.key,
-    required this.color,
-    required this.icon,
-    required this.text,
-    this.actionLabel,
-    this.onAction,
-  });
+  const WebBanner({super.key, required this.color, required this.icon, required this.text, this.actionLabel, this.onAction});
   final Color color;
   final IconData icon;
   final String text;
@@ -326,16 +304,7 @@ class WebBanner extends StatelessWidget {
 }
 
 class WebDetectRow extends StatelessWidget {
-  const WebDetectRow({
-    super.key,
-    required this.ok,
-    this.warn = false,
-    this.okText = '',
-    this.badText = '',
-    this.steps,
-    this.actionLabel,
-    this.onAction,
-  });
+  const WebDetectRow({super.key, required this.ok, this.warn = false, this.okText = '', this.badText = '', this.steps, this.actionLabel, this.onAction});
   final bool ok;
   final bool warn;
   final String okText;
@@ -365,10 +334,7 @@ class WebDetectRow extends StatelessWidget {
           for (var i = 0; i < steps!.length; i++)
             Padding(
               padding: const EdgeInsets.only(left: 26, bottom: 4),
-              child: Text(
-                '${i + 1}. ${steps![i]}',
-                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-              ),
+              child: Text('${i + 1}. ${steps![i]}', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
             ),
         ],
         if (actionLabel != null) ...[

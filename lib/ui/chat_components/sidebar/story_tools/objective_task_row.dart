@@ -293,10 +293,7 @@ class _SecondaryObjectiveRowState extends State<SecondaryObjectiveRow> {
                 if (tasks.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(left: 4),
-                    child: Text(
-                      '$completedCount/$countable',
-                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
-                    ),
+                    child: Text('$completedCount/$countable', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
                   ),
                 InkWell(
                   onTap: () => widget.chatService.promoteObjective(obj),

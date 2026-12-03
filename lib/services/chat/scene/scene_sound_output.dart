@@ -27,8 +27,7 @@ import 'package:front_porch_ai/services/audio_playback.dart';
 import 'scene_sound_service.dart';
 
 class AudioplayersSceneSoundOutput implements SceneSoundOutput {
-  AudioplayersSceneSoundOutput({@visibleForTesting Future<AudioPlayer?> Function()? playerFactory})
-    : _newPlayer = playerFactory ?? AudioPlayback.create;
+  AudioplayersSceneSoundOutput({@visibleForTesting Future<AudioPlayer?> Function()? playerFactory}) : _newPlayer = playerFactory ?? AudioPlayback.create;
 
   final Future<AudioPlayer?> Function() _newPlayer;
 
@@ -256,7 +255,9 @@ class AudioplayersSceneSoundOutput implements SceneSoundOutput {
     try {
       final d = await player.getDuration();
       if (d != null && d > Duration.zero) return d;
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     try {
       return await player.onDurationChanged.firstWhere((d) => d > Duration.zero).timeout(const Duration(seconds: 2));
     } catch (_) {
@@ -272,7 +273,6 @@ class AudioplayersSceneSoundOutput implements SceneSoundOutput {
     }
   }
 
-  static Source _sourceFor(String path) => path.startsWith('audio/')
-      ? AssetSource(path)
-      : (path.startsWith('http://') || path.startsWith('https://') ? UrlSource(path) : DeviceFileSource(path));
+  static Source _sourceFor(String path) =>
+      path.startsWith('audio/') ? AssetSource(path) : (path.startsWith('http://') || path.startsWith('https://') ? UrlSource(path) : DeviceFileSource(path));
 }

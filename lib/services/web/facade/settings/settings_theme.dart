@@ -21,20 +21,9 @@ import 'package:flutter/material.dart' show Brightness, Color;
 import 'package:front_porch_ai/services/storage/storage.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-Map<String, Object> webThemeWire(AppearanceSettings appearance) =>
-    WebThemeTokens.wire(appearance.resolvedPalettes(), isDark: appearance.isDark);
+Map<String, Object> webThemeWire(AppearanceSettings appearance) => WebThemeTokens.wire(appearance.resolvedPalettes(), isDark: appearance.isDark);
 
-const List<String> kWebThemePreviewTokens = [
-  'bg',
-  'surface',
-  'card',
-  'border',
-  'text',
-  'muted',
-  'user-bubble',
-  'ai-bubble',
-  'porch-amber',
-];
+const List<String> kWebThemePreviewTokens = ['bg', 'surface', 'card', 'border', 'text', 'muted', 'user-bubble', 'ai-bubble', 'porch-amber'];
 
 Map<String, Object?> appearanceWire(AppearanceSettings appearance, UiSettings ui) {
   final defaults = appearance.chatDefaults;

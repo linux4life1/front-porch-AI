@@ -29,8 +29,7 @@ extension ChatServiceCastApi on ChatService {
   List<CharacterCard> get fullGroupRoster => castDoor.roster.fullGroupRoster;
   bool get canRemoveCastMember => castDoor.roster.canRemoveCastMember;
 
-  Future<bool> exitGroupMember(CharacterCard member, GroupChatRepository groupRepo) =>
-      castDoor.roster.exitGroupMember(member, groupRepo);
+  Future<bool> exitGroupMember(CharacterCard member, GroupChatRepository groupRepo) => castDoor.roster.exitGroupMember(member, groupRepo);
 
   Future<void> promoteGuestToFull(CharacterCard member) => castDoor.roster.promoteGuestToFull(member);
 
@@ -94,8 +93,7 @@ extension ChatServiceCastApi on ChatService {
 
   PresenceWhere? groupMemberPresence(String memberId) => castDoor.away.groupMemberPresence(memberId);
 
-  Future<bool> setGroupMemberAway(String memberId, {required bool away}) =>
-      castDoor.away.setGroupMemberAway(memberId, away: away);
+  Future<bool> setGroupMemberAway(String memberId, {required bool away}) => castDoor.away.setGroupMemberAway(memberId, away: away);
 
   void pauseDynamicResponses() => castDoor.idle.pauseDynamicResponses();
   void resumeDynamicResponses() => castDoor.idle.resumeDynamicResponses();

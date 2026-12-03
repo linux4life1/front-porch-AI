@@ -58,30 +58,24 @@ Future<ExpressionPackFlight> beginExpressionPack({
           unawaited(ImageGenService.cancelJobOn(imageGen));
           onCancelled?.call();
         },
-        generate:
-            ({
-              required String prompt,
-              required String negativePrompt,
-              required int seed,
-              required double denoise,
-            }) async {
-              final bytes = await ImageGenService.expressionFrameOn(
-                imageGen,
-                prompt: prompt,
-                negativePrompt: negativePrompt,
-                size: size,
-                referenceImage: baseImage,
-                seed: seed,
-                denoise: denoise,
-                intent: edit ? StudioIntent.edit : StudioIntent.create,
-                editStrength: edit ? denoise : null,
-              );
-              if (bytes == null) {
-                final why = imageGen.statusMessage.trim();
-                if (why.isNotEmpty) throw Exception(why);
-              }
-              return bytes;
-            },
+        generate: ({required String prompt, required String negativePrompt, required int seed, required double denoise}) async {
+          final bytes = await ImageGenService.expressionFrameOn(
+            imageGen,
+            prompt: prompt,
+            negativePrompt: negativePrompt,
+            size: size,
+            referenceImage: baseImage,
+            seed: seed,
+            denoise: denoise,
+            intent: edit ? StudioIntent.edit : StudioIntent.create,
+            editStrength: edit ? denoise : null,
+          );
+          if (bytes == null) {
+            final why = imageGen.statusMessage.trim();
+            if (why.isNotEmpty) throw Exception(why);
+          }
+          return bytes;
+        },
       );
       onBoard.publish(
         PackRun(
@@ -113,10 +107,5 @@ Future<ExpressionPackFlight> beginExpressionPack({
   });
   unawaited(finished.then<void>((_) {}, onError: (Object _) {}));
   final session = await ready.future;
-  return ExpressionPackFlight(
-    session: session,
-    done: finished,
-    busy: session == null && error == null,
-    error: session == null ? error : null,
-  );
+  return ExpressionPackFlight(session: session, done: finished, busy: session == null && error == null, error: session == null ? error : null);
 }

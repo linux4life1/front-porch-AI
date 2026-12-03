@@ -100,13 +100,7 @@ SmolVlmFrames preprocessForSmolVlm(img.Image source) {
   var frame = 0;
   for (var r = 0; r < rows; r++) {
     for (var c = 0; c < cols; c++) {
-      final tile = img.copyCrop(
-        canvas,
-        x: c * _kFrameSide,
-        y: r * _kFrameSide,
-        width: _kFrameSide,
-        height: _kFrameSide,
-      );
+      final tile = img.copyCrop(canvas, x: c * _kFrameSide, y: r * _kFrameSide, width: _kFrameSide, height: _kFrameSide);
       _writeFrame(pixels, frame, tile, _kFrameSide, _kFrameSide);
       frame++;
     }

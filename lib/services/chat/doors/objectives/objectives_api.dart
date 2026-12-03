@@ -58,18 +58,15 @@ extension ChatServiceObjectivesApi on ChatService {
 
   Future<void> toggleTask(Objective obj, int taskIndex) => objectivesDoor.tasks.toggle(obj, taskIndex);
 
-  Future<void> updateTask(Objective obj, int taskIndex, String newDescription) =>
-      objectivesDoor.tasks.update(obj, taskIndex, newDescription);
+  Future<void> updateTask(Objective obj, int taskIndex, String newDescription) => objectivesDoor.tasks.update(obj, taskIndex, newDescription);
 
   Future<void> addManualTask(Objective obj, String description) => objectivesDoor.tasks.add(obj, description);
 
   Future<void> removeTask(Objective obj, int taskIndex) => objectivesDoor.tasks.remove(obj, taskIndex);
 
-  Future<void> updateCheckFrequency(Objective obj, int frequency) =>
-      objectivesDoor.tasks.updateCheckFrequency(obj, frequency);
+  Future<void> updateCheckFrequency(Objective obj, int frequency) => objectivesDoor.tasks.updateCheckFrequency(obj, frequency);
 
   void forceCheckCompletion() => objectivesDoor.forceCheckCompletion();
 
-  Future<void> focusObjectivesForGroupCharacter(CharacterCard character) =>
-      objectivesDoor.focusObjectivesForGroupCharacter(character);
+  Future<void> focusObjectivesForGroupCharacter(CharacterCard character) => objectivesDoor.focusObjectivesForGroupCharacter(character);
 }

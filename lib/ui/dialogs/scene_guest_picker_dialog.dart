@@ -173,11 +173,7 @@ class _SceneGuestPickerDialogState extends State<SceneGuestPickerDialog> {
                                           c.name,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: AppColors.textPrimary(context),
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
+                                          style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                                         ),
                                         if (desc.isNotEmpty)
                                           Padding(

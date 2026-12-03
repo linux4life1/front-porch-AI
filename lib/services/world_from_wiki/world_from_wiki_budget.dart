@@ -121,10 +121,7 @@ Stream<WorldWriteBatch> planWorldWriteBatches(
   int want = kWorldWriteReplyWant,
 }) async* {
   final capacity = budget.contextTokens - kWorldWikiPromptOverheadTokens - want - headerTokens;
-  final articleCharCap = min(
-    worldWriteArticleCharsFor(budget.contextTokens),
-    max(800, (capacity - kWorldWriteCardOverheadTokens) * 4),
-  );
+  final articleCharCap = min(worldWriteArticleCharsFor(budget.contextTokens), max(800, (capacity - kWorldWriteCardOverheadTokens) * 4));
   var batchCards = <WorldProposedCard>[];
   var batchArticles = <String>[];
   var used = 0;

@@ -25,12 +25,5 @@ String? distinctTitle(String? candidate, String name) {
   return t;
 }
 
-bool libraryEntryMatches(
-  String lowerTerm, {
-  required String name,
-  required String title,
-  required Iterable<String> tags,
-}) =>
-    name.toLowerCase().contains(lowerTerm) ||
-    title.toLowerCase().contains(lowerTerm) ||
-    tags.any((t) => t.toLowerCase().contains(lowerTerm));
+bool libraryEntryMatches(String lowerTerm, {required String name, required String title, required Iterable<String> tags}) =>
+    name.toLowerCase().contains(lowerTerm) || title.toLowerCase().contains(lowerTerm) || tags.any((t) => t.toLowerCase().contains(lowerTerm));

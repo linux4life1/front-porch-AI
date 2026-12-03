@@ -13,9 +13,7 @@ List<String> worldReviewFindings(WorldFromWikiState state) {
   if (state.shelfNotes.isNotEmpty) {
     final first = state.shelfNotes.first;
     final short = first.contains(';') ? first.split(';').first : first;
-    lines.add(
-      state.shelfRevised ? 'The shelf was sent back and revised: $short.' : 'The shelf reviewer noted: $short.',
-    );
+    lines.add(state.shelfRevised ? 'The shelf was sent back and revised: $short.' : 'The shelf reviewer noted: $short.');
   }
   final notes = state.engine?.entryNotes.values ?? const <WorldEntryNote>[];
   final total = notes.length;
@@ -80,10 +78,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                     style: TextStyle(fontWeight: FontWeight.w700, color: ink),
                   ),
                   const Spacer(),
-                  TextButton(
-                    onPressed: () => setState(() => _findingsOpen = !_findingsOpen),
-                    child: Text(_findingsOpen ? 'Hide' : 'Show'),
-                  ),
+                  TextButton(onPressed: () => setState(() => _findingsOpen = !_findingsOpen), child: Text(_findingsOpen ? 'Hide' : 'Show')),
                 ],
               ),
               if (_findingsOpen) ...[
@@ -173,12 +168,7 @@ class _WorldDirectionBoxState extends State<WorldDirectionBox> {
                         final canSend = !state.busy && state.directionController.text.trim().isNotEmpty;
                         return OutlinedButton.icon(
                           key: const Key('world-from-wiki-send-back'),
-                          onPressed: canSend
-                              ? () => state.sendBackAround(
-                                  state.directionController.text,
-                                  wholeWorld: state.directionWholeWorld,
-                                )
-                              : null,
+                          onPressed: canSend ? () => state.sendBackAround(state.directionController.text, wholeWorld: state.directionWholeWorld) : null,
                           icon: const Icon(Icons.refresh, size: 18),
                           label: const Text('Send it back around'),
                           style: OutlinedButton.styleFrom(

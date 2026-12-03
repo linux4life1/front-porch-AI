@@ -224,14 +224,7 @@ class RealismFormSection extends StatelessWidget {
     required bool value,
     required ValueChanged<bool> onChanged,
     required BuildContext context,
-  }) => buildRealismToggleRow(
-    icon: icon,
-    label: label,
-    subtitle: subtitle,
-    value: value,
-    onChanged: onChanged,
-    context: context,
-  );
+  }) => buildRealismToggleRow(icon: icon, label: label, subtitle: subtitle, value: value, onChanged: onChanged, context: context);
 
   Widget _timeAndDay(BuildContext context, TextStyle labelStyle) {
     final block = Column(
@@ -286,11 +279,7 @@ class RealismFormSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: sectionHeaderGap),
-                RealismSectionHeader(
-                  Icons.favorite,
-                  'Relationship',
-                  context.creatorPalette?.amber ?? AppColors.relationshipAccent,
-                ),
+                RealismSectionHeader(Icons.favorite, 'Relationship', context.creatorPalette?.amber ?? AppColors.relationshipAccent),
                 const SizedBox(height: 12),
                 RealismRelationshipCard(
                   shortTermBond: shortTermBond,
@@ -303,11 +292,7 @@ class RealismFormSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: sectionHeaderGap),
-            RealismSectionHeader(
-              Icons.mood,
-              'Starting Emotion',
-              context.creatorPalette?.amber ?? AppColors.emotionAccent,
-            ),
+            RealismSectionHeader(Icons.mood, 'Starting Emotion', context.creatorPalette?.amber ?? AppColors.emotionAccent),
             const SizedBox(height: 12),
             RealismEmotionCard(
               emotion: emotion,
@@ -318,11 +303,7 @@ class RealismFormSection extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 20),
-          RealismSectionHeader(
-            Icons.tune,
-            'Optional Features',
-            context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context),
-          ),
+          RealismSectionHeader(Icons.tune, 'Optional Features', context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context)),
           const SizedBox(height: 12),
           RealismOptionalFeaturesCard(
             chaosModeEnabled: chaosModeEnabled,
@@ -354,11 +335,7 @@ class RealismFormSection extends StatelessWidget {
         ],
         if (!enabled && (showChaosToggle || onStartsAwayChanged != null)) ...[
           const SizedBox(height: 20),
-          RealismSectionHeader(
-            Icons.tune,
-            'Optional Features',
-            context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context),
-          ),
+          RealismSectionHeader(Icons.tune, 'Optional Features', context.creatorPalette?.amber ?? AppColors.optionalAccentOf(context)),
           const SizedBox(height: 12),
           RealismEngineOffFeaturesCard(
             chaosModeEnabled: chaosModeEnabled,

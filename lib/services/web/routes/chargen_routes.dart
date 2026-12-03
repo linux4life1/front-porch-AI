@@ -73,14 +73,8 @@ class WebChargenRoutes {
   Future<shelf.Response> _greetingDelete(shelf.Request r) async {
     final body = await _json(r);
     final raw = body['index'];
-    final result = await _facade.deleteGreeting(
-      body['characterId']?.toString().trim() ?? '',
-      raw is num ? raw.toInt() : int.tryParse('$raw') ?? -1,
-    );
-    return _answer(
-      result,
-      () => {'firstMessage': result['firstMessage'], 'alternateGreetings': result['alternateGreetings']},
-    );
+    final result = await _facade.deleteGreeting(body['characterId']?.toString().trim() ?? '', raw is num ? raw.toInt() : int.tryParse('$raw') ?? -1);
+    return _answer(result, () => {'firstMessage': result['firstMessage'], 'alternateGreetings': result['alternateGreetings']});
   }
 
   shelf.Response _greetingStatus(shelf.Request r) {

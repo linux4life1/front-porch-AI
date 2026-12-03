@@ -27,13 +27,7 @@ class TierCrossing {
   final String oldLabel;
   final String newLabel;
 
-  const TierCrossing({
-    required this.axis,
-    required this.oldTier,
-    required this.newTier,
-    required this.oldLabel,
-    required this.newLabel,
-  });
+  const TierCrossing({required this.axis, required this.oldTier, required this.newTier, required this.oldLabel, required this.newLabel});
 
   bool get rose => newTier > oldTier;
 }
@@ -47,9 +41,7 @@ class RelationshipMilestones {
       if (c.oldLabel == c.newLabel) {
         return rose ? 'Trust edged upward (${c.newLabel}).' : 'Trust edged downward (${c.newLabel}).';
       }
-      return rose
-          ? 'Trust rose to ${c.newLabel} (was ${c.oldLabel}).'
-          : 'Trust fell to ${c.newLabel} (was ${c.oldLabel}).';
+      return rose ? 'Trust rose to ${c.newLabel} (was ${c.oldLabel}).' : 'Trust fell to ${c.newLabel} (was ${c.oldLabel}).';
     }
     if (c.axis == 'long_term') {
       if (c.oldLabel == c.newLabel) {
@@ -64,9 +56,7 @@ class RelationshipMilestones {
     if (c.oldLabel == c.newLabel) {
       return rose ? 'Bond edged upward (${c.newLabel}).' : 'Bond edged downward (${c.newLabel}).';
     }
-    return rose
-        ? 'Bond deepened to ${c.newLabel} (was ${c.oldLabel}).'
-        : 'Bond cooled to ${c.newLabel} (was ${c.oldLabel}).';
+    return rose ? 'Bond deepened to ${c.newLabel} (was ${c.oldLabel}).' : 'Bond cooled to ${c.newLabel} (was ${c.oldLabel}).';
   }
 
   static String emotionFor(TierCrossing c) {

@@ -22,21 +22,10 @@ import 'package:front_porch_ai/services/web/facade/character/character_json.dart
 
 List<Character> searchCharacterRows(List<Character> rows, String term, Map<String, CharacterCard> byDbId) => [
   for (final c in rows)
-    if (libraryEntryMatches(
-      term,
-      name: c.name,
-      title: byDbId[c.id]?.title ?? '',
-      tags: [for (final t in decodeJsonList(c.tags)) '$t'],
-    ))
-      c,
+    if (libraryEntryMatches(term, name: c.name, title: byDbId[c.id]?.title ?? '', tags: [for (final t in decodeJsonList(c.tags)) '$t'])) c,
 ];
 
-void sortCharacterRows(
-  List<Character> rows,
-  String sort, {
-  required Map<String, int> msgCounts,
-  required Map<String, DateTime> lastActivity,
-}) {
+void sortCharacterRows(List<Character> rows, String sort, {required Map<String, int> msgCounts, required Map<String, DateTime> lastActivity}) {
   int byName(Character a, Character b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
   final epochZero = DateTime.fromMillisecondsSinceEpoch(0);
   switch (sort) {

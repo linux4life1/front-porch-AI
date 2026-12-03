@@ -68,17 +68,13 @@ class GroupMemberSettings {
 
   bool afterglowRunsFor(CharacterCard member) =>
       _s.storage.realismSettings.afterglowEnabled &&
-      (_activeGroup == null
-          ? _nsfwService.storedNsfwCooldownEnabled
-          : _groupStore.afterglowOnFor(_getCharacterIdFromCard(member)));
+      (_activeGroup == null ? _nsfwService.storedNsfwCooldownEnabled : _groupStore.afterglowOnFor(_getCharacterIdFromCard(member)));
 
   Future<void> setMemberAfterglowEnabled(CharacterCard member, bool on) async {
     if (_activeGroup == null) return;
     if ((member.frontPorchExtensions?.afterglowEnabled ?? true) == on) return;
     _s.graph().seedGroupMemberSwitches();
-    member.frontPorchExtensions = (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-      afterglowEnabled: on,
-    );
+    member.frontPorchExtensions = (member.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(afterglowEnabled: on);
     await _s.controls().persistGroupMemberExtensions(memberId: _getCharacterIdFromCard(member));
   }
 

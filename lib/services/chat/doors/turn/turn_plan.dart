@@ -94,9 +94,7 @@ class TurnPlan {
     t.loreAnBottom = loreMacro(t.loreAnBottom);
     t.loreExTop = loreMacro(t.loreExTop);
     t.loreExBottom = loreMacro(t.loreExBottom);
-    t.loreDepth = [
-      for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content)),
-    ];
+    t.loreDepth = [for (final d in t.loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
     final loreDepthJoined = t.loreDepth.map((d) => d.content).join('\n');
     t.scenario = _macroResolver.resolve(t.scenario, macroCtx, section: 'scenario');
     if (_activeGroup == null && t.mesExampleBlock.isNotEmpty) {
@@ -133,13 +131,9 @@ class TurnPlan {
         await _porchMemoryImport.ensureArmedForDiary(sessionId: porchSessionId, diaryCharacterId: porchDiaryId);
       }
       final porchNightRaw = skipOneShots ? '' : _porchMemoryImport.takeInjectionForDiary(porchDiaryId);
-      final porchNightBlock = porchNightRaw.isEmpty
-          ? ''
-          : _macroResolver.resolve(porchNightRaw, macroCtx, section: 'realism');
+      final porchNightBlock = porchNightRaw.isEmpty ? '' : _macroResolver.resolve(porchNightRaw, macroCtx, section: 'realism');
 
-      final objectiveBlock = liteTurn
-          ? ''
-          : _macroResolver.resolve(_authorNoteBuilder.buildObjectiveInjection(), macroCtx, section: 'objectives');
+      final objectiveBlock = liteTurn ? '' : _macroResolver.resolve(_authorNoteBuilder.buildObjectiveInjection(), macroCtx, section: 'objectives');
 
       String needsCatastropheBlock = '';
       if (!liteTurn && !skipOneShots && _needsSimulation.pendingCatastrophe != null) {
@@ -176,11 +170,7 @@ class TurnPlan {
       t.historyBudget = contextBudget - fixedTokens - generationReserve;
 
       if (t.historyBudget > 0) {
-        final result = await _transcript.buildChatHistoryWithBudget(
-          t.historyBudget,
-          depthLore: t.loreDepth,
-          splitLatestTurn: true,
-        );
+        final result = await _transcript.buildChatHistoryWithBudget(t.historyBudget, depthLore: t.loreDepth, splitLatestTurn: true);
         t.history = result.history;
         t.latestTurn = result.latestTurn;
         t.droppedMessages = result.droppedCount;

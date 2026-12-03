@@ -60,12 +60,7 @@ class CreatorGenerationCore {
     final genService = state.newGenService(llmService);
     state.activeGenService = genService;
 
-    final paused = await genService.generateProfile(
-      inputs: inputs(worldLore, persona),
-      onProgress: onProgress,
-      onStatus: onStatus,
-      onError: onError,
-    );
+    final paused = await genService.generateProfile(inputs: inputs(worldLore, persona), onProgress: onProgress, onStatus: onStatus, onError: onError);
 
     if (genService.isAborted) return;
     state.isGenerating = false;
@@ -180,10 +175,7 @@ class CreatorGenerationCore {
       c.dispose();
     }
     state.altGreetingControllers = [for (final g in card.alternateGreetings) state.newGreetingBox(g)];
-    state.greetingSeeds = alignGreetingSeeds(
-      card.frontPorchExtensions?.greetingSeeds ?? const [],
-      state.altGreetingControllers.length,
-    );
+    state.greetingSeeds = alignGreetingSeeds(card.frontPorchExtensions?.greetingSeeds ?? const [], state.altGreetingControllers.length);
   }
 
   void applyGeneratedRealism(CharacterCard card) {
@@ -251,8 +243,7 @@ class CreatorGenerationCore {
     final estimatedTokens = worldLore.length ~/ 4;
     int freeContextLimit;
     if (provider.activeBackend == BackendType.kobold && provider.koboldService.isReady) {
-      freeContextLimit =
-          storage.backendSettings.promptContext(storage.backendSettings.contextSize) - 3000; // leave 3K for generation
+      freeContextLimit = storage.backendSettings.promptContext(storage.backendSettings.contextSize) - 3000; // leave 3K for generation
       if (freeContextLimit <= 0) {
         freeContextLimit = storage.backendSettings.promptContext(storage.backendSettings.contextSize) ~/ 2;
       }

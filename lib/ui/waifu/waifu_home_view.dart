@@ -78,10 +78,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
   bool _toolsSupportedOf() {
     try {
       final chat = Provider.of<ChatService>(context, listen: false);
-      return waifuResolveToolsSupported(
-        knownUnsupported: chat.toolCallSupport.name == 'unsupported',
-        paused: chat.toolCallingPaused,
-      );
+      return waifuResolveToolsSupported(knownUnsupported: chat.toolCallSupport.name == 'unsupported', paused: chat.toolCallingPaused);
     } on ProviderNotFoundException {
       return true;
     }
@@ -100,7 +97,9 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
       final llm = Provider.of<LLMProvider>(context, listen: false);
       local = llm.isLocal;
       label = local ? 'local Kobold' : 'remote';
-    } on ProviderNotFoundException { /* no-op */ }
+    } on ProviderNotFoundException {
+      /* no-op */
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => WaifuWizardPage(
@@ -126,16 +125,12 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
     final store = _storeOf();
     WaifuSession session;
     try {
-      session =
-          await store?.loadSession(project.folderRoot) ??
-          WaifuSession(folderRoot: project.folderRoot, coworker: project.coworker, title: project.title);
+      session = await store?.loadSession(project.folderRoot) ?? WaifuSession(folderRoot: project.folderRoot, coworker: project.coworker, title: project.title);
     } catch (e) {
       debugPrint('[Waifu] Resume failed for ${project.folderRoot}: $e');
       if (!mounted) return;
       setState(() => _opening = null);
-      ScaffoldMessenger.maybeOf(
-        context,
-      )?.showSnackBar(SnackBar(content: Text('Could not open ${project.folderName}: $e')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Could not open ${project.folderName}: $e')));
       return;
     }
     if (!mounted) return;
@@ -175,11 +170,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                   height: 52,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [amber, honey, terra],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: LinearGradient(colors: [amber, honey, terra], begin: Alignment.topLeft, end: Alignment.bottomRight),
                     boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.55), blurRadius: 16)],
                   ),
                   child: Icon(Icons.auto_awesome, color: AppColors.onAccentOf(context), size: 28),
@@ -194,22 +185,14 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
                         shaderCallback: (bounds) => LinearGradient(colors: [amber, honey, terra]).createShader(bounds),
                         child: Text(
                           kWaifuCoderName,
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: AppColors.onAccentOf(context),
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.6,
-                          ),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.headlineMedium?.copyWith(color: AppColors.onAccentOf(context), fontWeight: FontWeight.w900, letterSpacing: 0.6),
                         ),
                       ),
                       Text(
-                        projects.isEmpty
-                            ? 'Pick a throwaway folder. They code in character.'
-                            : 'Your projects. Tap one to pick up where you left off.',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        projects.isEmpty ? 'Pick a throwaway folder. They code in character.' : 'Your projects. Tap one to pick up where you left off.',
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -226,12 +209,7 @@ class _WaifuHomeViewState extends State<WaifuHomeView> {
   Widget _grid(List<WaifuProject> projects) {
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 240,
-        childAspectRatio: 0.70,
-        crossAxisSpacing: 18,
-        mainAxisSpacing: 18,
-      ),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 240, childAspectRatio: 0.70, crossAxisSpacing: 18, mainAxisSpacing: 18),
       itemCount: projects.length + 1,
       itemBuilder: (context, i) {
         if (i == 0) {

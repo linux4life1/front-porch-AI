@@ -21,8 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_provider.dart';
 
-bool launchOptionsApply(StorageService storage) =>
-    storage.backendSettings.backendType == 'kobold' || storage.workerBackendType == 'kobold';
+bool launchOptionsApply(StorageService storage) => storage.backendSettings.backendType == 'kobold' || storage.workerBackendType == 'kobold';
 
 String launchOptionsNoticeText(StorageService storage) {
   if (launchOptionsApply(storage)) {

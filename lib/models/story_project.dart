@@ -285,8 +285,7 @@ class StoryProject {
 
     final lanes = json['model_lanes'] as Map<String, dynamic>? ?? const {};
     StoryLaneChoice lane(String key, StoryLaneChoice fallback) => StoryLaneChoice.fromJson(lanes[key], fallback);
-    List<T> list<T>(String key, T Function(Map<String, dynamic>) parse) =>
-        (json[key] as List?)?.whereType<Map<String, dynamic>>().map(parse).toList() ?? [];
+    List<T> list<T>(String key, T Function(Map<String, dynamic>) parse) => (json[key] as List?)?.whereType<Map<String, dynamic>>().map(parse).toList() ?? [];
 
     return StoryProject(
       engineMode: storyEnumByName(StoryEngineMode.values, json['engine_mode'], StoryEngineMode.quick),
@@ -305,9 +304,7 @@ class StoryProject {
       autoBannedPhrases: storyStringList(json['auto_banned_phrases']),
       customLenses: list('custom_lenses', StoryLens.fromJson),
       directorPlan: json['director_plan'] is Map<String, dynamic> ? DirectorPlan.fromJson(json['director_plan']) : null,
-      directorApplied: json['director_applied'] is Map<String, dynamic>
-          ? DirectorApplied.fromJson(json['director_applied'])
-          : null,
+      directorApplied: json['director_applied'] is Map<String, dynamic> ? DirectorApplied.fromJson(json['director_applied']) : null,
       directorDraft: json['director_draft']?.toString() ?? '',
       directorProtect: json['director_protect'] != false,
       readerMode: json['reader_mode'] == 'scroll' ? 'scroll' : 'book',
@@ -329,10 +326,7 @@ class StoryProject {
       chatGroupName: json['chat_group_name']?.toString() ?? '',
       chatHistoryCharacterIds: (json['chat_history_character_ids'] as List?)?.map((e) => e.toString()).toList() ?? [],
       characterCardSnapshots:
-          (json['character_card_snapshots'] as List?)
-              ?.map((e) => (e as Map<String, dynamic>).map((k, v) => MapEntry(k, v.toString())))
-              .toList() ??
-          [],
+          (json['character_card_snapshots'] as List?)?.map((e) => (e as Map<String, dynamic>).map((k, v) => MapEntry(k, v.toString()))).toList() ?? [],
       parallelGeneration: json['parallel_generation'] ?? false,
       includeUserPersona: json['include_user_persona'] ?? false,
       userPersonaRole: json['user_persona_role'] ?? 'Protagonist',

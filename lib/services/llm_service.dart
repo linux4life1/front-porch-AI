@@ -234,11 +234,7 @@ class LlmToolResponse {
 
   bool get isUnusableNativeToolCall => calls.isEmpty && finishReason == 'tool_calls';
 
-  int? get usedTokens => LlmTokenUsage(
-    promptTokens: promptTokens,
-    completionTokens: completionTokens,
-    totalTokens: totalTokens,
-  ).usedTokens;
+  int? get usedTokens => LlmTokenUsage(promptTokens: promptTokens, completionTokens: completionTokens, totalTokens: totalTokens).usedTokens;
 }
 
 abstract interface class LlmApiEndpoint {

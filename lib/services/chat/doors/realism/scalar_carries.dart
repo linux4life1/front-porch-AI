@@ -87,11 +87,7 @@ class ScalarCarries {
       }
 
       _pockets = solePockets;
-      _chaosModeService.loadScalars(
-        modeEnabled: soleChaosEnabled,
-        pressure: soleChaosPressure,
-        nsfwEnabled: soleChaosNsfw,
-      );
+      _chaosModeService.loadScalars(modeEnabled: soleChaosEnabled, pressure: soleChaosPressure, nsfwEnabled: soleChaosNsfw);
       _authorNote = soleAuthorNote;
       _authorNoteStrength = soleAuthorStrength;
     };

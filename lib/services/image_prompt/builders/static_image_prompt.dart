@@ -34,9 +34,7 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
       if (app.isNotEmpty) {
         parts.add(ImageGenContext.truncate(resolved(app), 380));
       }
-      parts.add(
-        'Detailed close-up portrait, expressive face, high quality rendering, sharp focus on features and clothing.',
-      );
+      parts.add('Detailed close-up portrait, expressive face, high quality rendering, sharp focus on features and clothing.');
 
     case ImageGenMode.userAvatar:
       if (ctx.personaName != null && ctx.personaName!.isNotEmpty) {
@@ -74,10 +72,7 @@ String buildStaticImagePrompt(ImageGenContext ctx) {
         if (src.length > kImagePromptSceneRecentCap) {
           src = src.sublist(src.length - kImagePromptSceneRecentCap);
         }
-        final recent = src
-            .map((m) => ImageGenContext.truncate(cleanNarrativeForVisual(resolved(m)), 120))
-            .where((m) => m.isNotEmpty)
-            .join(' ');
+        final recent = src.map((m) => ImageGenContext.truncate(cleanNarrativeForVisual(resolved(m)), 120)).where((m) => m.isNotEmpty).join(' ');
         if (recent.isNotEmpty) {
           parts.add('Recent visual events (stripped): ${ImageGenContext.truncate(recent, 220)}');
         }

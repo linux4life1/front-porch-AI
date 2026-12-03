@@ -21,12 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class ChatMainSettingsButton extends StatelessWidget {
-  const ChatMainSettingsButton({
-    super.key,
-    required this.onSelected,
-    required this.items,
-    this.label = 'Main Settings',
-  });
+  const ChatMainSettingsButton({super.key, required this.onSelected, required this.items, this.label = 'Main Settings'});
 
   final ValueChanged<String> onSelected;
   final List<PopupMenuEntry<String>> items;

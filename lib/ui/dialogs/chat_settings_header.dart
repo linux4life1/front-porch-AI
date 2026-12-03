@@ -54,11 +54,7 @@ class ChatSettingsHeader extends StatelessWidget {
                     ),
                     child: Text(
                       'Custom',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: AppColors.porchAmberOf(context),
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: TextStyle(fontSize: 10, color: AppColors.porchAmberOf(context), fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],

@@ -112,12 +112,7 @@ class BackupService {
   static Future<void> _writeSettingsSidecar(String backupPath) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final snapshot = SettingsSnapshot.capture(
-        prefs,
-        isNightly: isPreRelease,
-        includeSecrets: false,
-        root: storageRoot,
-      );
+      final snapshot = SettingsSnapshot.capture(prefs, isNightly: isPreRelease, includeSecrets: false, root: storageRoot);
       final target = settingsPathFor(backupPath);
       final tmp = File('$target.tmp');
       await tmp.writeAsString(snapshot.encode(), flush: true);
@@ -183,12 +178,7 @@ class BackupService {
   static Future<void> stageSnapshotSettings(BackupEntry entry) async {
     final root = storageRoot;
     if (root == null) throw StateError('Database path not initialized');
-    await PendingRestore.stageSettings(
-      root,
-      entry.hasSettings ? File(settingsPathFor(entry.file.path)) : null,
-      entry.modified,
-      files: _filesOf(entry),
-    );
+    await PendingRestore.stageSettings(root, entry.hasSettings ? File(settingsPathFor(entry.file.path)) : null, entry.modified, files: _filesOf(entry));
   }
 
   static File? _filesOf(BackupEntry entry) => entry.hasFiles ? File(SnapshotFiles.listPathFor(entry.file.path)) : null;
@@ -205,11 +195,7 @@ class BackupService {
     );
   }
 
-  static Future<String> createFullBackup(
-    String folder, {
-    required bool includeSecrets,
-    void Function(int done, int total)? onFile,
-  }) async {
+  static Future<String> createFullBackup(String folder, {required bool includeSecrets, void Function(int done, int total)? onFile}) async {
     final root = storageRoot;
     final db = AppDatabase.current ?? await AppDatabase.instance();
     if (root == null) throw StateError('Database path not initialized');
@@ -287,7 +273,9 @@ class BackupService {
     for (final suffix in const ['-wal', '-shm']) {
       try {
         await File('$dbPath$suffix').delete();
-      } on PathNotFoundException { /* no-op */ } catch (e) {
+      } on PathNotFoundException {
+        /* no-op */
+      } catch (e) {
         debugPrint('[Backup] Could not remove stale $suffix file: $e');
       }
     }

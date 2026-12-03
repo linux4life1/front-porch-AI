@@ -66,11 +66,7 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                       const SizedBox(width: 10),
                       Text(
                         'KoboldCpp Log',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                       ),
                       const SizedBox(width: 12),
                       Container(
@@ -105,12 +101,9 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                               ? null
                               : () {
                                   Clipboard.setData(ClipboardData(text: logs.join('\n')));
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Logs copied to clipboard'),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
+                                  ScaffoldMessenger.of(
+                                    context,
+                                  ).showSnackBar(const SnackBar(content: Text('Logs copied to clipboard'), duration: Duration(seconds: 2)));
                                 },
                         ),
                       ),
@@ -127,15 +120,9 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
                     child: Row(
                       children: [
-                        Text(
-                          '${logs.length} line${logs.length == 1 ? '' : 's'}',
-                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                        ),
+                        Text('${logs.length} line${logs.length == 1 ? '' : 's'}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                         const SizedBox(width: 8),
-                        Text(
-                          '· Text is selectable and copyable',
-                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                        ),
+                        Text('· Text is selectable and copyable', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                       ],
                     ),
                   ),
@@ -149,10 +136,7 @@ class _KoboldLogDialogState extends State<KoboldLogDialog> {
                             children: [
                               Icon(Icons.terminal, color: AppColors.iconSecondary(context), size: 36),
                               const SizedBox(height: 12),
-                              Text(
-                                'No log output yet.',
-                                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14),
-                              ),
+                              Text('No log output yet.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
                               const SizedBox(height: 4),
                               Text(
                                 'Start the backend from Settings → Backend, or from the Model Settings dialog.',

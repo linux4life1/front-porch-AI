@@ -40,8 +40,7 @@ class ImageRecentRoutes {
     return JsonResponse.ok({'deleted': name});
   }
 
-  Future<shelf.Response> _clear(shelf.Request request) async =>
-      JsonResponse.ok({'cleared': await image.recent.clearUnkept()});
+  Future<shelf.Response> _clear(shelf.Request request) async => JsonResponse.ok({'cleared': await image.recent.clearUnkept()});
 
   Future<shelf.Response> _limit(shelf.Request request) async {
     final limit = (await _json(request))['limit'];

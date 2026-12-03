@@ -199,11 +199,9 @@ class ImageGenService extends ChangeNotifier {
     denoise: denoise,
   );
 
-  Future<String?> saveImageToDisk([Uint8List? imageBytes, String? preferredFileName]) =>
-      _disk.saveImageToDisk(imageBytes, preferredFileName);
+  Future<String?> saveImageToDisk([Uint8List? imageBytes, String? preferredFileName]) => _disk.saveImageToDisk(imageBytes, preferredFileName);
 
-  Future<String?> saveAvatarToDisk(Uint8List? imageBytes, {String? characterName}) =>
-      _disk.saveAvatarToDisk(imageBytes, characterName: characterName);
+  Future<String?> saveAvatarToDisk(Uint8List? imageBytes, {String? characterName}) => _disk.saveAvatarToDisk(imageBytes, characterName: characterName);
 
   String buildPrompt({
     required ImageGenMode mode,
@@ -245,10 +243,8 @@ class ImageGenService extends ChangeNotifier {
 
   Future<bool> refreshA1111Loras(String baseUrl) => refreshA1111LorasAt(baseUrl);
 
-  Future<List<String>?> startExpressionPack(
-    List<String> emotions,
-    Future<List<String>> Function(List<String> emotions) driver,
-  ) => startExpressionPackOn(this, emotions, driver);
+  Future<List<String>?> startExpressionPack(List<String> emotions, Future<List<String>> Function(List<String> emotions) driver) =>
+      startExpressionPackOn(this, emotions, driver);
 
   Future<Uint8List?> expressionFrame({
     required String prompt,

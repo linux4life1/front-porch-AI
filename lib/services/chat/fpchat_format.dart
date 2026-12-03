@@ -71,18 +71,9 @@ FpchatPayloadKind detectFpchatPayload(Map<String, dynamic> root) {
   return FpchatPayloadKind.unknown;
 }
 
-Map<String, dynamic> laneAMessage(ChatMessage m) => {
-  'name': m.sender,
-  'is_user': m.isUser,
-  'mes': m.text,
-  'send_date': DateTime.now().millisecondsSinceEpoch,
-};
+Map<String, dynamic> laneAMessage(ChatMessage m) => {'name': m.sender, 'is_user': m.isUser, 'mes': m.text, 'send_date': DateTime.now().millisecondsSinceEpoch};
 
-String encodeSillyTavernJsonl(
-  List<ChatMessage> messages, {
-  String userName = 'User',
-  String characterName = 'Character',
-}) {
+String encodeSillyTavernJsonl(List<ChatMessage> messages, {String userName = 'User', String characterName = 'Character'}) {
   final buf = StringBuffer();
   final created = DateTime.now().millisecondsSinceEpoch;
   buf.writeln(jsonEncode({'user_name': userName, 'character_name': characterName, 'create_date': created}));
@@ -90,13 +81,7 @@ String encodeSillyTavernJsonl(
     final m = messages[i];
     final cleanMes = stripThinkTags(m.text);
     final cleanSwipes = [for (final s in m.swipes) stripThinkTags(s)];
-    final line = <String, dynamic>{
-      'name': m.sender,
-      'is_user': m.isUser,
-      'mes': cleanMes,
-      'send_date': created + i,
-      'extra': <String, dynamic>{},
-    };
+    final line = <String, dynamic>{'name': m.sender, 'is_user': m.isUser, 'mes': cleanMes, 'send_date': created + i, 'extra': <String, dynamic>{}};
     if (cleanSwipes.length > 1) {
       line['swipes'] = cleanSwipes;
       final idx = m.swipeIndex.clamp(0, cleanSwipes.length - 1);
@@ -133,9 +118,7 @@ Map<String, dynamic>? tryParseSillyTavernJsonl(String text) {
     }
     parsed++;
     final hasMes = obj.containsKey('mes') || obj.containsKey('message');
-    final looksHeader =
-        !hasMes &&
-        (obj.containsKey('user_name') || obj.containsKey('character_name') || obj.containsKey('chat_metadata'));
+    final looksHeader = !hasMes && (obj.containsKey('user_name') || obj.containsKey('character_name') || obj.containsKey('chat_metadata'));
     if (looksHeader) {
       userName = obj['user_name'] as String? ?? userName;
       charName = obj['character_name'] as String? ?? charName;
@@ -144,10 +127,7 @@ Map<String, dynamic>? tryParseSillyTavernJsonl(String text) {
     if (!hasMes) continue;
     final mes = (obj['mes'] ?? obj['message'] ?? '').toString();
     final name = (obj['name'] ?? obj['send_name'] ?? '').toString();
-    final isUser =
-        obj['is_user'] == true ||
-        obj['isUser'] == true ||
-        (obj['is_name'] == true && name.toLowerCase() == (userName ?? 'user').toLowerCase());
+    final isUser = obj['is_user'] == true || obj['isUser'] == true || (obj['is_name'] == true && name.toLowerCase() == (userName ?? 'user').toLowerCase());
     final entry = <String, dynamic>{
       'name': name.isEmpty ? (isUser ? (userName ?? 'User') : (charName ?? 'Char')) : name,
       'is_user': isUser,
@@ -173,8 +153,7 @@ Map<String, dynamic> messagesExtraEntry(int i, ChatMessage m) {
     'swipe_durations': List<int>.from(m.swipeDurations),
   };
   if (m.characterId != null) map['character_id'] = m.characterId;
-  Map<String, dynamic> portable(Map<String, dynamic> meta) =>
-      Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta);
+  Map<String, dynamic> portable(Map<String, dynamic> meta) => Map<String, dynamic>.from(meta)..remove(kMemoryPresentMeta);
   if (m.metadata != null) {
     map['metadata'] = portable(m.metadata!);
   }
@@ -207,12 +186,8 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
 
     if (extra != null) {
       final swipes = (extra['swipes'] as List?)?.map((e) => e.toString()).toList() ?? [text];
-      final durations =
-          (extra['swipe_durations'] as List?)?.map((e) => (e as num).toInt()).toList() ??
-          List<int>.filled(swipes.length, 0);
-      final swipeMeta = (extra['swipe_metadata'] as List?)
-          ?.map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null)
-          .toList();
+      final durations = (extra['swipe_durations'] as List?)?.map((e) => (e as num).toInt()).toList() ?? List<int>.filled(swipes.length, 0);
+      final swipeMeta = (extra['swipe_metadata'] as List?)?.map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null).toList();
       out.add(
         ChatMessage(
           text: text,
@@ -233,14 +208,7 @@ List<ChatMessage> messagesFromPackage({required List<dynamic> laneA, List<dynami
         final idx = ((a['swipe_id'] ?? a['swipe_index']) as num?)?.toInt() ?? 0;
         final safe = idx.clamp(0, swipes.length - 1);
         out.add(
-          ChatMessage(
-            text: swipes[safe],
-            sender: sender,
-            isUser: isUser,
-            swipes: swipes,
-            swipeIndex: safe,
-            swipeDurations: List<int>.filled(swipes.length, 0),
-          ),
+          ChatMessage(text: swipes[safe], sender: sender, isUser: isUser, swipes: swipes, swipeIndex: safe, swipeDurations: List<int>.filled(swipes.length, 0)),
         );
       } else {
         out.add(ChatMessage(text: text, sender: sender, isUser: isUser));
@@ -258,10 +226,7 @@ List<dynamic>? rekeyFpchatMessageOwner(List<dynamic>? extras, String? from, Stri
     for (final row in extras)
       if (row is Map)
         <String, dynamic>{
-          for (final e in row.entries)
-            '${e.key}': e.key == 'character_id'
-                ? (e.value == from ? to : e.value)
-                : _rekeyCharStamps(e.value, from, to),
+          for (final e in row.entries) '${e.key}': e.key == 'character_id' ? (e.value == from ? to : e.value) : _rekeyCharStamps(e.value, from, to),
         }
       else
         row,
@@ -270,10 +235,7 @@ List<dynamic>? rekeyFpchatMessageOwner(List<dynamic>? extras, String? from, Stri
 
 Object? _rekeyCharStamps(Object? node, String from, String to) {
   if (node is Map) {
-    return <String, dynamic>{
-      for (final e in node.entries)
-        '${e.key}': e.key == 'char' && e.value == from ? to : _rekeyCharStamps(e.value, from, to),
-    };
+    return <String, dynamic>{for (final e in node.entries) '${e.key}': e.key == 'char' && e.value == from ? to : _rekeyCharStamps(e.value, from, to)};
   }
   if (node is List) {
     return [for (final v in node) _rekeyCharStamps(v, from, to)];

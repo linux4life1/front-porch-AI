@@ -58,13 +58,7 @@ class KoboldMeasured {
 
   bool isHere({required String card, required String backend}) => this.card == card && this.backend == backend;
 
-  Map<String, dynamic> toJson() => {
-    'card': card,
-    'backend': backend,
-    'engine': ?engine,
-    'on': ?on,
-    if (auto) 'auto': true,
-  };
+  Map<String, dynamic> toJson() => {'card': card, 'backend': backend, 'engine': ?engine, 'on': ?on, if (auto) 'auto': true};
 
   static KoboldMeasured? fromJson(Object? v) {
     if (v is! Map) return null;
@@ -73,13 +67,7 @@ class KoboldMeasured {
     if (card is! String || backend is! String) return null;
     final engine = v['engine'];
     final on = v['on'];
-    return KoboldMeasured(
-      card: card,
-      backend: backend,
-      engine: engine is String ? engine : null,
-      on: on is String ? on : null,
-      auto: v['auto'] == true,
-    );
+    return KoboldMeasured(card: card, backend: backend, engine: engine is String ? engine : null, on: on is String ? on : null, auto: v['auto'] == true);
   }
 }
 

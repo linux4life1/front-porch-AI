@@ -29,14 +29,7 @@ class NeedsBar extends StatelessWidget {
   final bool mini;
   final bool showLabel;
 
-  const NeedsBar({
-    super.key,
-    required this.need,
-    required this.value,
-    this.reason,
-    this.mini = false,
-    this.showLabel = true,
-  });
+  const NeedsBar({super.key, required this.need, required this.value, this.reason, this.mini = false, this.showLabel = true});
 
   static Color? bandColorOf(BuildContext context, int value) {
     if (value <= needCriticalThreshold) {
@@ -225,12 +218,7 @@ class NeedsGrid extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: entries.map((e) {
-        return _bar(
-          context,
-          e.key,
-          e.value,
-          NeedsBar(need: e.key, value: e.value, reason: reasons?[e.key], mini: false, showLabel: true),
-        );
+        return _bar(context, e.key, e.value, NeedsBar(need: e.key, value: e.value, reason: reasons?[e.key], mini: false, showLabel: true));
       }).toList(),
     );
   }

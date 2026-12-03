@@ -33,10 +33,7 @@ class GroupPromptsLoreStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Both are optional. Skip ahead if the cards already say enough.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Both are optional. Skip ahead if the cards already say enough.', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 16),
         GroupPromptsStep(draft: draft, actions: actions, showNav: false),
         const SizedBox(height: 32),

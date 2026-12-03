@@ -25,10 +25,7 @@ class WordPieceTokenizer {
   final int unkId;
   static const int _maxWordChars = 100;
 
-  WordPieceTokenizer(this._vocab)
-    : clsId = _vocab['[CLS]'] ?? 101,
-      sepId = _vocab['[SEP]'] ?? 102,
-      unkId = _vocab['[UNK]'] ?? 100;
+  WordPieceTokenizer(this._vocab) : clsId = _vocab['[CLS]'] ?? 101, sepId = _vocab['[SEP]'] ?? 102, unkId = _vocab['[UNK]'] ?? 100;
 
   List<int> encode(String text, {int maxLength = 512}) {
     final pieces = <int>[];

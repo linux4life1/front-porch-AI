@@ -62,8 +62,7 @@ class PromptBlocks {
   RealismStateInjection get _realismStateInjection => _g.realismStateInjection;
   String _getCharacterIdFromCard(CharacterCard c) => _session.characterIdFor(c);
 
-  String groupSpeakerCard(CharacterCard speaker, {required String userName}) =>
-      _buildGroupSpeakerCard(speaker, userName: userName);
+  String groupSpeakerCard(CharacterCard speaker, {required String userName}) => _buildGroupSpeakerCard(speaker, userName: userName);
 
   void setAuthorNote(String note, {int? strength}) {
     _authorNote = note;
@@ -113,9 +112,7 @@ class PromptBlocks {
     if (!_clockRunning) return '';
     final meta = _pendingRealismMetadata;
     final pending = (meta?[kSkipMinutesMeta] ?? meta?[kLongSkipMinutesMeta]) as num?;
-    return buildTimeSkipAnchor(
-      latestLongSkip(messages: _session.messages, clock: _timeService.clock, pendingMinutes: pending?.toInt()),
-    );
+    return buildTimeSkipAnchor(latestLongSkip(messages: _session.messages, clock: _timeService.clock, pendingMinutes: pending?.toInt()));
   }
 
   TimeSkipBridgeContext timeSkipBridgeContext() {
@@ -123,9 +120,7 @@ class PromptBlocks {
     final user = _userPersonaService.persona.name;
     String tone(CharacterCard c) {
       if (!_realismEnabled) return '';
-      final tier = _activeGroup != null
-          ? _groupRealism[_getCharacterIdFromCard(c)]?.longTermTier
-          : _relationshipService.longTermTier;
+      final tier = _activeGroup != null ? _groupRealism[_getCharacterIdFromCard(c)]?.longTermTier : _relationshipService.longTermTier;
       if (tier == null) return '';
       return 'with $user: ${RelationshipService.longTermTierLabel(tier)}';
     }
@@ -134,8 +129,7 @@ class PromptBlocks {
     final threads = <String>[
       if (sessionId != null)
         for (final c in cast)
-          for (final p
-              in _promiseDebtService.cachedOpen(sessionId, _getCharacterIdFromCard(c)) ?? const <OpenPromise>[])
+          for (final p in _promiseDebtService.cachedOpen(sessionId, _getCharacterIdFromCard(c)) ?? const <OpenPromise>[])
             p.party == 'user' ? '$user promised ${c.name}: ${p.text}' : '${c.name} promised $user: ${p.text}',
     ];
     final primaryId = _chatPlaceSlots.primaryId;
@@ -193,8 +187,7 @@ class PromptBlocks {
       observerMode: _observerMode,
     );
     final macros = MacroContext(userName: userName, characterName: speaker.name);
-    String resolve(String text, String section) =>
-        text.isEmpty ? text : _a.macros.resolve(text, macros, section: section);
+    String resolve(String text, String section) => text.isEmpty ? text : _a.macros.resolve(text, macros, section: section);
     final groupCharPrompt = _members.getSystemPromptForGroupCharacter(speaker).trim();
     final group = _activeGroup;
     final groupPersonality = resolve((group?.personality ?? '').trim(), 'personality');
@@ -203,10 +196,7 @@ class PromptBlocks {
     return buildGroupTurnCard(
       turnNote: turnNote,
       personaLine: joined(
-        buildSpeakerPersonaLine(
-          name: speaker.name,
-          personality: _growthDesk.resolvedCardPersonality(speaker, userName),
-        ),
+        buildSpeakerPersonaLine(name: speaker.name, personality: _growthDesk.resolvedCardPersonality(speaker, userName)),
         groupPersonality.isEmpty ? '' : "The group's personality: $groupPersonality",
       ),
       examplesBlock: buildSpeakerExamplesBlock(name: speaker.name, examples: resolve(speaker.mesExample, 'mesExample')),

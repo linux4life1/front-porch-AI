@@ -47,10 +47,7 @@ class StudioRecentSourceChips extends StatelessWidget {
       key: const Key('studio-recent-sources'),
       scrollDirection: Axis.horizontal,
       child: Row(
-        children: [
-          _chip(context, null, 'All', entries.length),
-          for (final kind in ImageSourceKind.values) _chip(context, kind, kind.label, count(kind)),
-        ],
+        children: [_chip(context, null, 'All', entries.length), for (final kind in ImageSourceKind.values) _chip(context, kind, kind.label, count(kind))],
       ),
     );
   }
@@ -71,19 +68,13 @@ class StudioRecentSourceChips extends StatelessWidget {
         shape: StadiumBorder(
           side: BorderSide(color: on ? accent : AppColors.borderOf(context), width: on ? 1.5 : 1),
         ),
-        color: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? accent.withValues(alpha: 0.16) : Colors.transparent,
-        ),
+        color: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.selected) ? accent.withValues(alpha: 0.16) : Colors.transparent),
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                color: on ? accent : AppColors.textPrimary(context),
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w600 : FontWeight.w500, color: on ? accent : AppColors.textPrimary(context)),
             ),
             const SizedBox(width: 6),
             Text('$count', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),

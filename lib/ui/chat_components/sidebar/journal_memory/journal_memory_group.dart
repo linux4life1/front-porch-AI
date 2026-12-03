@@ -86,12 +86,7 @@ class JournalMemoryGroupState extends State<JournalMemoryGroup> {
         '${showMemory ? ' · RAG ${ragOn ? 'on' : 'off'}' : ''}';
 
     final ui = storage.uiSettings;
-    final visible = <String>[
-      'summary',
-      if (!widget.isLite) 'journal',
-      if (showMemory) 'memory',
-      if (!widget.isLite) 'growth',
-    ];
+    final visible = <String>['summary', if (!widget.isLite) 'journal', if (showMemory) 'memory', if (!widget.isLite) 'growth'];
     final ordered = ui.sidebarLeafOrderFor('journal_memory', visible);
     final pump = ReorderScrollPump.maybeOf(context);
 
@@ -142,12 +137,7 @@ class JournalMemoryGroupState extends State<JournalMemoryGroup> {
           dragHandle: grip,
         );
       case 'memory':
-        return MemoryPanel(
-          chatService: widget.chatService,
-          member: widget.diaryOwnerCard,
-          onJumpToMessage: widget.onJumpToMessage,
-          dragHandle: grip,
-        );
+        return MemoryPanel(chatService: widget.chatService, member: widget.diaryOwnerCard, onJumpToMessage: widget.onJumpToMessage, dragHandle: grip);
       case 'growth':
         return GrowthPanel(
           chatService: widget.chatService,

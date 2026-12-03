@@ -29,11 +29,7 @@ class SamplerFamily {
 }
 
 const List<SamplerFamily> kSamplerFamilies = [
-  SamplerFamily(
-    'Qwen3 Instruct',
-    r'qwen3.*(instruct|coder)',
-    SamplerValues(temperature: 0.7, topP: 0.8, topK: 20, minP: 0.0),
-  ),
+  SamplerFamily('Qwen3 Instruct', r'qwen3.*(instruct|coder)', SamplerValues(temperature: 0.7, topP: 0.8, topK: 20, minP: 0.0)),
   SamplerFamily('Qwen3 (thinking)', r'qwen3', SamplerValues(temperature: 0.6, topP: 0.95, topK: 20, minP: 0.0)),
   SamplerFamily('QwQ', r'qwq', SamplerValues(temperature: 0.6, topP: 0.95, topK: 40, minP: 0.0)),
   SamplerFamily('Qwen2.5', r'qwen2\.5', SamplerValues(temperature: 0.7, topP: 0.8, topK: 20, repeatPenalty: 1.05)),

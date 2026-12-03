@@ -150,8 +150,7 @@ class CreatorState extends ChangeNotifier {
 
   late final templates = CreatorTemplates(notifyListeners, save: saveState);
 
-  TextEditingController newGreetingBox([String text = '']) =>
-      StyledTextController(text: text, preset: StyledTextPreset.studioProse);
+  TextEditingController newGreetingBox([String text = '']) => StyledTextController(text: text, preset: StyledTextPreset.studioProse);
 
   void adoptProfileBoxes(String description, String personality, String scen) {
     final old = [descController, personalityController, scenarioController];
@@ -289,16 +288,7 @@ class CreatorState extends ChangeNotifier {
     'Bodyguard',
   ];
 
-  static const nsfwRelationships = {
-    'Love Interest',
-    'Secret Admirer',
-    'Forbidden Romance',
-    'FWB',
-    'Ex-lover',
-    'Arranged Marriage',
-    'Fake Dating',
-    'Bodyguard',
-  };
+  static const nsfwRelationships = {'Love Interest', 'Secret Admirer', 'Forbidden Romance', 'FWB', 'Ex-lover', 'Arranged Marriage', 'Fake Dating', 'Bodyguard'};
 
   void setStep(int value) {
     _currentStep = value;
@@ -355,12 +345,8 @@ class CreatorState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> reloadKoboldWithModel(
-    String modelPath,
-    LLMProvider llmProvider,
-    StorageService storage,
-    BackendManager backendManager,
-  ) => _models.reloadKoboldWithModel(modelPath, llmProvider, storage, backendManager);
+  Future<void> reloadKoboldWithModel(String modelPath, LLMProvider llmProvider, StorageService storage, BackendManager backendManager) =>
+      _models.reloadKoboldWithModel(modelPath, llmProvider, storage, backendManager);
 
   void disposeControllers() {
     if (_saveTimer?.isActive ?? false) saveState();

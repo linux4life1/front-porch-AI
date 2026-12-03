@@ -103,18 +103,11 @@ bool workerGpuSwapSupported({
   )) {
     return true;
   }
-  return localSwapKindFor(backendType: mouthType, apiUrl: mouthUrl) != null &&
-      localSwapKindFor(backendType: workerType, apiUrl: workerUrl) != null;
+  return localSwapKindFor(backendType: mouthType, apiUrl: mouthUrl) != null && localSwapKindFor(backendType: workerType, apiUrl: workerUrl) != null;
 }
 
 class GpuSwapOccupancy {
-  GpuSwapOccupancy({
-    required this.mouth,
-    required this.worker,
-    this.sameResident = false,
-    this.sharedEngine = false,
-    this.residentGeneration,
-  });
+  GpuSwapOccupancy({required this.mouth, required this.worker, this.sameResident = false, this.sharedEngine = false, this.residentGeneration});
 
   final GpuSwapHost mouth;
   final GpuSwapHost worker;

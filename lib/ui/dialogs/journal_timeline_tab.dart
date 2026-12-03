@@ -46,22 +46,14 @@ class JournalTimelineTab extends ConsumerWidget {
     final sessionId = chat.currentSessionId;
     if (sessionId == null) return const SizedBox.shrink();
     final entriesAsync = ref.watch(
-      milestoneTimelineProvider(
-        feed: chat.milestoneFeed,
-        sessionId: sessionId,
-        characterId: ownerId,
-        revision: chat.messages.length,
-      ),
+      milestoneTimelineProvider(feed: chat.milestoneFeed, sessionId: sessionId, characterId: ownerId, revision: chat.messages.length),
     );
     final accent = AppColors.porchAmberOf(context);
 
     return entriesAsync.when(
       loading: () => Center(child: CircularProgressIndicator(color: accent)),
       error: (e, _) => Center(
-        child: Text(
-          'Could not load the timeline: $e',
-          style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-        ),
+        child: Text('Could not load the timeline: $e', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
       ),
       data: (entries) {
         if (entries.isEmpty) {
@@ -111,20 +103,13 @@ class JournalTimelineTab extends ConsumerWidget {
                     Text(_kindIcons[e.kind] ?? '•', style: const TextStyle(fontSize: 14)),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        e.text,
-                        style: TextStyle(fontSize: 12.5, height: 1.35, color: AppColors.textPrimary(context)),
-                      ),
+                      child: Text(e.text, style: TextStyle(fontSize: 12.5, height: 1.35, color: AppColors.textPrimary(context))),
                     ),
                     if (e.emotion != null && e.emotion!.isNotEmpty) ...[
                       const SizedBox(width: 6),
                       Text(
                         e.emotion!,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontStyle: FontStyle.italic,
-                          color: AppColors.textTertiary(context),
-                        ),
+                        style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                       ),
                     ],
                     if (canJump) Icon(Icons.arrow_outward, size: 12, color: AppColors.iconSecondary(context)),

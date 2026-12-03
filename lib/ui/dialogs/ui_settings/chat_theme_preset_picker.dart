@@ -76,13 +76,9 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                     child: Container(
                       width: 64,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppColors.porchAmberOf(context).withValues(alpha: 0.15)
-                            : AppColors.surfaceContainerOf(context),
+                        color: isSelected ? AppColors.porchAmberOf(context).withValues(alpha: 0.15) : AppColors.surfaceContainerOf(context),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context),
-                        ),
+                        border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
                       ),
                       child: Center(
                         child: Text('None', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
@@ -101,9 +97,7 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                     decoration: BoxDecoration(
                       color: AppColors.surfaceContainerOf(context),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context),
-                      ),
+                      border: Border.all(color: isSelected ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -114,19 +108,13 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                             Container(
                               width: 16,
                               height: 16,
-                              decoration: BoxDecoration(
-                                color: preset.defaultUserBubbleColor,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                              decoration: BoxDecoration(color: preset.defaultUserBubbleColor, borderRadius: BorderRadius.circular(3)),
                             ),
                             const SizedBox(width: 3),
                             Container(
                               width: 16,
                               height: 16,
-                              decoration: BoxDecoration(
-                                color: preset.defaultAiBubbleColor,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
+                              decoration: BoxDecoration(color: preset.defaultAiBubbleColor, borderRadius: BorderRadius.circular(3)),
                             ),
                           ],
                         ),
@@ -137,10 +125,7 @@ class _ChatThemePresetPickerState extends State<ChatThemePresetPicker> {
                           textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          preset.defaultBorderStyle,
-                          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 8),
-                        ),
+                        Text(preset.defaultBorderStyle, style: TextStyle(color: AppColors.textTertiary(context), fontSize: 8)),
                       ],
                     ),
                   ),

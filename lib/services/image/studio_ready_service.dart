@@ -29,12 +29,7 @@ String studioPrimaryFor(ImageGenSettings settings, {required bool edit}) {
 }
 
 class StudioReadyReport {
-  const StudioReadyReport({
-    required this.readiness,
-    required this.primaryFile,
-    required this.workflowId,
-    this.objectInfo,
-  });
+  const StudioReadyReport({required this.readiness, required this.primaryFile, required this.workflowId, this.objectInfo});
 
   final StudioReadiness readiness;
   final String primaryFile;

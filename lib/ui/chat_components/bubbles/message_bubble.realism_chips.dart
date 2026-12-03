@@ -20,13 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-Widget realismDeltaChip(
-  BuildContext context, {
-  required IconData icon,
-  required String label,
-  required Color color,
-  required bool hasReason,
-}) {
+Widget realismDeltaChip(BuildContext context, {required IconData icon, required String label, required Color color, required bool hasReason}) {
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -36,10 +30,7 @@ Widget realismDeltaChip(
         label,
         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
       ),
-      if (hasReason) ...[
-        const SizedBox(width: 4),
-        Icon(Icons.info_outline, size: 10, color: AppColors.textTertiary(context)),
-      ],
+      if (hasReason) ...[const SizedBox(width: 4), Icon(Icons.info_outline, size: 10, color: AppColors.textTertiary(context))],
     ],
   );
 }
@@ -206,9 +197,7 @@ List<Widget> realismEventAndReceiptChips(
 
   if (verifStatus.isNotEmpty) {
     final isAccepted = verifStatus == 'accepted';
-    final label = isAccepted
-        ? '✓ Director accepted'
-        : '🕵️ Director corrected ($verifPasses reprocess${verifPasses == 1 ? '' : 'es'})';
+    final label = isAccepted ? '✓ Director accepted' : '🕵️ Director corrected ($verifPasses reprocess${verifPasses == 1 ? '' : 'es'})';
     final icon = isAccepted ? Icons.verified : Icons.fact_check;
     final chipColor = isAccepted ? StatusColors.successOf(context) : StatusColors.warningOf(context);
     final chip = Row(

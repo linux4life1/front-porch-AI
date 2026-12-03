@@ -51,11 +51,7 @@ const List<StoopStandard> kStoopStandards = [
         'wedding, or a “must obey” puppet. The Stoop rejects cards that strip '
         'characters of agency.',
   ),
-  StoopStandard(
-    Icons.verified_user_rounded,
-    'Within the AUP',
-    'This card complies with The Stoop Acceptable Use Policy.',
-  ),
+  StoopStandard(Icons.verified_user_rounded, 'Within the AUP', 'This card complies with The Stoop Acceptable Use Policy.'),
 ];
 
 class StoopStandardsCard extends StatelessWidget {
@@ -101,10 +97,7 @@ class StoopStandardsCard extends StatelessWidget {
                 ],
               ),
             ),
-          if (footer != null) ...[
-            Divider(height: 22, color: stoopBorder(context)),
-            Material(color: Colors.transparent, child: footer),
-          ],
+          if (footer != null) ...[Divider(height: 22, color: stoopBorder(context)), Material(color: Colors.transparent, child: footer)],
         ],
       ),
     );

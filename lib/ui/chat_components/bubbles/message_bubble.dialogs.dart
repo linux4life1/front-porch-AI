@@ -36,22 +36,13 @@ void showMessageReplyContext(BuildContext context, {required ChatService? chat, 
   );
 }
 
-Future<void> showMessageTokenAlternatives(
-  BuildContext context, {
-  required ChatService? chat,
-  required ChatMessage message,
-  required int index,
-}) async {
+Future<void> showMessageTokenAlternatives(BuildContext context, {required ChatService? chat, required ChatMessage message, required int index}) async {
   if (chat == null) return;
   final places = chat.tokenAlternativesAt(index);
   if (places.isEmpty) return;
   final picked = await showWarmDialogOf<TokenAltPick>(
     context,
-    builder: (_) => TokenAlternativesDialog(
-      body: tokenAltsBody(message.text),
-      places: places,
-      refusal: chat.tokenAltsPickRefusal(index),
-    ),
+    builder: (_) => TokenAlternativesDialog(body: tokenAltsBody(message.text), places: places, refusal: chat.tokenAltsPickRefusal(index)),
   );
   if (picked == null) return;
   await chat.rewriteFromAlternative(index, picked.at, picked.word);
@@ -75,19 +66,9 @@ class MessageNarrationBanner extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: AppColors.resolve(
-              context,
-              AppColors.chaosAccent.withValues(alpha: 0.12),
-              AppColors.porchAmber.withValues(alpha: 0.18),
-            ),
+            color: AppColors.resolve(context, AppColors.chaosAccent.withValues(alpha: 0.12), AppColors.porchAmber.withValues(alpha: 0.18)),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: AppColors.resolve(
-                context,
-                AppColors.chaosAccent.withValues(alpha: 0.35),
-                AppColors.porchAmber.withValues(alpha: 0.4),
-              ),
-            ),
+            border: Border.all(color: AppColors.resolve(context, AppColors.chaosAccent.withValues(alpha: 0.35), AppColors.porchAmber.withValues(alpha: 0.4))),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -122,8 +103,7 @@ class MessageNarrationBanner extends StatelessWidget {
 List<Widget> _confirmActions(String label, {bool destructive = false}) => [
   Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
   Builder(
-    builder: (ctx) =>
-        warmDialogConfirm(ctx, label: label, destructive: destructive, onPressed: () => Navigator.of(ctx).pop(true)),
+    builder: (ctx) => warmDialogConfirm(ctx, label: label, destructive: destructive, onPressed: () => Navigator.of(ctx).pop(true)),
   ),
 ];
 
@@ -155,19 +135,13 @@ Future<void> confirmForkMessage(BuildContext context, int index) async {
   if (yes != true) return;
   chatService.forkFromMessage(index);
   if (context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Conversation forked! You are now on the new branch.')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Conversation forked! You are now on the new branch.')));
   }
 }
 
 Future<void> editMessageViaDialog(BuildContext context, {required ChatMessage message, required int index}) async {
   final chatService = Provider.of<ChatService>(context, listen: false);
-  final result = await showMessageEditDialog(
-    context: context,
-    initialText: message.text,
-    showThinking: !message.isUser,
-  );
+  final result = await showMessageEditDialog(context: context, initialText: message.text, showThinking: !message.isUser);
   if (result != null) {
     chatService.editMessage(index, result);
   }

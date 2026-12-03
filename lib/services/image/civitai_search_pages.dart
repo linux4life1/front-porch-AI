@@ -16,18 +16,10 @@ CivitaiHttpKind civitaiHttpKind(int status) {
   return CivitaiHttpKind.failed;
 }
 
-String civitaiSearchNote({
-  required CivitaiHttpKind kind,
-  required bool hadKey,
-  required int rows,
-  bool more = false,
-  int scanned = 0,
-}) {
+String civitaiSearchNote({required CivitaiHttpKind kind, required bool hadKey, required int rows, bool more = false, int scanned = 0}) {
   switch (kind) {
     case CivitaiHttpKind.needsCredential:
-      return hadKey
-          ? 'That API key was refused. Paste a valid key and search again.'
-          : 'Paste an API key to search adult models.';
+      return hadKey ? 'That API key was refused. Paste a valid key and search again.' : 'Paste an API key to search adult models.';
     case CivitaiHttpKind.locked:
       return 'CivitAI refused this search.';
     case CivitaiHttpKind.failed:
@@ -77,18 +69,11 @@ class CivitaiSearchPages {
   final int scanned;
   final int pages;
 
-  const CivitaiSearchPages({
-    required this.rows,
-    required this.nextCursor,
-    required this.kind,
-    required this.scanned,
-    required this.pages,
-  });
+  const CivitaiSearchPages({required this.rows, required this.nextCursor, required this.kind, required this.scanned, required this.pages});
 
   bool get exhausted => nextCursor == null;
 
-  String note({required bool hadKey}) =>
-      civitaiSearchNote(kind: kind, hadKey: hadKey, rows: rows.length, more: !exhausted, scanned: scanned);
+  String note({required bool hadKey}) => civitaiSearchNote(kind: kind, hadKey: hadKey, rows: rows.length, more: !exhausted, scanned: scanned);
 }
 
 Future<CivitaiSearchPages> civitaiSearchPages({

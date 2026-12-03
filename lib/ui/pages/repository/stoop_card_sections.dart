@@ -26,13 +26,7 @@ Widget stoopTextSection(BuildContext context, String title, String body, {bool i
   );
 }
 
-List<Widget> stoopStandardSections(
-  BuildContext context,
-  Map<String, dynamic> card,
-  String name, {
-  Widget? firstMessage,
-  DateTime? asOf,
-}) {
+List<Widget> stoopStandardSections(BuildContext context, Map<String, dynamic> card, String name, {Widget? firstMessage, DateTime? asOf}) {
   String s(String key) => stoopResolveMacros((card[key] ?? '').toString(), name);
   final re = stoopRealismEngine(card);
   return [
@@ -65,15 +59,10 @@ List<Widget> stoopWorldSections(BuildContext context, Map<String, dynamic> card)
   final climateOn = stoopWorldClimateEnabled(card);
   final biome = card['biome'];
   final climate = biome is Map
-      ? [
-          (biome['displayName'] ?? '').toString(),
-          (biome['feel'] ?? biome['description'] ?? '').toString(),
-        ].where((x) => x.isNotEmpty).join(' — ')
+      ? [(biome['displayName'] ?? '').toString(), (biome['feel'] ?? biome['description'] ?? '').toString()].where((x) => x.isNotEmpty).join(' — ')
       : '';
   final traits = card['place_traits'];
-  final traitLines = traits is Map
-      ? [for (final e in traits.entries) '${e.key.toString().replaceAll('_', ' ')}: ${e.value}']
-      : const <String>[];
+  final traitLines = traits is Map ? [for (final e in traits.entries) '${e.key.toString().replaceAll('_', ' ')}: ${e.value}'] : const <String>[];
   final lore = card['lorebook'];
   final rawEntries = lore is Map ? lore['entries'] : null;
   final valid = rawEntries is List ? rawEntries.whereType<Map>().toList() : const <Map>[];
@@ -82,10 +71,7 @@ List<Widget> stoopWorldSections(BuildContext context, Map<String, dynamic> card)
     if (!climateOn)
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          'Lore only -- no climate, weather, or place traits.',
-          style: TextStyle(color: stoopCream2(context), height: 1.5),
-        ),
+        child: Text('Lore only -- no climate, weather, or place traits.', style: TextStyle(color: stoopCream2(context), height: 1.5)),
       )
     else ...[
       stoopTextSection(context, 'Climate', climate),
@@ -98,16 +84,10 @@ List<Widget> stoopWorldSections(BuildContext context, Map<String, dynamic> card)
 Widget _defaultFirstMessage(BuildContext context, Map<String, dynamic> card, String name) {
   final first = stoopResolveMacros((card['first_mes'] ?? '').toString(), name);
   final rawAlts = card['alternate_greetings'];
-  final alts = rawAlts is List
-      ? rawAlts.map((e) => stoopResolveMacros(e.toString(), name)).where((x) => x.isNotEmpty).toList()
-      : const <String>[];
+  final alts = rawAlts is List ? rawAlts.map((e) => stoopResolveMacros(e.toString(), name)).where((x) => x.isNotEmpty).toList() : const <String>[];
   final greetings = [if (first.isNotEmpty) first, ...alts];
   if (greetings.isEmpty) return const SizedBox.shrink();
-  return stoopTextSection(
-    context,
-    greetings.length > 1 ? 'First message (${greetings.length})' : 'First message',
-    greetings.join('\n\n———\n\n'),
-  );
+  return stoopTextSection(context, greetings.length > 1 ? 'First message (${greetings.length})' : 'First message', greetings.join('\n\n———\n\n'));
 }
 
 Map<String, dynamic> stoopRealismEngine(Map<String, dynamic> card) {
@@ -169,11 +149,7 @@ Widget stoopNeedsSection(BuildContext context, Map<String, dynamic> re) {
             for (final (label, key) in needs)
               tableRow([
                 Text(label, style: cell),
-                Text(
-                  off.contains(key) ? 'Off' : '${_i(re, 'needs_baseline_$key', 80)}',
-                  style: cell,
-                  textAlign: TextAlign.end,
-                ),
+                Text(off.contains(key) ? 'Off' : '${_i(re, 'needs_baseline_$key', 80)}', style: cell, textAlign: TextAlign.end),
               ]),
           ],
         ),
@@ -204,10 +180,7 @@ Widget stoopLorebookEntries(BuildContext context, String title, List<Map> entrie
               children: [
                 _lorebookTriggers(context, e),
                 const SizedBox(height: 3),
-                Text(
-                  stoopResolveMacros((e['content'] ?? '').toString(), name),
-                  style: TextStyle(color: stoopMute(context), height: 1.45),
-                ),
+                Text(stoopResolveMacros((e['content'] ?? '').toString(), name), style: TextStyle(color: stoopMute(context), height: 1.45)),
               ],
             ),
           ),

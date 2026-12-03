@@ -25,15 +25,7 @@ import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 enum _TileAction { load, rename, delete }
 
 class TemplateTile extends StatelessWidget {
-  const TemplateTile({
-    super.key,
-    required this.template,
-    required this.selected,
-    required this.onLoad,
-    this.onRename,
-    this.onDelete,
-    this.now,
-  });
+  const TemplateTile({super.key, required this.template, required this.selected, required this.onLoad, this.onRename, this.onDelete, this.now});
 
   final CreatorTemplate template;
 
@@ -76,20 +68,12 @@ class TemplateTile extends StatelessWidget {
                           button: !t.broken,
                           child: Text(
                             t.name,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              height: 1.3,
-                              color: StudioColors.inkOf(context),
-                            ),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.3, color: StudioColors.inkOf(context)),
                           ),
                         ),
                       ),
                     ),
-                    Text(
-                      templateSummaryLine(t),
-                      style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context)),
-                    ),
+                    Text(templateSummaryLine(t), style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context))),
                     if (t.builtIn)
                       const BuiltInPill()
                     else if (saved != null)
@@ -205,13 +189,7 @@ class AllBuiltInsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final amber = StudioColors.amberOf(context);
     return CustomPaint(
-      foregroundPainter: CreatorDashedOutline(
-        color: StudioColors.lineStrongOf(context),
-        radius: 12,
-        width: 1,
-        dash: 3,
-        gap: 3,
-      ),
+      foregroundPainter: CreatorDashedOutline(color: StudioColors.lineStrongOf(context), radius: 12, width: 1, dash: 3, gap: 3),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -236,10 +214,7 @@ class AllBuiltInsTile extends StatelessWidget {
                     Icon(Icons.chevron_right, size: 16, color: amber),
                   ],
                 ),
-                Text(
-                  'Yandere, Femme Fatale, Dark Lord and the rest',
-                  style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context)),
-                ),
+                Text('Yandere, Femme Fatale, Dark Lord and the rest', style: TextStyle(fontSize: 12, height: 1.4, color: StudioColors.mutedOf(context))),
               ],
             ),
           ),

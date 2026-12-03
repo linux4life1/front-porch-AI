@@ -28,18 +28,8 @@ String transcriptHeadKey(List<ChatMessage> messages) => messages.isEmpty ? '' : 
 
 String _rowKey(ChatMessage m) => '${m.sender}\u0000${m.text}';
 
-bool isTranscriptPrepend({
-  required int prevLen,
-  required String prevTip,
-  required int nextLen,
-  required String nextTip,
-  String? prevHead,
-  String? nextHead,
-}) =>
-    nextLen > prevLen &&
-    nextTip.isNotEmpty &&
-    nextTip == prevTip &&
-    (prevHead == null || nextHead == null || nextHead != prevHead);
+bool isTranscriptPrepend({required int prevLen, required String prevTip, required int nextLen, required String nextTip, String? prevHead, String? nextHead}) =>
+    nextLen > prevLen && nextTip.isNotEmpty && nextTip == prevTip && (prevHead == null || nextHead == null || nextHead != prevHead);
 
 TranscriptGrowth classifyTranscriptGrowth({
   String? sessionId,
@@ -56,14 +46,7 @@ TranscriptGrowth classifyTranscriptGrowth({
   if (sessionId != null && sessionId != prevSession) {
     return TranscriptGrowth.open;
   }
-  if (isTranscriptPrepend(
-    prevLen: prevLen,
-    prevTip: prevTip,
-    nextLen: nextLen,
-    nextTip: nextTip,
-    prevHead: prevHead,
-    nextHead: nextHead,
-  )) {
+  if (isTranscriptPrepend(prevLen: prevLen, prevTip: prevTip, nextLen: nextLen, nextTip: nextTip, prevHead: prevHead, nextHead: nextHead)) {
     return TranscriptGrowth.prepend;
   }
   return TranscriptGrowth.other;
@@ -80,10 +63,7 @@ void holdTranscriptAfterPrepend(ScrollController controller, double previousMax)
   if (!controller.hasClients) return;
   final grew = controller.position.maxScrollExtent - previousMax;
   if (grew <= 0) return;
-  final next = (controller.offset + grew).clamp(
-    controller.position.minScrollExtent,
-    controller.position.maxScrollExtent,
-  );
+  final next = (controller.offset + grew).clamp(controller.position.minScrollExtent, controller.position.maxScrollExtent);
   if ((next - controller.offset).abs() > 0.5) controller.jumpTo(next);
 }
 
@@ -100,11 +80,7 @@ bool followTranscriptWhileStreaming(
   return pinTranscriptToLatest(controller);
 }
 
-void applyTranscriptGrowth(
-  ScrollController? controller, {
-  required TranscriptGrowth? pending,
-  required double previousMax,
-}) {
+void applyTranscriptGrowth(ScrollController? controller, {required TranscriptGrowth? pending, required double previousMax}) {
   if (controller == null || !controller.hasClients || pending == null) return;
   switch (pending) {
     case TranscriptGrowth.open:

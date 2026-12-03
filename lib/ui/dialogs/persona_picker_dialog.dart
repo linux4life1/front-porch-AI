@@ -25,12 +25,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-Future<String?> showPersonaPickerDialog(
-  BuildContext context, {
-  required String subject,
-  String? recommendedId,
-  String? title,
-}) {
+Future<String?> showPersonaPickerDialog(BuildContext context, {required String subject, String? recommendedId, String? title}) {
   final service = Provider.of<UserPersonaService>(context, listen: false);
   final personas = service.personas;
   final defaultId = service.defaultPersona.id;
@@ -46,10 +41,7 @@ Future<String?> showPersonaPickerDialog(
       child: personas.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No personas yet — the chat will use your default.',
-                style: TextStyle(color: AppColors.textTertiary(context)),
-              ),
+              child: Text('No personas yet — the chat will use your default.', style: TextStyle(color: AppColors.textTertiary(context))),
             )
           : SingleChildScrollView(
               child: Column(
@@ -95,18 +87,14 @@ class _PersonaTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.porchAmberOf(context);
-    final blurb = persona.trim().isNotEmpty
-        ? persona.trim().replaceAll(RegExp(r'\s+'), ' ')
-        : (label == name ? '' : name);
+    final blurb = persona.trim().isNotEmpty ? persona.trim().replaceAll(RegExp(r'\s+'), ' ') : (label == name ? '' : name);
     return ListTile(
       leading: CircleAvatar(
         radius: 20,
         backgroundColor: AppColors.surfaceContainerOf(context),
         backgroundImage: (avatarPath != null && avatarPath!.isNotEmpty) ? FileImage(File(avatarPath!)) : null,
         onBackgroundImageError: (avatarPath != null && avatarPath!.isNotEmpty) ? (_, _) {} : null,
-        child: (avatarPath == null || avatarPath!.isEmpty)
-            ? Icon(Icons.person, size: 20, color: AppColors.iconSecondary(context))
-            : null,
+        child: (avatarPath == null || avatarPath!.isEmpty) ? Icon(Icons.person, size: 20, color: AppColors.iconSecondary(context)) : null,
       ),
       title: Row(
         children: [

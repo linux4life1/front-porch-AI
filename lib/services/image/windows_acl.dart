@@ -44,11 +44,7 @@ int mapGenericFileMask(int mask) {
 }
 
 bool windowsSidIsTrusted(String sid, String me) =>
-    sid == me ||
-    sid == kSidSystem ||
-    sid == kSidAdministrators ||
-    sid == kSidTrustedInstaller ||
-    sid == kSidOwnerRights;
+    sid == me || sid == kSidSystem || sid == kSidAdministrators || sid == kSidTrustedInstaller || sid == kSidOwnerRights;
 
 bool windowsOthersCanWrite(List<WindowsAce> aces, {required String me, required bool folder}) {
   final want = folder ? kWindowsFolderWriteMask : kWindowsFileWriteMask;

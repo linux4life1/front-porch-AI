@@ -71,13 +71,7 @@ class GreetingErrorLine extends StatelessWidget {
 }
 
 class GreetingIconButton extends StatelessWidget {
-  const GreetingIconButton({
-    super.key,
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    this.size = 20,
-  });
+  const GreetingIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.size = 20});
 
   final IconData icon;
   final String tooltip;
@@ -126,20 +120,14 @@ class GreetingSteerField extends StatelessWidget {
       minLines: grows ? 1 : null,
       onChanged: onChanged,
       textAlignVertical: grows ? null : TextAlignVertical.center,
-      style: TextStyle(
-        fontSize: 14,
-        height: grows ? 1.4 : null,
-        color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context),
-      ),
+      style: TextStyle(fontSize: 14, height: grows ? 1.4 : null, color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context)),
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
         hintStyle: TextStyle(fontSize: 14, color: StudioColors.faintOf(context)),
         filled: true,
         fillColor: StudioColors.raiseOf(context),
-        contentPadding: grows
-            ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12)
-            : const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: grows ? const EdgeInsets.symmetric(horizontal: 14, vertical: 12) : const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
     );

@@ -18,12 +18,7 @@
 
 import 'package:front_porch_ai/models/character_card.dart';
 
-FrontPorchExtensions? groupMemberExtensions(
-  CharacterCard source,
-  Map<String, dynamic> seed, {
-  required bool realismEnabled,
-  bool? startsAway,
-}) {
+FrontPorchExtensions? groupMemberExtensions(CharacterCard source, Map<String, dynamic> seed, {required bool realismEnabled, bool? startsAway}) {
   final fp = source.frontPorchExtensions;
   if (fp != null) {
     return fp.copyWith(
@@ -31,8 +26,7 @@ FrontPorchExtensions? groupMemberExtensions(
       startsAway: startsAway ?? fp.startsAway,
       enjoysLowHygiene: (seed['enjoysLowHygiene'] as bool?) ?? fp.enjoysLowHygiene,
       realismVerificationEnabled: (seed['verificationEnabled'] as bool?) ?? fp.realismVerificationEnabled,
-      realismVerificationMaxReprocesses:
-          (seed['verificationMaxReprocesses'] as int?) ?? fp.realismVerificationMaxReprocesses,
+      realismVerificationMaxReprocesses: (seed['verificationMaxReprocesses'] as int?) ?? fp.realismVerificationMaxReprocesses,
       realismVerificationStrictness: (seed['verificationStrictness'] as int?) ?? fp.realismVerificationStrictness,
       realismNeedsDirectorAuthority: (seed['needsDirectorAuthority'] as bool?) ?? fp.realismNeedsDirectorAuthority,
       needsPace: (seed['needsPace'] as String?) ?? fp.needsPace,
@@ -81,9 +75,8 @@ FrontPorchExtensions? groupMemberExtensions(
   return memberFp;
 }
 
-String? memberVoiceFromPick(Map<String, String> picks, String libraryId, CharacterCard source) =>
-    switch (picks[libraryId]) {
-      null => source.ttsVoice,
-      '' => null,
-      final String pick => pick,
-    };
+String? memberVoiceFromPick(Map<String, String> picks, String libraryId, CharacterCard source) => switch (picks[libraryId]) {
+  null => source.ttsVoice,
+  '' => null,
+  final String pick => pick,
+};

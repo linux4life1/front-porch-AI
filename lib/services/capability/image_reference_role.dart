@@ -181,11 +181,7 @@ ImageReferenceCapability resolveCapability({
   );
 }
 
-ImageReferenceRole routeReference({
-  required StudioIntent intent,
-  required int attachedRefCount,
-  required ImageReferenceCapability cap,
-}) {
+ImageReferenceRole routeReference({required StudioIntent intent, required int attachedRefCount, required ImageReferenceCapability cap}) {
   if (intent == StudioIntent.edit) {
     if (!cap.supportsEdit) return ImageReferenceRole.unsupported;
     return attachedRefCount >= 1 ? ImageReferenceRole.editConditioning : ImageReferenceRole.none;

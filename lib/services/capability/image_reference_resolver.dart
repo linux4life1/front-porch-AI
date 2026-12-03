@@ -28,25 +28,11 @@ class ImageReferenceResolver {
       case ImageGenBackend.a1111:
         return resolveCapability(modelName: modelName, backendSupportsImg2img: true, backendEditMaxImages: 0);
       case ImageGenBackend.drawThings:
-        return resolveCapability(
-          modelName: modelName,
-          backendSupportsImg2img: true,
-          backendEditMaxImages: kDrawThingsEditMaxImages,
-        );
+        return resolveCapability(modelName: modelName, backendSupportsImg2img: true, backendEditMaxImages: kDrawThingsEditMaxImages);
       case ImageGenBackend.comfyUi:
-        return const ImageReferenceCapability(
-          supportsEdit: true,
-          editMaxImages: 1,
-          supportsImg2img: true,
-          editKind: EditModelKind.generic,
-        );
+        return const ImageReferenceCapability(supportsEdit: true, editMaxImages: 1, supportsImg2img: true, editKind: EditModelKind.generic);
       case ImageGenBackend.remote:
-        return resolveCapability(
-          modelName: modelName,
-          backendSupportsImg2img: false,
-          backendEditMaxImages: 1,
-          useRemoteAllowlist: true,
-        );
+        return resolveCapability(modelName: modelName, backendSupportsImg2img: false, backendEditMaxImages: 1, useRemoteAllowlist: true);
     }
   }
 
@@ -54,10 +40,7 @@ class ImageReferenceResolver {
     final backend = ImageGenBackend.fromKey(settings.imageGenBackend);
     var modelName = settings.imageGenEditModel;
     if (backend == ImageGenBackend.remote) {
-      final picked = pickRemoteImageModelId(
-        slotModel: modelName,
-        hostModel: settings.remoteImageModelFor(settings.imageRemoteApiUrl, edit: true),
-      );
+      final picked = pickRemoteImageModelId(slotModel: modelName, hostModel: settings.remoteImageModelFor(settings.imageRemoteApiUrl, edit: true));
       if (picked == null) return false;
       modelName = picked;
     }

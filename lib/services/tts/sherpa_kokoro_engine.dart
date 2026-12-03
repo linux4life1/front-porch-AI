@@ -27,8 +27,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 import 'package:front_porch_ai/services/services.dart';
 
 class SherpaKokoroEngine {
-  static const bundleUrl =
-      'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2';
+  static const bundleUrl = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2';
 
   static const String defaultVoice = 'af_heart';
 
@@ -150,13 +149,7 @@ class SherpaKokoroEngine {
     return first as SendPort;
   }
 
-  Future<File> generate({
-    required String root,
-    required String text,
-    required String voice,
-    required double speed,
-    required String outputPath,
-  }) {
+  Future<File> generate({required String root, required String text, required String voice, required double speed, required String outputPath}) {
     final result = _jobChain.then((_) async {
       await warmUp(root);
       final reply = ReceivePort();

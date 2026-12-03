@@ -43,10 +43,7 @@ const Map<String, int> _unitMinutes = {
   'year': 365 * 24 * 60,
 };
 
-final RegExp _span = RegExp(
-  r'\b(\d+|' + _numberWords.keys.join('|') + r')\s+(minute|hour|day|week|fortnight|month|year)s?\b',
-  caseSensitive: false,
-);
+final RegExp _span = RegExp(r'\b(\d+|' + _numberWords.keys.join('|') + r')\s+(minute|hour|day|week|fortnight|month|year)s?\b', caseSensitive: false);
 
 int? countedSkipMinutes(String line) {
   final spans = _span.allMatches(stripQuotedSpeech(line)).toList();

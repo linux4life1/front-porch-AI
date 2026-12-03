@@ -41,34 +41,16 @@ PopupMenuItem<String> homeCardMenuItem(
 
 List<PopupMenuItem<String>> characterCardMenuItems(BuildContext context, {required bool inFolder}) {
   return [
-    homeCardMenuItem(
-      context,
-      value: 'new_chat',
-      icon: Icons.add_comment_outlined,
-      label: 'Start New Chat',
-      iconColor: AppColors.porchAmberOf(context),
-    ),
+    homeCardMenuItem(context, value: 'new_chat', icon: Icons.add_comment_outlined, label: 'Start New Chat', iconColor: AppColors.porchAmberOf(context)),
     homeCardMenuItem(context, value: 'chat_history', icon: Icons.history, label: 'Manage Chats'),
     homeCardMenuItem(context, value: 'edit', icon: Icons.edit, label: 'Edit Character'),
-    homeCardMenuItem(
-      context,
-      value: 'ai_enhance',
-      icon: Icons.auto_awesome,
-      label: 'AI Enhance',
-      iconColor: AppColors.porchAmberOf(context),
-    ),
+    homeCardMenuItem(context, value: 'ai_enhance', icon: Icons.auto_awesome, label: 'AI Enhance', iconColor: AppColors.porchAmberOf(context)),
     homeCardMenuItem(context, value: 'avatar_gallery', icon: Icons.photo_library_outlined, label: 'Avatar Gallery'),
     homeCardMenuItem(context, value: 'duplicate', icon: Icons.copy, label: 'Duplicate Character'),
     homeCardMenuItem(context, value: 'use_as_persona', icon: Icons.switch_account, label: 'Use as Persona'),
     homeCardMenuItem(context, value: 'export', icon: Icons.upload, label: 'Export PNG'),
     homeCardMenuItem(context, value: 'export_json', icon: Icons.data_object, label: 'Export JSON'),
-    homeCardMenuItem(
-      context,
-      value: 'move_folder',
-      icon: Icons.drive_file_move,
-      label: 'Move to Folder…',
-      iconColor: AppColors.porchAmberOf(context),
-    ),
+    homeCardMenuItem(context, value: 'move_folder', icon: Icons.drive_file_move, label: 'Move to Folder…', iconColor: AppColors.porchAmberOf(context)),
     if (inFolder)
       homeCardMenuItem(
         context,
@@ -91,31 +73,13 @@ List<PopupMenuItem<String>> characterCardMenuItems(BuildContext context, {requir
 
 List<PopupMenuItem<String>> groupCardMenuItems(BuildContext context, {required bool inFolder}) {
   return [
-    homeCardMenuItem(
-      context,
-      value: 'new_chat',
-      icon: Icons.add_comment_outlined,
-      label: 'Start New Chat',
-      iconColor: AppColors.porchAmberOf(context),
-    ),
+    homeCardMenuItem(context, value: 'new_chat', icon: Icons.add_comment_outlined, label: 'Start New Chat', iconColor: AppColors.porchAmberOf(context)),
     homeCardMenuItem(context, value: 'chat_history', icon: Icons.history, label: 'Manage Chats'),
     homeCardMenuItem(context, value: 'edit', icon: Icons.edit, label: 'Edit Group'),
     homeCardMenuItem(context, value: 'duplicate', icon: Icons.copy, label: 'Duplicate Group'),
     homeCardMenuItem(context, value: 'export', icon: Icons.upload, label: 'Export PNG'),
-    homeCardMenuItem(
-      context,
-      value: 'extract',
-      icon: Icons.call_split,
-      label: 'Extract Characters',
-      iconColor: AppColors.journalAccentOf(context),
-    ),
-    homeCardMenuItem(
-      context,
-      value: 'move_folder',
-      icon: Icons.drive_file_move,
-      label: 'Move to Folder',
-      iconColor: AppColors.porchAmberOf(context),
-    ),
+    homeCardMenuItem(context, value: 'extract', icon: Icons.call_split, label: 'Extract Characters', iconColor: AppColors.journalAccentOf(context)),
+    homeCardMenuItem(context, value: 'move_folder', icon: Icons.drive_file_move, label: 'Move to Folder', iconColor: AppColors.porchAmberOf(context)),
     if (inFolder)
       homeCardMenuItem(
         context,

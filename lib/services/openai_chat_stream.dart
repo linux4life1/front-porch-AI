@@ -92,11 +92,7 @@ Map<String, dynamic> _chatPayload(
   final thinkOn = params.reasoningEnabled && params.reasoningMaxTokens != 0;
   payload['chat_template_kwargs'] = {'enable_thinking': thinkOn};
   payload['reasoning_effort'] = thinkOn ? (params.reasoningEffort.isEmpty ? 'low' : params.reasoningEffort) : 'none';
-  final budget = thinkingBudgetForRequest(
-    model: thinkingModelKey ?? modelName,
-    thinkOn: thinkOn,
-    reasoningMaxTokens: params.reasoningMaxTokens,
-  );
+  final budget = thinkingBudgetForRequest(model: thinkingModelKey ?? modelName, thinkOn: thinkOn, reasoningMaxTokens: params.reasoningMaxTokens);
   if (budget != null) payload['thinking_budget'] = budget;
 
   if (params.stopSequences != null && params.stopSequences!.isNotEmpty) {
@@ -131,13 +127,7 @@ Future<LlmToolResponse?> postOpenAiChatWithTools(
         identity: identity,
         tools: tools,
         toolChoice: toolChoice ?? params.toolChoice,
-        basePayload: _chatPayload(
-          params,
-          modelName: modelName,
-          stream: true,
-          foldSystemIntoUser: foldSystemIntoUser,
-          thinkingModelKey: thinkingModelKey,
-        ),
+        basePayload: _chatPayload(params, modelName: modelName, stream: true, foldSystemIntoUser: foldSystemIntoUser, thinkingModelKey: thinkingModelKey),
         uri: Uri.parse('$baseUrl/v1/chat/completions'),
         headers: {'Content-Type': 'application/json'},
         client: client,
@@ -151,19 +141,9 @@ Future<LlmToolResponse?> postOpenAiChatWithTools(
       identity: identity,
       tools: tools,
       toolChoice: toolChoice ?? params.toolChoice,
-      basePayload: _chatPayload(
-        params,
-        modelName: modelName,
-        stream: false,
-        foldSystemIntoUser: foldSystemIntoUser,
-        thinkingModelKey: thinkingModelKey,
-      ),
+      basePayload: _chatPayload(params, modelName: modelName, stream: false, foldSystemIntoUser: foldSystemIntoUser, thinkingModelKey: thinkingModelKey),
       probe: styleProbe,
-      post: (payload) => client.post(
-        Uri.parse('$baseUrl/v1/chat/completions'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(payload),
-      ),
+      post: (payload) => client.post(Uri.parse('$baseUrl/v1/chat/completions'), headers: {'Content-Type': 'application/json'}, body: jsonEncode(payload)),
     );
     if (response.statusCode == 429 || response.statusCode >= 500) {
       throw LlmToolTransportException('tool call HTTP ${response.statusCode} (server busy/unavailable)');
@@ -198,18 +178,9 @@ Stream<String> streamOpenAiChat(
   void Function()? onDone,
 }) async* {
   final uri = Uri.parse('$baseUrl/v1/chat/completions');
-  final payload = _chatPayload(
-    params,
-    modelName: modelName,
-    stream: true,
-    foldSystemIntoUser: foldSystemIntoUser,
-    thinkingModelKey: thinkingModelKey,
-  );
+  final payload = _chatPayload(params, modelName: modelName, stream: true, foldSystemIntoUser: foldSystemIntoUser, thinkingModelKey: thinkingModelKey);
 
-  final wrapper = ReasoningIngest(
-    wrap: params.reasoningEnabled && params.reasoningMaxTokens != 0,
-    salvage: params.salvageReasoning,
-  );
+  final wrapper = ReasoningIngest(wrap: params.reasoningEnabled && params.reasoningMaxTokens != 0, salvage: params.salvageReasoning);
 
   final request = http.Request('POST', uri);
   request.headers['Content-Type'] = 'application/json';
@@ -228,7 +199,9 @@ Stream<String> streamOpenAiChat(
         final errJson = jsonDecode(body);
         final err = errJson['error'];
         errorMsg = (err is Map ? err['message'] : err)?.toString() ?? errJson['message']?.toString() ?? errorMsg;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       final raw = body.trim();
       throw Exception(
         'API error: $errorMsg'
@@ -269,7 +242,9 @@ Stream<String> streamOpenAiChat(
             final out = wrapper.onContent(content);
             if (out.isNotEmpty) yield out;
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     final tail = wrapper.finish();

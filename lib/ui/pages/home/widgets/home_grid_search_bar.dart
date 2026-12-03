@@ -39,18 +39,9 @@ class HomeGridSearchBar extends StatelessWidget {
   final void Function(SearchScope scope) onSearchScopeChanged;
   final void Function(String query) onSearchQueryChanged;
 
-  bool get _everywhere =>
-      searchScope == SearchScope.allCharacters ||
-      (activeFolderId == null && searchScope == SearchScope.folderRecursive);
+  bool get _everywhere => searchScope == SearchScope.allCharacters || (activeFolderId == null && searchScope == SearchScope.folderRecursive);
 
-  PopupMenuItem<SearchScope> _scopeItem(
-    BuildContext context,
-    SearchScope value,
-    IconData icon,
-    String label, {
-    required bool selected,
-    required Color accent,
-  }) {
+  PopupMenuItem<SearchScope> _scopeItem(BuildContext context, SearchScope value, IconData icon, String label, {required bool selected, required Color accent}) {
     return PopupMenuItem(
       value: value,
       child: Row(
@@ -68,33 +59,12 @@ class HomeGridSearchBar extends StatelessWidget {
     final amber = AppColors.porchAmberOf(context);
     if (activeFolderId == null) {
       return [
-        _scopeItem(
-          context,
-          SearchScope.allCharacters,
-          Icons.search,
-          'Everywhere',
-          selected: _everywhere,
-          accent: honey,
-        ),
-        _scopeItem(
-          context,
-          SearchScope.currentFolder,
-          Icons.folder,
-          'Top level only',
-          selected: !_everywhere,
-          accent: amber,
-        ),
+        _scopeItem(context, SearchScope.allCharacters, Icons.search, 'Everywhere', selected: _everywhere, accent: honey),
+        _scopeItem(context, SearchScope.currentFolder, Icons.folder, 'Top level only', selected: !_everywhere, accent: amber),
       ];
     }
     return [
-      _scopeItem(
-        context,
-        SearchScope.currentFolder,
-        Icons.folder,
-        'This Folder Only',
-        selected: searchScope == SearchScope.currentFolder,
-        accent: amber,
-      ),
+      _scopeItem(context, SearchScope.currentFolder, Icons.folder, 'This Folder Only', selected: searchScope == SearchScope.currentFolder, accent: amber),
       _scopeItem(
         context,
         SearchScope.folderRecursive,
@@ -103,14 +73,7 @@ class HomeGridSearchBar extends StatelessWidget {
         selected: searchScope == SearchScope.folderRecursive,
         accent: amber,
       ),
-      _scopeItem(
-        context,
-        SearchScope.allCharacters,
-        Icons.search,
-        'All Characters',
-        selected: searchScope == SearchScope.allCharacters,
-        accent: honey,
-      ),
+      _scopeItem(context, SearchScope.allCharacters, Icons.search, 'All Characters', selected: searchScope == SearchScope.allCharacters, accent: honey),
     ];
   }
 

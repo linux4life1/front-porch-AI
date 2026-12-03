@@ -15,15 +15,10 @@ const List<int> kKoboldKeepRecentChoices = [0, 1, 2, 3, 4];
 
 String koboldKeepRecentLabel(int chats) => chats == 0 ? 'Off' : '$chats';
 
-int koboldKeeperChats({required int recent, required int room}) =>
-    1 + math.min(math.max(0, recent), math.max(0, room - 1));
+int koboldKeeperChats({required int recent, required int room}) => 1 + math.min(math.max(0, recent), math.max(0, room - 1));
 
-int koboldKeeperRoom(KoboldKeeperMemory memory) => suggestSmartCacheSlots(
-  promptKinds: kKoboldSaveSlots,
-  slotMb: memory.slotMb,
-  freeRamMb: memory.freeRamMb,
-  modelRamMb: memory.modelRamMb,
-).slots;
+int koboldKeeperRoom(KoboldKeeperMemory memory) =>
+    suggestSmartCacheSlots(promptKinds: kKoboldSaveSlots, slotMb: memory.slotMb, freeRamMb: memory.freeRamMb, modelRamMb: memory.modelRamMb).slots;
 
 class KoboldKeeperPlan {
   const KoboldKeeperPlan.keep(this.chats) : why = null, undecided = false;
@@ -46,12 +41,7 @@ const String kKeeperFailedNote =
 
 typedef KoboldKeeperMemory = ({int slotMb, int freeRamMb, int modelRamMb});
 
-KoboldKeeperPlan koboldKeeperPlan({
-  required bool ownEngine,
-  required Map<String, dynamic>? config,
-  required GGUFModelInfo? info,
-  KoboldKeeperMemory? memory,
-}) {
+KoboldKeeperPlan koboldKeeperPlan({required bool ownEngine, required Map<String, dynamic>? config, required GGUFModelInfo? info, KoboldKeeperMemory? memory}) {
   if (!ownEngine) {
     return const KoboldKeeperPlan.off(
       'This KoboldCpp was not started by Front Porch AI, so its saved chats '

@@ -42,8 +42,7 @@ class _ExpandableSidebarTextState extends State<ExpandableSidebarText> {
 
   @override
   Widget build(BuildContext context) {
-    final style =
-        widget.style ?? TextStyle(fontSize: kSidebarHelpFontSize, color: AppColors.textPrimary(context), height: 1.35);
+    final style = widget.style ?? TextStyle(fontSize: kSidebarHelpFontSize, color: AppColors.textPrimary(context), height: 1.35);
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
@@ -59,11 +58,7 @@ class _ExpandableSidebarTextState extends State<ExpandableSidebarText> {
           style: style,
         );
         if (!overflows && !_expanded) return body;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => setState(() => _expanded = !_expanded),
-          child: body,
-        );
+        return GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => setState(() => _expanded = !_expanded), child: body);
       },
     );
   }

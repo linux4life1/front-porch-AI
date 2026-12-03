@@ -30,11 +30,7 @@ Map<String, dynamic> encodeStWorldInfo(Lorebook book, {String name = '', String 
     usedUids.add(uid);
     entries['$uid'] = _stEntry(e, uid, i);
   }
-  return {
-    if (name.isNotEmpty) 'name': name,
-    if (description.isNotEmpty) 'description': description,
-    'entries': entries,
-  };
+  return {if (name.isNotEmpty) 'name': name, if (description.isNotEmpty) 'description': description, 'entries': entries};
 }
 
 Map<String, dynamic> _stEntry(LorebookEntry e, int uid, int index) {

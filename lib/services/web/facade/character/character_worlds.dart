@@ -23,11 +23,7 @@ import 'package:front_porch_ai/services/world_store/world_store.dart';
 Map<String, dynamic>? characterWorldsJson(CharacterCard? card, WorldRepository? worlds) {
   if (card == null || worlds == null) return null;
   final choice = characterWorldChoiceIn(card, worlds);
-  return {
-    'settingId': choice.settingId,
-    'loreIds': choice.loreIds,
-    'legacyWorldCount': characterNeedsWorldSplitNotice(card) ? card.worldNames.length : 0,
-  };
+  return {'settingId': choice.settingId, 'loreIds': choice.loreIds, 'legacyWorldCount': characterNeedsWorldSplitNotice(card) ? card.worldNames.length : 0};
 }
 
 void applyCharacterWorlds(CharacterCard card, Object? raw, WorldRepository? worlds) {

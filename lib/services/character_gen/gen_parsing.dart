@@ -15,9 +15,7 @@ String cleanGeneratedGreeting(String raw) {
     cleaned = cleaned.substring(1, cleaned.length - 1);
   }
 
-  cleaned = cleaned
-      .replaceAll(RegExp(r'^(First message|Opening message|Greeting):?\s*', caseSensitive: false), '')
-      .trim();
+  cleaned = cleaned.replaceAll(RegExp(r'^(First message|Opening message|Greeting):?\s*', caseSensitive: false), '').trim();
 
   return fixDynamicMacroBraces(cleaned);
 }

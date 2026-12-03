@@ -22,9 +22,5 @@ import 'package:front_porch_ai/services/chat_service.dart';
 Map<String, dynamic>? milestoneWire(ChatService chat) {
   final showing = chat.milestoneShowing;
   if (showing == null) return null;
-  return {
-    ...chat.milestoneViewOf(showing).toJson(),
-    'replaying': chat.milestoneReplaying,
-    'seed': burstSeedFor(showing.id),
-  };
+  return {...chat.milestoneViewOf(showing).toJson(), 'replaying': chat.milestoneReplaying, 'seed': burstSeedFor(showing.id)};
 }

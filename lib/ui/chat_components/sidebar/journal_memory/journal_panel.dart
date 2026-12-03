@@ -36,14 +36,7 @@ class JournalPanel extends StatefulWidget {
 
   final Widget? dragHandle;
 
-  const JournalPanel({
-    super.key,
-    required this.chatService,
-    required this.characterId,
-    required this.characterName,
-    this.onJumpToMessage,
-    this.dragHandle,
-  });
+  const JournalPanel({super.key, required this.chatService, required this.characterId, required this.characterName, this.onJumpToMessage, this.dragHandle});
 
   @override
   State<JournalPanel> createState() => _JournalPanelState();
@@ -84,9 +77,7 @@ class _JournalPanelState extends State<JournalPanel> {
 
   Future<void> _load() async {
     final sessionId = widget.chatService.currentSessionId;
-    final cards = sessionId == null
-        ? const <JournalMemoryData>[]
-        : await widget.chatService.journalStore.cardsFor(sessionId, widget.characterId);
+    final cards = sessionId == null ? const <JournalMemoryData>[] : await widget.chatService.journalStore.cardsFor(sessionId, widget.characterId);
     if (!mounted) return;
     setState(() {
       _cards = cards;
@@ -137,11 +128,7 @@ class _JournalPanelState extends State<JournalPanel> {
                       child: Text(
                         '${widget.chatService.journalReview.pending!.totalProposals} '
                         'proposed update(s) — tap to review',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.porchHoneyOf(context),
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.porchHoneyOf(context)),
                       ),
                     ),
                   ],
@@ -187,19 +174,13 @@ class _JournalPanelState extends State<JournalPanel> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               TextButton.icon(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
                 onPressed: _openJournal,
                 icon: Icon(Icons.auto_stories, size: 13, color: accent),
                 label: Text('Open', style: TextStyle(fontSize: 11, color: accent)),
               ),
               TextButton.icon(
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 8)),
                 onPressed: _plantMemory,
                 icon: Icon(Icons.spa, size: 13, color: AppColors.iconSecondary(context)),
                 label: Text('Plant a memory', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
@@ -229,11 +210,7 @@ class _JournalPanelState extends State<JournalPanel> {
 
   Future<void> _plantMemory() async {
     final userName = Provider.of<UserPersonaService>(context, listen: false).persona.name;
-    final draft = await JournalCardEditorDialog.show(
-      context,
-      title: 'Plant a memory in ${widget.characterName}\'s journal',
-      userName: userName,
-    );
+    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in ${widget.characterName}\'s journal', userName: userName);
     if (draft == null || !mounted) return;
     final sessionId = widget.chatService.currentSessionId;
     if (sessionId == null) return;

@@ -34,13 +34,7 @@ import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
 class EntryDeps {
-  EntryDeps({
-    required this.session,
-    required this.sessions,
-    required this.services,
-    required this.shared,
-    required this.notify,
-  });
+  EntryDeps({required this.session, required this.sessions, required this.services, required this.shared, required this.notify});
 
   final ChatSessionState session;
 

@@ -93,9 +93,7 @@ Future<void> massDeleteHomeSelection(
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final groupRepo = Provider.of<GroupChatRepository>(context, listen: false);
   final cards = repo.characters.where((c) {
-    final id = c.imagePath != null
-        ? path.basenameWithoutExtension(c.imagePath!)
-        : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
+    final id = c.imagePath != null ? path.basenameWithoutExtension(c.imagePath!) : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_');
     return ids.contains(id);
   }).toList();
   final groups = groupRepo.groups.where((g) => groupIds.contains(g.id)).toList();
@@ -164,12 +162,7 @@ Future<void> runHomeMassDelete(
 
   var deleted = 0;
   try {
-    deleted = await repo.deleteCharacters(
-      cards,
-      worldRepo: worldRepo,
-      chatsDir: storage.chatsDir,
-      onProgress: (done, _) => progress.value = done,
-    );
+    deleted = await repo.deleteCharacters(cards, worldRepo: worldRepo, chatsDir: storage.chatsDir, onProgress: (done, _) => progress.value = done);
     var groupsDone = 0;
     for (final g in groups) {
       await groupRepo.delete(g.id);
@@ -183,8 +176,6 @@ Future<void> runHomeMassDelete(
     progress.dispose();
   }
   if (context.mounted) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Deleted $deleted item${deleted == 1 ? '' : 's'}.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Deleted $deleted item${deleted == 1 ? '' : 's'}.')));
   }
 }

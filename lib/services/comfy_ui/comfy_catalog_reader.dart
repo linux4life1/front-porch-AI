@@ -60,11 +60,7 @@ class ComfyCatalogReader {
     return read.info;
   }
 
-  Future<Map<String, dynamic>> graphReadyToPost({
-    required Map<String, dynamic> workflow,
-    required String primaryFile,
-    required bool uploaded,
-  }) async {
+  Future<Map<String, dynamic>> graphReadyToPost({required Map<String, dynamic> workflow, required String primaryFile, required bool uploaded}) async {
     final read = uploaded ? (info: null, fromCache: false) : await _readObjectInfo();
     try {
       return graphToPost(graph: workflow, primaryFile: primaryFile, uploaded: uploaded, objectInfo: read.info);

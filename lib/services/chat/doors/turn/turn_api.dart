@@ -71,6 +71,5 @@ extension ChatServiceLlmLanes on ChatService {
   StudioToolCheck toolCheckFor({LLMService? via, String remoteModel = '', bool autoAsk = true}) =>
       _lanes.toolCheckFor(via: via, remoteModel: remoteModel, autoAsk: autoAsk);
 
-  Future<void> retestToolsFor({LLMService? via, String remoteModel = ''}) =>
-      _lanes.retestToolsFor(via: via, remoteModel: remoteModel);
+  Future<void> retestToolsFor({LLMService? via, String remoteModel = ''}) => _lanes.retestToolsFor(via: via, remoteModel: remoteModel);
 }

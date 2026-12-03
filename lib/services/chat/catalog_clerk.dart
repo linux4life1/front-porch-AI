@@ -43,11 +43,7 @@ String? collateCatalogInjections(Iterable<String> parts) {
   return joined.substring(0, kClerkCollateCharCap).trim();
 }
 
-GenerationParams clerkSideLaneParams(
-  GenerationParams mouth, {
-  List<Map<String, Object>>? messages,
-  String? backendIdentity,
-}) {
+GenerationParams clerkSideLaneParams(GenerationParams mouth, {List<Map<String, Object>>? messages, String? backendIdentity}) {
   return evalLaneParams(
     prompt: mouth.prompt,
     salvageReasoning: false,
@@ -60,14 +56,9 @@ GenerationParams clerkSideLaneParams(
   );
 }
 
-GenerationParams clerkFollowupParams(GenerationParams base, List<Map<String, Object>> messages) =>
-    clerkSideLaneParams(base, messages: messages);
+GenerationParams clerkFollowupParams(GenerationParams base, List<Map<String, Object>> messages) => clerkSideLaneParams(base, messages: messages);
 
-Map<String, Object> clerkAssistantToolCallMessage({
-  required LlmToolCall call,
-  required String callId,
-  String text = '',
-}) {
+Map<String, Object> clerkAssistantToolCallMessage({required LlmToolCall call, required String callId, String text = ''}) {
   return {
     'role': 'assistant',
     'content': text,
@@ -83,11 +74,7 @@ Map<String, Object> clerkAssistantToolCallMessage({
 
 Map<String, Object> clerkToolResultMessage({required String callId, required String clip}) {
   final body = clip.trim();
-  return {
-    'role': 'tool',
-    'tool_call_id': callId,
-    'content': body.isEmpty ? kClerkToolResultHint : '$kClerkToolResultHint\n\n$body',
-  };
+  return {'role': 'tool', 'tool_call_id': callId, 'content': body.isEmpty ? kClerkToolResultHint : '$kClerkToolResultHint\n\n$body'};
 }
 
 String clerkCallId(LlmToolCall call, int n) {

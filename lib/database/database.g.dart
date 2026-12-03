@@ -3,33 +3,18 @@
 part of 'database.dart';
 
 // ignore_for_file: type=lint
-class $CharactersTable extends Characters
-    with TableInfo<$CharactersTable, Character> {
+class $CharactersTable extends Characters with TableInfo<$CharactersTable, Character> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $CharactersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _descriptionMeta = const VerificationMeta('description');
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
@@ -39,9 +24,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _personalityMeta = const VerificationMeta(
-    'personality',
-  );
+  static const VerificationMeta _personalityMeta = const VerificationMeta('personality');
   @override
   late final GeneratedColumn<String> personality = GeneratedColumn<String>(
     'personality',
@@ -51,9 +34,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _scenarioMeta = const VerificationMeta(
-    'scenario',
-  );
+  static const VerificationMeta _scenarioMeta = const VerificationMeta('scenario');
   @override
   late final GeneratedColumn<String> scenario = GeneratedColumn<String>(
     'scenario',
@@ -63,9 +44,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _firstMessageMeta = const VerificationMeta(
-    'firstMessage',
-  );
+  static const VerificationMeta _firstMessageMeta = const VerificationMeta('firstMessage');
   @override
   late final GeneratedColumn<String> firstMessage = GeneratedColumn<String>(
     'first_message',
@@ -75,9 +54,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _mesExampleMeta = const VerificationMeta(
-    'mesExample',
-  );
+  static const VerificationMeta _mesExampleMeta = const VerificationMeta('mesExample');
   @override
   late final GeneratedColumn<String> mesExample = GeneratedColumn<String>(
     'mes_example',
@@ -87,9 +64,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _systemPromptMeta = const VerificationMeta(
-    'systemPrompt',
-  );
+  static const VerificationMeta _systemPromptMeta = const VerificationMeta('systemPrompt');
   @override
   late final GeneratedColumn<String> systemPrompt = GeneratedColumn<String>(
     'system_prompt',
@@ -99,30 +74,26 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _postHistoryInstructionsMeta =
-      const VerificationMeta('postHistoryInstructions');
+  static const VerificationMeta _postHistoryInstructionsMeta = const VerificationMeta('postHistoryInstructions');
   @override
-  late final GeneratedColumn<String> postHistoryInstructions =
-      GeneratedColumn<String>(
-        'post_history_instructions',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _alternateGreetingsMeta =
-      const VerificationMeta('alternateGreetings');
+  late final GeneratedColumn<String> postHistoryInstructions = GeneratedColumn<String>(
+    'post_history_instructions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _alternateGreetingsMeta = const VerificationMeta('alternateGreetings');
   @override
-  late final GeneratedColumn<String> alternateGreetings =
-      GeneratedColumn<String>(
-        'alternate_greetings',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('[]'),
-      );
+  late final GeneratedColumn<String> alternateGreetings = GeneratedColumn<String>(
+    'alternate_greetings',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
   @override
   late final GeneratedColumn<String> tags = GeneratedColumn<String>(
@@ -133,9 +104,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _imagePathMeta = const VerificationMeta(
-    'imagePath',
-  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta('imagePath');
   @override
   late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
     'image_path',
@@ -144,42 +113,16 @@ class $CharactersTable extends Characters
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ttsVoiceMeta = const VerificationMeta(
-    'ttsVoice',
-  );
+  static const VerificationMeta _ttsVoiceMeta = const VerificationMeta('ttsVoice');
   @override
-  late final GeneratedColumn<String> ttsVoice = GeneratedColumn<String>(
-    'tts_voice',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _folderIdMeta = const VerificationMeta(
-    'folderId',
-  );
+  late final GeneratedColumn<String> ttsVoice = GeneratedColumn<String>('tts_voice', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _folderIdMeta = const VerificationMeta('folderId');
   @override
-  late final GeneratedColumn<String> folderId = GeneratedColumn<String>(
-    'folder_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _lorebookMeta = const VerificationMeta(
-    'lorebook',
-  );
+  late final GeneratedColumn<String> folderId = GeneratedColumn<String>('folder_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lorebookMeta = const VerificationMeta('lorebook');
   @override
-  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>(
-    'lorebook',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _worldNamesMeta = const VerificationMeta(
-    'worldNames',
-  );
+  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>('lorebook', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _worldNamesMeta = const VerificationMeta('worldNames');
   @override
   late final GeneratedColumn<String> worldNames = GeneratedColumn<String>(
     'world_names',
@@ -189,9 +132,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _memorySourcesMeta = const VerificationMeta(
-    'memorySources',
-  );
+  static const VerificationMeta _memorySourcesMeta = const VerificationMeta('memorySources');
   @override
   late final GeneratedColumn<String> memorySources = GeneratedColumn<String>(
     'memory_sources',
@@ -201,21 +142,17 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _evolvedPersonalityMeta =
-      const VerificationMeta('evolvedPersonality');
+  static const VerificationMeta _evolvedPersonalityMeta = const VerificationMeta('evolvedPersonality');
   @override
-  late final GeneratedColumn<String> evolvedPersonality =
-      GeneratedColumn<String>(
-        'evolved_personality',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _evolvedScenarioMeta = const VerificationMeta(
-    'evolvedScenario',
+  late final GeneratedColumn<String> evolvedPersonality = GeneratedColumn<String>(
+    'evolved_personality',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
+  static const VerificationMeta _evolvedScenarioMeta = const VerificationMeta('evolvedScenario');
   @override
   late final GeneratedColumn<String> evolvedScenario = GeneratedColumn<String>(
     'evolved_scenario',
@@ -225,9 +162,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _evolutionCountMeta = const VerificationMeta(
-    'evolutionCount',
-  );
+  static const VerificationMeta _evolutionCountMeta = const VerificationMeta('evolutionCount');
   @override
   late final GeneratedColumn<int> evolutionCount = GeneratedColumn<int>(
     'evolution_count',
@@ -237,9 +172,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -249,9 +182,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -261,9 +192,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -272,9 +201,7 @@ class $CharactersTable extends Characters
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _primeAvatarIndexMeta = const VerificationMeta(
-    'primeAvatarIndex',
-  );
+  static const VerificationMeta _primeAvatarIndexMeta = const VerificationMeta('primeAvatarIndex');
   @override
   late final GeneratedColumn<int> primeAvatarIndex = GeneratedColumn<int>(
     'prime_avatar_index',
@@ -284,9 +211,7 @@ class $CharactersTable extends Characters
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _loreWorldNamesMeta = const VerificationMeta(
-    'loreWorldNames',
-  );
+  static const VerificationMeta _loreWorldNamesMeta = const VerificationMeta('loreWorldNames');
   @override
   late final GeneratedColumn<String> loreWorldNames = GeneratedColumn<String>(
     'lore_world_names',
@@ -329,10 +254,7 @@ class $CharactersTable extends Characters
   String get actualTableName => $name;
   static const String $name = 'characters';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Character> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Character> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -341,186 +263,81 @@ class $CharactersTable extends Characters
       context.missing(_idMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
+      context.handle(_descriptionMeta, description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
     }
     if (data.containsKey('personality')) {
-      context.handle(
-        _personalityMeta,
-        personality.isAcceptableOrUnknown(
-          data['personality']!,
-          _personalityMeta,
-        ),
-      );
+      context.handle(_personalityMeta, personality.isAcceptableOrUnknown(data['personality']!, _personalityMeta));
     }
     if (data.containsKey('scenario')) {
-      context.handle(
-        _scenarioMeta,
-        scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta),
-      );
+      context.handle(_scenarioMeta, scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta));
     }
     if (data.containsKey('first_message')) {
-      context.handle(
-        _firstMessageMeta,
-        firstMessage.isAcceptableOrUnknown(
-          data['first_message']!,
-          _firstMessageMeta,
-        ),
-      );
+      context.handle(_firstMessageMeta, firstMessage.isAcceptableOrUnknown(data['first_message']!, _firstMessageMeta));
     }
     if (data.containsKey('mes_example')) {
-      context.handle(
-        _mesExampleMeta,
-        mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta),
-      );
+      context.handle(_mesExampleMeta, mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta));
     }
     if (data.containsKey('system_prompt')) {
-      context.handle(
-        _systemPromptMeta,
-        systemPrompt.isAcceptableOrUnknown(
-          data['system_prompt']!,
-          _systemPromptMeta,
-        ),
-      );
+      context.handle(_systemPromptMeta, systemPrompt.isAcceptableOrUnknown(data['system_prompt']!, _systemPromptMeta));
     }
     if (data.containsKey('post_history_instructions')) {
       context.handle(
         _postHistoryInstructionsMeta,
-        postHistoryInstructions.isAcceptableOrUnknown(
-          data['post_history_instructions']!,
-          _postHistoryInstructionsMeta,
-        ),
+        postHistoryInstructions.isAcceptableOrUnknown(data['post_history_instructions']!, _postHistoryInstructionsMeta),
       );
     }
     if (data.containsKey('alternate_greetings')) {
-      context.handle(
-        _alternateGreetingsMeta,
-        alternateGreetings.isAcceptableOrUnknown(
-          data['alternate_greetings']!,
-          _alternateGreetingsMeta,
-        ),
-      );
+      context.handle(_alternateGreetingsMeta, alternateGreetings.isAcceptableOrUnknown(data['alternate_greetings']!, _alternateGreetingsMeta));
     }
     if (data.containsKey('tags')) {
-      context.handle(
-        _tagsMeta,
-        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
-      );
+      context.handle(_tagsMeta, tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta));
     }
     if (data.containsKey('image_path')) {
-      context.handle(
-        _imagePathMeta,
-        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
-      );
+      context.handle(_imagePathMeta, imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta));
     }
     if (data.containsKey('tts_voice')) {
-      context.handle(
-        _ttsVoiceMeta,
-        ttsVoice.isAcceptableOrUnknown(data['tts_voice']!, _ttsVoiceMeta),
-      );
+      context.handle(_ttsVoiceMeta, ttsVoice.isAcceptableOrUnknown(data['tts_voice']!, _ttsVoiceMeta));
     }
     if (data.containsKey('folder_id')) {
-      context.handle(
-        _folderIdMeta,
-        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
-      );
+      context.handle(_folderIdMeta, folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta));
     }
     if (data.containsKey('lorebook')) {
-      context.handle(
-        _lorebookMeta,
-        lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta),
-      );
+      context.handle(_lorebookMeta, lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta));
     }
     if (data.containsKey('world_names')) {
-      context.handle(
-        _worldNamesMeta,
-        worldNames.isAcceptableOrUnknown(data['world_names']!, _worldNamesMeta),
-      );
+      context.handle(_worldNamesMeta, worldNames.isAcceptableOrUnknown(data['world_names']!, _worldNamesMeta));
     }
     if (data.containsKey('memory_sources')) {
-      context.handle(
-        _memorySourcesMeta,
-        memorySources.isAcceptableOrUnknown(
-          data['memory_sources']!,
-          _memorySourcesMeta,
-        ),
-      );
+      context.handle(_memorySourcesMeta, memorySources.isAcceptableOrUnknown(data['memory_sources']!, _memorySourcesMeta));
     }
     if (data.containsKey('evolved_personality')) {
-      context.handle(
-        _evolvedPersonalityMeta,
-        evolvedPersonality.isAcceptableOrUnknown(
-          data['evolved_personality']!,
-          _evolvedPersonalityMeta,
-        ),
-      );
+      context.handle(_evolvedPersonalityMeta, evolvedPersonality.isAcceptableOrUnknown(data['evolved_personality']!, _evolvedPersonalityMeta));
     }
     if (data.containsKey('evolved_scenario')) {
-      context.handle(
-        _evolvedScenarioMeta,
-        evolvedScenario.isAcceptableOrUnknown(
-          data['evolved_scenario']!,
-          _evolvedScenarioMeta,
-        ),
-      );
+      context.handle(_evolvedScenarioMeta, evolvedScenario.isAcceptableOrUnknown(data['evolved_scenario']!, _evolvedScenarioMeta));
     }
     if (data.containsKey('evolution_count')) {
-      context.handle(
-        _evolutionCountMeta,
-        evolutionCount.isAcceptableOrUnknown(
-          data['evolution_count']!,
-          _evolutionCountMeta,
-        ),
-      );
+      context.handle(_evolutionCountMeta, evolutionCount.isAcceptableOrUnknown(data['evolution_count']!, _evolutionCountMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     if (data.containsKey('prime_avatar_index')) {
-      context.handle(
-        _primeAvatarIndexMeta,
-        primeAvatarIndex.isAcceptableOrUnknown(
-          data['prime_avatar_index']!,
-          _primeAvatarIndexMeta,
-        ),
-      );
+      context.handle(_primeAvatarIndexMeta, primeAvatarIndex.isAcceptableOrUnknown(data['prime_avatar_index']!, _primeAvatarIndexMeta));
     }
     if (data.containsKey('lore_world_names')) {
-      context.handle(
-        _loreWorldNamesMeta,
-        loreWorldNames.isAcceptableOrUnknown(
-          data['lore_world_names']!,
-          _loreWorldNamesMeta,
-        ),
-      );
+      context.handle(_loreWorldNamesMeta, loreWorldNames.isAcceptableOrUnknown(data['lore_world_names']!, _loreWorldNamesMeta));
     }
     return context;
   }
@@ -531,106 +348,31 @@ class $CharactersTable extends Characters
   Character map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Character(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      )!,
-      personality: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}personality'],
-      )!,
-      scenario: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}scenario'],
-      )!,
-      firstMessage: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}first_message'],
-      )!,
-      mesExample: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mes_example'],
-      )!,
-      systemPrompt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}system_prompt'],
-      )!,
-      postHistoryInstructions: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}post_history_instructions'],
-      )!,
-      alternateGreetings: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}alternate_greetings'],
-      )!,
-      tags: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tags'],
-      )!,
-      imagePath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}image_path'],
-      ),
-      ttsVoice: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tts_voice'],
-      ),
-      folderId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}folder_id'],
-      ),
-      lorebook: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lorebook'],
-      ),
-      worldNames: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}world_names'],
-      )!,
-      memorySources: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}memory_sources'],
-      )!,
-      evolvedPersonality: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}evolved_personality'],
-      )!,
-      evolvedScenario: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}evolved_scenario'],
-      )!,
-      evolutionCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}evolution_count'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
-      primeAvatarIndex: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}prime_avatar_index'],
-      )!,
-      loreWorldNames: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lore_world_names'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      description: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}description'])!,
+      personality: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}personality'])!,
+      scenario: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}scenario'])!,
+      firstMessage: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}first_message'])!,
+      mesExample: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mes_example'])!,
+      systemPrompt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}system_prompt'])!,
+      postHistoryInstructions: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}post_history_instructions'])!,
+      alternateGreetings: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}alternate_greetings'])!,
+      tags: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tags'])!,
+      imagePath: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}image_path']),
+      ttsVoice: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tts_voice']),
+      folderId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}folder_id']),
+      lorebook: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lorebook']),
+      worldNames: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}world_names'])!,
+      memorySources: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}memory_sources'])!,
+      evolvedPersonality: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}evolved_personality'])!,
+      evolvedScenario: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}evolved_scenario'])!,
+      evolutionCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}evolution_count'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      primeAvatarIndex: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}prime_avatar_index'])!,
+      loreWorldNames: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lore_world_names']),
     );
   }
 
@@ -704,9 +446,7 @@ class Character extends DataClass implements Insertable<Character> {
     map['first_message'] = Variable<String>(firstMessage);
     map['mes_example'] = Variable<String>(mesExample);
     map['system_prompt'] = Variable<String>(systemPrompt);
-    map['post_history_instructions'] = Variable<String>(
-      postHistoryInstructions,
-    );
+    map['post_history_instructions'] = Variable<String>(postHistoryInstructions);
     map['alternate_greetings'] = Variable<String>(alternateGreetings);
     map['tags'] = Variable<String>(tags);
     if (!nullToAbsent || imagePath != null) {
@@ -751,18 +491,10 @@ class Character extends DataClass implements Insertable<Character> {
       postHistoryInstructions: Value(postHistoryInstructions),
       alternateGreetings: Value(alternateGreetings),
       tags: Value(tags),
-      imagePath: imagePath == null && nullToAbsent
-          ? const Value.absent()
-          : Value(imagePath),
-      ttsVoice: ttsVoice == null && nullToAbsent
-          ? const Value.absent()
-          : Value(ttsVoice),
-      folderId: folderId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(folderId),
-      lorebook: lorebook == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lorebook),
+      imagePath: imagePath == null && nullToAbsent ? const Value.absent() : Value(imagePath),
+      ttsVoice: ttsVoice == null && nullToAbsent ? const Value.absent() : Value(ttsVoice),
+      folderId: folderId == null && nullToAbsent ? const Value.absent() : Value(folderId),
+      lorebook: lorebook == null && nullToAbsent ? const Value.absent() : Value(lorebook),
       worldNames: Value(worldNames),
       memorySources: Value(memorySources),
       evolvedPersonality: Value(evolvedPersonality),
@@ -770,20 +502,13 @@ class Character extends DataClass implements Insertable<Character> {
       evolutionCount: Value(evolutionCount),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
       primeAvatarIndex: Value(primeAvatarIndex),
-      loreWorldNames: loreWorldNames == null && nullToAbsent
-          ? const Value.absent()
-          : Value(loreWorldNames),
+      loreWorldNames: loreWorldNames == null && nullToAbsent ? const Value.absent() : Value(loreWorldNames),
     );
   }
 
-  factory Character.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Character.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Character(
       id: serializer.fromJson<String>(json['id']),
@@ -794,12 +519,8 @@ class Character extends DataClass implements Insertable<Character> {
       firstMessage: serializer.fromJson<String>(json['firstMessage']),
       mesExample: serializer.fromJson<String>(json['mesExample']),
       systemPrompt: serializer.fromJson<String>(json['systemPrompt']),
-      postHistoryInstructions: serializer.fromJson<String>(
-        json['postHistoryInstructions'],
-      ),
-      alternateGreetings: serializer.fromJson<String>(
-        json['alternateGreetings'],
-      ),
+      postHistoryInstructions: serializer.fromJson<String>(json['postHistoryInstructions']),
+      alternateGreetings: serializer.fromJson<String>(json['alternateGreetings']),
       tags: serializer.fromJson<String>(json['tags']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
       ttsVoice: serializer.fromJson<String?>(json['ttsVoice']),
@@ -807,9 +528,7 @@ class Character extends DataClass implements Insertable<Character> {
       lorebook: serializer.fromJson<String?>(json['lorebook']),
       worldNames: serializer.fromJson<String>(json['worldNames']),
       memorySources: serializer.fromJson<String>(json['memorySources']),
-      evolvedPersonality: serializer.fromJson<String>(
-        json['evolvedPersonality'],
-      ),
+      evolvedPersonality: serializer.fromJson<String>(json['evolvedPersonality']),
       evolvedScenario: serializer.fromJson<String>(json['evolvedScenario']),
       evolutionCount: serializer.fromJson<int>(json['evolutionCount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -831,9 +550,7 @@ class Character extends DataClass implements Insertable<Character> {
       'firstMessage': serializer.toJson<String>(firstMessage),
       'mesExample': serializer.toJson<String>(mesExample),
       'systemPrompt': serializer.toJson<String>(systemPrompt),
-      'postHistoryInstructions': serializer.toJson<String>(
-        postHistoryInstructions,
-      ),
+      'postHistoryInstructions': serializer.toJson<String>(postHistoryInstructions),
       'alternateGreetings': serializer.toJson<String>(alternateGreetings),
       'tags': serializer.toJson<String>(tags),
       'imagePath': serializer.toJson<String?>(imagePath),
@@ -888,8 +605,7 @@ class Character extends DataClass implements Insertable<Character> {
     firstMessage: firstMessage ?? this.firstMessage,
     mesExample: mesExample ?? this.mesExample,
     systemPrompt: systemPrompt ?? this.systemPrompt,
-    postHistoryInstructions:
-        postHistoryInstructions ?? this.postHistoryInstructions,
+    postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
     alternateGreetings: alternateGreetings ?? this.alternateGreetings,
     tags: tags ?? this.tags,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
@@ -905,65 +621,35 @@ class Character extends DataClass implements Insertable<Character> {
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     primeAvatarIndex: primeAvatarIndex ?? this.primeAvatarIndex,
-    loreWorldNames: loreWorldNames.present
-        ? loreWorldNames.value
-        : this.loreWorldNames,
+    loreWorldNames: loreWorldNames.present ? loreWorldNames.value : this.loreWorldNames,
   );
   Character copyWithCompanion(CharactersCompanion data) {
     return Character(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
-      personality: data.personality.present
-          ? data.personality.value
-          : this.personality,
+      description: data.description.present ? data.description.value : this.description,
+      personality: data.personality.present ? data.personality.value : this.personality,
       scenario: data.scenario.present ? data.scenario.value : this.scenario,
-      firstMessage: data.firstMessage.present
-          ? data.firstMessage.value
-          : this.firstMessage,
-      mesExample: data.mesExample.present
-          ? data.mesExample.value
-          : this.mesExample,
-      systemPrompt: data.systemPrompt.present
-          ? data.systemPrompt.value
-          : this.systemPrompt,
-      postHistoryInstructions: data.postHistoryInstructions.present
-          ? data.postHistoryInstructions.value
-          : this.postHistoryInstructions,
-      alternateGreetings: data.alternateGreetings.present
-          ? data.alternateGreetings.value
-          : this.alternateGreetings,
+      firstMessage: data.firstMessage.present ? data.firstMessage.value : this.firstMessage,
+      mesExample: data.mesExample.present ? data.mesExample.value : this.mesExample,
+      systemPrompt: data.systemPrompt.present ? data.systemPrompt.value : this.systemPrompt,
+      postHistoryInstructions: data.postHistoryInstructions.present ? data.postHistoryInstructions.value : this.postHistoryInstructions,
+      alternateGreetings: data.alternateGreetings.present ? data.alternateGreetings.value : this.alternateGreetings,
       tags: data.tags.present ? data.tags.value : this.tags,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       ttsVoice: data.ttsVoice.present ? data.ttsVoice.value : this.ttsVoice,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       lorebook: data.lorebook.present ? data.lorebook.value : this.lorebook,
-      worldNames: data.worldNames.present
-          ? data.worldNames.value
-          : this.worldNames,
-      memorySources: data.memorySources.present
-          ? data.memorySources.value
-          : this.memorySources,
-      evolvedPersonality: data.evolvedPersonality.present
-          ? data.evolvedPersonality.value
-          : this.evolvedPersonality,
-      evolvedScenario: data.evolvedScenario.present
-          ? data.evolvedScenario.value
-          : this.evolvedScenario,
-      evolutionCount: data.evolutionCount.present
-          ? data.evolutionCount.value
-          : this.evolutionCount,
+      worldNames: data.worldNames.present ? data.worldNames.value : this.worldNames,
+      memorySources: data.memorySources.present ? data.memorySources.value : this.memorySources,
+      evolvedPersonality: data.evolvedPersonality.present ? data.evolvedPersonality.value : this.evolvedPersonality,
+      evolvedScenario: data.evolvedScenario.present ? data.evolvedScenario.value : this.evolvedScenario,
+      evolutionCount: data.evolutionCount.present ? data.evolutionCount.value : this.evolutionCount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      primeAvatarIndex: data.primeAvatarIndex.present
-          ? data.primeAvatarIndex.value
-          : this.primeAvatarIndex,
-      loreWorldNames: data.loreWorldNames.present
-          ? data.loreWorldNames.value
-          : this.loreWorldNames,
+      primeAvatarIndex: data.primeAvatarIndex.present ? data.primeAvatarIndex.value : this.primeAvatarIndex,
+      loreWorldNames: data.loreWorldNames.present ? data.loreWorldNames.value : this.loreWorldNames,
     );
   }
 
@@ -1179,8 +865,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
       if (firstMessage != null) 'first_message': firstMessage,
       if (mesExample != null) 'mes_example': mesExample,
       if (systemPrompt != null) 'system_prompt': systemPrompt,
-      if (postHistoryInstructions != null)
-        'post_history_instructions': postHistoryInstructions,
+      if (postHistoryInstructions != null) 'post_history_instructions': postHistoryInstructions,
       if (alternateGreetings != null) 'alternate_greetings': alternateGreetings,
       if (tags != null) 'tags': tags,
       if (imagePath != null) 'image_path': imagePath,
@@ -1238,8 +923,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
       firstMessage: firstMessage ?? this.firstMessage,
       mesExample: mesExample ?? this.mesExample,
       systemPrompt: systemPrompt ?? this.systemPrompt,
-      postHistoryInstructions:
-          postHistoryInstructions ?? this.postHistoryInstructions,
+      postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
       alternateGreetings: alternateGreetings ?? this.alternateGreetings,
       tags: tags ?? this.tags,
       imagePath: imagePath ?? this.imagePath,
@@ -1288,9 +972,7 @@ class CharactersCompanion extends UpdateCompanion<Character> {
       map['system_prompt'] = Variable<String>(systemPrompt.value);
     }
     if (postHistoryInstructions.present) {
-      map['post_history_instructions'] = Variable<String>(
-        postHistoryInstructions.value,
-      );
+      map['post_history_instructions'] = Variable<String>(postHistoryInstructions.value);
     }
     if (alternateGreetings.present) {
       map['alternate_greetings'] = Variable<String>(alternateGreetings.value);
@@ -1387,16 +1069,8 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   $SessionsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -1405,29 +1079,13 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _groupIdMeta = const VerificationMeta(
-    'groupId',
-  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta('groupId');
   @override
-  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
-    'group_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>('group_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _descriptionMeta = const VerificationMeta('description');
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
@@ -1436,9 +1094,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _authorNoteMeta = const VerificationMeta(
-    'authorNote',
-  );
+  static const VerificationMeta _authorNoteMeta = const VerificationMeta('authorNote');
   @override
   late final GeneratedColumn<String> authorNote = GeneratedColumn<String>(
     'author_note',
@@ -1448,9 +1104,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _authorNoteDepthMeta = const VerificationMeta(
-    'authorNoteDepth',
-  );
+  static const VerificationMeta _authorNoteDepthMeta = const VerificationMeta('authorNoteDepth');
   @override
   late final GeneratedColumn<int> authorNoteDepth = GeneratedColumn<int>(
     'author_note_depth',
@@ -1460,9 +1114,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(4),
   );
-  static const VerificationMeta _authorNoteEnabledMeta = const VerificationMeta(
-    'authorNoteEnabled',
-  );
+  static const VerificationMeta _authorNoteEnabledMeta = const VerificationMeta('authorNoteEnabled');
   @override
   late final GeneratedColumn<bool> authorNoteEnabled = GeneratedColumn<bool>(
     'author_note_enabled',
@@ -1470,25 +1122,13 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("author_note_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("author_note_enabled" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _summaryMeta = const VerificationMeta(
-    'summary',
-  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta('summary');
   @override
-  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
-    'summary',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _summaryLastIndexMeta = const VerificationMeta(
-    'summaryLastIndex',
-  );
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>('summary', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _summaryLastIndexMeta = const VerificationMeta('summaryLastIndex');
   @override
   late final GeneratedColumn<int> summaryLastIndex = GeneratedColumn<int>(
     'summary_last_index',
@@ -1497,9 +1137,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _worldsInitializedMeta = const VerificationMeta(
-    'worldsInitialized',
-  );
+  static const VerificationMeta _worldsInitializedMeta = const VerificationMeta('worldsInitialized');
   @override
   late final GeneratedColumn<bool> worldsInitialized = GeneratedColumn<bool>(
     'worlds_initialized',
@@ -1507,14 +1145,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("worlds_initialized" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("worlds_initialized" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _parentSessionMeta = const VerificationMeta(
-    'parentSession',
-  );
+  static const VerificationMeta _parentSessionMeta = const VerificationMeta('parentSession');
   @override
   late final GeneratedColumn<String> parentSession = GeneratedColumn<String>(
     'parent_session',
@@ -1523,20 +1157,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _forkIndexMeta = const VerificationMeta(
-    'forkIndex',
-  );
+  static const VerificationMeta _forkIndexMeta = const VerificationMeta('forkIndex');
   @override
-  late final GeneratedColumn<int> forkIndex = GeneratedColumn<int>(
-    'fork_index',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _affectionScoreMeta = const VerificationMeta(
-    'affectionScore',
-  );
+  late final GeneratedColumn<int> forkIndex = GeneratedColumn<int>('fork_index', aliasedName, true, type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _affectionScoreMeta = const VerificationMeta('affectionScore');
   @override
   late final GeneratedColumn<int> affectionScore = GeneratedColumn<int>(
     'affection_score',
@@ -1546,9 +1170,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _relationshipTierMeta = const VerificationMeta(
-    'relationshipTier',
-  );
+  static const VerificationMeta _relationshipTierMeta = const VerificationMeta('relationshipTier');
   @override
   late final GeneratedColumn<int> relationshipTier = GeneratedColumn<int>(
     'relationship_tier',
@@ -1558,9 +1180,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _longTermScoreMeta = const VerificationMeta(
-    'longTermScore',
-  );
+  static const VerificationMeta _longTermScoreMeta = const VerificationMeta('longTermScore');
   @override
   late final GeneratedColumn<int> longTermScore = GeneratedColumn<int>(
     'long_term_score',
@@ -1570,9 +1190,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _longTermTierMeta = const VerificationMeta(
-    'longTermTier',
-  );
+  static const VerificationMeta _longTermTierMeta = const VerificationMeta('longTermTier');
   @override
   late final GeneratedColumn<int> longTermTier = GeneratedColumn<int>(
     'long_term_tier',
@@ -1582,20 +1200,17 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _turnsSinceLongTermCheckMeta =
-      const VerificationMeta('turnsSinceLongTermCheck');
+  static const VerificationMeta _turnsSinceLongTermCheckMeta = const VerificationMeta('turnsSinceLongTermCheck');
   @override
-  late final GeneratedColumn<int> turnsSinceLongTermCheck =
-      GeneratedColumn<int>(
-        'turns_since_long_term_check',
-        aliasedName,
-        false,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(0),
-      );
-  static const VerificationMeta _shortTermDeltasSummaryMeta =
-      const VerificationMeta('shortTermDeltasSummary');
+  late final GeneratedColumn<int> turnsSinceLongTermCheck = GeneratedColumn<int>(
+    'turns_since_long_term_check',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _shortTermDeltasSummaryMeta = const VerificationMeta('shortTermDeltasSummary');
   @override
   late final GeneratedColumn<int> shortTermDeltasSummary = GeneratedColumn<int>(
     'short_term_deltas_summary',
@@ -1605,9 +1220,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _realismEnabledMeta = const VerificationMeta(
-    'realismEnabled',
-  );
+  static const VerificationMeta _realismEnabledMeta = const VerificationMeta('realismEnabled');
   @override
   late final GeneratedColumn<bool> realismEnabled = GeneratedColumn<bool>(
     'realism_enabled',
@@ -1615,14 +1228,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("realism_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("realism_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _bbEnabledMeta = const VerificationMeta(
-    'bbEnabled',
-  );
+  static const VerificationMeta _bbEnabledMeta = const VerificationMeta('bbEnabled');
   @override
   late final GeneratedColumn<bool> bbEnabled = GeneratedColumn<bool>(
     'bb_enabled',
@@ -1630,14 +1239,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("bb_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("bb_enabled" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _shortTermMoodMeta = const VerificationMeta(
-    'shortTermMood',
-  );
+  static const VerificationMeta _shortTermMoodMeta = const VerificationMeta('shortTermMood');
   @override
   late final GeneratedColumn<int> shortTermMood = GeneratedColumn<int>(
     'short_term_mood',
@@ -1647,9 +1252,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _moodDecayCounterMeta = const VerificationMeta(
-    'moodDecayCounter',
-  );
+  static const VerificationMeta _moodDecayCounterMeta = const VerificationMeta('moodDecayCounter');
   @override
   late final GeneratedColumn<int> moodDecayCounter = GeneratedColumn<int>(
     'mood_decay_counter',
@@ -1659,9 +1262,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _characterEmotionMeta = const VerificationMeta(
-    'characterEmotion',
-  );
+  static const VerificationMeta _characterEmotionMeta = const VerificationMeta('characterEmotion');
   @override
   late final GeneratedColumn<String> characterEmotion = GeneratedColumn<String>(
     'character_emotion',
@@ -1671,9 +1272,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _emotionIntensityMeta = const VerificationMeta(
-    'emotionIntensity',
-  );
+  static const VerificationMeta _emotionIntensityMeta = const VerificationMeta('emotionIntensity');
   @override
   late final GeneratedColumn<String> emotionIntensity = GeneratedColumn<String>(
     'emotion_intensity',
@@ -1683,9 +1282,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _emotionCauseMeta = const VerificationMeta(
-    'emotionCause',
-  );
+  static const VerificationMeta _emotionCauseMeta = const VerificationMeta('emotionCause');
   @override
   late final GeneratedColumn<String> emotionCause = GeneratedColumn<String>(
     'emotion_cause',
@@ -1695,9 +1292,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _emotionHeldTurnsMeta = const VerificationMeta(
-    'emotionHeldTurns',
-  );
+  static const VerificationMeta _emotionHeldTurnsMeta = const VerificationMeta('emotionHeldTurns');
   @override
   late final GeneratedColumn<int> emotionHeldTurns = GeneratedColumn<int>(
     'emotion_held_turns',
@@ -1707,9 +1302,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _timeOfDayMeta = const VerificationMeta(
-    'timeOfDay',
-  );
+  static const VerificationMeta _timeOfDayMeta = const VerificationMeta('timeOfDay');
   @override
   late final GeneratedColumn<String> timeOfDay = GeneratedColumn<String>(
     'time_of_day',
@@ -1719,9 +1312,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant('morning'),
   );
-  static const VerificationMeta _dayCountMeta = const VerificationMeta(
-    'dayCount',
-  );
+  static const VerificationMeta _dayCountMeta = const VerificationMeta('dayCount');
   @override
   late final GeneratedColumn<int> dayCount = GeneratedColumn<int>(
     'day_count',
@@ -1731,9 +1322,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _startDayOfWeekMeta = const VerificationMeta(
-    'startDayOfWeek',
-  );
+  static const VerificationMeta _startDayOfWeekMeta = const VerificationMeta('startDayOfWeek');
   @override
   late final GeneratedColumn<int> startDayOfWeek = GeneratedColumn<int>(
     'start_day_of_week',
@@ -1743,9 +1332,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _storyClockMeta = const VerificationMeta(
-    'storyClock',
-  );
+  static const VerificationMeta _storyClockMeta = const VerificationMeta('storyClock');
   @override
   late final GeneratedColumn<String> storyClock = GeneratedColumn<String>(
     'story_clock',
@@ -1754,9 +1341,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _storyStartDateMeta = const VerificationMeta(
-    'storyStartDate',
-  );
+  static const VerificationMeta _storyStartDateMeta = const VerificationMeta('storyStartDate');
   @override
   late final GeneratedColumn<String> storyStartDate = GeneratedColumn<String>(
     'story_start_date',
@@ -1765,8 +1350,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _nsfwCooldownEnabledMeta =
-      const VerificationMeta('nsfwCooldownEnabled');
+  static const VerificationMeta _nsfwCooldownEnabledMeta = const VerificationMeta('nsfwCooldownEnabled');
   @override
   late final GeneratedColumn<bool> nsfwCooldownEnabled = GeneratedColumn<bool>(
     'nsfw_cooldown_enabled',
@@ -1774,13 +1358,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("nsfw_cooldown_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("nsfw_cooldown_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _passageOfTimeEnabledMeta =
-      const VerificationMeta('passageOfTimeEnabled');
+  static const VerificationMeta _passageOfTimeEnabledMeta = const VerificationMeta('passageOfTimeEnabled');
   @override
   late final GeneratedColumn<bool> passageOfTimeEnabled = GeneratedColumn<bool>(
     'passage_of_time_enabled',
@@ -1788,29 +1369,21 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("passage_of_time_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("passage_of_time_enabled" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _passageOfTimeGateMigratedMeta =
-      const VerificationMeta('passageOfTimeGateMigrated');
+  static const VerificationMeta _passageOfTimeGateMigratedMeta = const VerificationMeta('passageOfTimeGateMigrated');
   @override
-  late final GeneratedColumn<bool> passageOfTimeGateMigrated =
-      GeneratedColumn<bool>(
-        'passage_of_time_gate_migrated',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("passage_of_time_gate_migrated" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
-  static const VerificationMeta _arousalLevelMeta = const VerificationMeta(
-    'arousalLevel',
+  late final GeneratedColumn<bool> passageOfTimeGateMigrated = GeneratedColumn<bool>(
+    'passage_of_time_gate_migrated',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("passage_of_time_gate_migrated" IN (0, 1))'),
+    defaultValue: const Constant(false),
   );
+  static const VerificationMeta _arousalLevelMeta = const VerificationMeta('arousalLevel');
   @override
   late final GeneratedColumn<int> arousalLevel = GeneratedColumn<int>(
     'arousal_level',
@@ -1820,9 +1393,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _heatLevelMeta = const VerificationMeta(
-    'heatLevel',
-  );
+  static const VerificationMeta _heatLevelMeta = const VerificationMeta('heatLevel');
   @override
   late final GeneratedColumn<int> heatLevel = GeneratedColumn<int>(
     'heat_level',
@@ -1832,8 +1403,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _cooldownTurnsRemainingMeta =
-      const VerificationMeta('cooldownTurnsRemaining');
+  static const VerificationMeta _cooldownTurnsRemainingMeta = const VerificationMeta('cooldownTurnsRemaining');
   @override
   late final GeneratedColumn<int> cooldownTurnsRemaining = GeneratedColumn<int>(
     'cooldown_turns_remaining',
@@ -1843,8 +1413,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _cooldownTurnsTotalMeta =
-      const VerificationMeta('cooldownTurnsTotal');
+  static const VerificationMeta _cooldownTurnsTotalMeta = const VerificationMeta('cooldownTurnsTotal');
   @override
   late final GeneratedColumn<int> cooldownTurnsTotal = GeneratedColumn<int>(
     'cooldown_turns_total',
@@ -1854,19 +1423,16 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _refractoryMinutesRemainingMeta =
-      const VerificationMeta('refractoryMinutesRemaining');
+  static const VerificationMeta _refractoryMinutesRemainingMeta = const VerificationMeta('refractoryMinutesRemaining');
   @override
-  late final GeneratedColumn<int> refractoryMinutesRemaining =
-      GeneratedColumn<int>(
-        'refractory_minutes_remaining',
-        aliasedName,
-        true,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _refractoryMinutesTotalMeta =
-      const VerificationMeta('refractoryMinutesTotal');
+  late final GeneratedColumn<int> refractoryMinutesRemaining = GeneratedColumn<int>(
+    'refractory_minutes_remaining',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refractoryMinutesTotalMeta = const VerificationMeta('refractoryMinutesTotal');
   @override
   late final GeneratedColumn<int> refractoryMinutesTotal = GeneratedColumn<int>(
     'refractory_minutes_total',
@@ -1875,9 +1441,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _refractoryOpenedMeta = const VerificationMeta(
-    'refractoryOpened',
-  );
+  static const VerificationMeta _refractoryOpenedMeta = const VerificationMeta('refractoryOpened');
   @override
   late final GeneratedColumn<bool> refractoryOpened = GeneratedColumn<bool>(
     'refractory_opened',
@@ -1885,13 +1449,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     true,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("refractory_opened" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("refractory_opened" IN (0, 1))'),
   );
-  static const VerificationMeta _refractorySoftMeta = const VerificationMeta(
-    'refractorySoft',
-  );
+  static const VerificationMeta _refractorySoftMeta = const VerificationMeta('refractorySoft');
   @override
   late final GeneratedColumn<bool> refractorySoft = GeneratedColumn<bool>(
     'refractory_soft',
@@ -1899,13 +1459,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     true,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("refractory_soft" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("refractory_soft" IN (0, 1))'),
   );
-  static const VerificationMeta _refractoryPeaksMeta = const VerificationMeta(
-    'refractoryPeaks',
-  );
+  static const VerificationMeta _refractoryPeaksMeta = const VerificationMeta('refractoryPeaks');
   @override
   late final GeneratedColumn<String> refractoryPeaks = GeneratedColumn<String>(
     'refractory_peaks',
@@ -1914,8 +1470,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _refractoryTailMinutesMeta =
-      const VerificationMeta('refractoryTailMinutes');
+  static const VerificationMeta _refractoryTailMinutesMeta = const VerificationMeta('refractoryTailMinutes');
   @override
   late final GeneratedColumn<int> refractoryTailMinutes = GeneratedColumn<int>(
     'refractory_tail_minutes',
@@ -1924,8 +1479,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _refractoryTailTotalMeta =
-      const VerificationMeta('refractoryTailTotal');
+  static const VerificationMeta _refractoryTailTotalMeta = const VerificationMeta('refractoryTailTotal');
   @override
   late final GeneratedColumn<int> refractoryTailTotal = GeneratedColumn<int>(
     'refractory_tail_total',
@@ -1934,9 +1488,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _trustLevelMeta = const VerificationMeta(
-    'trustLevel',
-  );
+  static const VerificationMeta _trustLevelMeta = const VerificationMeta('trustLevel');
   @override
   late final GeneratedColumn<int> trustLevel = GeneratedColumn<int>(
     'trust_level',
@@ -1946,9 +1498,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _activeFixationMeta = const VerificationMeta(
-    'activeFixation',
-  );
+  static const VerificationMeta _activeFixationMeta = const VerificationMeta('activeFixation');
   @override
   late final GeneratedColumn<String> activeFixation = GeneratedColumn<String>(
     'active_fixation',
@@ -1958,9 +1508,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _fixationLifespanMeta = const VerificationMeta(
-    'fixationLifespan',
-  );
+  static const VerificationMeta _fixationLifespanMeta = const VerificationMeta('fixationLifespan');
   @override
   late final GeneratedColumn<int> fixationLifespan = GeneratedColumn<int>(
     'fixation_lifespan',
@@ -1970,9 +1518,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _spatialStanceMeta = const VerificationMeta(
-    'spatialStance',
-  );
+  static const VerificationMeta _spatialStanceMeta = const VerificationMeta('spatialStance');
   @override
   late final GeneratedColumn<String> spatialStance = GeneratedColumn<String>(
     'spatial_stance',
@@ -1982,9 +1528,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _withUserMeta = const VerificationMeta(
-    'withUser',
-  );
+  static const VerificationMeta _withUserMeta = const VerificationMeta('withUser');
   @override
   late final GeneratedColumn<bool> withUser = GeneratedColumn<bool>(
     'with_user',
@@ -1992,12 +1536,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     true,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("with_user" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("with_user" IN (0, 1))'),
   );
-  static const VerificationMeta _trustRepairPendingMeta =
-      const VerificationMeta('trustRepairPending');
+  static const VerificationMeta _trustRepairPendingMeta = const VerificationMeta('trustRepairPending');
   @override
   late final GeneratedColumn<bool> trustRepairPending = GeneratedColumn<bool>(
     'trust_repair_pending',
@@ -2005,14 +1546,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("trust_repair_pending" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("trust_repair_pending" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _chaosModeEnabledMeta = const VerificationMeta(
-    'chaosModeEnabled',
-  );
+  static const VerificationMeta _chaosModeEnabledMeta = const VerificationMeta('chaosModeEnabled');
   @override
   late final GeneratedColumn<bool> chaosModeEnabled = GeneratedColumn<bool>(
     'chaos_mode_enabled',
@@ -2020,14 +1557,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("chaos_mode_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("chaos_mode_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _chaosPressureMeta = const VerificationMeta(
-    'chaosPressure',
-  );
+  static const VerificationMeta _chaosPressureMeta = const VerificationMeta('chaosPressure');
   @override
   late final GeneratedColumn<int> chaosPressure = GeneratedColumn<int>(
     'chaos_pressure',
@@ -2037,9 +1570,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _chaosNsfwEnabledMeta = const VerificationMeta(
-    'chaosNsfwEnabled',
-  );
+  static const VerificationMeta _chaosNsfwEnabledMeta = const VerificationMeta('chaosNsfwEnabled');
   @override
   late final GeneratedColumn<bool> chaosNsfwEnabled = GeneratedColumn<bool>(
     'chaos_nsfw_enabled',
@@ -2047,14 +1578,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("chaos_nsfw_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("chaos_nsfw_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _needsSimEnabledMeta = const VerificationMeta(
-    'needsSimEnabled',
-  );
+  static const VerificationMeta _needsSimEnabledMeta = const VerificationMeta('needsSimEnabled');
   @override
   late final GeneratedColumn<bool> needsSimEnabled = GeneratedColumn<bool>(
     'needs_sim_enabled',
@@ -2062,14 +1589,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("needs_sim_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("needs_sim_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _needsVectorMeta = const VerificationMeta(
-    'needsVector',
-  );
+  static const VerificationMeta _needsVectorMeta = const VerificationMeta('needsVector');
   @override
   late final GeneratedColumn<String> needsVector = GeneratedColumn<String>(
     'needs_vector',
@@ -2078,20 +1601,10 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _pocketsMeta = const VerificationMeta(
-    'pockets',
-  );
+  static const VerificationMeta _pocketsMeta = const VerificationMeta('pockets');
   @override
-  late final GeneratedColumn<String> pockets = GeneratedColumn<String>(
-    'pockets',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _pocketsEnabledMeta = const VerificationMeta(
-    'pocketsEnabled',
-  );
+  late final GeneratedColumn<String> pockets = GeneratedColumn<String>('pockets', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _pocketsEnabledMeta = const VerificationMeta('pocketsEnabled');
   @override
   late final GeneratedColumn<bool> pocketsEnabled = GeneratedColumn<bool>(
     'pockets_enabled',
@@ -2099,13 +1612,9 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     true,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("pockets_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("pockets_enabled" IN (0, 1))'),
   );
-  static const VerificationMeta _todayObjectiveIdMeta = const VerificationMeta(
-    'todayObjectiveId',
-  );
+  static const VerificationMeta _todayObjectiveIdMeta = const VerificationMeta('todayObjectiveId');
   @override
   late final GeneratedColumn<String> todayObjectiveId = GeneratedColumn<String>(
     'today_objective_id',
@@ -2114,21 +1623,17 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _evolvedPersonalityMeta =
-      const VerificationMeta('evolvedPersonality');
+  static const VerificationMeta _evolvedPersonalityMeta = const VerificationMeta('evolvedPersonality');
   @override
-  late final GeneratedColumn<String> evolvedPersonality =
-      GeneratedColumn<String>(
-        'evolved_personality',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _evolvedScenarioMeta = const VerificationMeta(
-    'evolvedScenario',
+  late final GeneratedColumn<String> evolvedPersonality = GeneratedColumn<String>(
+    'evolved_personality',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
+  static const VerificationMeta _evolvedScenarioMeta = const VerificationMeta('evolvedScenario');
   @override
   late final GeneratedColumn<String> evolvedScenario = GeneratedColumn<String>(
     'evolved_scenario',
@@ -2138,9 +1643,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _evolutionCountMeta = const VerificationMeta(
-    'evolutionCount',
-  );
+  static const VerificationMeta _evolutionCountMeta = const VerificationMeta('evolutionCount');
   @override
   late final GeneratedColumn<int> evolutionCount = GeneratedColumn<int>(
     'evolution_count',
@@ -2150,44 +1653,36 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _groupEvolvedPersonalitiesMeta =
-      const VerificationMeta('groupEvolvedPersonalities');
+  static const VerificationMeta _groupEvolvedPersonalitiesMeta = const VerificationMeta('groupEvolvedPersonalities');
   @override
-  late final GeneratedColumn<String> groupEvolvedPersonalities =
-      GeneratedColumn<String>(
-        'group_evolved_personalities',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _groupEvolvedScenariosMeta =
-      const VerificationMeta('groupEvolvedScenarios');
-  @override
-  late final GeneratedColumn<String> groupEvolvedScenarios =
-      GeneratedColumn<String>(
-        'group_evolved_scenarios',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _generationSettingsMeta =
-      const VerificationMeta('generationSettings');
-  @override
-  late final GeneratedColumn<String> generationSettings =
-      GeneratedColumn<String>(
-        'generation_settings',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _userPersonaIdMeta = const VerificationMeta(
-    'userPersonaId',
+  late final GeneratedColumn<String> groupEvolvedPersonalities = GeneratedColumn<String>(
+    'group_evolved_personalities',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _groupEvolvedScenariosMeta = const VerificationMeta('groupEvolvedScenarios');
+  @override
+  late final GeneratedColumn<String> groupEvolvedScenarios = GeneratedColumn<String>(
+    'group_evolved_scenarios',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _generationSettingsMeta = const VerificationMeta('generationSettings');
+  @override
+  late final GeneratedColumn<String> generationSettings = GeneratedColumn<String>(
+    'generation_settings',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userPersonaIdMeta = const VerificationMeta('userPersonaId');
   @override
   late final GeneratedColumn<String> userPersonaId = GeneratedColumn<String>(
     'user_persona_id',
@@ -2196,20 +1691,16 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _selectedLookAvatarIdMeta =
-      const VerificationMeta('selectedLookAvatarId');
+  static const VerificationMeta _selectedLookAvatarIdMeta = const VerificationMeta('selectedLookAvatarId');
   @override
-  late final GeneratedColumn<String> selectedLookAvatarId =
-      GeneratedColumn<String>(
-        'selected_look_avatar_id',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _themeOverridesMeta = const VerificationMeta(
-    'themeOverrides',
+  late final GeneratedColumn<String> selectedLookAvatarId = GeneratedColumn<String>(
+    'selected_look_avatar_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
+  static const VerificationMeta _themeOverridesMeta = const VerificationMeta('themeOverrides');
   @override
   late final GeneratedColumn<String> themeOverrides = GeneratedColumn<String>(
     'theme_overrides',
@@ -2218,21 +1709,16 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _contextBudgetJsonMeta = const VerificationMeta(
-    'contextBudgetJson',
-  );
+  static const VerificationMeta _contextBudgetJsonMeta = const VerificationMeta('contextBudgetJson');
   @override
-  late final GeneratedColumn<String> contextBudgetJson =
-      GeneratedColumn<String>(
-        'context_budget_json',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _composerDraftMeta = const VerificationMeta(
-    'composerDraft',
+  late final GeneratedColumn<String> contextBudgetJson = GeneratedColumn<String>(
+    'context_budget_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
+  static const VerificationMeta _composerDraftMeta = const VerificationMeta('composerDraft');
   @override
   late final GeneratedColumn<String> composerDraft = GeneratedColumn<String>(
     'composer_draft',
@@ -2241,9 +1727,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _objectivesEnabledMeta = const VerificationMeta(
-    'objectivesEnabled',
-  );
+  static const VerificationMeta _objectivesEnabledMeta = const VerificationMeta('objectivesEnabled');
   @override
   late final GeneratedColumn<bool> objectivesEnabled = GeneratedColumn<bool>(
     'objectives_enabled',
@@ -2251,27 +1735,20 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("objectives_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("objectives_enabled" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _groupRealismStateMeta = const VerificationMeta(
-    'groupRealismState',
-  );
+  static const VerificationMeta _groupRealismStateMeta = const VerificationMeta('groupRealismState');
   @override
-  late final GeneratedColumn<String> groupRealismState =
-      GeneratedColumn<String>(
-        'group_realism_state',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
+  late final GeneratedColumn<String> groupRealismState = GeneratedColumn<String>(
+    'group_realism_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -2281,9 +1758,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -2293,9 +1768,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -2389,10 +1862,7 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   String get actualTableName => $name;
   static const String $name = 'sessions';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Session> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Session> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -2401,631 +1871,244 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
       context.missing(_idMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     }
     if (data.containsKey('group_id')) {
-      context.handle(
-        _groupIdMeta,
-        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
-      );
+      context.handle(_groupIdMeta, groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta));
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     }
     if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
+      context.handle(_descriptionMeta, description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
     }
     if (data.containsKey('author_note')) {
-      context.handle(
-        _authorNoteMeta,
-        authorNote.isAcceptableOrUnknown(data['author_note']!, _authorNoteMeta),
-      );
+      context.handle(_authorNoteMeta, authorNote.isAcceptableOrUnknown(data['author_note']!, _authorNoteMeta));
     }
     if (data.containsKey('author_note_depth')) {
-      context.handle(
-        _authorNoteDepthMeta,
-        authorNoteDepth.isAcceptableOrUnknown(
-          data['author_note_depth']!,
-          _authorNoteDepthMeta,
-        ),
-      );
+      context.handle(_authorNoteDepthMeta, authorNoteDepth.isAcceptableOrUnknown(data['author_note_depth']!, _authorNoteDepthMeta));
     }
     if (data.containsKey('author_note_enabled')) {
-      context.handle(
-        _authorNoteEnabledMeta,
-        authorNoteEnabled.isAcceptableOrUnknown(
-          data['author_note_enabled']!,
-          _authorNoteEnabledMeta,
-        ),
-      );
+      context.handle(_authorNoteEnabledMeta, authorNoteEnabled.isAcceptableOrUnknown(data['author_note_enabled']!, _authorNoteEnabledMeta));
     }
     if (data.containsKey('summary')) {
-      context.handle(
-        _summaryMeta,
-        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
-      );
+      context.handle(_summaryMeta, summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta));
     }
     if (data.containsKey('summary_last_index')) {
-      context.handle(
-        _summaryLastIndexMeta,
-        summaryLastIndex.isAcceptableOrUnknown(
-          data['summary_last_index']!,
-          _summaryLastIndexMeta,
-        ),
-      );
+      context.handle(_summaryLastIndexMeta, summaryLastIndex.isAcceptableOrUnknown(data['summary_last_index']!, _summaryLastIndexMeta));
     }
     if (data.containsKey('worlds_initialized')) {
-      context.handle(
-        _worldsInitializedMeta,
-        worldsInitialized.isAcceptableOrUnknown(
-          data['worlds_initialized']!,
-          _worldsInitializedMeta,
-        ),
-      );
+      context.handle(_worldsInitializedMeta, worldsInitialized.isAcceptableOrUnknown(data['worlds_initialized']!, _worldsInitializedMeta));
     }
     if (data.containsKey('parent_session')) {
-      context.handle(
-        _parentSessionMeta,
-        parentSession.isAcceptableOrUnknown(
-          data['parent_session']!,
-          _parentSessionMeta,
-        ),
-      );
+      context.handle(_parentSessionMeta, parentSession.isAcceptableOrUnknown(data['parent_session']!, _parentSessionMeta));
     }
     if (data.containsKey('fork_index')) {
-      context.handle(
-        _forkIndexMeta,
-        forkIndex.isAcceptableOrUnknown(data['fork_index']!, _forkIndexMeta),
-      );
+      context.handle(_forkIndexMeta, forkIndex.isAcceptableOrUnknown(data['fork_index']!, _forkIndexMeta));
     }
     if (data.containsKey('affection_score')) {
-      context.handle(
-        _affectionScoreMeta,
-        affectionScore.isAcceptableOrUnknown(
-          data['affection_score']!,
-          _affectionScoreMeta,
-        ),
-      );
+      context.handle(_affectionScoreMeta, affectionScore.isAcceptableOrUnknown(data['affection_score']!, _affectionScoreMeta));
     }
     if (data.containsKey('relationship_tier')) {
-      context.handle(
-        _relationshipTierMeta,
-        relationshipTier.isAcceptableOrUnknown(
-          data['relationship_tier']!,
-          _relationshipTierMeta,
-        ),
-      );
+      context.handle(_relationshipTierMeta, relationshipTier.isAcceptableOrUnknown(data['relationship_tier']!, _relationshipTierMeta));
     }
     if (data.containsKey('long_term_score')) {
-      context.handle(
-        _longTermScoreMeta,
-        longTermScore.isAcceptableOrUnknown(
-          data['long_term_score']!,
-          _longTermScoreMeta,
-        ),
-      );
+      context.handle(_longTermScoreMeta, longTermScore.isAcceptableOrUnknown(data['long_term_score']!, _longTermScoreMeta));
     }
     if (data.containsKey('long_term_tier')) {
-      context.handle(
-        _longTermTierMeta,
-        longTermTier.isAcceptableOrUnknown(
-          data['long_term_tier']!,
-          _longTermTierMeta,
-        ),
-      );
+      context.handle(_longTermTierMeta, longTermTier.isAcceptableOrUnknown(data['long_term_tier']!, _longTermTierMeta));
     }
     if (data.containsKey('turns_since_long_term_check')) {
       context.handle(
         _turnsSinceLongTermCheckMeta,
-        turnsSinceLongTermCheck.isAcceptableOrUnknown(
-          data['turns_since_long_term_check']!,
-          _turnsSinceLongTermCheckMeta,
-        ),
+        turnsSinceLongTermCheck.isAcceptableOrUnknown(data['turns_since_long_term_check']!, _turnsSinceLongTermCheckMeta),
       );
     }
     if (data.containsKey('short_term_deltas_summary')) {
       context.handle(
         _shortTermDeltasSummaryMeta,
-        shortTermDeltasSummary.isAcceptableOrUnknown(
-          data['short_term_deltas_summary']!,
-          _shortTermDeltasSummaryMeta,
-        ),
+        shortTermDeltasSummary.isAcceptableOrUnknown(data['short_term_deltas_summary']!, _shortTermDeltasSummaryMeta),
       );
     }
     if (data.containsKey('realism_enabled')) {
-      context.handle(
-        _realismEnabledMeta,
-        realismEnabled.isAcceptableOrUnknown(
-          data['realism_enabled']!,
-          _realismEnabledMeta,
-        ),
-      );
+      context.handle(_realismEnabledMeta, realismEnabled.isAcceptableOrUnknown(data['realism_enabled']!, _realismEnabledMeta));
     }
     if (data.containsKey('bb_enabled')) {
-      context.handle(
-        _bbEnabledMeta,
-        bbEnabled.isAcceptableOrUnknown(data['bb_enabled']!, _bbEnabledMeta),
-      );
+      context.handle(_bbEnabledMeta, bbEnabled.isAcceptableOrUnknown(data['bb_enabled']!, _bbEnabledMeta));
     }
     if (data.containsKey('short_term_mood')) {
-      context.handle(
-        _shortTermMoodMeta,
-        shortTermMood.isAcceptableOrUnknown(
-          data['short_term_mood']!,
-          _shortTermMoodMeta,
-        ),
-      );
+      context.handle(_shortTermMoodMeta, shortTermMood.isAcceptableOrUnknown(data['short_term_mood']!, _shortTermMoodMeta));
     }
     if (data.containsKey('mood_decay_counter')) {
-      context.handle(
-        _moodDecayCounterMeta,
-        moodDecayCounter.isAcceptableOrUnknown(
-          data['mood_decay_counter']!,
-          _moodDecayCounterMeta,
-        ),
-      );
+      context.handle(_moodDecayCounterMeta, moodDecayCounter.isAcceptableOrUnknown(data['mood_decay_counter']!, _moodDecayCounterMeta));
     }
     if (data.containsKey('character_emotion')) {
-      context.handle(
-        _characterEmotionMeta,
-        characterEmotion.isAcceptableOrUnknown(
-          data['character_emotion']!,
-          _characterEmotionMeta,
-        ),
-      );
+      context.handle(_characterEmotionMeta, characterEmotion.isAcceptableOrUnknown(data['character_emotion']!, _characterEmotionMeta));
     }
     if (data.containsKey('emotion_intensity')) {
-      context.handle(
-        _emotionIntensityMeta,
-        emotionIntensity.isAcceptableOrUnknown(
-          data['emotion_intensity']!,
-          _emotionIntensityMeta,
-        ),
-      );
+      context.handle(_emotionIntensityMeta, emotionIntensity.isAcceptableOrUnknown(data['emotion_intensity']!, _emotionIntensityMeta));
     }
     if (data.containsKey('emotion_cause')) {
-      context.handle(
-        _emotionCauseMeta,
-        emotionCause.isAcceptableOrUnknown(
-          data['emotion_cause']!,
-          _emotionCauseMeta,
-        ),
-      );
+      context.handle(_emotionCauseMeta, emotionCause.isAcceptableOrUnknown(data['emotion_cause']!, _emotionCauseMeta));
     }
     if (data.containsKey('emotion_held_turns')) {
-      context.handle(
-        _emotionHeldTurnsMeta,
-        emotionHeldTurns.isAcceptableOrUnknown(
-          data['emotion_held_turns']!,
-          _emotionHeldTurnsMeta,
-        ),
-      );
+      context.handle(_emotionHeldTurnsMeta, emotionHeldTurns.isAcceptableOrUnknown(data['emotion_held_turns']!, _emotionHeldTurnsMeta));
     }
     if (data.containsKey('time_of_day')) {
-      context.handle(
-        _timeOfDayMeta,
-        timeOfDay.isAcceptableOrUnknown(data['time_of_day']!, _timeOfDayMeta),
-      );
+      context.handle(_timeOfDayMeta, timeOfDay.isAcceptableOrUnknown(data['time_of_day']!, _timeOfDayMeta));
     }
     if (data.containsKey('day_count')) {
-      context.handle(
-        _dayCountMeta,
-        dayCount.isAcceptableOrUnknown(data['day_count']!, _dayCountMeta),
-      );
+      context.handle(_dayCountMeta, dayCount.isAcceptableOrUnknown(data['day_count']!, _dayCountMeta));
     }
     if (data.containsKey('start_day_of_week')) {
-      context.handle(
-        _startDayOfWeekMeta,
-        startDayOfWeek.isAcceptableOrUnknown(
-          data['start_day_of_week']!,
-          _startDayOfWeekMeta,
-        ),
-      );
+      context.handle(_startDayOfWeekMeta, startDayOfWeek.isAcceptableOrUnknown(data['start_day_of_week']!, _startDayOfWeekMeta));
     }
     if (data.containsKey('story_clock')) {
-      context.handle(
-        _storyClockMeta,
-        storyClock.isAcceptableOrUnknown(data['story_clock']!, _storyClockMeta),
-      );
+      context.handle(_storyClockMeta, storyClock.isAcceptableOrUnknown(data['story_clock']!, _storyClockMeta));
     }
     if (data.containsKey('story_start_date')) {
-      context.handle(
-        _storyStartDateMeta,
-        storyStartDate.isAcceptableOrUnknown(
-          data['story_start_date']!,
-          _storyStartDateMeta,
-        ),
-      );
+      context.handle(_storyStartDateMeta, storyStartDate.isAcceptableOrUnknown(data['story_start_date']!, _storyStartDateMeta));
     }
     if (data.containsKey('nsfw_cooldown_enabled')) {
-      context.handle(
-        _nsfwCooldownEnabledMeta,
-        nsfwCooldownEnabled.isAcceptableOrUnknown(
-          data['nsfw_cooldown_enabled']!,
-          _nsfwCooldownEnabledMeta,
-        ),
-      );
+      context.handle(_nsfwCooldownEnabledMeta, nsfwCooldownEnabled.isAcceptableOrUnknown(data['nsfw_cooldown_enabled']!, _nsfwCooldownEnabledMeta));
     }
     if (data.containsKey('passage_of_time_enabled')) {
-      context.handle(
-        _passageOfTimeEnabledMeta,
-        passageOfTimeEnabled.isAcceptableOrUnknown(
-          data['passage_of_time_enabled']!,
-          _passageOfTimeEnabledMeta,
-        ),
-      );
+      context.handle(_passageOfTimeEnabledMeta, passageOfTimeEnabled.isAcceptableOrUnknown(data['passage_of_time_enabled']!, _passageOfTimeEnabledMeta));
     }
     if (data.containsKey('passage_of_time_gate_migrated')) {
       context.handle(
         _passageOfTimeGateMigratedMeta,
-        passageOfTimeGateMigrated.isAcceptableOrUnknown(
-          data['passage_of_time_gate_migrated']!,
-          _passageOfTimeGateMigratedMeta,
-        ),
+        passageOfTimeGateMigrated.isAcceptableOrUnknown(data['passage_of_time_gate_migrated']!, _passageOfTimeGateMigratedMeta),
       );
     }
     if (data.containsKey('arousal_level')) {
-      context.handle(
-        _arousalLevelMeta,
-        arousalLevel.isAcceptableOrUnknown(
-          data['arousal_level']!,
-          _arousalLevelMeta,
-        ),
-      );
+      context.handle(_arousalLevelMeta, arousalLevel.isAcceptableOrUnknown(data['arousal_level']!, _arousalLevelMeta));
     }
     if (data.containsKey('heat_level')) {
-      context.handle(
-        _heatLevelMeta,
-        heatLevel.isAcceptableOrUnknown(data['heat_level']!, _heatLevelMeta),
-      );
+      context.handle(_heatLevelMeta, heatLevel.isAcceptableOrUnknown(data['heat_level']!, _heatLevelMeta));
     }
     if (data.containsKey('cooldown_turns_remaining')) {
-      context.handle(
-        _cooldownTurnsRemainingMeta,
-        cooldownTurnsRemaining.isAcceptableOrUnknown(
-          data['cooldown_turns_remaining']!,
-          _cooldownTurnsRemainingMeta,
-        ),
-      );
+      context.handle(_cooldownTurnsRemainingMeta, cooldownTurnsRemaining.isAcceptableOrUnknown(data['cooldown_turns_remaining']!, _cooldownTurnsRemainingMeta));
     }
     if (data.containsKey('cooldown_turns_total')) {
-      context.handle(
-        _cooldownTurnsTotalMeta,
-        cooldownTurnsTotal.isAcceptableOrUnknown(
-          data['cooldown_turns_total']!,
-          _cooldownTurnsTotalMeta,
-        ),
-      );
+      context.handle(_cooldownTurnsTotalMeta, cooldownTurnsTotal.isAcceptableOrUnknown(data['cooldown_turns_total']!, _cooldownTurnsTotalMeta));
     }
     if (data.containsKey('refractory_minutes_remaining')) {
       context.handle(
         _refractoryMinutesRemainingMeta,
-        refractoryMinutesRemaining.isAcceptableOrUnknown(
-          data['refractory_minutes_remaining']!,
-          _refractoryMinutesRemainingMeta,
-        ),
+        refractoryMinutesRemaining.isAcceptableOrUnknown(data['refractory_minutes_remaining']!, _refractoryMinutesRemainingMeta),
       );
     }
     if (data.containsKey('refractory_minutes_total')) {
-      context.handle(
-        _refractoryMinutesTotalMeta,
-        refractoryMinutesTotal.isAcceptableOrUnknown(
-          data['refractory_minutes_total']!,
-          _refractoryMinutesTotalMeta,
-        ),
-      );
+      context.handle(_refractoryMinutesTotalMeta, refractoryMinutesTotal.isAcceptableOrUnknown(data['refractory_minutes_total']!, _refractoryMinutesTotalMeta));
     }
     if (data.containsKey('refractory_opened')) {
-      context.handle(
-        _refractoryOpenedMeta,
-        refractoryOpened.isAcceptableOrUnknown(
-          data['refractory_opened']!,
-          _refractoryOpenedMeta,
-        ),
-      );
+      context.handle(_refractoryOpenedMeta, refractoryOpened.isAcceptableOrUnknown(data['refractory_opened']!, _refractoryOpenedMeta));
     }
     if (data.containsKey('refractory_soft')) {
-      context.handle(
-        _refractorySoftMeta,
-        refractorySoft.isAcceptableOrUnknown(
-          data['refractory_soft']!,
-          _refractorySoftMeta,
-        ),
-      );
+      context.handle(_refractorySoftMeta, refractorySoft.isAcceptableOrUnknown(data['refractory_soft']!, _refractorySoftMeta));
     }
     if (data.containsKey('refractory_peaks')) {
-      context.handle(
-        _refractoryPeaksMeta,
-        refractoryPeaks.isAcceptableOrUnknown(
-          data['refractory_peaks']!,
-          _refractoryPeaksMeta,
-        ),
-      );
+      context.handle(_refractoryPeaksMeta, refractoryPeaks.isAcceptableOrUnknown(data['refractory_peaks']!, _refractoryPeaksMeta));
     }
     if (data.containsKey('refractory_tail_minutes')) {
-      context.handle(
-        _refractoryTailMinutesMeta,
-        refractoryTailMinutes.isAcceptableOrUnknown(
-          data['refractory_tail_minutes']!,
-          _refractoryTailMinutesMeta,
-        ),
-      );
+      context.handle(_refractoryTailMinutesMeta, refractoryTailMinutes.isAcceptableOrUnknown(data['refractory_tail_minutes']!, _refractoryTailMinutesMeta));
     }
     if (data.containsKey('refractory_tail_total')) {
-      context.handle(
-        _refractoryTailTotalMeta,
-        refractoryTailTotal.isAcceptableOrUnknown(
-          data['refractory_tail_total']!,
-          _refractoryTailTotalMeta,
-        ),
-      );
+      context.handle(_refractoryTailTotalMeta, refractoryTailTotal.isAcceptableOrUnknown(data['refractory_tail_total']!, _refractoryTailTotalMeta));
     }
     if (data.containsKey('trust_level')) {
-      context.handle(
-        _trustLevelMeta,
-        trustLevel.isAcceptableOrUnknown(data['trust_level']!, _trustLevelMeta),
-      );
+      context.handle(_trustLevelMeta, trustLevel.isAcceptableOrUnknown(data['trust_level']!, _trustLevelMeta));
     }
     if (data.containsKey('active_fixation')) {
-      context.handle(
-        _activeFixationMeta,
-        activeFixation.isAcceptableOrUnknown(
-          data['active_fixation']!,
-          _activeFixationMeta,
-        ),
-      );
+      context.handle(_activeFixationMeta, activeFixation.isAcceptableOrUnknown(data['active_fixation']!, _activeFixationMeta));
     }
     if (data.containsKey('fixation_lifespan')) {
-      context.handle(
-        _fixationLifespanMeta,
-        fixationLifespan.isAcceptableOrUnknown(
-          data['fixation_lifespan']!,
-          _fixationLifespanMeta,
-        ),
-      );
+      context.handle(_fixationLifespanMeta, fixationLifespan.isAcceptableOrUnknown(data['fixation_lifespan']!, _fixationLifespanMeta));
     }
     if (data.containsKey('spatial_stance')) {
-      context.handle(
-        _spatialStanceMeta,
-        spatialStance.isAcceptableOrUnknown(
-          data['spatial_stance']!,
-          _spatialStanceMeta,
-        ),
-      );
+      context.handle(_spatialStanceMeta, spatialStance.isAcceptableOrUnknown(data['spatial_stance']!, _spatialStanceMeta));
     }
     if (data.containsKey('with_user')) {
-      context.handle(
-        _withUserMeta,
-        withUser.isAcceptableOrUnknown(data['with_user']!, _withUserMeta),
-      );
+      context.handle(_withUserMeta, withUser.isAcceptableOrUnknown(data['with_user']!, _withUserMeta));
     }
     if (data.containsKey('trust_repair_pending')) {
-      context.handle(
-        _trustRepairPendingMeta,
-        trustRepairPending.isAcceptableOrUnknown(
-          data['trust_repair_pending']!,
-          _trustRepairPendingMeta,
-        ),
-      );
+      context.handle(_trustRepairPendingMeta, trustRepairPending.isAcceptableOrUnknown(data['trust_repair_pending']!, _trustRepairPendingMeta));
     }
     if (data.containsKey('chaos_mode_enabled')) {
-      context.handle(
-        _chaosModeEnabledMeta,
-        chaosModeEnabled.isAcceptableOrUnknown(
-          data['chaos_mode_enabled']!,
-          _chaosModeEnabledMeta,
-        ),
-      );
+      context.handle(_chaosModeEnabledMeta, chaosModeEnabled.isAcceptableOrUnknown(data['chaos_mode_enabled']!, _chaosModeEnabledMeta));
     }
     if (data.containsKey('chaos_pressure')) {
-      context.handle(
-        _chaosPressureMeta,
-        chaosPressure.isAcceptableOrUnknown(
-          data['chaos_pressure']!,
-          _chaosPressureMeta,
-        ),
-      );
+      context.handle(_chaosPressureMeta, chaosPressure.isAcceptableOrUnknown(data['chaos_pressure']!, _chaosPressureMeta));
     }
     if (data.containsKey('chaos_nsfw_enabled')) {
-      context.handle(
-        _chaosNsfwEnabledMeta,
-        chaosNsfwEnabled.isAcceptableOrUnknown(
-          data['chaos_nsfw_enabled']!,
-          _chaosNsfwEnabledMeta,
-        ),
-      );
+      context.handle(_chaosNsfwEnabledMeta, chaosNsfwEnabled.isAcceptableOrUnknown(data['chaos_nsfw_enabled']!, _chaosNsfwEnabledMeta));
     }
     if (data.containsKey('needs_sim_enabled')) {
-      context.handle(
-        _needsSimEnabledMeta,
-        needsSimEnabled.isAcceptableOrUnknown(
-          data['needs_sim_enabled']!,
-          _needsSimEnabledMeta,
-        ),
-      );
+      context.handle(_needsSimEnabledMeta, needsSimEnabled.isAcceptableOrUnknown(data['needs_sim_enabled']!, _needsSimEnabledMeta));
     }
     if (data.containsKey('needs_vector')) {
-      context.handle(
-        _needsVectorMeta,
-        needsVector.isAcceptableOrUnknown(
-          data['needs_vector']!,
-          _needsVectorMeta,
-        ),
-      );
+      context.handle(_needsVectorMeta, needsVector.isAcceptableOrUnknown(data['needs_vector']!, _needsVectorMeta));
     }
     if (data.containsKey('pockets')) {
-      context.handle(
-        _pocketsMeta,
-        pockets.isAcceptableOrUnknown(data['pockets']!, _pocketsMeta),
-      );
+      context.handle(_pocketsMeta, pockets.isAcceptableOrUnknown(data['pockets']!, _pocketsMeta));
     }
     if (data.containsKey('pockets_enabled')) {
-      context.handle(
-        _pocketsEnabledMeta,
-        pocketsEnabled.isAcceptableOrUnknown(
-          data['pockets_enabled']!,
-          _pocketsEnabledMeta,
-        ),
-      );
+      context.handle(_pocketsEnabledMeta, pocketsEnabled.isAcceptableOrUnknown(data['pockets_enabled']!, _pocketsEnabledMeta));
     }
     if (data.containsKey('today_objective_id')) {
-      context.handle(
-        _todayObjectiveIdMeta,
-        todayObjectiveId.isAcceptableOrUnknown(
-          data['today_objective_id']!,
-          _todayObjectiveIdMeta,
-        ),
-      );
+      context.handle(_todayObjectiveIdMeta, todayObjectiveId.isAcceptableOrUnknown(data['today_objective_id']!, _todayObjectiveIdMeta));
     }
     if (data.containsKey('evolved_personality')) {
-      context.handle(
-        _evolvedPersonalityMeta,
-        evolvedPersonality.isAcceptableOrUnknown(
-          data['evolved_personality']!,
-          _evolvedPersonalityMeta,
-        ),
-      );
+      context.handle(_evolvedPersonalityMeta, evolvedPersonality.isAcceptableOrUnknown(data['evolved_personality']!, _evolvedPersonalityMeta));
     }
     if (data.containsKey('evolved_scenario')) {
-      context.handle(
-        _evolvedScenarioMeta,
-        evolvedScenario.isAcceptableOrUnknown(
-          data['evolved_scenario']!,
-          _evolvedScenarioMeta,
-        ),
-      );
+      context.handle(_evolvedScenarioMeta, evolvedScenario.isAcceptableOrUnknown(data['evolved_scenario']!, _evolvedScenarioMeta));
     }
     if (data.containsKey('evolution_count')) {
-      context.handle(
-        _evolutionCountMeta,
-        evolutionCount.isAcceptableOrUnknown(
-          data['evolution_count']!,
-          _evolutionCountMeta,
-        ),
-      );
+      context.handle(_evolutionCountMeta, evolutionCount.isAcceptableOrUnknown(data['evolution_count']!, _evolutionCountMeta));
     }
     if (data.containsKey('group_evolved_personalities')) {
       context.handle(
         _groupEvolvedPersonalitiesMeta,
-        groupEvolvedPersonalities.isAcceptableOrUnknown(
-          data['group_evolved_personalities']!,
-          _groupEvolvedPersonalitiesMeta,
-        ),
+        groupEvolvedPersonalities.isAcceptableOrUnknown(data['group_evolved_personalities']!, _groupEvolvedPersonalitiesMeta),
       );
     }
     if (data.containsKey('group_evolved_scenarios')) {
-      context.handle(
-        _groupEvolvedScenariosMeta,
-        groupEvolvedScenarios.isAcceptableOrUnknown(
-          data['group_evolved_scenarios']!,
-          _groupEvolvedScenariosMeta,
-        ),
-      );
+      context.handle(_groupEvolvedScenariosMeta, groupEvolvedScenarios.isAcceptableOrUnknown(data['group_evolved_scenarios']!, _groupEvolvedScenariosMeta));
     }
     if (data.containsKey('generation_settings')) {
-      context.handle(
-        _generationSettingsMeta,
-        generationSettings.isAcceptableOrUnknown(
-          data['generation_settings']!,
-          _generationSettingsMeta,
-        ),
-      );
+      context.handle(_generationSettingsMeta, generationSettings.isAcceptableOrUnknown(data['generation_settings']!, _generationSettingsMeta));
     }
     if (data.containsKey('user_persona_id')) {
-      context.handle(
-        _userPersonaIdMeta,
-        userPersonaId.isAcceptableOrUnknown(
-          data['user_persona_id']!,
-          _userPersonaIdMeta,
-        ),
-      );
+      context.handle(_userPersonaIdMeta, userPersonaId.isAcceptableOrUnknown(data['user_persona_id']!, _userPersonaIdMeta));
     }
     if (data.containsKey('selected_look_avatar_id')) {
-      context.handle(
-        _selectedLookAvatarIdMeta,
-        selectedLookAvatarId.isAcceptableOrUnknown(
-          data['selected_look_avatar_id']!,
-          _selectedLookAvatarIdMeta,
-        ),
-      );
+      context.handle(_selectedLookAvatarIdMeta, selectedLookAvatarId.isAcceptableOrUnknown(data['selected_look_avatar_id']!, _selectedLookAvatarIdMeta));
     }
     if (data.containsKey('theme_overrides')) {
-      context.handle(
-        _themeOverridesMeta,
-        themeOverrides.isAcceptableOrUnknown(
-          data['theme_overrides']!,
-          _themeOverridesMeta,
-        ),
-      );
+      context.handle(_themeOverridesMeta, themeOverrides.isAcceptableOrUnknown(data['theme_overrides']!, _themeOverridesMeta));
     }
     if (data.containsKey('context_budget_json')) {
-      context.handle(
-        _contextBudgetJsonMeta,
-        contextBudgetJson.isAcceptableOrUnknown(
-          data['context_budget_json']!,
-          _contextBudgetJsonMeta,
-        ),
-      );
+      context.handle(_contextBudgetJsonMeta, contextBudgetJson.isAcceptableOrUnknown(data['context_budget_json']!, _contextBudgetJsonMeta));
     }
     if (data.containsKey('composer_draft')) {
-      context.handle(
-        _composerDraftMeta,
-        composerDraft.isAcceptableOrUnknown(
-          data['composer_draft']!,
-          _composerDraftMeta,
-        ),
-      );
+      context.handle(_composerDraftMeta, composerDraft.isAcceptableOrUnknown(data['composer_draft']!, _composerDraftMeta));
     }
     if (data.containsKey('objectives_enabled')) {
-      context.handle(
-        _objectivesEnabledMeta,
-        objectivesEnabled.isAcceptableOrUnknown(
-          data['objectives_enabled']!,
-          _objectivesEnabledMeta,
-        ),
-      );
+      context.handle(_objectivesEnabledMeta, objectivesEnabled.isAcceptableOrUnknown(data['objectives_enabled']!, _objectivesEnabledMeta));
     }
     if (data.containsKey('group_realism_state')) {
-      context.handle(
-        _groupRealismStateMeta,
-        groupRealismState.isAcceptableOrUnknown(
-          data['group_realism_state']!,
-          _groupRealismStateMeta,
-        ),
-      );
+      context.handle(_groupRealismStateMeta, groupRealismState.isAcceptableOrUnknown(data['group_realism_state']!, _groupRealismStateMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -3036,310 +2119,82 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
   Session map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Session(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      ),
-      groupId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_id'],
-      ),
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      ),
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      ),
-      authorNote: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}author_note'],
-      )!,
-      authorNoteDepth: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}author_note_depth'],
-      )!,
-      authorNoteEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}author_note_enabled'],
-      )!,
-      summary: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}summary'],
-      ),
-      summaryLastIndex: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}summary_last_index'],
-      ),
-      worldsInitialized: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}worlds_initialized'],
-      )!,
-      parentSession: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}parent_session'],
-      ),
-      forkIndex: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fork_index'],
-      ),
-      affectionScore: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}affection_score'],
-      )!,
-      relationshipTier: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}relationship_tier'],
-      )!,
-      longTermScore: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}long_term_score'],
-      )!,
-      longTermTier: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}long_term_tier'],
-      )!,
-      turnsSinceLongTermCheck: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}turns_since_long_term_check'],
-      )!,
-      shortTermDeltasSummary: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}short_term_deltas_summary'],
-      )!,
-      realismEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}realism_enabled'],
-      )!,
-      bbEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}bb_enabled'],
-      )!,
-      shortTermMood: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}short_term_mood'],
-      )!,
-      moodDecayCounter: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}mood_decay_counter'],
-      )!,
-      characterEmotion: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_emotion'],
-      )!,
-      emotionIntensity: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}emotion_intensity'],
-      )!,
-      emotionCause: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}emotion_cause'],
-      )!,
-      emotionHeldTurns: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}emotion_held_turns'],
-      )!,
-      timeOfDay: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}time_of_day'],
-      )!,
-      dayCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}day_count'],
-      )!,
-      startDayOfWeek: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}start_day_of_week'],
-      )!,
-      storyClock: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}story_clock'],
-      ),
-      storyStartDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}story_start_date'],
-      ),
-      nsfwCooldownEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}nsfw_cooldown_enabled'],
-      )!,
-      passageOfTimeEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}passage_of_time_enabled'],
-      )!,
-      passageOfTimeGateMigrated: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}passage_of_time_gate_migrated'],
-      )!,
-      arousalLevel: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}arousal_level'],
-      )!,
-      heatLevel: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}heat_level'],
-      )!,
-      cooldownTurnsRemaining: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cooldown_turns_remaining'],
-      )!,
-      cooldownTurnsTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cooldown_turns_total'],
-      )!,
-      refractoryMinutesRemaining: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}refractory_minutes_remaining'],
-      ),
-      refractoryMinutesTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}refractory_minutes_total'],
-      ),
-      refractoryOpened: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}refractory_opened'],
-      ),
-      refractorySoft: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}refractory_soft'],
-      ),
-      refractoryPeaks: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}refractory_peaks'],
-      ),
-      refractoryTailMinutes: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}refractory_tail_minutes'],
-      ),
-      refractoryTailTotal: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}refractory_tail_total'],
-      ),
-      trustLevel: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}trust_level'],
-      )!,
-      activeFixation: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}active_fixation'],
-      )!,
-      fixationLifespan: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}fixation_lifespan'],
-      )!,
-      spatialStance: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}spatial_stance'],
-      )!,
-      withUser: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}with_user'],
-      ),
-      trustRepairPending: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}trust_repair_pending'],
-      )!,
-      chaosModeEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}chaos_mode_enabled'],
-      )!,
-      chaosPressure: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}chaos_pressure'],
-      )!,
-      chaosNsfwEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}chaos_nsfw_enabled'],
-      )!,
-      needsSimEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}needs_sim_enabled'],
-      )!,
-      needsVector: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}needs_vector'],
-      ),
-      pockets: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}pockets'],
-      ),
-      pocketsEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}pockets_enabled'],
-      ),
-      todayObjectiveId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}today_objective_id'],
-      ),
-      evolvedPersonality: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}evolved_personality'],
-      )!,
-      evolvedScenario: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}evolved_scenario'],
-      )!,
-      evolutionCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}evolution_count'],
-      )!,
-      groupEvolvedPersonalities: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_evolved_personalities'],
-      )!,
-      groupEvolvedScenarios: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_evolved_scenarios'],
-      )!,
-      generationSettings: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}generation_settings'],
-      ),
-      userPersonaId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}user_persona_id'],
-      ),
-      selectedLookAvatarId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}selected_look_avatar_id'],
-      ),
-      themeOverrides: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}theme_overrides'],
-      ),
-      contextBudgetJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}context_budget_json'],
-      ),
-      composerDraft: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}composer_draft'],
-      ),
-      objectivesEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}objectives_enabled'],
-      )!,
-      groupRealismState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_realism_state'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id']),
+      groupId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_id']),
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name']),
+      description: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}description']),
+      authorNote: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}author_note'])!,
+      authorNoteDepth: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}author_note_depth'])!,
+      authorNoteEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}author_note_enabled'])!,
+      summary: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}summary']),
+      summaryLastIndex: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}summary_last_index']),
+      worldsInitialized: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}worlds_initialized'])!,
+      parentSession: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}parent_session']),
+      forkIndex: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fork_index']),
+      affectionScore: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}affection_score'])!,
+      relationshipTier: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}relationship_tier'])!,
+      longTermScore: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}long_term_score'])!,
+      longTermTier: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}long_term_tier'])!,
+      turnsSinceLongTermCheck: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}turns_since_long_term_check'])!,
+      shortTermDeltasSummary: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}short_term_deltas_summary'])!,
+      realismEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}realism_enabled'])!,
+      bbEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}bb_enabled'])!,
+      shortTermMood: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}short_term_mood'])!,
+      moodDecayCounter: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}mood_decay_counter'])!,
+      characterEmotion: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_emotion'])!,
+      emotionIntensity: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_intensity'])!,
+      emotionCause: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_cause'])!,
+      emotionHeldTurns: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}emotion_held_turns'])!,
+      timeOfDay: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}time_of_day'])!,
+      dayCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}day_count'])!,
+      startDayOfWeek: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}start_day_of_week'])!,
+      storyClock: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}story_clock']),
+      storyStartDate: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}story_start_date']),
+      nsfwCooldownEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}nsfw_cooldown_enabled'])!,
+      passageOfTimeEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}passage_of_time_enabled'])!,
+      passageOfTimeGateMigrated: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}passage_of_time_gate_migrated'])!,
+      arousalLevel: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}arousal_level'])!,
+      heatLevel: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}heat_level'])!,
+      cooldownTurnsRemaining: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}cooldown_turns_remaining'])!,
+      cooldownTurnsTotal: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}cooldown_turns_total'])!,
+      refractoryMinutesRemaining: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}refractory_minutes_remaining']),
+      refractoryMinutesTotal: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}refractory_minutes_total']),
+      refractoryOpened: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}refractory_opened']),
+      refractorySoft: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}refractory_soft']),
+      refractoryPeaks: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}refractory_peaks']),
+      refractoryTailMinutes: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}refractory_tail_minutes']),
+      refractoryTailTotal: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}refractory_tail_total']),
+      trustLevel: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}trust_level'])!,
+      activeFixation: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}active_fixation'])!,
+      fixationLifespan: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}fixation_lifespan'])!,
+      spatialStance: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}spatial_stance'])!,
+      withUser: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}with_user']),
+      trustRepairPending: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}trust_repair_pending'])!,
+      chaosModeEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_mode_enabled'])!,
+      chaosPressure: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}chaos_pressure'])!,
+      chaosNsfwEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_nsfw_enabled'])!,
+      needsSimEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}needs_sim_enabled'])!,
+      needsVector: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}needs_vector']),
+      pockets: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}pockets']),
+      pocketsEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}pockets_enabled']),
+      todayObjectiveId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}today_objective_id']),
+      evolvedPersonality: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}evolved_personality'])!,
+      evolvedScenario: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}evolved_scenario'])!,
+      evolutionCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}evolution_count'])!,
+      groupEvolvedPersonalities: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_evolved_personalities'])!,
+      groupEvolvedScenarios: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_evolved_scenarios'])!,
+      generationSettings: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}generation_settings']),
+      userPersonaId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}user_persona_id']),
+      selectedLookAvatarId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}selected_look_avatar_id']),
+      themeOverrides: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}theme_overrides']),
+      contextBudgetJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}context_budget_json']),
+      composerDraft: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}composer_draft']),
+      objectivesEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}objectives_enabled'])!,
+      groupRealismState: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_realism_state'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -3361,11 +2216,6 @@ class Session extends DataClass implements Insertable<Session> {
   final String? summary;
   final int? summaryLastIndex;
 
-  /// True once this chat's world attachments have been decided — either seeded
-  /// at creation, back-filled from the character, or set by hand (including
-  /// deliberately emptied). Lets an empty list mean "the user removed them"
-  /// instead of "this chat predates the character having a world", so a
-  /// back-fill can never undo a deliberate detach.
   final bool worldsInitialized;
   final String? parentSession;
   final int? forkIndex;
@@ -3391,39 +2241,22 @@ class Session extends DataClass implements Insertable<Session> {
   final bool nsfwCooldownEnabled;
   final bool passageOfTimeEnabled;
 
-  /// v53 — leftover `passage_of_time_enabled` is storage only. Porch
-  /// Life `passageOfTimeDefault` is the live gate. First hydrate after
-  /// this column exists logs the leftover once and sets this true so
-  /// we stop rewriting it as if it were a gate.
   final bool passageOfTimeGateMigrated;
   final int arousalLevel;
 
-  /// Heat, closeness to release, 0–100 (docs/design/heat-meter.md). v74.
   final int heatLevel;
   final int cooldownTurnsRemaining;
   final int cooldownTurnsTotal;
 
-  /// v55 — the refractory in story minutes (cooldown_turns_* above are no
-  /// longer written). Nullable, no default: NULL marks a row from before
-  /// minutes, whose turns the load reads once as turns × 15.
   final int? refractoryMinutesRemaining;
   final int? refractoryMinutesTotal;
 
-  /// v55 — the opening afterglow turn has been spoken. NULL as above.
   final bool? refractoryOpened;
 
-  /// v59 — the soft gate (recovery overhaul PR 3): this body recovers
-  /// through a tenderness window. NULL reads a hard lock, so every existing
-  /// row means exactly what it means today.
   final bool? refractorySoft;
 
-  /// v59 — peak stamps as JSON text ("[5,0]": story minutes since each
-  /// peak, oldest first). NULL or empty means no peaks inside the hour.
   final String? refractoryPeaks;
 
-  /// v60 — the warmth tail (PR 4): minutes still owed and the length it
-  /// was seeded at, frozen while a body runs. NULL = no tail, so a row
-  /// saved before it stays byte-identical.
   final int? refractoryTailMinutes;
   final int? refractoryTailTotal;
   final int trustLevel;
@@ -3431,8 +2264,6 @@ class Session extends DataClass implements Insertable<Session> {
   final int fixationLifespan;
   final String spatialStance;
 
-  /// v49 — 1:1 glance bit. NULL = unknown (keyword fallback).
-  /// Group members keep theirs in group_realism_state.
   final bool? withUser;
   final bool trustRepairPending;
   final bool chaosModeEnabled;
@@ -3441,38 +2272,10 @@ class Session extends DataClass implements Insertable<Session> {
   final bool needsSimEnabled;
   final String? needsVector;
 
-  /// v47 — the 1:1 speaker's Pockets record, as `{worn: [...], carrying: [...]}`.
-  ///
-  /// The mirror of [needsVector], and it exists for the same reason. Group
-  /// chats persist their per-member pockets inside `group_realism_state`, so
-  /// they always survived a reload; a 1:1 chat had NO home for the record at
-  /// all. It lived in memory, snapshotted into each message's `realism_state`
-  /// — but that snapshot is only restored on regen, swipe and delete, never on
-  /// session load. So closing a 1:1 chat and reopening it emptied their pockets,
-  /// while the feature's own description promised the opposite. Straight
-  /// 1:1-vs-group parity break.
-  ///
-  /// Nullable with no default: NULL means "nothing recorded", which is the
-  /// honest value both for every chat that predates this column and for any
-  /// chat where Pockets is switched off.
   final String? pockets;
 
-  /// v64 — this 1:1 chat's own Pockets & Wardrobe switch
-  /// (docs/design/pockets-wardrobe-chat-toggle.md). Before it, the feature
-  /// answered a global Porch Life switch ANDed with a per-character card
-  /// flag, so there was no per-chat control. Nullable, no default: NULL
-  /// means the chat predates the column, and the first load derives it once
-  /// from the card flag (maintainer ruling D1) then persists it. Group chats
-  /// keep their per-member switches inside `group_realism_state` and leave
-  /// this NULL.
   final bool? pocketsEnabled;
 
-  /// v48 — the live Today side-quest row for this chat, or null if none.
-  ///
-  /// Shape is not enough: a user-typed secondary is also isPrimary false,
-  /// tasks [], servedAmbition null. Persist the id so reload rebinds this
-  /// row and never guesses among secondaries. Nullable, no default: every
-  /// chat older than the column has no Today hold.
   final String? todayObjectiveId;
   final String evolvedPersonality;
   final String evolvedScenario;
@@ -3482,34 +2285,15 @@ class Session extends DataClass implements Insertable<Session> {
   final String? generationSettings;
   final String? userPersonaId;
 
-  /// The gallery "look" (avatar) selected for THIS chat, or null → show the
-  /// character's library face (`imagePath`). Per-chat selection over the global
-  /// look collection. Nullable + additive.
   final String? selectedLookAvatarId;
 
-  /// Per-chat theme overrides JSON. Was repair-only until 2026-08-04 — fresh
-  /// createAll() DBs (unit tests) lacked it. No schemaVersion bump: live DBs
-  /// get it from the always-on repair before open() returns. Raw-SQL access.
   final String? themeOverrides;
   final String? contextBudgetJson;
 
-  /// v65 — a half-typed message the user left in the composer when they
-  /// closed the chat, so reopening it offers the line back. NULL = no
-  /// draft. Raw-SQL access (same pattern as [themeOverrides]); the draft
-  /// is never part of a prompt, only of the message box.
   final String? composerDraft;
 
-  /// Per-chat Objectives switch (v45). Defaults TRUE because objectives have
-  /// always run unconditionally — every existing row must keep behaving
-  /// exactly as it did, so the migration's default is the no-op value.
-  /// AND-gated against the global `objectivesEnabled` the same way
-  /// [needsSimEnabled] is gated against `needsSimDefault`.
   final bool objectivesEnabled;
 
-  /// Live per-character realism/needs state for group sessions.
-  /// JSON map: { charId: { emotion, needs, affection, trust, fixation, relationships, ... } }
-  /// Replaces the old hidden __group_state__ checkpoint message system (clean break in v30).
-  /// Only populated for sessions where groupId is not null.
   final String groupRealismState;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -3649,17 +2433,13 @@ class Session extends DataClass implements Insertable<Session> {
     }
     map['nsfw_cooldown_enabled'] = Variable<bool>(nsfwCooldownEnabled);
     map['passage_of_time_enabled'] = Variable<bool>(passageOfTimeEnabled);
-    map['passage_of_time_gate_migrated'] = Variable<bool>(
-      passageOfTimeGateMigrated,
-    );
+    map['passage_of_time_gate_migrated'] = Variable<bool>(passageOfTimeGateMigrated);
     map['arousal_level'] = Variable<int>(arousalLevel);
     map['heat_level'] = Variable<int>(heatLevel);
     map['cooldown_turns_remaining'] = Variable<int>(cooldownTurnsRemaining);
     map['cooldown_turns_total'] = Variable<int>(cooldownTurnsTotal);
     if (!nullToAbsent || refractoryMinutesRemaining != null) {
-      map['refractory_minutes_remaining'] = Variable<int>(
-        refractoryMinutesRemaining,
-      );
+      map['refractory_minutes_remaining'] = Variable<int>(refractoryMinutesRemaining);
     }
     if (!nullToAbsent || refractoryMinutesTotal != null) {
       map['refractory_minutes_total'] = Variable<int>(refractoryMinutesTotal);
@@ -3706,9 +2486,7 @@ class Session extends DataClass implements Insertable<Session> {
     map['evolved_personality'] = Variable<String>(evolvedPersonality);
     map['evolved_scenario'] = Variable<String>(evolvedScenario);
     map['evolution_count'] = Variable<int>(evolutionCount);
-    map['group_evolved_personalities'] = Variable<String>(
-      groupEvolvedPersonalities,
-    );
+    map['group_evolved_personalities'] = Variable<String>(groupEvolvedPersonalities);
     map['group_evolved_scenarios'] = Variable<String>(groupEvolvedScenarios);
     if (!nullToAbsent || generationSettings != null) {
       map['generation_settings'] = Variable<String>(generationSettings);
@@ -3741,32 +2519,18 @@ class Session extends DataClass implements Insertable<Session> {
   SessionsCompanion toCompanion(bool nullToAbsent) {
     return SessionsCompanion(
       id: Value(id),
-      characterId: characterId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(characterId),
-      groupId: groupId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(groupId),
+      characterId: characterId == null && nullToAbsent ? const Value.absent() : Value(characterId),
+      groupId: groupId == null && nullToAbsent ? const Value.absent() : Value(groupId),
       name: name == null && nullToAbsent ? const Value.absent() : Value(name),
-      description: description == null && nullToAbsent
-          ? const Value.absent()
-          : Value(description),
+      description: description == null && nullToAbsent ? const Value.absent() : Value(description),
       authorNote: Value(authorNote),
       authorNoteDepth: Value(authorNoteDepth),
       authorNoteEnabled: Value(authorNoteEnabled),
-      summary: summary == null && nullToAbsent
-          ? const Value.absent()
-          : Value(summary),
-      summaryLastIndex: summaryLastIndex == null && nullToAbsent
-          ? const Value.absent()
-          : Value(summaryLastIndex),
+      summary: summary == null && nullToAbsent ? const Value.absent() : Value(summary),
+      summaryLastIndex: summaryLastIndex == null && nullToAbsent ? const Value.absent() : Value(summaryLastIndex),
       worldsInitialized: Value(worldsInitialized),
-      parentSession: parentSession == null && nullToAbsent
-          ? const Value.absent()
-          : Value(parentSession),
-      forkIndex: forkIndex == null && nullToAbsent
-          ? const Value.absent()
-          : Value(forkIndex),
+      parentSession: parentSession == null && nullToAbsent ? const Value.absent() : Value(parentSession),
+      forkIndex: forkIndex == null && nullToAbsent ? const Value.absent() : Value(forkIndex),
       affectionScore: Value(affectionScore),
       relationshipTier: Value(relationshipTier),
       longTermScore: Value(longTermScore),
@@ -3784,12 +2548,8 @@ class Session extends DataClass implements Insertable<Session> {
       timeOfDay: Value(timeOfDay),
       dayCount: Value(dayCount),
       startDayOfWeek: Value(startDayOfWeek),
-      storyClock: storyClock == null && nullToAbsent
-          ? const Value.absent()
-          : Value(storyClock),
-      storyStartDate: storyStartDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(storyStartDate),
+      storyClock: storyClock == null && nullToAbsent ? const Value.absent() : Value(storyClock),
+      storyStartDate: storyStartDate == null && nullToAbsent ? const Value.absent() : Value(storyStartDate),
       nsfwCooldownEnabled: Value(nsfwCooldownEnabled),
       passageOfTimeEnabled: Value(passageOfTimeEnabled),
       passageOfTimeGateMigrated: Value(passageOfTimeGateMigrated),
@@ -3797,89 +2557,47 @@ class Session extends DataClass implements Insertable<Session> {
       heatLevel: Value(heatLevel),
       cooldownTurnsRemaining: Value(cooldownTurnsRemaining),
       cooldownTurnsTotal: Value(cooldownTurnsTotal),
-      refractoryMinutesRemaining:
-          refractoryMinutesRemaining == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryMinutesRemaining),
-      refractoryMinutesTotal: refractoryMinutesTotal == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryMinutesTotal),
-      refractoryOpened: refractoryOpened == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryOpened),
-      refractorySoft: refractorySoft == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractorySoft),
-      refractoryPeaks: refractoryPeaks == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryPeaks),
-      refractoryTailMinutes: refractoryTailMinutes == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryTailMinutes),
-      refractoryTailTotal: refractoryTailTotal == null && nullToAbsent
-          ? const Value.absent()
-          : Value(refractoryTailTotal),
+      refractoryMinutesRemaining: refractoryMinutesRemaining == null && nullToAbsent ? const Value.absent() : Value(refractoryMinutesRemaining),
+      refractoryMinutesTotal: refractoryMinutesTotal == null && nullToAbsent ? const Value.absent() : Value(refractoryMinutesTotal),
+      refractoryOpened: refractoryOpened == null && nullToAbsent ? const Value.absent() : Value(refractoryOpened),
+      refractorySoft: refractorySoft == null && nullToAbsent ? const Value.absent() : Value(refractorySoft),
+      refractoryPeaks: refractoryPeaks == null && nullToAbsent ? const Value.absent() : Value(refractoryPeaks),
+      refractoryTailMinutes: refractoryTailMinutes == null && nullToAbsent ? const Value.absent() : Value(refractoryTailMinutes),
+      refractoryTailTotal: refractoryTailTotal == null && nullToAbsent ? const Value.absent() : Value(refractoryTailTotal),
       trustLevel: Value(trustLevel),
       activeFixation: Value(activeFixation),
       fixationLifespan: Value(fixationLifespan),
       spatialStance: Value(spatialStance),
-      withUser: withUser == null && nullToAbsent
-          ? const Value.absent()
-          : Value(withUser),
+      withUser: withUser == null && nullToAbsent ? const Value.absent() : Value(withUser),
       trustRepairPending: Value(trustRepairPending),
       chaosModeEnabled: Value(chaosModeEnabled),
       chaosPressure: Value(chaosPressure),
       chaosNsfwEnabled: Value(chaosNsfwEnabled),
       needsSimEnabled: Value(needsSimEnabled),
-      needsVector: needsVector == null && nullToAbsent
-          ? const Value.absent()
-          : Value(needsVector),
-      pockets: pockets == null && nullToAbsent
-          ? const Value.absent()
-          : Value(pockets),
-      pocketsEnabled: pocketsEnabled == null && nullToAbsent
-          ? const Value.absent()
-          : Value(pocketsEnabled),
-      todayObjectiveId: todayObjectiveId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(todayObjectiveId),
+      needsVector: needsVector == null && nullToAbsent ? const Value.absent() : Value(needsVector),
+      pockets: pockets == null && nullToAbsent ? const Value.absent() : Value(pockets),
+      pocketsEnabled: pocketsEnabled == null && nullToAbsent ? const Value.absent() : Value(pocketsEnabled),
+      todayObjectiveId: todayObjectiveId == null && nullToAbsent ? const Value.absent() : Value(todayObjectiveId),
       evolvedPersonality: Value(evolvedPersonality),
       evolvedScenario: Value(evolvedScenario),
       evolutionCount: Value(evolutionCount),
       groupEvolvedPersonalities: Value(groupEvolvedPersonalities),
       groupEvolvedScenarios: Value(groupEvolvedScenarios),
-      generationSettings: generationSettings == null && nullToAbsent
-          ? const Value.absent()
-          : Value(generationSettings),
-      userPersonaId: userPersonaId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(userPersonaId),
-      selectedLookAvatarId: selectedLookAvatarId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(selectedLookAvatarId),
-      themeOverrides: themeOverrides == null && nullToAbsent
-          ? const Value.absent()
-          : Value(themeOverrides),
-      contextBudgetJson: contextBudgetJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(contextBudgetJson),
-      composerDraft: composerDraft == null && nullToAbsent
-          ? const Value.absent()
-          : Value(composerDraft),
+      generationSettings: generationSettings == null && nullToAbsent ? const Value.absent() : Value(generationSettings),
+      userPersonaId: userPersonaId == null && nullToAbsent ? const Value.absent() : Value(userPersonaId),
+      selectedLookAvatarId: selectedLookAvatarId == null && nullToAbsent ? const Value.absent() : Value(selectedLookAvatarId),
+      themeOverrides: themeOverrides == null && nullToAbsent ? const Value.absent() : Value(themeOverrides),
+      contextBudgetJson: contextBudgetJson == null && nullToAbsent ? const Value.absent() : Value(contextBudgetJson),
+      composerDraft: composerDraft == null && nullToAbsent ? const Value.absent() : Value(composerDraft),
       objectivesEnabled: Value(objectivesEnabled),
       groupRealismState: Value(groupRealismState),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory Session.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Session.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Session(
       id: serializer.fromJson<String>(json['id']),
@@ -3899,12 +2617,8 @@ class Session extends DataClass implements Insertable<Session> {
       relationshipTier: serializer.fromJson<int>(json['relationshipTier']),
       longTermScore: serializer.fromJson<int>(json['longTermScore']),
       longTermTier: serializer.fromJson<int>(json['longTermTier']),
-      turnsSinceLongTermCheck: serializer.fromJson<int>(
-        json['turnsSinceLongTermCheck'],
-      ),
-      shortTermDeltasSummary: serializer.fromJson<int>(
-        json['shortTermDeltasSummary'],
-      ),
+      turnsSinceLongTermCheck: serializer.fromJson<int>(json['turnsSinceLongTermCheck']),
+      shortTermDeltasSummary: serializer.fromJson<int>(json['shortTermDeltasSummary']),
       realismEnabled: serializer.fromJson<bool>(json['realismEnabled']),
       bbEnabled: serializer.fromJson<bool>(json['bbEnabled']),
       shortTermMood: serializer.fromJson<int>(json['shortTermMood']),
@@ -3918,36 +2632,20 @@ class Session extends DataClass implements Insertable<Session> {
       startDayOfWeek: serializer.fromJson<int>(json['startDayOfWeek']),
       storyClock: serializer.fromJson<String?>(json['storyClock']),
       storyStartDate: serializer.fromJson<String?>(json['storyStartDate']),
-      nsfwCooldownEnabled: serializer.fromJson<bool>(
-        json['nsfwCooldownEnabled'],
-      ),
-      passageOfTimeEnabled: serializer.fromJson<bool>(
-        json['passageOfTimeEnabled'],
-      ),
-      passageOfTimeGateMigrated: serializer.fromJson<bool>(
-        json['passageOfTimeGateMigrated'],
-      ),
+      nsfwCooldownEnabled: serializer.fromJson<bool>(json['nsfwCooldownEnabled']),
+      passageOfTimeEnabled: serializer.fromJson<bool>(json['passageOfTimeEnabled']),
+      passageOfTimeGateMigrated: serializer.fromJson<bool>(json['passageOfTimeGateMigrated']),
       arousalLevel: serializer.fromJson<int>(json['arousalLevel']),
       heatLevel: serializer.fromJson<int>(json['heatLevel']),
-      cooldownTurnsRemaining: serializer.fromJson<int>(
-        json['cooldownTurnsRemaining'],
-      ),
+      cooldownTurnsRemaining: serializer.fromJson<int>(json['cooldownTurnsRemaining']),
       cooldownTurnsTotal: serializer.fromJson<int>(json['cooldownTurnsTotal']),
-      refractoryMinutesRemaining: serializer.fromJson<int?>(
-        json['refractoryMinutesRemaining'],
-      ),
-      refractoryMinutesTotal: serializer.fromJson<int?>(
-        json['refractoryMinutesTotal'],
-      ),
+      refractoryMinutesRemaining: serializer.fromJson<int?>(json['refractoryMinutesRemaining']),
+      refractoryMinutesTotal: serializer.fromJson<int?>(json['refractoryMinutesTotal']),
       refractoryOpened: serializer.fromJson<bool?>(json['refractoryOpened']),
       refractorySoft: serializer.fromJson<bool?>(json['refractorySoft']),
       refractoryPeaks: serializer.fromJson<String?>(json['refractoryPeaks']),
-      refractoryTailMinutes: serializer.fromJson<int?>(
-        json['refractoryTailMinutes'],
-      ),
-      refractoryTailTotal: serializer.fromJson<int?>(
-        json['refractoryTailTotal'],
-      ),
+      refractoryTailMinutes: serializer.fromJson<int?>(json['refractoryTailMinutes']),
+      refractoryTailTotal: serializer.fromJson<int?>(json['refractoryTailTotal']),
       trustLevel: serializer.fromJson<int>(json['trustLevel']),
       activeFixation: serializer.fromJson<String>(json['activeFixation']),
       fixationLifespan: serializer.fromJson<int>(json['fixationLifespan']),
@@ -3962,28 +2660,16 @@ class Session extends DataClass implements Insertable<Session> {
       pockets: serializer.fromJson<String?>(json['pockets']),
       pocketsEnabled: serializer.fromJson<bool?>(json['pocketsEnabled']),
       todayObjectiveId: serializer.fromJson<String?>(json['todayObjectiveId']),
-      evolvedPersonality: serializer.fromJson<String>(
-        json['evolvedPersonality'],
-      ),
+      evolvedPersonality: serializer.fromJson<String>(json['evolvedPersonality']),
       evolvedScenario: serializer.fromJson<String>(json['evolvedScenario']),
       evolutionCount: serializer.fromJson<int>(json['evolutionCount']),
-      groupEvolvedPersonalities: serializer.fromJson<String>(
-        json['groupEvolvedPersonalities'],
-      ),
-      groupEvolvedScenarios: serializer.fromJson<String>(
-        json['groupEvolvedScenarios'],
-      ),
-      generationSettings: serializer.fromJson<String?>(
-        json['generationSettings'],
-      ),
+      groupEvolvedPersonalities: serializer.fromJson<String>(json['groupEvolvedPersonalities']),
+      groupEvolvedScenarios: serializer.fromJson<String>(json['groupEvolvedScenarios']),
+      generationSettings: serializer.fromJson<String?>(json['generationSettings']),
       userPersonaId: serializer.fromJson<String?>(json['userPersonaId']),
-      selectedLookAvatarId: serializer.fromJson<String?>(
-        json['selectedLookAvatarId'],
-      ),
+      selectedLookAvatarId: serializer.fromJson<String?>(json['selectedLookAvatarId']),
       themeOverrides: serializer.fromJson<String?>(json['themeOverrides']),
-      contextBudgetJson: serializer.fromJson<String?>(
-        json['contextBudgetJson'],
-      ),
+      contextBudgetJson: serializer.fromJson<String?>(json['contextBudgetJson']),
       composerDraft: serializer.fromJson<String?>(json['composerDraft']),
       objectivesEnabled: serializer.fromJson<bool>(json['objectivesEnabled']),
       groupRealismState: serializer.fromJson<String>(json['groupRealismState']),
@@ -4013,9 +2699,7 @@ class Session extends DataClass implements Insertable<Session> {
       'relationshipTier': serializer.toJson<int>(relationshipTier),
       'longTermScore': serializer.toJson<int>(longTermScore),
       'longTermTier': serializer.toJson<int>(longTermTier),
-      'turnsSinceLongTermCheck': serializer.toJson<int>(
-        turnsSinceLongTermCheck,
-      ),
+      'turnsSinceLongTermCheck': serializer.toJson<int>(turnsSinceLongTermCheck),
       'shortTermDeltasSummary': serializer.toJson<int>(shortTermDeltasSummary),
       'realismEnabled': serializer.toJson<bool>(realismEnabled),
       'bbEnabled': serializer.toJson<bool>(bbEnabled),
@@ -4032,16 +2716,12 @@ class Session extends DataClass implements Insertable<Session> {
       'storyStartDate': serializer.toJson<String?>(storyStartDate),
       'nsfwCooldownEnabled': serializer.toJson<bool>(nsfwCooldownEnabled),
       'passageOfTimeEnabled': serializer.toJson<bool>(passageOfTimeEnabled),
-      'passageOfTimeGateMigrated': serializer.toJson<bool>(
-        passageOfTimeGateMigrated,
-      ),
+      'passageOfTimeGateMigrated': serializer.toJson<bool>(passageOfTimeGateMigrated),
       'arousalLevel': serializer.toJson<int>(arousalLevel),
       'heatLevel': serializer.toJson<int>(heatLevel),
       'cooldownTurnsRemaining': serializer.toJson<int>(cooldownTurnsRemaining),
       'cooldownTurnsTotal': serializer.toJson<int>(cooldownTurnsTotal),
-      'refractoryMinutesRemaining': serializer.toJson<int?>(
-        refractoryMinutesRemaining,
-      ),
+      'refractoryMinutesRemaining': serializer.toJson<int?>(refractoryMinutesRemaining),
       'refractoryMinutesTotal': serializer.toJson<int?>(refractoryMinutesTotal),
       'refractoryOpened': serializer.toJson<bool?>(refractoryOpened),
       'refractorySoft': serializer.toJson<bool?>(refractorySoft),
@@ -4065,9 +2745,7 @@ class Session extends DataClass implements Insertable<Session> {
       'evolvedPersonality': serializer.toJson<String>(evolvedPersonality),
       'evolvedScenario': serializer.toJson<String>(evolvedScenario),
       'evolutionCount': serializer.toJson<int>(evolutionCount),
-      'groupEvolvedPersonalities': serializer.toJson<String>(
-        groupEvolvedPersonalities,
-      ),
+      'groupEvolvedPersonalities': serializer.toJson<String>(groupEvolvedPersonalities),
       'groupEvolvedScenarios': serializer.toJson<String>(groupEvolvedScenarios),
       'generationSettings': serializer.toJson<String?>(generationSettings),
       'userPersonaId': serializer.toJson<String?>(userPersonaId),
@@ -4170,22 +2848,16 @@ class Session extends DataClass implements Insertable<Session> {
     authorNoteDepth: authorNoteDepth ?? this.authorNoteDepth,
     authorNoteEnabled: authorNoteEnabled ?? this.authorNoteEnabled,
     summary: summary.present ? summary.value : this.summary,
-    summaryLastIndex: summaryLastIndex.present
-        ? summaryLastIndex.value
-        : this.summaryLastIndex,
+    summaryLastIndex: summaryLastIndex.present ? summaryLastIndex.value : this.summaryLastIndex,
     worldsInitialized: worldsInitialized ?? this.worldsInitialized,
-    parentSession: parentSession.present
-        ? parentSession.value
-        : this.parentSession,
+    parentSession: parentSession.present ? parentSession.value : this.parentSession,
     forkIndex: forkIndex.present ? forkIndex.value : this.forkIndex,
     affectionScore: affectionScore ?? this.affectionScore,
     relationshipTier: relationshipTier ?? this.relationshipTier,
     longTermScore: longTermScore ?? this.longTermScore,
     longTermTier: longTermTier ?? this.longTermTier,
-    turnsSinceLongTermCheck:
-        turnsSinceLongTermCheck ?? this.turnsSinceLongTermCheck,
-    shortTermDeltasSummary:
-        shortTermDeltasSummary ?? this.shortTermDeltasSummary,
+    turnsSinceLongTermCheck: turnsSinceLongTermCheck ?? this.turnsSinceLongTermCheck,
+    shortTermDeltasSummary: shortTermDeltasSummary ?? this.shortTermDeltasSummary,
     realismEnabled: realismEnabled ?? this.realismEnabled,
     bbEnabled: bbEnabled ?? this.bbEnabled,
     shortTermMood: shortTermMood ?? this.shortTermMood,
@@ -4198,39 +2870,21 @@ class Session extends DataClass implements Insertable<Session> {
     dayCount: dayCount ?? this.dayCount,
     startDayOfWeek: startDayOfWeek ?? this.startDayOfWeek,
     storyClock: storyClock.present ? storyClock.value : this.storyClock,
-    storyStartDate: storyStartDate.present
-        ? storyStartDate.value
-        : this.storyStartDate,
+    storyStartDate: storyStartDate.present ? storyStartDate.value : this.storyStartDate,
     nsfwCooldownEnabled: nsfwCooldownEnabled ?? this.nsfwCooldownEnabled,
     passageOfTimeEnabled: passageOfTimeEnabled ?? this.passageOfTimeEnabled,
-    passageOfTimeGateMigrated:
-        passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
+    passageOfTimeGateMigrated: passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
     arousalLevel: arousalLevel ?? this.arousalLevel,
     heatLevel: heatLevel ?? this.heatLevel,
-    cooldownTurnsRemaining:
-        cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
+    cooldownTurnsRemaining: cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
     cooldownTurnsTotal: cooldownTurnsTotal ?? this.cooldownTurnsTotal,
-    refractoryMinutesRemaining: refractoryMinutesRemaining.present
-        ? refractoryMinutesRemaining.value
-        : this.refractoryMinutesRemaining,
-    refractoryMinutesTotal: refractoryMinutesTotal.present
-        ? refractoryMinutesTotal.value
-        : this.refractoryMinutesTotal,
-    refractoryOpened: refractoryOpened.present
-        ? refractoryOpened.value
-        : this.refractoryOpened,
-    refractorySoft: refractorySoft.present
-        ? refractorySoft.value
-        : this.refractorySoft,
-    refractoryPeaks: refractoryPeaks.present
-        ? refractoryPeaks.value
-        : this.refractoryPeaks,
-    refractoryTailMinutes: refractoryTailMinutes.present
-        ? refractoryTailMinutes.value
-        : this.refractoryTailMinutes,
-    refractoryTailTotal: refractoryTailTotal.present
-        ? refractoryTailTotal.value
-        : this.refractoryTailTotal,
+    refractoryMinutesRemaining: refractoryMinutesRemaining.present ? refractoryMinutesRemaining.value : this.refractoryMinutesRemaining,
+    refractoryMinutesTotal: refractoryMinutesTotal.present ? refractoryMinutesTotal.value : this.refractoryMinutesTotal,
+    refractoryOpened: refractoryOpened.present ? refractoryOpened.value : this.refractoryOpened,
+    refractorySoft: refractorySoft.present ? refractorySoft.value : this.refractorySoft,
+    refractoryPeaks: refractoryPeaks.present ? refractoryPeaks.value : this.refractoryPeaks,
+    refractoryTailMinutes: refractoryTailMinutes.present ? refractoryTailMinutes.value : this.refractoryTailMinutes,
+    refractoryTailTotal: refractoryTailTotal.present ? refractoryTailTotal.value : this.refractoryTailTotal,
     trustLevel: trustLevel ?? this.trustLevel,
     activeFixation: activeFixation ?? this.activeFixation,
     fixationLifespan: fixationLifespan ?? this.fixationLifespan,
@@ -4243,36 +2897,19 @@ class Session extends DataClass implements Insertable<Session> {
     needsSimEnabled: needsSimEnabled ?? this.needsSimEnabled,
     needsVector: needsVector.present ? needsVector.value : this.needsVector,
     pockets: pockets.present ? pockets.value : this.pockets,
-    pocketsEnabled: pocketsEnabled.present
-        ? pocketsEnabled.value
-        : this.pocketsEnabled,
-    todayObjectiveId: todayObjectiveId.present
-        ? todayObjectiveId.value
-        : this.todayObjectiveId,
+    pocketsEnabled: pocketsEnabled.present ? pocketsEnabled.value : this.pocketsEnabled,
+    todayObjectiveId: todayObjectiveId.present ? todayObjectiveId.value : this.todayObjectiveId,
     evolvedPersonality: evolvedPersonality ?? this.evolvedPersonality,
     evolvedScenario: evolvedScenario ?? this.evolvedScenario,
     evolutionCount: evolutionCount ?? this.evolutionCount,
-    groupEvolvedPersonalities:
-        groupEvolvedPersonalities ?? this.groupEvolvedPersonalities,
+    groupEvolvedPersonalities: groupEvolvedPersonalities ?? this.groupEvolvedPersonalities,
     groupEvolvedScenarios: groupEvolvedScenarios ?? this.groupEvolvedScenarios,
-    generationSettings: generationSettings.present
-        ? generationSettings.value
-        : this.generationSettings,
-    userPersonaId: userPersonaId.present
-        ? userPersonaId.value
-        : this.userPersonaId,
-    selectedLookAvatarId: selectedLookAvatarId.present
-        ? selectedLookAvatarId.value
-        : this.selectedLookAvatarId,
-    themeOverrides: themeOverrides.present
-        ? themeOverrides.value
-        : this.themeOverrides,
-    contextBudgetJson: contextBudgetJson.present
-        ? contextBudgetJson.value
-        : this.contextBudgetJson,
-    composerDraft: composerDraft.present
-        ? composerDraft.value
-        : this.composerDraft,
+    generationSettings: generationSettings.present ? generationSettings.value : this.generationSettings,
+    userPersonaId: userPersonaId.present ? userPersonaId.value : this.userPersonaId,
+    selectedLookAvatarId: selectedLookAvatarId.present ? selectedLookAvatarId.value : this.selectedLookAvatarId,
+    themeOverrides: themeOverrides.present ? themeOverrides.value : this.themeOverrides,
+    contextBudgetJson: contextBudgetJson.present ? contextBudgetJson.value : this.contextBudgetJson,
+    composerDraft: composerDraft.present ? composerDraft.value : this.composerDraft,
     objectivesEnabled: objectivesEnabled ?? this.objectivesEnabled,
     groupRealismState: groupRealismState ?? this.groupRealismState,
     createdAt: createdAt ?? this.createdAt,
@@ -4282,202 +2919,78 @@ class Session extends DataClass implements Insertable<Session> {
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
       id: data.id.present ? data.id.value : this.id,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       name: data.name.present ? data.name.value : this.name,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
-      authorNote: data.authorNote.present
-          ? data.authorNote.value
-          : this.authorNote,
-      authorNoteDepth: data.authorNoteDepth.present
-          ? data.authorNoteDepth.value
-          : this.authorNoteDepth,
-      authorNoteEnabled: data.authorNoteEnabled.present
-          ? data.authorNoteEnabled.value
-          : this.authorNoteEnabled,
+      description: data.description.present ? data.description.value : this.description,
+      authorNote: data.authorNote.present ? data.authorNote.value : this.authorNote,
+      authorNoteDepth: data.authorNoteDepth.present ? data.authorNoteDepth.value : this.authorNoteDepth,
+      authorNoteEnabled: data.authorNoteEnabled.present ? data.authorNoteEnabled.value : this.authorNoteEnabled,
       summary: data.summary.present ? data.summary.value : this.summary,
-      summaryLastIndex: data.summaryLastIndex.present
-          ? data.summaryLastIndex.value
-          : this.summaryLastIndex,
-      worldsInitialized: data.worldsInitialized.present
-          ? data.worldsInitialized.value
-          : this.worldsInitialized,
-      parentSession: data.parentSession.present
-          ? data.parentSession.value
-          : this.parentSession,
+      summaryLastIndex: data.summaryLastIndex.present ? data.summaryLastIndex.value : this.summaryLastIndex,
+      worldsInitialized: data.worldsInitialized.present ? data.worldsInitialized.value : this.worldsInitialized,
+      parentSession: data.parentSession.present ? data.parentSession.value : this.parentSession,
       forkIndex: data.forkIndex.present ? data.forkIndex.value : this.forkIndex,
-      affectionScore: data.affectionScore.present
-          ? data.affectionScore.value
-          : this.affectionScore,
-      relationshipTier: data.relationshipTier.present
-          ? data.relationshipTier.value
-          : this.relationshipTier,
-      longTermScore: data.longTermScore.present
-          ? data.longTermScore.value
-          : this.longTermScore,
-      longTermTier: data.longTermTier.present
-          ? data.longTermTier.value
-          : this.longTermTier,
-      turnsSinceLongTermCheck: data.turnsSinceLongTermCheck.present
-          ? data.turnsSinceLongTermCheck.value
-          : this.turnsSinceLongTermCheck,
-      shortTermDeltasSummary: data.shortTermDeltasSummary.present
-          ? data.shortTermDeltasSummary.value
-          : this.shortTermDeltasSummary,
-      realismEnabled: data.realismEnabled.present
-          ? data.realismEnabled.value
-          : this.realismEnabled,
+      affectionScore: data.affectionScore.present ? data.affectionScore.value : this.affectionScore,
+      relationshipTier: data.relationshipTier.present ? data.relationshipTier.value : this.relationshipTier,
+      longTermScore: data.longTermScore.present ? data.longTermScore.value : this.longTermScore,
+      longTermTier: data.longTermTier.present ? data.longTermTier.value : this.longTermTier,
+      turnsSinceLongTermCheck: data.turnsSinceLongTermCheck.present ? data.turnsSinceLongTermCheck.value : this.turnsSinceLongTermCheck,
+      shortTermDeltasSummary: data.shortTermDeltasSummary.present ? data.shortTermDeltasSummary.value : this.shortTermDeltasSummary,
+      realismEnabled: data.realismEnabled.present ? data.realismEnabled.value : this.realismEnabled,
       bbEnabled: data.bbEnabled.present ? data.bbEnabled.value : this.bbEnabled,
-      shortTermMood: data.shortTermMood.present
-          ? data.shortTermMood.value
-          : this.shortTermMood,
-      moodDecayCounter: data.moodDecayCounter.present
-          ? data.moodDecayCounter.value
-          : this.moodDecayCounter,
-      characterEmotion: data.characterEmotion.present
-          ? data.characterEmotion.value
-          : this.characterEmotion,
-      emotionIntensity: data.emotionIntensity.present
-          ? data.emotionIntensity.value
-          : this.emotionIntensity,
-      emotionCause: data.emotionCause.present
-          ? data.emotionCause.value
-          : this.emotionCause,
-      emotionHeldTurns: data.emotionHeldTurns.present
-          ? data.emotionHeldTurns.value
-          : this.emotionHeldTurns,
+      shortTermMood: data.shortTermMood.present ? data.shortTermMood.value : this.shortTermMood,
+      moodDecayCounter: data.moodDecayCounter.present ? data.moodDecayCounter.value : this.moodDecayCounter,
+      characterEmotion: data.characterEmotion.present ? data.characterEmotion.value : this.characterEmotion,
+      emotionIntensity: data.emotionIntensity.present ? data.emotionIntensity.value : this.emotionIntensity,
+      emotionCause: data.emotionCause.present ? data.emotionCause.value : this.emotionCause,
+      emotionHeldTurns: data.emotionHeldTurns.present ? data.emotionHeldTurns.value : this.emotionHeldTurns,
       timeOfDay: data.timeOfDay.present ? data.timeOfDay.value : this.timeOfDay,
       dayCount: data.dayCount.present ? data.dayCount.value : this.dayCount,
-      startDayOfWeek: data.startDayOfWeek.present
-          ? data.startDayOfWeek.value
-          : this.startDayOfWeek,
-      storyClock: data.storyClock.present
-          ? data.storyClock.value
-          : this.storyClock,
-      storyStartDate: data.storyStartDate.present
-          ? data.storyStartDate.value
-          : this.storyStartDate,
-      nsfwCooldownEnabled: data.nsfwCooldownEnabled.present
-          ? data.nsfwCooldownEnabled.value
-          : this.nsfwCooldownEnabled,
-      passageOfTimeEnabled: data.passageOfTimeEnabled.present
-          ? data.passageOfTimeEnabled.value
-          : this.passageOfTimeEnabled,
-      passageOfTimeGateMigrated: data.passageOfTimeGateMigrated.present
-          ? data.passageOfTimeGateMigrated.value
-          : this.passageOfTimeGateMigrated,
-      arousalLevel: data.arousalLevel.present
-          ? data.arousalLevel.value
-          : this.arousalLevel,
+      startDayOfWeek: data.startDayOfWeek.present ? data.startDayOfWeek.value : this.startDayOfWeek,
+      storyClock: data.storyClock.present ? data.storyClock.value : this.storyClock,
+      storyStartDate: data.storyStartDate.present ? data.storyStartDate.value : this.storyStartDate,
+      nsfwCooldownEnabled: data.nsfwCooldownEnabled.present ? data.nsfwCooldownEnabled.value : this.nsfwCooldownEnabled,
+      passageOfTimeEnabled: data.passageOfTimeEnabled.present ? data.passageOfTimeEnabled.value : this.passageOfTimeEnabled,
+      passageOfTimeGateMigrated: data.passageOfTimeGateMigrated.present ? data.passageOfTimeGateMigrated.value : this.passageOfTimeGateMigrated,
+      arousalLevel: data.arousalLevel.present ? data.arousalLevel.value : this.arousalLevel,
       heatLevel: data.heatLevel.present ? data.heatLevel.value : this.heatLevel,
-      cooldownTurnsRemaining: data.cooldownTurnsRemaining.present
-          ? data.cooldownTurnsRemaining.value
-          : this.cooldownTurnsRemaining,
-      cooldownTurnsTotal: data.cooldownTurnsTotal.present
-          ? data.cooldownTurnsTotal.value
-          : this.cooldownTurnsTotal,
-      refractoryMinutesRemaining: data.refractoryMinutesRemaining.present
-          ? data.refractoryMinutesRemaining.value
-          : this.refractoryMinutesRemaining,
-      refractoryMinutesTotal: data.refractoryMinutesTotal.present
-          ? data.refractoryMinutesTotal.value
-          : this.refractoryMinutesTotal,
-      refractoryOpened: data.refractoryOpened.present
-          ? data.refractoryOpened.value
-          : this.refractoryOpened,
-      refractorySoft: data.refractorySoft.present
-          ? data.refractorySoft.value
-          : this.refractorySoft,
-      refractoryPeaks: data.refractoryPeaks.present
-          ? data.refractoryPeaks.value
-          : this.refractoryPeaks,
-      refractoryTailMinutes: data.refractoryTailMinutes.present
-          ? data.refractoryTailMinutes.value
-          : this.refractoryTailMinutes,
-      refractoryTailTotal: data.refractoryTailTotal.present
-          ? data.refractoryTailTotal.value
-          : this.refractoryTailTotal,
-      trustLevel: data.trustLevel.present
-          ? data.trustLevel.value
-          : this.trustLevel,
-      activeFixation: data.activeFixation.present
-          ? data.activeFixation.value
-          : this.activeFixation,
-      fixationLifespan: data.fixationLifespan.present
-          ? data.fixationLifespan.value
-          : this.fixationLifespan,
-      spatialStance: data.spatialStance.present
-          ? data.spatialStance.value
-          : this.spatialStance,
+      cooldownTurnsRemaining: data.cooldownTurnsRemaining.present ? data.cooldownTurnsRemaining.value : this.cooldownTurnsRemaining,
+      cooldownTurnsTotal: data.cooldownTurnsTotal.present ? data.cooldownTurnsTotal.value : this.cooldownTurnsTotal,
+      refractoryMinutesRemaining: data.refractoryMinutesRemaining.present ? data.refractoryMinutesRemaining.value : this.refractoryMinutesRemaining,
+      refractoryMinutesTotal: data.refractoryMinutesTotal.present ? data.refractoryMinutesTotal.value : this.refractoryMinutesTotal,
+      refractoryOpened: data.refractoryOpened.present ? data.refractoryOpened.value : this.refractoryOpened,
+      refractorySoft: data.refractorySoft.present ? data.refractorySoft.value : this.refractorySoft,
+      refractoryPeaks: data.refractoryPeaks.present ? data.refractoryPeaks.value : this.refractoryPeaks,
+      refractoryTailMinutes: data.refractoryTailMinutes.present ? data.refractoryTailMinutes.value : this.refractoryTailMinutes,
+      refractoryTailTotal: data.refractoryTailTotal.present ? data.refractoryTailTotal.value : this.refractoryTailTotal,
+      trustLevel: data.trustLevel.present ? data.trustLevel.value : this.trustLevel,
+      activeFixation: data.activeFixation.present ? data.activeFixation.value : this.activeFixation,
+      fixationLifespan: data.fixationLifespan.present ? data.fixationLifespan.value : this.fixationLifespan,
+      spatialStance: data.spatialStance.present ? data.spatialStance.value : this.spatialStance,
       withUser: data.withUser.present ? data.withUser.value : this.withUser,
-      trustRepairPending: data.trustRepairPending.present
-          ? data.trustRepairPending.value
-          : this.trustRepairPending,
-      chaosModeEnabled: data.chaosModeEnabled.present
-          ? data.chaosModeEnabled.value
-          : this.chaosModeEnabled,
-      chaosPressure: data.chaosPressure.present
-          ? data.chaosPressure.value
-          : this.chaosPressure,
-      chaosNsfwEnabled: data.chaosNsfwEnabled.present
-          ? data.chaosNsfwEnabled.value
-          : this.chaosNsfwEnabled,
-      needsSimEnabled: data.needsSimEnabled.present
-          ? data.needsSimEnabled.value
-          : this.needsSimEnabled,
-      needsVector: data.needsVector.present
-          ? data.needsVector.value
-          : this.needsVector,
+      trustRepairPending: data.trustRepairPending.present ? data.trustRepairPending.value : this.trustRepairPending,
+      chaosModeEnabled: data.chaosModeEnabled.present ? data.chaosModeEnabled.value : this.chaosModeEnabled,
+      chaosPressure: data.chaosPressure.present ? data.chaosPressure.value : this.chaosPressure,
+      chaosNsfwEnabled: data.chaosNsfwEnabled.present ? data.chaosNsfwEnabled.value : this.chaosNsfwEnabled,
+      needsSimEnabled: data.needsSimEnabled.present ? data.needsSimEnabled.value : this.needsSimEnabled,
+      needsVector: data.needsVector.present ? data.needsVector.value : this.needsVector,
       pockets: data.pockets.present ? data.pockets.value : this.pockets,
-      pocketsEnabled: data.pocketsEnabled.present
-          ? data.pocketsEnabled.value
-          : this.pocketsEnabled,
-      todayObjectiveId: data.todayObjectiveId.present
-          ? data.todayObjectiveId.value
-          : this.todayObjectiveId,
-      evolvedPersonality: data.evolvedPersonality.present
-          ? data.evolvedPersonality.value
-          : this.evolvedPersonality,
-      evolvedScenario: data.evolvedScenario.present
-          ? data.evolvedScenario.value
-          : this.evolvedScenario,
-      evolutionCount: data.evolutionCount.present
-          ? data.evolutionCount.value
-          : this.evolutionCount,
-      groupEvolvedPersonalities: data.groupEvolvedPersonalities.present
-          ? data.groupEvolvedPersonalities.value
-          : this.groupEvolvedPersonalities,
-      groupEvolvedScenarios: data.groupEvolvedScenarios.present
-          ? data.groupEvolvedScenarios.value
-          : this.groupEvolvedScenarios,
-      generationSettings: data.generationSettings.present
-          ? data.generationSettings.value
-          : this.generationSettings,
-      userPersonaId: data.userPersonaId.present
-          ? data.userPersonaId.value
-          : this.userPersonaId,
-      selectedLookAvatarId: data.selectedLookAvatarId.present
-          ? data.selectedLookAvatarId.value
-          : this.selectedLookAvatarId,
-      themeOverrides: data.themeOverrides.present
-          ? data.themeOverrides.value
-          : this.themeOverrides,
-      contextBudgetJson: data.contextBudgetJson.present
-          ? data.contextBudgetJson.value
-          : this.contextBudgetJson,
-      composerDraft: data.composerDraft.present
-          ? data.composerDraft.value
-          : this.composerDraft,
-      objectivesEnabled: data.objectivesEnabled.present
-          ? data.objectivesEnabled.value
-          : this.objectivesEnabled,
-      groupRealismState: data.groupRealismState.present
-          ? data.groupRealismState.value
-          : this.groupRealismState,
+      pocketsEnabled: data.pocketsEnabled.present ? data.pocketsEnabled.value : this.pocketsEnabled,
+      todayObjectiveId: data.todayObjectiveId.present ? data.todayObjectiveId.value : this.todayObjectiveId,
+      evolvedPersonality: data.evolvedPersonality.present ? data.evolvedPersonality.value : this.evolvedPersonality,
+      evolvedScenario: data.evolvedScenario.present ? data.evolvedScenario.value : this.evolvedScenario,
+      evolutionCount: data.evolutionCount.present ? data.evolutionCount.value : this.evolutionCount,
+      groupEvolvedPersonalities: data.groupEvolvedPersonalities.present ? data.groupEvolvedPersonalities.value : this.groupEvolvedPersonalities,
+      groupEvolvedScenarios: data.groupEvolvedScenarios.present ? data.groupEvolvedScenarios.value : this.groupEvolvedScenarios,
+      generationSettings: data.generationSettings.present ? data.generationSettings.value : this.generationSettings,
+      userPersonaId: data.userPersonaId.present ? data.userPersonaId.value : this.userPersonaId,
+      selectedLookAvatarId: data.selectedLookAvatarId.present ? data.selectedLookAvatarId.value : this.selectedLookAvatarId,
+      themeOverrides: data.themeOverrides.present ? data.themeOverrides.value : this.themeOverrides,
+      contextBudgetJson: data.contextBudgetJson.present ? data.contextBudgetJson.value : this.contextBudgetJson,
+      composerDraft: data.composerDraft.present ? data.composerDraft.value : this.composerDraft,
+      objectivesEnabled: data.objectivesEnabled.present ? data.objectivesEnabled.value : this.objectivesEnabled,
+      groupRealismState: data.groupRealismState.present ? data.groupRealismState.value : this.groupRealismState,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -5061,10 +3574,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (relationshipTier != null) 'relationship_tier': relationshipTier,
       if (longTermScore != null) 'long_term_score': longTermScore,
       if (longTermTier != null) 'long_term_tier': longTermTier,
-      if (turnsSinceLongTermCheck != null)
-        'turns_since_long_term_check': turnsSinceLongTermCheck,
-      if (shortTermDeltasSummary != null)
-        'short_term_deltas_summary': shortTermDeltasSummary,
+      if (turnsSinceLongTermCheck != null) 'turns_since_long_term_check': turnsSinceLongTermCheck,
+      if (shortTermDeltasSummary != null) 'short_term_deltas_summary': shortTermDeltasSummary,
       if (realismEnabled != null) 'realism_enabled': realismEnabled,
       if (bbEnabled != null) 'bb_enabled': bbEnabled,
       if (shortTermMood != null) 'short_term_mood': shortTermMood,
@@ -5078,36 +3589,26 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (startDayOfWeek != null) 'start_day_of_week': startDayOfWeek,
       if (storyClock != null) 'story_clock': storyClock,
       if (storyStartDate != null) 'story_start_date': storyStartDate,
-      if (nsfwCooldownEnabled != null)
-        'nsfw_cooldown_enabled': nsfwCooldownEnabled,
-      if (passageOfTimeEnabled != null)
-        'passage_of_time_enabled': passageOfTimeEnabled,
-      if (passageOfTimeGateMigrated != null)
-        'passage_of_time_gate_migrated': passageOfTimeGateMigrated,
+      if (nsfwCooldownEnabled != null) 'nsfw_cooldown_enabled': nsfwCooldownEnabled,
+      if (passageOfTimeEnabled != null) 'passage_of_time_enabled': passageOfTimeEnabled,
+      if (passageOfTimeGateMigrated != null) 'passage_of_time_gate_migrated': passageOfTimeGateMigrated,
       if (arousalLevel != null) 'arousal_level': arousalLevel,
       if (heatLevel != null) 'heat_level': heatLevel,
-      if (cooldownTurnsRemaining != null)
-        'cooldown_turns_remaining': cooldownTurnsRemaining,
-      if (cooldownTurnsTotal != null)
-        'cooldown_turns_total': cooldownTurnsTotal,
-      if (refractoryMinutesRemaining != null)
-        'refractory_minutes_remaining': refractoryMinutesRemaining,
-      if (refractoryMinutesTotal != null)
-        'refractory_minutes_total': refractoryMinutesTotal,
+      if (cooldownTurnsRemaining != null) 'cooldown_turns_remaining': cooldownTurnsRemaining,
+      if (cooldownTurnsTotal != null) 'cooldown_turns_total': cooldownTurnsTotal,
+      if (refractoryMinutesRemaining != null) 'refractory_minutes_remaining': refractoryMinutesRemaining,
+      if (refractoryMinutesTotal != null) 'refractory_minutes_total': refractoryMinutesTotal,
       if (refractoryOpened != null) 'refractory_opened': refractoryOpened,
       if (refractorySoft != null) 'refractory_soft': refractorySoft,
       if (refractoryPeaks != null) 'refractory_peaks': refractoryPeaks,
-      if (refractoryTailMinutes != null)
-        'refractory_tail_minutes': refractoryTailMinutes,
-      if (refractoryTailTotal != null)
-        'refractory_tail_total': refractoryTailTotal,
+      if (refractoryTailMinutes != null) 'refractory_tail_minutes': refractoryTailMinutes,
+      if (refractoryTailTotal != null) 'refractory_tail_total': refractoryTailTotal,
       if (trustLevel != null) 'trust_level': trustLevel,
       if (activeFixation != null) 'active_fixation': activeFixation,
       if (fixationLifespan != null) 'fixation_lifespan': fixationLifespan,
       if (spatialStance != null) 'spatial_stance': spatialStance,
       if (withUser != null) 'with_user': withUser,
-      if (trustRepairPending != null)
-        'trust_repair_pending': trustRepairPending,
+      if (trustRepairPending != null) 'trust_repair_pending': trustRepairPending,
       if (chaosModeEnabled != null) 'chaos_mode_enabled': chaosModeEnabled,
       if (chaosPressure != null) 'chaos_pressure': chaosPressure,
       if (chaosNsfwEnabled != null) 'chaos_nsfw_enabled': chaosNsfwEnabled,
@@ -5119,14 +3620,11 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (evolvedPersonality != null) 'evolved_personality': evolvedPersonality,
       if (evolvedScenario != null) 'evolved_scenario': evolvedScenario,
       if (evolutionCount != null) 'evolution_count': evolutionCount,
-      if (groupEvolvedPersonalities != null)
-        'group_evolved_personalities': groupEvolvedPersonalities,
-      if (groupEvolvedScenarios != null)
-        'group_evolved_scenarios': groupEvolvedScenarios,
+      if (groupEvolvedPersonalities != null) 'group_evolved_personalities': groupEvolvedPersonalities,
+      if (groupEvolvedScenarios != null) 'group_evolved_scenarios': groupEvolvedScenarios,
       if (generationSettings != null) 'generation_settings': generationSettings,
       if (userPersonaId != null) 'user_persona_id': userPersonaId,
-      if (selectedLookAvatarId != null)
-        'selected_look_avatar_id': selectedLookAvatarId,
+      if (selectedLookAvatarId != null) 'selected_look_avatar_id': selectedLookAvatarId,
       if (themeOverrides != null) 'theme_overrides': themeOverrides,
       if (contextBudgetJson != null) 'context_budget_json': contextBudgetJson,
       if (composerDraft != null) 'composer_draft': composerDraft,
@@ -5236,10 +3734,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       relationshipTier: relationshipTier ?? this.relationshipTier,
       longTermScore: longTermScore ?? this.longTermScore,
       longTermTier: longTermTier ?? this.longTermTier,
-      turnsSinceLongTermCheck:
-          turnsSinceLongTermCheck ?? this.turnsSinceLongTermCheck,
-      shortTermDeltasSummary:
-          shortTermDeltasSummary ?? this.shortTermDeltasSummary,
+      turnsSinceLongTermCheck: turnsSinceLongTermCheck ?? this.turnsSinceLongTermCheck,
+      shortTermDeltasSummary: shortTermDeltasSummary ?? this.shortTermDeltasSummary,
       realismEnabled: realismEnabled ?? this.realismEnabled,
       bbEnabled: bbEnabled ?? this.bbEnabled,
       shortTermMood: shortTermMood ?? this.shortTermMood,
@@ -5255,22 +3751,17 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       storyStartDate: storyStartDate ?? this.storyStartDate,
       nsfwCooldownEnabled: nsfwCooldownEnabled ?? this.nsfwCooldownEnabled,
       passageOfTimeEnabled: passageOfTimeEnabled ?? this.passageOfTimeEnabled,
-      passageOfTimeGateMigrated:
-          passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
+      passageOfTimeGateMigrated: passageOfTimeGateMigrated ?? this.passageOfTimeGateMigrated,
       arousalLevel: arousalLevel ?? this.arousalLevel,
       heatLevel: heatLevel ?? this.heatLevel,
-      cooldownTurnsRemaining:
-          cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
+      cooldownTurnsRemaining: cooldownTurnsRemaining ?? this.cooldownTurnsRemaining,
       cooldownTurnsTotal: cooldownTurnsTotal ?? this.cooldownTurnsTotal,
-      refractoryMinutesRemaining:
-          refractoryMinutesRemaining ?? this.refractoryMinutesRemaining,
-      refractoryMinutesTotal:
-          refractoryMinutesTotal ?? this.refractoryMinutesTotal,
+      refractoryMinutesRemaining: refractoryMinutesRemaining ?? this.refractoryMinutesRemaining,
+      refractoryMinutesTotal: refractoryMinutesTotal ?? this.refractoryMinutesTotal,
       refractoryOpened: refractoryOpened ?? this.refractoryOpened,
       refractorySoft: refractorySoft ?? this.refractorySoft,
       refractoryPeaks: refractoryPeaks ?? this.refractoryPeaks,
-      refractoryTailMinutes:
-          refractoryTailMinutes ?? this.refractoryTailMinutes,
+      refractoryTailMinutes: refractoryTailMinutes ?? this.refractoryTailMinutes,
       refractoryTailTotal: refractoryTailTotal ?? this.refractoryTailTotal,
       trustLevel: trustLevel ?? this.trustLevel,
       activeFixation: activeFixation ?? this.activeFixation,
@@ -5289,10 +3780,8 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       evolvedPersonality: evolvedPersonality ?? this.evolvedPersonality,
       evolvedScenario: evolvedScenario ?? this.evolvedScenario,
       evolutionCount: evolutionCount ?? this.evolutionCount,
-      groupEvolvedPersonalities:
-          groupEvolvedPersonalities ?? this.groupEvolvedPersonalities,
-      groupEvolvedScenarios:
-          groupEvolvedScenarios ?? this.groupEvolvedScenarios,
+      groupEvolvedPersonalities: groupEvolvedPersonalities ?? this.groupEvolvedPersonalities,
+      groupEvolvedScenarios: groupEvolvedScenarios ?? this.groupEvolvedScenarios,
       generationSettings: generationSettings ?? this.generationSettings,
       userPersonaId: userPersonaId ?? this.userPersonaId,
       selectedLookAvatarId: selectedLookAvatarId ?? this.selectedLookAvatarId,
@@ -5363,14 +3852,10 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['long_term_tier'] = Variable<int>(longTermTier.value);
     }
     if (turnsSinceLongTermCheck.present) {
-      map['turns_since_long_term_check'] = Variable<int>(
-        turnsSinceLongTermCheck.value,
-      );
+      map['turns_since_long_term_check'] = Variable<int>(turnsSinceLongTermCheck.value);
     }
     if (shortTermDeltasSummary.present) {
-      map['short_term_deltas_summary'] = Variable<int>(
-        shortTermDeltasSummary.value,
-      );
+      map['short_term_deltas_summary'] = Variable<int>(shortTermDeltasSummary.value);
     }
     if (realismEnabled.present) {
       map['realism_enabled'] = Variable<bool>(realismEnabled.value);
@@ -5415,14 +3900,10 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['nsfw_cooldown_enabled'] = Variable<bool>(nsfwCooldownEnabled.value);
     }
     if (passageOfTimeEnabled.present) {
-      map['passage_of_time_enabled'] = Variable<bool>(
-        passageOfTimeEnabled.value,
-      );
+      map['passage_of_time_enabled'] = Variable<bool>(passageOfTimeEnabled.value);
     }
     if (passageOfTimeGateMigrated.present) {
-      map['passage_of_time_gate_migrated'] = Variable<bool>(
-        passageOfTimeGateMigrated.value,
-      );
+      map['passage_of_time_gate_migrated'] = Variable<bool>(passageOfTimeGateMigrated.value);
     }
     if (arousalLevel.present) {
       map['arousal_level'] = Variable<int>(arousalLevel.value);
@@ -5431,22 +3912,16 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['heat_level'] = Variable<int>(heatLevel.value);
     }
     if (cooldownTurnsRemaining.present) {
-      map['cooldown_turns_remaining'] = Variable<int>(
-        cooldownTurnsRemaining.value,
-      );
+      map['cooldown_turns_remaining'] = Variable<int>(cooldownTurnsRemaining.value);
     }
     if (cooldownTurnsTotal.present) {
       map['cooldown_turns_total'] = Variable<int>(cooldownTurnsTotal.value);
     }
     if (refractoryMinutesRemaining.present) {
-      map['refractory_minutes_remaining'] = Variable<int>(
-        refractoryMinutesRemaining.value,
-      );
+      map['refractory_minutes_remaining'] = Variable<int>(refractoryMinutesRemaining.value);
     }
     if (refractoryMinutesTotal.present) {
-      map['refractory_minutes_total'] = Variable<int>(
-        refractoryMinutesTotal.value,
-      );
+      map['refractory_minutes_total'] = Variable<int>(refractoryMinutesTotal.value);
     }
     if (refractoryOpened.present) {
       map['refractory_opened'] = Variable<bool>(refractoryOpened.value);
@@ -5458,9 +3933,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['refractory_peaks'] = Variable<String>(refractoryPeaks.value);
     }
     if (refractoryTailMinutes.present) {
-      map['refractory_tail_minutes'] = Variable<int>(
-        refractoryTailMinutes.value,
-      );
+      map['refractory_tail_minutes'] = Variable<int>(refractoryTailMinutes.value);
     }
     if (refractoryTailTotal.present) {
       map['refractory_tail_total'] = Variable<int>(refractoryTailTotal.value);
@@ -5517,14 +3990,10 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['evolution_count'] = Variable<int>(evolutionCount.value);
     }
     if (groupEvolvedPersonalities.present) {
-      map['group_evolved_personalities'] = Variable<String>(
-        groupEvolvedPersonalities.value,
-      );
+      map['group_evolved_personalities'] = Variable<String>(groupEvolvedPersonalities.value);
     }
     if (groupEvolvedScenarios.present) {
-      map['group_evolved_scenarios'] = Variable<String>(
-        groupEvolvedScenarios.value,
-      );
+      map['group_evolved_scenarios'] = Variable<String>(groupEvolvedScenarios.value);
     }
     if (generationSettings.present) {
       map['generation_settings'] = Variable<String>(generationSettings.value);
@@ -5533,9 +4002,7 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       map['user_persona_id'] = Variable<String>(userPersonaId.value);
     }
     if (selectedLookAvatarId.present) {
-      map['selected_look_avatar_id'] = Variable<String>(
-        selectedLookAvatarId.value,
-      );
+      map['selected_look_avatar_id'] = Variable<String>(selectedLookAvatarId.value);
     }
     if (themeOverrides.present) {
       map['theme_overrides'] = Variable<String>(themeOverrides.value);
@@ -5659,16 +4126,8 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
   $MessagesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -5677,26 +4136,12 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionMeta = const VerificationMeta(
-    'position',
-  );
+  static const VerificationMeta _positionMeta = const VerificationMeta('position');
   @override
-  late final GeneratedColumn<int> position = GeneratedColumn<int>(
-    'position',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<int> position = GeneratedColumn<int>('position', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
   static const VerificationMeta _senderMeta = const VerificationMeta('sender');
   @override
-  late final GeneratedColumn<String> sender = GeneratedColumn<String>(
-    'sender',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> sender = GeneratedColumn<String>('sender', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _isUserMeta = const VerificationMeta('isUser');
   @override
   late final GeneratedColumn<bool> isUser = GeneratedColumn<bool>(
@@ -5705,13 +4150,9 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_user" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_user" IN (0, 1))'),
   );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -5730,9 +4171,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _swipeIndexMeta = const VerificationMeta(
-    'swipeIndex',
-  );
+  static const VerificationMeta _swipeIndexMeta = const VerificationMeta('swipeIndex');
   @override
   late final GeneratedColumn<int> swipeIndex = GeneratedColumn<int>(
     'swipe_index',
@@ -5742,9 +4181,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _swipeDurationsMeta = const VerificationMeta(
-    'swipeDurations',
-  );
+  static const VerificationMeta _swipeDurationsMeta = const VerificationMeta('swipeDurations');
   @override
   late final GeneratedColumn<String> swipeDurations = GeneratedColumn<String>(
     'swipe_durations',
@@ -5754,20 +4191,10 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _metadataMeta = const VerificationMeta(
-    'metadata',
-  );
+  static const VerificationMeta _metadataMeta = const VerificationMeta('metadata');
   @override
-  late final GeneratedColumn<String> metadata = GeneratedColumn<String>(
-    'metadata',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _swipeMetadataMeta = const VerificationMeta(
-    'swipeMetadata',
-  );
+  late final GeneratedColumn<String> metadata = GeneratedColumn<String>('metadata', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _swipeMetadataMeta = const VerificationMeta('swipeMetadata');
   @override
   late final GeneratedColumn<String> swipeMetadata = GeneratedColumn<String>(
     'swipe_metadata',
@@ -5776,9 +4203,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -5788,9 +4213,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -5821,10 +4244,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
   String get actualTableName => $name;
   static const String $name = 'messages';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Message> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Message> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -5833,93 +4253,48 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
       context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('position')) {
-      context.handle(
-        _positionMeta,
-        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
-      );
+      context.handle(_positionMeta, position.isAcceptableOrUnknown(data['position']!, _positionMeta));
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
     if (data.containsKey('sender')) {
-      context.handle(
-        _senderMeta,
-        sender.isAcceptableOrUnknown(data['sender']!, _senderMeta),
-      );
+      context.handle(_senderMeta, sender.isAcceptableOrUnknown(data['sender']!, _senderMeta));
     } else if (isInserting) {
       context.missing(_senderMeta);
     }
     if (data.containsKey('is_user')) {
-      context.handle(
-        _isUserMeta,
-        isUser.isAcceptableOrUnknown(data['is_user']!, _isUserMeta),
-      );
+      context.handle(_isUserMeta, isUser.isAcceptableOrUnknown(data['is_user']!, _isUserMeta));
     } else if (isInserting) {
       context.missing(_isUserMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     }
     if (data.containsKey('swipes')) {
-      context.handle(
-        _swipesMeta,
-        swipes.isAcceptableOrUnknown(data['swipes']!, _swipesMeta),
-      );
+      context.handle(_swipesMeta, swipes.isAcceptableOrUnknown(data['swipes']!, _swipesMeta));
     }
     if (data.containsKey('swipe_index')) {
-      context.handle(
-        _swipeIndexMeta,
-        swipeIndex.isAcceptableOrUnknown(data['swipe_index']!, _swipeIndexMeta),
-      );
+      context.handle(_swipeIndexMeta, swipeIndex.isAcceptableOrUnknown(data['swipe_index']!, _swipeIndexMeta));
     }
     if (data.containsKey('swipe_durations')) {
-      context.handle(
-        _swipeDurationsMeta,
-        swipeDurations.isAcceptableOrUnknown(
-          data['swipe_durations']!,
-          _swipeDurationsMeta,
-        ),
-      );
+      context.handle(_swipeDurationsMeta, swipeDurations.isAcceptableOrUnknown(data['swipe_durations']!, _swipeDurationsMeta));
     }
     if (data.containsKey('metadata')) {
-      context.handle(
-        _metadataMeta,
-        metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
-      );
+      context.handle(_metadataMeta, metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta));
     }
     if (data.containsKey('swipe_metadata')) {
-      context.handle(
-        _swipeMetadataMeta,
-        swipeMetadata.isAcceptableOrUnknown(
-          data['swipe_metadata']!,
-          _swipeMetadataMeta,
-        ),
-      );
+      context.handle(_swipeMetadataMeta, swipeMetadata.isAcceptableOrUnknown(data['swipe_metadata']!, _swipeMetadataMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -5930,58 +4305,19 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
   Message map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Message(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      position: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}position'],
-      )!,
-      sender: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sender'],
-      )!,
-      isUser: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_user'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      ),
-      swipes: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}swipes'],
-      )!,
-      swipeIndex: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}swipe_index'],
-      )!,
-      swipeDurations: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}swipe_durations'],
-      )!,
-      metadata: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}metadata'],
-      ),
-      swipeMetadata: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}swipe_metadata'],
-      ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      position: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}position'])!,
+      sender: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sender'])!,
+      isUser: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_user'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id']),
+      swipes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}swipes'])!,
+      swipeIndex: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}swipe_index'])!,
+      swipeDurations: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}swipe_durations'])!,
+      metadata: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}metadata']),
+      swipeMetadata: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}swipe_metadata']),
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -6054,29 +4390,18 @@ class Message extends DataClass implements Insertable<Message> {
       position: Value(position),
       sender: Value(sender),
       isUser: Value(isUser),
-      characterId: characterId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(characterId),
+      characterId: characterId == null && nullToAbsent ? const Value.absent() : Value(characterId),
       swipes: Value(swipes),
       swipeIndex: Value(swipeIndex),
       swipeDurations: Value(swipeDurations),
-      metadata: metadata == null && nullToAbsent
-          ? const Value.absent()
-          : Value(metadata),
-      swipeMetadata: swipeMetadata == null && nullToAbsent
-          ? const Value.absent()
-          : Value(swipeMetadata),
+      metadata: metadata == null && nullToAbsent ? const Value.absent() : Value(metadata),
+      swipeMetadata: swipeMetadata == null && nullToAbsent ? const Value.absent() : Value(swipeMetadata),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory Message.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Message.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Message(
       id: serializer.fromJson<String>(json['id']),
@@ -6139,9 +4464,7 @@ class Message extends DataClass implements Insertable<Message> {
     swipeIndex: swipeIndex ?? this.swipeIndex,
     swipeDurations: swipeDurations ?? this.swipeDurations,
     metadata: metadata.present ? metadata.value : this.metadata,
-    swipeMetadata: swipeMetadata.present
-        ? swipeMetadata.value
-        : this.swipeMetadata,
+    swipeMetadata: swipeMetadata.present ? swipeMetadata.value : this.swipeMetadata,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
@@ -6152,20 +4475,12 @@ class Message extends DataClass implements Insertable<Message> {
       position: data.position.present ? data.position.value : this.position,
       sender: data.sender.present ? data.sender.value : this.sender,
       isUser: data.isUser.present ? data.isUser.value : this.isUser,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       swipes: data.swipes.present ? data.swipes.value : this.swipes,
-      swipeIndex: data.swipeIndex.present
-          ? data.swipeIndex.value
-          : this.swipeIndex,
-      swipeDurations: data.swipeDurations.present
-          ? data.swipeDurations.value
-          : this.swipeDurations,
+      swipeIndex: data.swipeIndex.present ? data.swipeIndex.value : this.swipeIndex,
+      swipeDurations: data.swipeDurations.present ? data.swipeDurations.value : this.swipeDurations,
       metadata: data.metadata.present ? data.metadata.value : this.metadata,
-      swipeMetadata: data.swipeMetadata.present
-          ? data.swipeMetadata.value
-          : this.swipeMetadata,
+      swipeMetadata: data.swipeMetadata.present ? data.swipeMetadata.value : this.swipeMetadata,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
@@ -6192,21 +4507,8 @@ class Message extends DataClass implements Insertable<Message> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    sessionId,
-    position,
-    sender,
-    isUser,
-    characterId,
-    swipes,
-    swipeIndex,
-    swipeDurations,
-    metadata,
-    swipeMetadata,
-    updatedAt,
-    deletedAt,
-  );
+  int get hashCode =>
+      Object.hash(id, sessionId, position, sender, isUser, characterId, swipes, swipeIndex, swipeDurations, metadata, swipeMetadata, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6422,25 +4724,11 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
   $GroupsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _characterIdsMeta = const VerificationMeta(
-    'characterIds',
-  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _characterIdsMeta = const VerificationMeta('characterIds');
   @override
   late final GeneratedColumn<String> characterIds = GeneratedColumn<String>(
     'character_ids',
@@ -6450,9 +4738,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _turnOrderMeta = const VerificationMeta(
-    'turnOrder',
-  );
+  static const VerificationMeta _turnOrderMeta = const VerificationMeta('turnOrder');
   @override
   late final GeneratedColumn<String> turnOrder = GeneratedColumn<String>(
     'turn_order',
@@ -6462,9 +4748,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant('roundRobin'),
   );
-  static const VerificationMeta _autoAdvanceMeta = const VerificationMeta(
-    'autoAdvance',
-  );
+  static const VerificationMeta _autoAdvanceMeta = const VerificationMeta('autoAdvance');
   @override
   late final GeneratedColumn<bool> autoAdvance = GeneratedColumn<bool>(
     'auto_advance',
@@ -6472,14 +4756,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("auto_advance" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("auto_advance" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _directorModeMeta = const VerificationMeta(
-    'directorMode',
-  );
+  static const VerificationMeta _directorModeMeta = const VerificationMeta('directorMode');
   @override
   late final GeneratedColumn<bool> directorMode = GeneratedColumn<bool>(
     'director_mode',
@@ -6487,14 +4767,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("director_mode" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("director_mode" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _firstMessageMeta = const VerificationMeta(
-    'firstMessage',
-  );
+  static const VerificationMeta _firstMessageMeta = const VerificationMeta('firstMessage');
   @override
   late final GeneratedColumn<String> firstMessage = GeneratedColumn<String>(
     'first_message',
@@ -6504,9 +4780,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _scenarioMeta = const VerificationMeta(
-    'scenario',
-  );
+  static const VerificationMeta _scenarioMeta = const VerificationMeta('scenario');
   @override
   late final GeneratedColumn<String> scenario = GeneratedColumn<String>(
     'scenario',
@@ -6516,9 +4790,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _systemPromptMeta = const VerificationMeta(
-    'systemPrompt',
-  );
+  static const VerificationMeta _systemPromptMeta = const VerificationMeta('systemPrompt');
   @override
   late final GeneratedColumn<String> systemPrompt = GeneratedColumn<String>(
     'system_prompt',
@@ -6528,21 +4800,17 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _defaultMemberRealismStateMeta =
-      const VerificationMeta('defaultMemberRealismState');
+  static const VerificationMeta _defaultMemberRealismStateMeta = const VerificationMeta('defaultMemberRealismState');
   @override
-  late final GeneratedColumn<String> defaultMemberRealismState =
-      GeneratedColumn<String>(
-        'default_member_realism_state',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _chaosModeEnabledMeta = const VerificationMeta(
-    'chaosModeEnabled',
+  late final GeneratedColumn<String> defaultMemberRealismState = GeneratedColumn<String>(
+    'default_member_realism_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _chaosModeEnabledMeta = const VerificationMeta('chaosModeEnabled');
   @override
   late final GeneratedColumn<bool> chaosModeEnabled = GeneratedColumn<bool>(
     'chaos_mode_enabled',
@@ -6550,14 +4818,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("chaos_mode_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("chaos_mode_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _chaosNsfwEnabledMeta = const VerificationMeta(
-    'chaosNsfwEnabled',
-  );
+  static const VerificationMeta _chaosNsfwEnabledMeta = const VerificationMeta('chaosNsfwEnabled');
   @override
   late final GeneratedColumn<bool> chaosNsfwEnabled = GeneratedColumn<bool>(
     'chaos_nsfw_enabled',
@@ -6565,14 +4829,10 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("chaos_nsfw_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("chaos_nsfw_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _groupLorebookMeta = const VerificationMeta(
-    'groupLorebook',
-  );
+  static const VerificationMeta _groupLorebookMeta = const VerificationMeta('groupLorebook');
   @override
   late final GeneratedColumn<String> groupLorebook = GeneratedColumn<String>(
     'group_lorebook',
@@ -6582,9 +4842,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _worldIdsMeta = const VerificationMeta(
-    'worldIds',
-  );
+  static const VerificationMeta _worldIdsMeta = const VerificationMeta('worldIds');
   @override
   late final GeneratedColumn<String> worldIds = GeneratedColumn<String>(
     'world_ids',
@@ -6594,9 +4852,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _loreWorldIdsMeta = const VerificationMeta(
-    'loreWorldIds',
-  );
+  static const VerificationMeta _loreWorldIdsMeta = const VerificationMeta('loreWorldIds');
   @override
   late final GeneratedColumn<String> loreWorldIds = GeneratedColumn<String>(
     'lore_world_ids',
@@ -6605,59 +4861,41 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _inheritCharacterLorebooksMeta =
-      const VerificationMeta('inheritCharacterLorebooks');
+  static const VerificationMeta _inheritCharacterLorebooksMeta = const VerificationMeta('inheritCharacterLorebooks');
   @override
-  late final GeneratedColumn<bool> inheritCharacterLorebooks =
-      GeneratedColumn<bool>(
-        'inherit_character_lorebooks',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("inherit_character_lorebooks" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
-  static const VerificationMeta _baselineRealismStateMeta =
-      const VerificationMeta('baselineRealismState');
-  @override
-  late final GeneratedColumn<String> baselineRealismState =
-      GeneratedColumn<String>(
-        'baseline_realism_state',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _characterSystemPromptsMeta =
-      const VerificationMeta('characterSystemPrompts');
-  @override
-  late final GeneratedColumn<String> characterSystemPrompts =
-      GeneratedColumn<String>(
-        'character_system_prompts',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _stableIdMeta = const VerificationMeta(
-    'stableId',
-  );
-  @override
-  late final GeneratedColumn<String> stableId = GeneratedColumn<String>(
-    'stable_id',
+  late final GeneratedColumn<bool> inheritCharacterLorebooks = GeneratedColumn<bool>(
+    'inherit_character_lorebooks',
     aliasedName,
-    true,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("inherit_character_lorebooks" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _baselineRealismStateMeta = const VerificationMeta('baselineRealismState');
+  @override
+  late final GeneratedColumn<String> baselineRealismState = GeneratedColumn<String>(
+    'baseline_realism_state',
+    aliasedName,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _personalityMeta = const VerificationMeta(
-    'personality',
+  static const VerificationMeta _characterSystemPromptsMeta = const VerificationMeta('characterSystemPrompts');
+  @override
+  late final GeneratedColumn<String> characterSystemPrompts = GeneratedColumn<String>(
+    'character_system_prompts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _stableIdMeta = const VerificationMeta('stableId');
+  @override
+  late final GeneratedColumn<String> stableId = GeneratedColumn<String>('stable_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _personalityMeta = const VerificationMeta('personality');
   @override
   late final GeneratedColumn<String> personality = GeneratedColumn<String>(
     'personality',
@@ -6667,21 +4905,17 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _postHistoryInstructionsMeta =
-      const VerificationMeta('postHistoryInstructions');
+  static const VerificationMeta _postHistoryInstructionsMeta = const VerificationMeta('postHistoryInstructions');
   @override
-  late final GeneratedColumn<String> postHistoryInstructions =
-      GeneratedColumn<String>(
-        'post_history_instructions',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _mesExampleMeta = const VerificationMeta(
-    'mesExample',
+  late final GeneratedColumn<String> postHistoryInstructions = GeneratedColumn<String>(
+    'post_history_instructions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
+  static const VerificationMeta _mesExampleMeta = const VerificationMeta('mesExample');
   @override
   late final GeneratedColumn<String> mesExample = GeneratedColumn<String>(
     'mes_example',
@@ -6701,9 +4935,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _storyStartDateMeta = const VerificationMeta(
-    'storyStartDate',
-  );
+  static const VerificationMeta _storyStartDateMeta = const VerificationMeta('storyStartDate');
   @override
   late final GeneratedColumn<String> storyStartDate = GeneratedColumn<String>(
     'story_start_date',
@@ -6712,9 +4944,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _storyStartTimeMeta = const VerificationMeta(
-    'storyStartTime',
-  );
+  static const VerificationMeta _storyStartTimeMeta = const VerificationMeta('storyStartTime');
   @override
   late final GeneratedColumn<String> storyStartTime = GeneratedColumn<String>(
     'story_start_time',
@@ -6723,86 +4953,62 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _realismVerificationEnabledMeta =
-      const VerificationMeta('realismVerificationEnabled');
+  static const VerificationMeta _realismVerificationEnabledMeta = const VerificationMeta('realismVerificationEnabled');
   @override
-  late final GeneratedColumn<bool> realismVerificationEnabled =
-      GeneratedColumn<bool>(
-        'realism_verification_enabled',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("realism_verification_enabled" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
-  static const VerificationMeta _realismVerificationStrictnessMeta =
-      const VerificationMeta('realismVerificationStrictness');
-  @override
-  late final GeneratedColumn<int> realismVerificationStrictness =
-      GeneratedColumn<int>(
-        'realism_verification_strictness',
-        aliasedName,
-        false,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(3),
-      );
-  static const VerificationMeta _realismVerificationMaxReprocessesMeta =
-      const VerificationMeta('realismVerificationMaxReprocesses');
-  @override
-  late final GeneratedColumn<int> realismVerificationMaxReprocesses =
-      GeneratedColumn<int>(
-        'realism_verification_max_reprocesses',
-        aliasedName,
-        false,
-        type: DriftSqlType.int,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(1),
-      );
-  static const VerificationMeta _needsDirectorAuthorityMeta =
-      const VerificationMeta('needsDirectorAuthority');
-  @override
-  late final GeneratedColumn<bool> needsDirectorAuthority =
-      GeneratedColumn<bool>(
-        'needs_director_authority',
-        aliasedName,
-        false,
-        type: DriftSqlType.bool,
-        requiredDuringInsert: false,
-        defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("needs_director_authority" IN (0, 1))',
-        ),
-        defaultValue: const Constant(false),
-      );
-  static const VerificationMeta _characterAuthorNotesMeta =
-      const VerificationMeta('characterAuthorNotes');
-  @override
-  late final GeneratedColumn<String> characterAuthorNotes =
-      GeneratedColumn<String>(
-        'character_author_notes',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('{}'),
-      );
-  static const VerificationMeta _folderIdMeta = const VerificationMeta(
-    'folderId',
-  );
-  @override
-  late final GeneratedColumn<String> folderId = GeneratedColumn<String>(
-    'folder_id',
+  late final GeneratedColumn<bool> realismVerificationEnabled = GeneratedColumn<bool>(
+    'realism_verification_enabled',
     aliasedName,
-    true,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("realism_verification_enabled" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _realismVerificationStrictnessMeta = const VerificationMeta('realismVerificationStrictness');
+  @override
+  late final GeneratedColumn<int> realismVerificationStrictness = GeneratedColumn<int>(
+    'realism_verification_strictness',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
+  static const VerificationMeta _realismVerificationMaxReprocessesMeta = const VerificationMeta('realismVerificationMaxReprocesses');
+  @override
+  late final GeneratedColumn<int> realismVerificationMaxReprocesses = GeneratedColumn<int>(
+    'realism_verification_max_reprocesses',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _needsDirectorAuthorityMeta = const VerificationMeta('needsDirectorAuthority');
+  @override
+  late final GeneratedColumn<bool> needsDirectorAuthority = GeneratedColumn<bool>(
+    'needs_director_authority',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("needs_director_authority" IN (0, 1))'),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _characterAuthorNotesMeta = const VerificationMeta('characterAuthorNotes');
+  @override
+  late final GeneratedColumn<String> characterAuthorNotes = GeneratedColumn<String>(
+    'character_author_notes',
+    aliasedName,
+    false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _folderIdMeta = const VerificationMeta('folderId');
+  @override
+  late final GeneratedColumn<String> folderId = GeneratedColumn<String>('folder_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -6812,9 +5018,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -6865,10 +5069,7 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
   String get actualTableName => $name;
   static const String $name = 'groups';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Group> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Group> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -6877,264 +5078,120 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
       context.missing(_idMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('character_ids')) {
-      context.handle(
-        _characterIdsMeta,
-        characterIds.isAcceptableOrUnknown(
-          data['character_ids']!,
-          _characterIdsMeta,
-        ),
-      );
+      context.handle(_characterIdsMeta, characterIds.isAcceptableOrUnknown(data['character_ids']!, _characterIdsMeta));
     }
     if (data.containsKey('turn_order')) {
-      context.handle(
-        _turnOrderMeta,
-        turnOrder.isAcceptableOrUnknown(data['turn_order']!, _turnOrderMeta),
-      );
+      context.handle(_turnOrderMeta, turnOrder.isAcceptableOrUnknown(data['turn_order']!, _turnOrderMeta));
     }
     if (data.containsKey('auto_advance')) {
-      context.handle(
-        _autoAdvanceMeta,
-        autoAdvance.isAcceptableOrUnknown(
-          data['auto_advance']!,
-          _autoAdvanceMeta,
-        ),
-      );
+      context.handle(_autoAdvanceMeta, autoAdvance.isAcceptableOrUnknown(data['auto_advance']!, _autoAdvanceMeta));
     }
     if (data.containsKey('director_mode')) {
-      context.handle(
-        _directorModeMeta,
-        directorMode.isAcceptableOrUnknown(
-          data['director_mode']!,
-          _directorModeMeta,
-        ),
-      );
+      context.handle(_directorModeMeta, directorMode.isAcceptableOrUnknown(data['director_mode']!, _directorModeMeta));
     }
     if (data.containsKey('first_message')) {
-      context.handle(
-        _firstMessageMeta,
-        firstMessage.isAcceptableOrUnknown(
-          data['first_message']!,
-          _firstMessageMeta,
-        ),
-      );
+      context.handle(_firstMessageMeta, firstMessage.isAcceptableOrUnknown(data['first_message']!, _firstMessageMeta));
     }
     if (data.containsKey('scenario')) {
-      context.handle(
-        _scenarioMeta,
-        scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta),
-      );
+      context.handle(_scenarioMeta, scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta));
     }
     if (data.containsKey('system_prompt')) {
-      context.handle(
-        _systemPromptMeta,
-        systemPrompt.isAcceptableOrUnknown(
-          data['system_prompt']!,
-          _systemPromptMeta,
-        ),
-      );
+      context.handle(_systemPromptMeta, systemPrompt.isAcceptableOrUnknown(data['system_prompt']!, _systemPromptMeta));
     }
     if (data.containsKey('default_member_realism_state')) {
       context.handle(
         _defaultMemberRealismStateMeta,
-        defaultMemberRealismState.isAcceptableOrUnknown(
-          data['default_member_realism_state']!,
-          _defaultMemberRealismStateMeta,
-        ),
+        defaultMemberRealismState.isAcceptableOrUnknown(data['default_member_realism_state']!, _defaultMemberRealismStateMeta),
       );
     }
     if (data.containsKey('chaos_mode_enabled')) {
-      context.handle(
-        _chaosModeEnabledMeta,
-        chaosModeEnabled.isAcceptableOrUnknown(
-          data['chaos_mode_enabled']!,
-          _chaosModeEnabledMeta,
-        ),
-      );
+      context.handle(_chaosModeEnabledMeta, chaosModeEnabled.isAcceptableOrUnknown(data['chaos_mode_enabled']!, _chaosModeEnabledMeta));
     }
     if (data.containsKey('chaos_nsfw_enabled')) {
-      context.handle(
-        _chaosNsfwEnabledMeta,
-        chaosNsfwEnabled.isAcceptableOrUnknown(
-          data['chaos_nsfw_enabled']!,
-          _chaosNsfwEnabledMeta,
-        ),
-      );
+      context.handle(_chaosNsfwEnabledMeta, chaosNsfwEnabled.isAcceptableOrUnknown(data['chaos_nsfw_enabled']!, _chaosNsfwEnabledMeta));
     }
     if (data.containsKey('group_lorebook')) {
-      context.handle(
-        _groupLorebookMeta,
-        groupLorebook.isAcceptableOrUnknown(
-          data['group_lorebook']!,
-          _groupLorebookMeta,
-        ),
-      );
+      context.handle(_groupLorebookMeta, groupLorebook.isAcceptableOrUnknown(data['group_lorebook']!, _groupLorebookMeta));
     }
     if (data.containsKey('world_ids')) {
-      context.handle(
-        _worldIdsMeta,
-        worldIds.isAcceptableOrUnknown(data['world_ids']!, _worldIdsMeta),
-      );
+      context.handle(_worldIdsMeta, worldIds.isAcceptableOrUnknown(data['world_ids']!, _worldIdsMeta));
     }
     if (data.containsKey('lore_world_ids')) {
-      context.handle(
-        _loreWorldIdsMeta,
-        loreWorldIds.isAcceptableOrUnknown(
-          data['lore_world_ids']!,
-          _loreWorldIdsMeta,
-        ),
-      );
+      context.handle(_loreWorldIdsMeta, loreWorldIds.isAcceptableOrUnknown(data['lore_world_ids']!, _loreWorldIdsMeta));
     }
     if (data.containsKey('inherit_character_lorebooks')) {
       context.handle(
         _inheritCharacterLorebooksMeta,
-        inheritCharacterLorebooks.isAcceptableOrUnknown(
-          data['inherit_character_lorebooks']!,
-          _inheritCharacterLorebooksMeta,
-        ),
+        inheritCharacterLorebooks.isAcceptableOrUnknown(data['inherit_character_lorebooks']!, _inheritCharacterLorebooksMeta),
       );
     }
     if (data.containsKey('baseline_realism_state')) {
-      context.handle(
-        _baselineRealismStateMeta,
-        baselineRealismState.isAcceptableOrUnknown(
-          data['baseline_realism_state']!,
-          _baselineRealismStateMeta,
-        ),
-      );
+      context.handle(_baselineRealismStateMeta, baselineRealismState.isAcceptableOrUnknown(data['baseline_realism_state']!, _baselineRealismStateMeta));
     }
     if (data.containsKey('character_system_prompts')) {
-      context.handle(
-        _characterSystemPromptsMeta,
-        characterSystemPrompts.isAcceptableOrUnknown(
-          data['character_system_prompts']!,
-          _characterSystemPromptsMeta,
-        ),
-      );
+      context.handle(_characterSystemPromptsMeta, characterSystemPrompts.isAcceptableOrUnknown(data['character_system_prompts']!, _characterSystemPromptsMeta));
     }
     if (data.containsKey('stable_id')) {
-      context.handle(
-        _stableIdMeta,
-        stableId.isAcceptableOrUnknown(data['stable_id']!, _stableIdMeta),
-      );
+      context.handle(_stableIdMeta, stableId.isAcceptableOrUnknown(data['stable_id']!, _stableIdMeta));
     }
     if (data.containsKey('personality')) {
-      context.handle(
-        _personalityMeta,
-        personality.isAcceptableOrUnknown(
-          data['personality']!,
-          _personalityMeta,
-        ),
-      );
+      context.handle(_personalityMeta, personality.isAcceptableOrUnknown(data['personality']!, _personalityMeta));
     }
     if (data.containsKey('post_history_instructions')) {
       context.handle(
         _postHistoryInstructionsMeta,
-        postHistoryInstructions.isAcceptableOrUnknown(
-          data['post_history_instructions']!,
-          _postHistoryInstructionsMeta,
-        ),
+        postHistoryInstructions.isAcceptableOrUnknown(data['post_history_instructions']!, _postHistoryInstructionsMeta),
       );
     }
     if (data.containsKey('mes_example')) {
-      context.handle(
-        _mesExampleMeta,
-        mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta),
-      );
+      context.handle(_mesExampleMeta, mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta));
     }
     if (data.containsKey('tags')) {
-      context.handle(
-        _tagsMeta,
-        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
-      );
+      context.handle(_tagsMeta, tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta));
     }
     if (data.containsKey('story_start_date')) {
-      context.handle(
-        _storyStartDateMeta,
-        storyStartDate.isAcceptableOrUnknown(
-          data['story_start_date']!,
-          _storyStartDateMeta,
-        ),
-      );
+      context.handle(_storyStartDateMeta, storyStartDate.isAcceptableOrUnknown(data['story_start_date']!, _storyStartDateMeta));
     }
     if (data.containsKey('story_start_time')) {
-      context.handle(
-        _storyStartTimeMeta,
-        storyStartTime.isAcceptableOrUnknown(
-          data['story_start_time']!,
-          _storyStartTimeMeta,
-        ),
-      );
+      context.handle(_storyStartTimeMeta, storyStartTime.isAcceptableOrUnknown(data['story_start_time']!, _storyStartTimeMeta));
     }
     if (data.containsKey('realism_verification_enabled')) {
       context.handle(
         _realismVerificationEnabledMeta,
-        realismVerificationEnabled.isAcceptableOrUnknown(
-          data['realism_verification_enabled']!,
-          _realismVerificationEnabledMeta,
-        ),
+        realismVerificationEnabled.isAcceptableOrUnknown(data['realism_verification_enabled']!, _realismVerificationEnabledMeta),
       );
     }
     if (data.containsKey('realism_verification_strictness')) {
       context.handle(
         _realismVerificationStrictnessMeta,
-        realismVerificationStrictness.isAcceptableOrUnknown(
-          data['realism_verification_strictness']!,
-          _realismVerificationStrictnessMeta,
-        ),
+        realismVerificationStrictness.isAcceptableOrUnknown(data['realism_verification_strictness']!, _realismVerificationStrictnessMeta),
       );
     }
     if (data.containsKey('realism_verification_max_reprocesses')) {
       context.handle(
         _realismVerificationMaxReprocessesMeta,
-        realismVerificationMaxReprocesses.isAcceptableOrUnknown(
-          data['realism_verification_max_reprocesses']!,
-          _realismVerificationMaxReprocessesMeta,
-        ),
+        realismVerificationMaxReprocesses.isAcceptableOrUnknown(data['realism_verification_max_reprocesses']!, _realismVerificationMaxReprocessesMeta),
       );
     }
     if (data.containsKey('needs_director_authority')) {
-      context.handle(
-        _needsDirectorAuthorityMeta,
-        needsDirectorAuthority.isAcceptableOrUnknown(
-          data['needs_director_authority']!,
-          _needsDirectorAuthorityMeta,
-        ),
-      );
+      context.handle(_needsDirectorAuthorityMeta, needsDirectorAuthority.isAcceptableOrUnknown(data['needs_director_authority']!, _needsDirectorAuthorityMeta));
     }
     if (data.containsKey('character_author_notes')) {
-      context.handle(
-        _characterAuthorNotesMeta,
-        characterAuthorNotes.isAcceptableOrUnknown(
-          data['character_author_notes']!,
-          _characterAuthorNotesMeta,
-        ),
-      );
+      context.handle(_characterAuthorNotesMeta, characterAuthorNotes.isAcceptableOrUnknown(data['character_author_notes']!, _characterAuthorNotesMeta));
     }
     if (data.containsKey('folder_id')) {
-      context.handle(
-        _folderIdMeta,
-        folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta),
-      );
+      context.handle(_folderIdMeta, folderId.isAcceptableOrUnknown(data['folder_id']!, _folderIdMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -7145,138 +5202,39 @@ class $GroupsTable extends Groups with TableInfo<$GroupsTable, Group> {
   Group map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Group(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      characterIds: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_ids'],
-      )!,
-      turnOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}turn_order'],
-      )!,
-      autoAdvance: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}auto_advance'],
-      )!,
-      directorMode: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}director_mode'],
-      )!,
-      firstMessage: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}first_message'],
-      )!,
-      scenario: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}scenario'],
-      )!,
-      systemPrompt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}system_prompt'],
-      )!,
-      defaultMemberRealismState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}default_member_realism_state'],
-      )!,
-      chaosModeEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}chaos_mode_enabled'],
-      )!,
-      chaosNsfwEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}chaos_nsfw_enabled'],
-      )!,
-      groupLorebook: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_lorebook'],
-      )!,
-      worldIds: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}world_ids'],
-      )!,
-      loreWorldIds: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lore_world_ids'],
-      ),
-      inheritCharacterLorebooks: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}inherit_character_lorebooks'],
-      )!,
-      baselineRealismState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}baseline_realism_state'],
-      )!,
-      characterSystemPrompts: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_system_prompts'],
-      )!,
-      stableId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}stable_id'],
-      ),
-      personality: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}personality'],
-      )!,
-      postHistoryInstructions: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}post_history_instructions'],
-      )!,
-      mesExample: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mes_example'],
-      )!,
-      tags: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tags'],
-      )!,
-      storyStartDate: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}story_start_date'],
-      ),
-      storyStartTime: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}story_start_time'],
-      ),
-      realismVerificationEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}realism_verification_enabled'],
-      )!,
-      realismVerificationStrictness: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}realism_verification_strictness'],
-      )!,
-      realismVerificationMaxReprocesses: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}realism_verification_max_reprocesses'],
-      )!,
-      needsDirectorAuthority: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}needs_director_authority'],
-      )!,
-      characterAuthorNotes: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_author_notes'],
-      )!,
-      folderId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}folder_id'],
-      ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      characterIds: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_ids'])!,
+      turnOrder: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}turn_order'])!,
+      autoAdvance: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}auto_advance'])!,
+      directorMode: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}director_mode'])!,
+      firstMessage: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}first_message'])!,
+      scenario: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}scenario'])!,
+      systemPrompt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}system_prompt'])!,
+      defaultMemberRealismState: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}default_member_realism_state'])!,
+      chaosModeEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_mode_enabled'])!,
+      chaosNsfwEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}chaos_nsfw_enabled'])!,
+      groupLorebook: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_lorebook'])!,
+      worldIds: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}world_ids'])!,
+      loreWorldIds: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lore_world_ids']),
+      inheritCharacterLorebooks: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}inherit_character_lorebooks'])!,
+      baselineRealismState: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}baseline_realism_state'])!,
+      characterSystemPrompts: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_system_prompts'])!,
+      stableId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}stable_id']),
+      personality: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}personality'])!,
+      postHistoryInstructions: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}post_history_instructions'])!,
+      mesExample: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mes_example'])!,
+      tags: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tags'])!,
+      storyStartDate: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}story_start_date']),
+      storyStartTime: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}story_start_time']),
+      realismVerificationEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}realism_verification_enabled'])!,
+      realismVerificationStrictness: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}realism_verification_strictness'])!,
+      realismVerificationMaxReprocesses: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}realism_verification_max_reprocesses'])!,
+      needsDirectorAuthority: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}needs_director_authority'])!,
+      characterAuthorNotes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_author_notes'])!,
+      folderId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}folder_id']),
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -7297,12 +5255,6 @@ class Group extends DataClass implements Insertable<Group> {
   final String scenario;
   final String systemPrompt;
 
-  /// Portable default realism/needs state for this group definition.
-  /// JSON: { charId: { emotion, needs, affection, trust, fixation, relationships, ... } }
-  /// Used for Group Card export/import and as seed when starting new group sessions
-  /// or splitting group members to solo characters.
-  /// Added in schema v30 as part of proper DB-backed group realism (clean break from
-  /// old hidden __group_state__ checkpoint messages).
   final String defaultMemberRealismState;
   final bool chaosModeEnabled;
   final bool chaosNsfwEnabled;
@@ -7311,33 +5263,10 @@ class Group extends DataClass implements Insertable<Group> {
   final String? loreWorldIds;
   final bool inheritCharacterLorebooks;
 
-  /// Immutable creation-time baseline realism/needs seed for this group definition.
-  /// JSON shape is identical to defaultMemberRealismState and sessions.group_realism_state.
-  /// This is the frozen seed captured at group creation / Group Card import time only.
-  /// Distinct from defaultMemberRealismState (which can be updated later for new sessions).
-  /// Clean column (not a blob) per v30 philosophy of explicit storage — makes the
-  /// immutable-seed contract visible to code and to external direct-SQL tools.
-  /// Added in schema v31.
   final String baselineRealismState;
 
-  /// Per-character system prompt overrides scoped to this group.
-  /// Stored as a first-class JSON column (Map&lt;String, String&gt; keyed by stable charId).
-  ///
-  /// This was previously the last remaining "Path B" transitional hack stored inside
-  /// the defaultMemberRealismState JSON blob. As of v32 it has its own proper column.
-  /// The old extraction/promotion logic inside the realism blob has been fully removed.
-  ///
-  /// Takes precedence over a character's normal system prompt when that character
-  /// speaks inside this specific group, but sits under the group-level systemPrompt.
   final String characterSystemPrompts;
 
-  /// Portable, device-independent stable id for this group (schema v34).
-  ///
-  /// Distinct from [id] (a device-local `group_<timestamp>` handle): this id
-  /// travels in the exported Group Card and is preserved on import, so a shared
-  /// group can be UPDATED in place on The Stoop (no duplicate) and re-associated
-  /// after switching devices — the group analogue of a character's stable id.
-  /// Nullable + additive. Generated lazily in code.
   final String? stableId;
   final String personality;
   final String postHistoryInstructions;
@@ -7350,13 +5279,8 @@ class Group extends DataClass implements Insertable<Group> {
   final int realismVerificationMaxReprocesses;
   final bool needsDirectorAuthority;
 
-  /// Per-member Author's Note and Strength for new chats, JSON
-  /// `{memberId: {note, strength}}` (Edit group; the chat's live notes ride
-  /// the session and are seeded from this on entry).
   final String characterAuthorNotes;
 
-  /// Home-screen folder membership (schema v42), the group analogue of
-  /// Characters.folderId. Null = top level. Nullable + additive.
   final String? folderId;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -7407,9 +5331,7 @@ class Group extends DataClass implements Insertable<Group> {
     map['first_message'] = Variable<String>(firstMessage);
     map['scenario'] = Variable<String>(scenario);
     map['system_prompt'] = Variable<String>(systemPrompt);
-    map['default_member_realism_state'] = Variable<String>(
-      defaultMemberRealismState,
-    );
+    map['default_member_realism_state'] = Variable<String>(defaultMemberRealismState);
     map['chaos_mode_enabled'] = Variable<bool>(chaosModeEnabled);
     map['chaos_nsfw_enabled'] = Variable<bool>(chaosNsfwEnabled);
     map['group_lorebook'] = Variable<String>(groupLorebook);
@@ -7417,18 +5339,14 @@ class Group extends DataClass implements Insertable<Group> {
     if (!nullToAbsent || loreWorldIds != null) {
       map['lore_world_ids'] = Variable<String>(loreWorldIds);
     }
-    map['inherit_character_lorebooks'] = Variable<bool>(
-      inheritCharacterLorebooks,
-    );
+    map['inherit_character_lorebooks'] = Variable<bool>(inheritCharacterLorebooks);
     map['baseline_realism_state'] = Variable<String>(baselineRealismState);
     map['character_system_prompts'] = Variable<String>(characterSystemPrompts);
     if (!nullToAbsent || stableId != null) {
       map['stable_id'] = Variable<String>(stableId);
     }
     map['personality'] = Variable<String>(personality);
-    map['post_history_instructions'] = Variable<String>(
-      postHistoryInstructions,
-    );
+    map['post_history_instructions'] = Variable<String>(postHistoryInstructions);
     map['mes_example'] = Variable<String>(mesExample);
     map['tags'] = Variable<String>(tags);
     if (!nullToAbsent || storyStartDate != null) {
@@ -7437,15 +5355,9 @@ class Group extends DataClass implements Insertable<Group> {
     if (!nullToAbsent || storyStartTime != null) {
       map['story_start_time'] = Variable<String>(storyStartTime);
     }
-    map['realism_verification_enabled'] = Variable<bool>(
-      realismVerificationEnabled,
-    );
-    map['realism_verification_strictness'] = Variable<int>(
-      realismVerificationStrictness,
-    );
-    map['realism_verification_max_reprocesses'] = Variable<int>(
-      realismVerificationMaxReprocesses,
-    );
+    map['realism_verification_enabled'] = Variable<bool>(realismVerificationEnabled);
+    map['realism_verification_strictness'] = Variable<int>(realismVerificationStrictness);
+    map['realism_verification_max_reprocesses'] = Variable<int>(realismVerificationMaxReprocesses);
     map['needs_director_authority'] = Variable<bool>(needsDirectorAuthority);
     map['character_author_notes'] = Variable<String>(characterAuthorNotes);
     if (!nullToAbsent || folderId != null) {
@@ -7474,46 +5386,29 @@ class Group extends DataClass implements Insertable<Group> {
       chaosNsfwEnabled: Value(chaosNsfwEnabled),
       groupLorebook: Value(groupLorebook),
       worldIds: Value(worldIds),
-      loreWorldIds: loreWorldIds == null && nullToAbsent
-          ? const Value.absent()
-          : Value(loreWorldIds),
+      loreWorldIds: loreWorldIds == null && nullToAbsent ? const Value.absent() : Value(loreWorldIds),
       inheritCharacterLorebooks: Value(inheritCharacterLorebooks),
       baselineRealismState: Value(baselineRealismState),
       characterSystemPrompts: Value(characterSystemPrompts),
-      stableId: stableId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(stableId),
+      stableId: stableId == null && nullToAbsent ? const Value.absent() : Value(stableId),
       personality: Value(personality),
       postHistoryInstructions: Value(postHistoryInstructions),
       mesExample: Value(mesExample),
       tags: Value(tags),
-      storyStartDate: storyStartDate == null && nullToAbsent
-          ? const Value.absent()
-          : Value(storyStartDate),
-      storyStartTime: storyStartTime == null && nullToAbsent
-          ? const Value.absent()
-          : Value(storyStartTime),
+      storyStartDate: storyStartDate == null && nullToAbsent ? const Value.absent() : Value(storyStartDate),
+      storyStartTime: storyStartTime == null && nullToAbsent ? const Value.absent() : Value(storyStartTime),
       realismVerificationEnabled: Value(realismVerificationEnabled),
       realismVerificationStrictness: Value(realismVerificationStrictness),
-      realismVerificationMaxReprocesses: Value(
-        realismVerificationMaxReprocesses,
-      ),
+      realismVerificationMaxReprocesses: Value(realismVerificationMaxReprocesses),
       needsDirectorAuthority: Value(needsDirectorAuthority),
       characterAuthorNotes: Value(characterAuthorNotes),
-      folderId: folderId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(folderId),
+      folderId: folderId == null && nullToAbsent ? const Value.absent() : Value(folderId),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory Group.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Group.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Group(
       id: serializer.fromJson<String>(json['id']),
@@ -7525,47 +5420,27 @@ class Group extends DataClass implements Insertable<Group> {
       firstMessage: serializer.fromJson<String>(json['firstMessage']),
       scenario: serializer.fromJson<String>(json['scenario']),
       systemPrompt: serializer.fromJson<String>(json['systemPrompt']),
-      defaultMemberRealismState: serializer.fromJson<String>(
-        json['defaultMemberRealismState'],
-      ),
+      defaultMemberRealismState: serializer.fromJson<String>(json['defaultMemberRealismState']),
       chaosModeEnabled: serializer.fromJson<bool>(json['chaosModeEnabled']),
       chaosNsfwEnabled: serializer.fromJson<bool>(json['chaosNsfwEnabled']),
       groupLorebook: serializer.fromJson<String>(json['groupLorebook']),
       worldIds: serializer.fromJson<String>(json['worldIds']),
       loreWorldIds: serializer.fromJson<String?>(json['loreWorldIds']),
-      inheritCharacterLorebooks: serializer.fromJson<bool>(
-        json['inheritCharacterLorebooks'],
-      ),
-      baselineRealismState: serializer.fromJson<String>(
-        json['baselineRealismState'],
-      ),
-      characterSystemPrompts: serializer.fromJson<String>(
-        json['characterSystemPrompts'],
-      ),
+      inheritCharacterLorebooks: serializer.fromJson<bool>(json['inheritCharacterLorebooks']),
+      baselineRealismState: serializer.fromJson<String>(json['baselineRealismState']),
+      characterSystemPrompts: serializer.fromJson<String>(json['characterSystemPrompts']),
       stableId: serializer.fromJson<String?>(json['stableId']),
       personality: serializer.fromJson<String>(json['personality']),
-      postHistoryInstructions: serializer.fromJson<String>(
-        json['postHistoryInstructions'],
-      ),
+      postHistoryInstructions: serializer.fromJson<String>(json['postHistoryInstructions']),
       mesExample: serializer.fromJson<String>(json['mesExample']),
       tags: serializer.fromJson<String>(json['tags']),
       storyStartDate: serializer.fromJson<String?>(json['storyStartDate']),
       storyStartTime: serializer.fromJson<String?>(json['storyStartTime']),
-      realismVerificationEnabled: serializer.fromJson<bool>(
-        json['realismVerificationEnabled'],
-      ),
-      realismVerificationStrictness: serializer.fromJson<int>(
-        json['realismVerificationStrictness'],
-      ),
-      realismVerificationMaxReprocesses: serializer.fromJson<int>(
-        json['realismVerificationMaxReprocesses'],
-      ),
-      needsDirectorAuthority: serializer.fromJson<bool>(
-        json['needsDirectorAuthority'],
-      ),
-      characterAuthorNotes: serializer.fromJson<String>(
-        json['characterAuthorNotes'],
-      ),
+      realismVerificationEnabled: serializer.fromJson<bool>(json['realismVerificationEnabled']),
+      realismVerificationStrictness: serializer.fromJson<int>(json['realismVerificationStrictness']),
+      realismVerificationMaxReprocesses: serializer.fromJson<int>(json['realismVerificationMaxReprocesses']),
+      needsDirectorAuthority: serializer.fromJson<bool>(json['needsDirectorAuthority']),
+      characterAuthorNotes: serializer.fromJson<String>(json['characterAuthorNotes']),
       folderId: serializer.fromJson<String?>(json['folderId']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -7584,39 +5459,25 @@ class Group extends DataClass implements Insertable<Group> {
       'firstMessage': serializer.toJson<String>(firstMessage),
       'scenario': serializer.toJson<String>(scenario),
       'systemPrompt': serializer.toJson<String>(systemPrompt),
-      'defaultMemberRealismState': serializer.toJson<String>(
-        defaultMemberRealismState,
-      ),
+      'defaultMemberRealismState': serializer.toJson<String>(defaultMemberRealismState),
       'chaosModeEnabled': serializer.toJson<bool>(chaosModeEnabled),
       'chaosNsfwEnabled': serializer.toJson<bool>(chaosNsfwEnabled),
       'groupLorebook': serializer.toJson<String>(groupLorebook),
       'worldIds': serializer.toJson<String>(worldIds),
       'loreWorldIds': serializer.toJson<String?>(loreWorldIds),
-      'inheritCharacterLorebooks': serializer.toJson<bool>(
-        inheritCharacterLorebooks,
-      ),
+      'inheritCharacterLorebooks': serializer.toJson<bool>(inheritCharacterLorebooks),
       'baselineRealismState': serializer.toJson<String>(baselineRealismState),
-      'characterSystemPrompts': serializer.toJson<String>(
-        characterSystemPrompts,
-      ),
+      'characterSystemPrompts': serializer.toJson<String>(characterSystemPrompts),
       'stableId': serializer.toJson<String?>(stableId),
       'personality': serializer.toJson<String>(personality),
-      'postHistoryInstructions': serializer.toJson<String>(
-        postHistoryInstructions,
-      ),
+      'postHistoryInstructions': serializer.toJson<String>(postHistoryInstructions),
       'mesExample': serializer.toJson<String>(mesExample),
       'tags': serializer.toJson<String>(tags),
       'storyStartDate': serializer.toJson<String?>(storyStartDate),
       'storyStartTime': serializer.toJson<String?>(storyStartTime),
-      'realismVerificationEnabled': serializer.toJson<bool>(
-        realismVerificationEnabled,
-      ),
-      'realismVerificationStrictness': serializer.toJson<int>(
-        realismVerificationStrictness,
-      ),
-      'realismVerificationMaxReprocesses': serializer.toJson<int>(
-        realismVerificationMaxReprocesses,
-      ),
+      'realismVerificationEnabled': serializer.toJson<bool>(realismVerificationEnabled),
+      'realismVerificationStrictness': serializer.toJson<int>(realismVerificationStrictness),
+      'realismVerificationMaxReprocesses': serializer.toJson<int>(realismVerificationMaxReprocesses),
       'needsDirectorAuthority': serializer.toJson<bool>(needsDirectorAuthority),
       'characterAuthorNotes': serializer.toJson<String>(characterAuthorNotes),
       'folderId': serializer.toJson<String?>(folderId),
@@ -7669,39 +5530,26 @@ class Group extends DataClass implements Insertable<Group> {
     firstMessage: firstMessage ?? this.firstMessage,
     scenario: scenario ?? this.scenario,
     systemPrompt: systemPrompt ?? this.systemPrompt,
-    defaultMemberRealismState:
-        defaultMemberRealismState ?? this.defaultMemberRealismState,
+    defaultMemberRealismState: defaultMemberRealismState ?? this.defaultMemberRealismState,
     chaosModeEnabled: chaosModeEnabled ?? this.chaosModeEnabled,
     chaosNsfwEnabled: chaosNsfwEnabled ?? this.chaosNsfwEnabled,
     groupLorebook: groupLorebook ?? this.groupLorebook,
     worldIds: worldIds ?? this.worldIds,
     loreWorldIds: loreWorldIds.present ? loreWorldIds.value : this.loreWorldIds,
-    inheritCharacterLorebooks:
-        inheritCharacterLorebooks ?? this.inheritCharacterLorebooks,
+    inheritCharacterLorebooks: inheritCharacterLorebooks ?? this.inheritCharacterLorebooks,
     baselineRealismState: baselineRealismState ?? this.baselineRealismState,
-    characterSystemPrompts:
-        characterSystemPrompts ?? this.characterSystemPrompts,
+    characterSystemPrompts: characterSystemPrompts ?? this.characterSystemPrompts,
     stableId: stableId.present ? stableId.value : this.stableId,
     personality: personality ?? this.personality,
-    postHistoryInstructions:
-        postHistoryInstructions ?? this.postHistoryInstructions,
+    postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
     mesExample: mesExample ?? this.mesExample,
     tags: tags ?? this.tags,
-    storyStartDate: storyStartDate.present
-        ? storyStartDate.value
-        : this.storyStartDate,
-    storyStartTime: storyStartTime.present
-        ? storyStartTime.value
-        : this.storyStartTime,
-    realismVerificationEnabled:
-        realismVerificationEnabled ?? this.realismVerificationEnabled,
-    realismVerificationStrictness:
-        realismVerificationStrictness ?? this.realismVerificationStrictness,
-    realismVerificationMaxReprocesses:
-        realismVerificationMaxReprocesses ??
-        this.realismVerificationMaxReprocesses,
-    needsDirectorAuthority:
-        needsDirectorAuthority ?? this.needsDirectorAuthority,
+    storyStartDate: storyStartDate.present ? storyStartDate.value : this.storyStartDate,
+    storyStartTime: storyStartTime.present ? storyStartTime.value : this.storyStartTime,
+    realismVerificationEnabled: realismVerificationEnabled ?? this.realismVerificationEnabled,
+    realismVerificationStrictness: realismVerificationStrictness ?? this.realismVerificationStrictness,
+    realismVerificationMaxReprocesses: realismVerificationMaxReprocesses ?? this.realismVerificationMaxReprocesses,
+    needsDirectorAuthority: needsDirectorAuthority ?? this.needsDirectorAuthority,
     characterAuthorNotes: characterAuthorNotes ?? this.characterAuthorNotes,
     folderId: folderId.present ? folderId.value : this.folderId,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -7711,81 +5559,36 @@ class Group extends DataClass implements Insertable<Group> {
     return Group(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      characterIds: data.characterIds.present
-          ? data.characterIds.value
-          : this.characterIds,
+      characterIds: data.characterIds.present ? data.characterIds.value : this.characterIds,
       turnOrder: data.turnOrder.present ? data.turnOrder.value : this.turnOrder,
-      autoAdvance: data.autoAdvance.present
-          ? data.autoAdvance.value
-          : this.autoAdvance,
-      directorMode: data.directorMode.present
-          ? data.directorMode.value
-          : this.directorMode,
-      firstMessage: data.firstMessage.present
-          ? data.firstMessage.value
-          : this.firstMessage,
+      autoAdvance: data.autoAdvance.present ? data.autoAdvance.value : this.autoAdvance,
+      directorMode: data.directorMode.present ? data.directorMode.value : this.directorMode,
+      firstMessage: data.firstMessage.present ? data.firstMessage.value : this.firstMessage,
       scenario: data.scenario.present ? data.scenario.value : this.scenario,
-      systemPrompt: data.systemPrompt.present
-          ? data.systemPrompt.value
-          : this.systemPrompt,
-      defaultMemberRealismState: data.defaultMemberRealismState.present
-          ? data.defaultMemberRealismState.value
-          : this.defaultMemberRealismState,
-      chaosModeEnabled: data.chaosModeEnabled.present
-          ? data.chaosModeEnabled.value
-          : this.chaosModeEnabled,
-      chaosNsfwEnabled: data.chaosNsfwEnabled.present
-          ? data.chaosNsfwEnabled.value
-          : this.chaosNsfwEnabled,
-      groupLorebook: data.groupLorebook.present
-          ? data.groupLorebook.value
-          : this.groupLorebook,
+      systemPrompt: data.systemPrompt.present ? data.systemPrompt.value : this.systemPrompt,
+      defaultMemberRealismState: data.defaultMemberRealismState.present ? data.defaultMemberRealismState.value : this.defaultMemberRealismState,
+      chaosModeEnabled: data.chaosModeEnabled.present ? data.chaosModeEnabled.value : this.chaosModeEnabled,
+      chaosNsfwEnabled: data.chaosNsfwEnabled.present ? data.chaosNsfwEnabled.value : this.chaosNsfwEnabled,
+      groupLorebook: data.groupLorebook.present ? data.groupLorebook.value : this.groupLorebook,
       worldIds: data.worldIds.present ? data.worldIds.value : this.worldIds,
-      loreWorldIds: data.loreWorldIds.present
-          ? data.loreWorldIds.value
-          : this.loreWorldIds,
-      inheritCharacterLorebooks: data.inheritCharacterLorebooks.present
-          ? data.inheritCharacterLorebooks.value
-          : this.inheritCharacterLorebooks,
-      baselineRealismState: data.baselineRealismState.present
-          ? data.baselineRealismState.value
-          : this.baselineRealismState,
-      characterSystemPrompts: data.characterSystemPrompts.present
-          ? data.characterSystemPrompts.value
-          : this.characterSystemPrompts,
+      loreWorldIds: data.loreWorldIds.present ? data.loreWorldIds.value : this.loreWorldIds,
+      inheritCharacterLorebooks: data.inheritCharacterLorebooks.present ? data.inheritCharacterLorebooks.value : this.inheritCharacterLorebooks,
+      baselineRealismState: data.baselineRealismState.present ? data.baselineRealismState.value : this.baselineRealismState,
+      characterSystemPrompts: data.characterSystemPrompts.present ? data.characterSystemPrompts.value : this.characterSystemPrompts,
       stableId: data.stableId.present ? data.stableId.value : this.stableId,
-      personality: data.personality.present
-          ? data.personality.value
-          : this.personality,
-      postHistoryInstructions: data.postHistoryInstructions.present
-          ? data.postHistoryInstructions.value
-          : this.postHistoryInstructions,
-      mesExample: data.mesExample.present
-          ? data.mesExample.value
-          : this.mesExample,
+      personality: data.personality.present ? data.personality.value : this.personality,
+      postHistoryInstructions: data.postHistoryInstructions.present ? data.postHistoryInstructions.value : this.postHistoryInstructions,
+      mesExample: data.mesExample.present ? data.mesExample.value : this.mesExample,
       tags: data.tags.present ? data.tags.value : this.tags,
-      storyStartDate: data.storyStartDate.present
-          ? data.storyStartDate.value
-          : this.storyStartDate,
-      storyStartTime: data.storyStartTime.present
-          ? data.storyStartTime.value
-          : this.storyStartTime,
-      realismVerificationEnabled: data.realismVerificationEnabled.present
-          ? data.realismVerificationEnabled.value
-          : this.realismVerificationEnabled,
-      realismVerificationStrictness: data.realismVerificationStrictness.present
-          ? data.realismVerificationStrictness.value
-          : this.realismVerificationStrictness,
-      realismVerificationMaxReprocesses:
-          data.realismVerificationMaxReprocesses.present
+      storyStartDate: data.storyStartDate.present ? data.storyStartDate.value : this.storyStartDate,
+      storyStartTime: data.storyStartTime.present ? data.storyStartTime.value : this.storyStartTime,
+      realismVerificationEnabled: data.realismVerificationEnabled.present ? data.realismVerificationEnabled.value : this.realismVerificationEnabled,
+      realismVerificationStrictness: data.realismVerificationStrictness.present ? data.realismVerificationStrictness.value : this.realismVerificationStrictness,
+      realismVerificationMaxReprocesses: data.realismVerificationMaxReprocesses.present
           ? data.realismVerificationMaxReprocesses.value
           : this.realismVerificationMaxReprocesses,
-      needsDirectorAuthority: data.needsDirectorAuthority.present
-          ? data.needsDirectorAuthority.value
-          : this.needsDirectorAuthority,
-      characterAuthorNotes: data.characterAuthorNotes.present
-          ? data.characterAuthorNotes.value
-          : this.characterAuthorNotes,
+      needsDirectorAuthority: data.needsDirectorAuthority.present ? data.needsDirectorAuthority.value : this.needsDirectorAuthority,
+      characterAuthorNotes: data.characterAuthorNotes.present ? data.characterAuthorNotes.value : this.characterAuthorNotes,
       folderId: data.folderId.present ? data.folderId.value : this.folderId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -7821,12 +5624,8 @@ class Group extends DataClass implements Insertable<Group> {
           ..write('storyStartDate: $storyStartDate, ')
           ..write('storyStartTime: $storyStartTime, ')
           ..write('realismVerificationEnabled: $realismVerificationEnabled, ')
-          ..write(
-            'realismVerificationStrictness: $realismVerificationStrictness, ',
-          )
-          ..write(
-            'realismVerificationMaxReprocesses: $realismVerificationMaxReprocesses, ',
-          )
+          ..write('realismVerificationStrictness: $realismVerificationStrictness, ')
+          ..write('realismVerificationMaxReprocesses: $realismVerificationMaxReprocesses, ')
           ..write('needsDirectorAuthority: $needsDirectorAuthority, ')
           ..write('characterAuthorNotes: $characterAuthorNotes, ')
           ..write('folderId: $folderId, ')
@@ -7902,10 +5701,8 @@ class Group extends DataClass implements Insertable<Group> {
           other.storyStartDate == this.storyStartDate &&
           other.storyStartTime == this.storyStartTime &&
           other.realismVerificationEnabled == this.realismVerificationEnabled &&
-          other.realismVerificationStrictness ==
-              this.realismVerificationStrictness &&
-          other.realismVerificationMaxReprocesses ==
-              this.realismVerificationMaxReprocesses &&
+          other.realismVerificationStrictness == this.realismVerificationStrictness &&
+          other.realismVerificationMaxReprocesses == this.realismVerificationMaxReprocesses &&
           other.needsDirectorAuthority == this.needsDirectorAuthority &&
           other.characterAuthorNotes == this.characterAuthorNotes &&
           other.folderId == this.folderId &&
@@ -8067,38 +5864,27 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       if (firstMessage != null) 'first_message': firstMessage,
       if (scenario != null) 'scenario': scenario,
       if (systemPrompt != null) 'system_prompt': systemPrompt,
-      if (defaultMemberRealismState != null)
-        'default_member_realism_state': defaultMemberRealismState,
+      if (defaultMemberRealismState != null) 'default_member_realism_state': defaultMemberRealismState,
       if (chaosModeEnabled != null) 'chaos_mode_enabled': chaosModeEnabled,
       if (chaosNsfwEnabled != null) 'chaos_nsfw_enabled': chaosNsfwEnabled,
       if (groupLorebook != null) 'group_lorebook': groupLorebook,
       if (worldIds != null) 'world_ids': worldIds,
       if (loreWorldIds != null) 'lore_world_ids': loreWorldIds,
-      if (inheritCharacterLorebooks != null)
-        'inherit_character_lorebooks': inheritCharacterLorebooks,
-      if (baselineRealismState != null)
-        'baseline_realism_state': baselineRealismState,
-      if (characterSystemPrompts != null)
-        'character_system_prompts': characterSystemPrompts,
+      if (inheritCharacterLorebooks != null) 'inherit_character_lorebooks': inheritCharacterLorebooks,
+      if (baselineRealismState != null) 'baseline_realism_state': baselineRealismState,
+      if (characterSystemPrompts != null) 'character_system_prompts': characterSystemPrompts,
       if (stableId != null) 'stable_id': stableId,
       if (personality != null) 'personality': personality,
-      if (postHistoryInstructions != null)
-        'post_history_instructions': postHistoryInstructions,
+      if (postHistoryInstructions != null) 'post_history_instructions': postHistoryInstructions,
       if (mesExample != null) 'mes_example': mesExample,
       if (tags != null) 'tags': tags,
       if (storyStartDate != null) 'story_start_date': storyStartDate,
       if (storyStartTime != null) 'story_start_time': storyStartTime,
-      if (realismVerificationEnabled != null)
-        'realism_verification_enabled': realismVerificationEnabled,
-      if (realismVerificationStrictness != null)
-        'realism_verification_strictness': realismVerificationStrictness,
-      if (realismVerificationMaxReprocesses != null)
-        'realism_verification_max_reprocesses':
-            realismVerificationMaxReprocesses,
-      if (needsDirectorAuthority != null)
-        'needs_director_authority': needsDirectorAuthority,
-      if (characterAuthorNotes != null)
-        'character_author_notes': characterAuthorNotes,
+      if (realismVerificationEnabled != null) 'realism_verification_enabled': realismVerificationEnabled,
+      if (realismVerificationStrictness != null) 'realism_verification_strictness': realismVerificationStrictness,
+      if (realismVerificationMaxReprocesses != null) 'realism_verification_max_reprocesses': realismVerificationMaxReprocesses,
+      if (needsDirectorAuthority != null) 'needs_director_authority': needsDirectorAuthority,
+      if (characterAuthorNotes != null) 'character_author_notes': characterAuthorNotes,
       if (folderId != null) 'folder_id': folderId,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -8152,35 +5938,26 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       firstMessage: firstMessage ?? this.firstMessage,
       scenario: scenario ?? this.scenario,
       systemPrompt: systemPrompt ?? this.systemPrompt,
-      defaultMemberRealismState:
-          defaultMemberRealismState ?? this.defaultMemberRealismState,
+      defaultMemberRealismState: defaultMemberRealismState ?? this.defaultMemberRealismState,
       chaosModeEnabled: chaosModeEnabled ?? this.chaosModeEnabled,
       chaosNsfwEnabled: chaosNsfwEnabled ?? this.chaosNsfwEnabled,
       groupLorebook: groupLorebook ?? this.groupLorebook,
       worldIds: worldIds ?? this.worldIds,
       loreWorldIds: loreWorldIds ?? this.loreWorldIds,
-      inheritCharacterLorebooks:
-          inheritCharacterLorebooks ?? this.inheritCharacterLorebooks,
+      inheritCharacterLorebooks: inheritCharacterLorebooks ?? this.inheritCharacterLorebooks,
       baselineRealismState: baselineRealismState ?? this.baselineRealismState,
-      characterSystemPrompts:
-          characterSystemPrompts ?? this.characterSystemPrompts,
+      characterSystemPrompts: characterSystemPrompts ?? this.characterSystemPrompts,
       stableId: stableId ?? this.stableId,
       personality: personality ?? this.personality,
-      postHistoryInstructions:
-          postHistoryInstructions ?? this.postHistoryInstructions,
+      postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
       mesExample: mesExample ?? this.mesExample,
       tags: tags ?? this.tags,
       storyStartDate: storyStartDate ?? this.storyStartDate,
       storyStartTime: storyStartTime ?? this.storyStartTime,
-      realismVerificationEnabled:
-          realismVerificationEnabled ?? this.realismVerificationEnabled,
-      realismVerificationStrictness:
-          realismVerificationStrictness ?? this.realismVerificationStrictness,
-      realismVerificationMaxReprocesses:
-          realismVerificationMaxReprocesses ??
-          this.realismVerificationMaxReprocesses,
-      needsDirectorAuthority:
-          needsDirectorAuthority ?? this.needsDirectorAuthority,
+      realismVerificationEnabled: realismVerificationEnabled ?? this.realismVerificationEnabled,
+      realismVerificationStrictness: realismVerificationStrictness ?? this.realismVerificationStrictness,
+      realismVerificationMaxReprocesses: realismVerificationMaxReprocesses ?? this.realismVerificationMaxReprocesses,
+      needsDirectorAuthority: needsDirectorAuthority ?? this.needsDirectorAuthority,
       characterAuthorNotes: characterAuthorNotes ?? this.characterAuthorNotes,
       folderId: folderId ?? this.folderId,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -8220,9 +5997,7 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       map['system_prompt'] = Variable<String>(systemPrompt.value);
     }
     if (defaultMemberRealismState.present) {
-      map['default_member_realism_state'] = Variable<String>(
-        defaultMemberRealismState.value,
-      );
+      map['default_member_realism_state'] = Variable<String>(defaultMemberRealismState.value);
     }
     if (chaosModeEnabled.present) {
       map['chaos_mode_enabled'] = Variable<bool>(chaosModeEnabled.value);
@@ -8240,19 +6015,13 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       map['lore_world_ids'] = Variable<String>(loreWorldIds.value);
     }
     if (inheritCharacterLorebooks.present) {
-      map['inherit_character_lorebooks'] = Variable<bool>(
-        inheritCharacterLorebooks.value,
-      );
+      map['inherit_character_lorebooks'] = Variable<bool>(inheritCharacterLorebooks.value);
     }
     if (baselineRealismState.present) {
-      map['baseline_realism_state'] = Variable<String>(
-        baselineRealismState.value,
-      );
+      map['baseline_realism_state'] = Variable<String>(baselineRealismState.value);
     }
     if (characterSystemPrompts.present) {
-      map['character_system_prompts'] = Variable<String>(
-        characterSystemPrompts.value,
-      );
+      map['character_system_prompts'] = Variable<String>(characterSystemPrompts.value);
     }
     if (stableId.present) {
       map['stable_id'] = Variable<String>(stableId.value);
@@ -8261,9 +6030,7 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       map['personality'] = Variable<String>(personality.value);
     }
     if (postHistoryInstructions.present) {
-      map['post_history_instructions'] = Variable<String>(
-        postHistoryInstructions.value,
-      );
+      map['post_history_instructions'] = Variable<String>(postHistoryInstructions.value);
     }
     if (mesExample.present) {
       map['mes_example'] = Variable<String>(mesExample.value);
@@ -8278,29 +6045,19 @@ class GroupsCompanion extends UpdateCompanion<Group> {
       map['story_start_time'] = Variable<String>(storyStartTime.value);
     }
     if (realismVerificationEnabled.present) {
-      map['realism_verification_enabled'] = Variable<bool>(
-        realismVerificationEnabled.value,
-      );
+      map['realism_verification_enabled'] = Variable<bool>(realismVerificationEnabled.value);
     }
     if (realismVerificationStrictness.present) {
-      map['realism_verification_strictness'] = Variable<int>(
-        realismVerificationStrictness.value,
-      );
+      map['realism_verification_strictness'] = Variable<int>(realismVerificationStrictness.value);
     }
     if (realismVerificationMaxReprocesses.present) {
-      map['realism_verification_max_reprocesses'] = Variable<int>(
-        realismVerificationMaxReprocesses.value,
-      );
+      map['realism_verification_max_reprocesses'] = Variable<int>(realismVerificationMaxReprocesses.value);
     }
     if (needsDirectorAuthority.present) {
-      map['needs_director_authority'] = Variable<bool>(
-        needsDirectorAuthority.value,
-      );
+      map['needs_director_authority'] = Variable<bool>(needsDirectorAuthority.value);
     }
     if (characterAuthorNotes.present) {
-      map['character_author_notes'] = Variable<String>(
-        characterAuthorNotes.value,
-      );
+      map['character_author_notes'] = Variable<String>(characterAuthorNotes.value);
     }
     if (folderId.present) {
       map['folder_id'] = Variable<String>(folderId.value);
@@ -8346,12 +6103,8 @@ class GroupsCompanion extends UpdateCompanion<Group> {
           ..write('storyStartDate: $storyStartDate, ')
           ..write('storyStartTime: $storyStartTime, ')
           ..write('realismVerificationEnabled: $realismVerificationEnabled, ')
-          ..write(
-            'realismVerificationStrictness: $realismVerificationStrictness, ',
-          )
-          ..write(
-            'realismVerificationMaxReprocesses: $realismVerificationMaxReprocesses, ',
-          )
+          ..write('realismVerificationStrictness: $realismVerificationStrictness, ')
+          ..write('realismVerificationMaxReprocesses: $realismVerificationMaxReprocesses, ')
           ..write('needsDirectorAuthority: $needsDirectorAuthority, ')
           ..write('characterAuthorNotes: $characterAuthorNotes, ')
           ..write('folderId: $folderId, ')
@@ -8370,36 +6123,14 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
   $FoldersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _parentIdMeta = const VerificationMeta(
-    'parentId',
-  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _parentIdMeta = const VerificationMeta('parentId');
   @override
-  late final GeneratedColumn<String> parentId = GeneratedColumn<String>(
-    'parent_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  late final GeneratedColumn<String> parentId = GeneratedColumn<String>('parent_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -8409,9 +6140,7 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -8421,23 +6150,14 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    name,
-    parentId,
-    updatedAt,
-    deletedAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, name, parentId, updatedAt, deletedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'folders';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Folder> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Folder> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -8446,30 +6166,18 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
       context.missing(_idMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('parent_id')) {
-      context.handle(
-        _parentIdMeta,
-        parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
-      );
+      context.handle(_parentIdMeta, parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -8480,26 +6188,11 @@ class $FoldersTable extends Folders with TableInfo<$FoldersTable, Folder> {
   Folder map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Folder(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      parentId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}parent_id'],
-      ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      parentId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}parent_id']),
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -8515,13 +6208,7 @@ class Folder extends DataClass implements Insertable<Folder> {
   final String? parentId;
   final DateTime updatedAt;
   final DateTime? deletedAt;
-  const Folder({
-    required this.id,
-    required this.name,
-    this.parentId,
-    required this.updatedAt,
-    this.deletedAt,
-  });
+  const Folder({required this.id, required this.name, this.parentId, required this.updatedAt, this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -8541,20 +6228,13 @@ class Folder extends DataClass implements Insertable<Folder> {
     return FoldersCompanion(
       id: Value(id),
       name: Value(name),
-      parentId: parentId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(parentId),
+      parentId: parentId == null && nullToAbsent ? const Value.absent() : Value(parentId),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory Folder.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Folder.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Folder(
       id: serializer.fromJson<String>(json['id']),
@@ -8729,13 +6409,7 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
   $PersonasTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
@@ -8756,9 +6430,7 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     requiredDuringInsert: false,
     defaultValue: const Constant('User'),
   );
-  static const VerificationMeta _personaMeta = const VerificationMeta(
-    'persona',
-  );
+  static const VerificationMeta _personaMeta = const VerificationMeta('persona');
   @override
   late final GeneratedColumn<String> persona = GeneratedColumn<String>(
     'persona',
@@ -8768,9 +6440,7 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _learnedFactsMeta = const VerificationMeta(
-    'learnedFacts',
-  );
+  static const VerificationMeta _learnedFactsMeta = const VerificationMeta('learnedFacts');
   @override
   late final GeneratedColumn<String> learnedFacts = GeneratedColumn<String>(
     'learned_facts',
@@ -8780,9 +6450,7 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _avatarPathMeta = const VerificationMeta(
-    'avatarPath',
-  );
+  static const VerificationMeta _avatarPathMeta = const VerificationMeta('avatarPath');
   @override
   late final GeneratedColumn<String> avatarPath = GeneratedColumn<String>(
     'avatar_path',
@@ -8791,20 +6459,10 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _birthdayMeta = const VerificationMeta(
-    'birthday',
-  );
+  static const VerificationMeta _birthdayMeta = const VerificationMeta('birthday');
   @override
-  late final GeneratedColumn<String> birthday = GeneratedColumn<String>(
-    'birthday',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _isActiveMeta = const VerificationMeta(
-    'isActive',
-  );
+  late final GeneratedColumn<String> birthday = GeneratedColumn<String>('birthday', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isActiveMeta = const VerificationMeta('isActive');
   @override
   late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
     'is_active',
@@ -8812,14 +6470,10 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_active" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_active" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -8829,9 +6483,7 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -8841,28 +6493,14 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    title,
-    name,
-    persona,
-    learnedFacts,
-    avatarPath,
-    birthday,
-    isActive,
-    updatedAt,
-    deletedAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, title, name, persona, learnedFacts, avatarPath, birthday, isActive, updatedAt, deletedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'personas';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Persona> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Persona> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -8871,61 +6509,31 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
       context.missing(_idMeta);
     }
     if (data.containsKey('title')) {
-      context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
-      );
+      context.handle(_titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     }
     if (data.containsKey('persona')) {
-      context.handle(
-        _personaMeta,
-        persona.isAcceptableOrUnknown(data['persona']!, _personaMeta),
-      );
+      context.handle(_personaMeta, persona.isAcceptableOrUnknown(data['persona']!, _personaMeta));
     }
     if (data.containsKey('learned_facts')) {
-      context.handle(
-        _learnedFactsMeta,
-        learnedFacts.isAcceptableOrUnknown(
-          data['learned_facts']!,
-          _learnedFactsMeta,
-        ),
-      );
+      context.handle(_learnedFactsMeta, learnedFacts.isAcceptableOrUnknown(data['learned_facts']!, _learnedFactsMeta));
     }
     if (data.containsKey('avatar_path')) {
-      context.handle(
-        _avatarPathMeta,
-        avatarPath.isAcceptableOrUnknown(data['avatar_path']!, _avatarPathMeta),
-      );
+      context.handle(_avatarPathMeta, avatarPath.isAcceptableOrUnknown(data['avatar_path']!, _avatarPathMeta));
     }
     if (data.containsKey('birthday')) {
-      context.handle(
-        _birthdayMeta,
-        birthday.isAcceptableOrUnknown(data['birthday']!, _birthdayMeta),
-      );
+      context.handle(_birthdayMeta, birthday.isAcceptableOrUnknown(data['birthday']!, _birthdayMeta));
     }
     if (data.containsKey('is_active')) {
-      context.handle(
-        _isActiveMeta,
-        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
-      );
+      context.handle(_isActiveMeta, isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -8936,46 +6544,16 @@ class $PersonasTable extends Personas with TableInfo<$PersonasTable, Persona> {
   Persona map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Persona(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      persona: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}persona'],
-      )!,
-      learnedFacts: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}learned_facts'],
-      )!,
-      avatarPath: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}avatar_path'],
-      ),
-      birthday: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}birthday'],
-      ),
-      isActive: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_active'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      title: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      persona: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}persona'])!,
+      learnedFacts: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}learned_facts'])!,
+      avatarPath: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}avatar_path']),
+      birthday: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}birthday']),
+      isActive: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -8993,8 +6571,6 @@ class Persona extends DataClass implements Insertable<Persona> {
   final String learnedFacts;
   final String? avatarPath;
 
-  /// v50 — optional calendar birthday (`YYYY-MM-DD`). NULL = unset.
-  /// Feb 29 is rejected in code; the column does not enforce it.
   final String? birthday;
   final bool isActive;
   final DateTime updatedAt;
@@ -9040,24 +6616,15 @@ class Persona extends DataClass implements Insertable<Persona> {
       name: Value(name),
       persona: Value(persona),
       learnedFacts: Value(learnedFacts),
-      avatarPath: avatarPath == null && nullToAbsent
-          ? const Value.absent()
-          : Value(avatarPath),
-      birthday: birthday == null && nullToAbsent
-          ? const Value.absent()
-          : Value(birthday),
+      avatarPath: avatarPath == null && nullToAbsent ? const Value.absent() : Value(avatarPath),
+      birthday: birthday == null && nullToAbsent ? const Value.absent() : Value(birthday),
       isActive: Value(isActive),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory Persona.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Persona.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Persona(
       id: serializer.fromJson<String>(json['id']),
@@ -9118,12 +6685,8 @@ class Persona extends DataClass implements Insertable<Persona> {
       title: data.title.present ? data.title.value : this.title,
       name: data.name.present ? data.name.value : this.name,
       persona: data.persona.present ? data.persona.value : this.persona,
-      learnedFacts: data.learnedFacts.present
-          ? data.learnedFacts.value
-          : this.learnedFacts,
-      avatarPath: data.avatarPath.present
-          ? data.avatarPath.value
-          : this.avatarPath,
+      learnedFacts: data.learnedFacts.present ? data.learnedFacts.value : this.learnedFacts,
+      avatarPath: data.avatarPath.present ? data.avatarPath.value : this.avatarPath,
       birthday: data.birthday.present ? data.birthday.value : this.birthday,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -9149,18 +6712,7 @@ class Persona extends DataClass implements Insertable<Persona> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    title,
-    name,
-    persona,
-    learnedFacts,
-    avatarPath,
-    birthday,
-    isActive,
-    updatedAt,
-    deletedAt,
-  );
+  int get hashCode => Object.hash(id, title, name, persona, learnedFacts, avatarPath, birthday, isActive, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -9336,13 +6888,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
   $WorldsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -9353,9 +6899,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta('description');
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
@@ -9365,31 +6909,19 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _lorebookMeta = const VerificationMeta(
-    'lorebook',
-  );
+  static const VerificationMeta _lorebookMeta = const VerificationMeta('lorebook');
   @override
-  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>(
-    'lorebook',
+  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>('lorebook', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _linkedCharacterNameMeta = const VerificationMeta('linkedCharacterName');
+  @override
+  late final GeneratedColumn<String> linkedCharacterName = GeneratedColumn<String>(
+    'linked_character_name',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _linkedCharacterNameMeta =
-      const VerificationMeta('linkedCharacterName');
-  @override
-  late final GeneratedColumn<String> linkedCharacterName =
-      GeneratedColumn<String>(
-        'linked_character_name',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _coverImageMeta = const VerificationMeta(
-    'coverImage',
-  );
+  static const VerificationMeta _coverImageMeta = const VerificationMeta('coverImage');
   @override
   late final GeneratedColumn<String> coverImage = GeneratedColumn<String>(
     'cover_image',
@@ -9398,9 +6930,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _formatVersionMeta = const VerificationMeta(
-    'formatVersion',
-  );
+  static const VerificationMeta _formatVersionMeta = const VerificationMeta('formatVersion');
   @override
   late final GeneratedColumn<int> formatVersion = GeneratedColumn<int>(
     'format_version',
@@ -9410,43 +6940,22 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
-    'sourceId',
-  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta('sourceId');
   @override
-  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
-    'source_id',
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>('source_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _linkedCharacterIdMeta = const VerificationMeta('linkedCharacterId');
+  @override
+  late final GeneratedColumn<String> linkedCharacterId = GeneratedColumn<String>(
+    'linked_character_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _linkedCharacterIdMeta = const VerificationMeta(
-    'linkedCharacterId',
-  );
+  static const VerificationMeta _biomeIdMeta = const VerificationMeta('biomeId');
   @override
-  late final GeneratedColumn<String> linkedCharacterId =
-      GeneratedColumn<String>(
-        'linked_character_id',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _biomeIdMeta = const VerificationMeta(
-    'biomeId',
-  );
-  @override
-  late final GeneratedColumn<String> biomeId = GeneratedColumn<String>(
-    'biome_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _biomeJsonMeta = const VerificationMeta(
-    'biomeJson',
-  );
+  late final GeneratedColumn<String> biomeId = GeneratedColumn<String>('biome_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _biomeJsonMeta = const VerificationMeta('biomeJson');
   @override
   late final GeneratedColumn<String> biomeJson = GeneratedColumn<String>(
     'biome_json',
@@ -9455,9 +6964,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _injectDescriptionMeta = const VerificationMeta(
-    'injectDescription',
-  );
+  static const VerificationMeta _injectDescriptionMeta = const VerificationMeta('injectDescription');
   @override
   late final GeneratedColumn<bool> injectDescription = GeneratedColumn<bool>(
     'inject_description',
@@ -9465,14 +6972,10 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("inject_description" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("inject_description" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _climateEnabledMeta = const VerificationMeta(
-    'climateEnabled',
-  );
+  static const VerificationMeta _climateEnabledMeta = const VerificationMeta('climateEnabled');
   @override
   late final GeneratedColumn<bool> climateEnabled = GeneratedColumn<bool>(
     'climate_enabled',
@@ -9480,14 +6983,10 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("climate_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("climate_enabled" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _placeTraitsMeta = const VerificationMeta(
-    'placeTraits',
-  );
+  static const VerificationMeta _placeTraitsMeta = const VerificationMeta('placeTraits');
   @override
   late final GeneratedColumn<String> placeTraits = GeneratedColumn<String>(
     'place_traits',
@@ -9496,9 +6995,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _parentWorldIdMeta = const VerificationMeta(
-    'parentWorldId',
-  );
+  static const VerificationMeta _parentWorldIdMeta = const VerificationMeta('parentWorldId');
   @override
   late final GeneratedColumn<String> parentWorldId = GeneratedColumn<String>(
     'parent_world_id',
@@ -9507,9 +7004,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -9519,9 +7014,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -9556,10 +7049,7 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
   String get actualTableName => $name;
   static const String $name = 'worlds';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<World> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<World> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -9568,126 +7058,54 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
       context.missing(_idMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
+      context.handle(_descriptionMeta, description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
     }
     if (data.containsKey('lorebook')) {
-      context.handle(
-        _lorebookMeta,
-        lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta),
-      );
+      context.handle(_lorebookMeta, lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta));
     }
     if (data.containsKey('linked_character_name')) {
-      context.handle(
-        _linkedCharacterNameMeta,
-        linkedCharacterName.isAcceptableOrUnknown(
-          data['linked_character_name']!,
-          _linkedCharacterNameMeta,
-        ),
-      );
+      context.handle(_linkedCharacterNameMeta, linkedCharacterName.isAcceptableOrUnknown(data['linked_character_name']!, _linkedCharacterNameMeta));
     }
     if (data.containsKey('cover_image')) {
-      context.handle(
-        _coverImageMeta,
-        coverImage.isAcceptableOrUnknown(data['cover_image']!, _coverImageMeta),
-      );
+      context.handle(_coverImageMeta, coverImage.isAcceptableOrUnknown(data['cover_image']!, _coverImageMeta));
     }
     if (data.containsKey('format_version')) {
-      context.handle(
-        _formatVersionMeta,
-        formatVersion.isAcceptableOrUnknown(
-          data['format_version']!,
-          _formatVersionMeta,
-        ),
-      );
+      context.handle(_formatVersionMeta, formatVersion.isAcceptableOrUnknown(data['format_version']!, _formatVersionMeta));
     }
     if (data.containsKey('source_id')) {
-      context.handle(
-        _sourceIdMeta,
-        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
-      );
+      context.handle(_sourceIdMeta, sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta));
     }
     if (data.containsKey('linked_character_id')) {
-      context.handle(
-        _linkedCharacterIdMeta,
-        linkedCharacterId.isAcceptableOrUnknown(
-          data['linked_character_id']!,
-          _linkedCharacterIdMeta,
-        ),
-      );
+      context.handle(_linkedCharacterIdMeta, linkedCharacterId.isAcceptableOrUnknown(data['linked_character_id']!, _linkedCharacterIdMeta));
     }
     if (data.containsKey('biome_id')) {
-      context.handle(
-        _biomeIdMeta,
-        biomeId.isAcceptableOrUnknown(data['biome_id']!, _biomeIdMeta),
-      );
+      context.handle(_biomeIdMeta, biomeId.isAcceptableOrUnknown(data['biome_id']!, _biomeIdMeta));
     }
     if (data.containsKey('biome_json')) {
-      context.handle(
-        _biomeJsonMeta,
-        biomeJson.isAcceptableOrUnknown(data['biome_json']!, _biomeJsonMeta),
-      );
+      context.handle(_biomeJsonMeta, biomeJson.isAcceptableOrUnknown(data['biome_json']!, _biomeJsonMeta));
     }
     if (data.containsKey('inject_description')) {
-      context.handle(
-        _injectDescriptionMeta,
-        injectDescription.isAcceptableOrUnknown(
-          data['inject_description']!,
-          _injectDescriptionMeta,
-        ),
-      );
+      context.handle(_injectDescriptionMeta, injectDescription.isAcceptableOrUnknown(data['inject_description']!, _injectDescriptionMeta));
     }
     if (data.containsKey('climate_enabled')) {
-      context.handle(
-        _climateEnabledMeta,
-        climateEnabled.isAcceptableOrUnknown(
-          data['climate_enabled']!,
-          _climateEnabledMeta,
-        ),
-      );
+      context.handle(_climateEnabledMeta, climateEnabled.isAcceptableOrUnknown(data['climate_enabled']!, _climateEnabledMeta));
     }
     if (data.containsKey('place_traits')) {
-      context.handle(
-        _placeTraitsMeta,
-        placeTraits.isAcceptableOrUnknown(
-          data['place_traits']!,
-          _placeTraitsMeta,
-        ),
-      );
+      context.handle(_placeTraitsMeta, placeTraits.isAcceptableOrUnknown(data['place_traits']!, _placeTraitsMeta));
     }
     if (data.containsKey('parent_world_id')) {
-      context.handle(
-        _parentWorldIdMeta,
-        parentWorldId.isAcceptableOrUnknown(
-          data['parent_world_id']!,
-          _parentWorldIdMeta,
-        ),
-      );
+      context.handle(_parentWorldIdMeta, parentWorldId.isAcceptableOrUnknown(data['parent_world_id']!, _parentWorldIdMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -9698,74 +7116,23 @@ class $WorldsTable extends Worlds with TableInfo<$WorldsTable, World> {
   World map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return World(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      )!,
-      lorebook: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lorebook'],
-      ),
-      linkedCharacterName: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}linked_character_name'],
-      ),
-      coverImage: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}cover_image'],
-      ),
-      formatVersion: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}format_version'],
-      )!,
-      sourceId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_id'],
-      ),
-      linkedCharacterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}linked_character_id'],
-      ),
-      biomeId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}biome_id'],
-      ),
-      biomeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}biome_json'],
-      ),
-      injectDescription: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}inject_description'],
-      )!,
-      climateEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}climate_enabled'],
-      )!,
-      placeTraits: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}place_traits'],
-      ),
-      parentWorldId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}parent_world_id'],
-      ),
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      description: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}description'])!,
+      lorebook: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lorebook']),
+      linkedCharacterName: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}linked_character_name']),
+      coverImage: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}cover_image']),
+      formatVersion: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}format_version'])!,
+      sourceId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source_id']),
+      linkedCharacterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}linked_character_id']),
+      biomeId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}biome_id']),
+      biomeJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}biome_json']),
+      injectDescription: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}inject_description'])!,
+      climateEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}climate_enabled'])!,
+      placeTraits: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}place_traits']),
+      parentWorldId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}parent_world_id']),
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -9786,26 +7153,16 @@ class World extends DataClass implements Insertable<World> {
   final String? sourceId;
   final String? linkedCharacterId;
 
-  /// Built-in biome id; null ⇒ temperate.
   final String? biomeId;
 
-  /// Full custom biome JSON (phase 2); null when using a built-in.
   final String? biomeJson;
 
-  /// Description injection opt-in; false for rows migrated from library labels.
   final bool injectDescription;
 
-  /// v51 — per-world climate/weather/atmosphere/gravity plug. Default ON so
-  /// every existing world keeps its weather machine; false is a lorebook-only
-  /// bookshelf world. SQLite INTEGER 1/0, same shape as [injectDescription].
   final bool climateEnabled;
 
-  /// v41 — place traits JSON (atmosphere/gravity enums + future trait keys;
-  /// one flexible column so new traits never need another migration).
   final String? placeTraits;
 
-  /// v61 — Locations within Worlds: parent world id when this row is a
-  /// location inside another; null = root. docs/design/locations-within-worlds.md.
   final String? parentWorldId;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -9876,62 +7233,35 @@ class World extends DataClass implements Insertable<World> {
       id: Value(id),
       name: Value(name),
       description: Value(description),
-      lorebook: lorebook == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lorebook),
-      linkedCharacterName: linkedCharacterName == null && nullToAbsent
-          ? const Value.absent()
-          : Value(linkedCharacterName),
-      coverImage: coverImage == null && nullToAbsent
-          ? const Value.absent()
-          : Value(coverImage),
+      lorebook: lorebook == null && nullToAbsent ? const Value.absent() : Value(lorebook),
+      linkedCharacterName: linkedCharacterName == null && nullToAbsent ? const Value.absent() : Value(linkedCharacterName),
+      coverImage: coverImage == null && nullToAbsent ? const Value.absent() : Value(coverImage),
       formatVersion: Value(formatVersion),
-      sourceId: sourceId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceId),
-      linkedCharacterId: linkedCharacterId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(linkedCharacterId),
-      biomeId: biomeId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(biomeId),
-      biomeJson: biomeJson == null && nullToAbsent
-          ? const Value.absent()
-          : Value(biomeJson),
+      sourceId: sourceId == null && nullToAbsent ? const Value.absent() : Value(sourceId),
+      linkedCharacterId: linkedCharacterId == null && nullToAbsent ? const Value.absent() : Value(linkedCharacterId),
+      biomeId: biomeId == null && nullToAbsent ? const Value.absent() : Value(biomeId),
+      biomeJson: biomeJson == null && nullToAbsent ? const Value.absent() : Value(biomeJson),
       injectDescription: Value(injectDescription),
       climateEnabled: Value(climateEnabled),
-      placeTraits: placeTraits == null && nullToAbsent
-          ? const Value.absent()
-          : Value(placeTraits),
-      parentWorldId: parentWorldId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(parentWorldId),
+      placeTraits: placeTraits == null && nullToAbsent ? const Value.absent() : Value(placeTraits),
+      parentWorldId: parentWorldId == null && nullToAbsent ? const Value.absent() : Value(parentWorldId),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory World.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory World.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return World(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String>(json['description']),
       lorebook: serializer.fromJson<String?>(json['lorebook']),
-      linkedCharacterName: serializer.fromJson<String?>(
-        json['linkedCharacterName'],
-      ),
+      linkedCharacterName: serializer.fromJson<String?>(json['linkedCharacterName']),
       coverImage: serializer.fromJson<String?>(json['coverImage']),
       formatVersion: serializer.fromJson<int>(json['formatVersion']),
       sourceId: serializer.fromJson<String?>(json['sourceId']),
-      linkedCharacterId: serializer.fromJson<String?>(
-        json['linkedCharacterId'],
-      ),
+      linkedCharacterId: serializer.fromJson<String?>(json['linkedCharacterId']),
       biomeId: serializer.fromJson<String?>(json['biomeId']),
       biomeJson: serializer.fromJson<String?>(json['biomeJson']),
       injectDescription: serializer.fromJson<bool>(json['injectDescription']),
@@ -9989,23 +7319,17 @@ class World extends DataClass implements Insertable<World> {
     name: name ?? this.name,
     description: description ?? this.description,
     lorebook: lorebook.present ? lorebook.value : this.lorebook,
-    linkedCharacterName: linkedCharacterName.present
-        ? linkedCharacterName.value
-        : this.linkedCharacterName,
+    linkedCharacterName: linkedCharacterName.present ? linkedCharacterName.value : this.linkedCharacterName,
     coverImage: coverImage.present ? coverImage.value : this.coverImage,
     formatVersion: formatVersion ?? this.formatVersion,
     sourceId: sourceId.present ? sourceId.value : this.sourceId,
-    linkedCharacterId: linkedCharacterId.present
-        ? linkedCharacterId.value
-        : this.linkedCharacterId,
+    linkedCharacterId: linkedCharacterId.present ? linkedCharacterId.value : this.linkedCharacterId,
     biomeId: biomeId.present ? biomeId.value : this.biomeId,
     biomeJson: biomeJson.present ? biomeJson.value : this.biomeJson,
     injectDescription: injectDescription ?? this.injectDescription,
     climateEnabled: climateEnabled ?? this.climateEnabled,
     placeTraits: placeTraits.present ? placeTraits.value : this.placeTraits,
-    parentWorldId: parentWorldId.present
-        ? parentWorldId.value
-        : this.parentWorldId,
+    parentWorldId: parentWorldId.present ? parentWorldId.value : this.parentWorldId,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
@@ -10013,37 +7337,19 @@ class World extends DataClass implements Insertable<World> {
     return World(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
+      description: data.description.present ? data.description.value : this.description,
       lorebook: data.lorebook.present ? data.lorebook.value : this.lorebook,
-      linkedCharacterName: data.linkedCharacterName.present
-          ? data.linkedCharacterName.value
-          : this.linkedCharacterName,
-      coverImage: data.coverImage.present
-          ? data.coverImage.value
-          : this.coverImage,
-      formatVersion: data.formatVersion.present
-          ? data.formatVersion.value
-          : this.formatVersion,
+      linkedCharacterName: data.linkedCharacterName.present ? data.linkedCharacterName.value : this.linkedCharacterName,
+      coverImage: data.coverImage.present ? data.coverImage.value : this.coverImage,
+      formatVersion: data.formatVersion.present ? data.formatVersion.value : this.formatVersion,
       sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
-      linkedCharacterId: data.linkedCharacterId.present
-          ? data.linkedCharacterId.value
-          : this.linkedCharacterId,
+      linkedCharacterId: data.linkedCharacterId.present ? data.linkedCharacterId.value : this.linkedCharacterId,
       biomeId: data.biomeId.present ? data.biomeId.value : this.biomeId,
       biomeJson: data.biomeJson.present ? data.biomeJson.value : this.biomeJson,
-      injectDescription: data.injectDescription.present
-          ? data.injectDescription.value
-          : this.injectDescription,
-      climateEnabled: data.climateEnabled.present
-          ? data.climateEnabled.value
-          : this.climateEnabled,
-      placeTraits: data.placeTraits.present
-          ? data.placeTraits.value
-          : this.placeTraits,
-      parentWorldId: data.parentWorldId.present
-          ? data.parentWorldId.value
-          : this.parentWorldId,
+      injectDescription: data.injectDescription.present ? data.injectDescription.value : this.injectDescription,
+      climateEnabled: data.climateEnabled.present ? data.climateEnabled.value : this.climateEnabled,
+      placeTraits: data.placeTraits.present ? data.placeTraits.value : this.placeTraits,
+      parentWorldId: data.parentWorldId.present ? data.parentWorldId.value : this.parentWorldId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
@@ -10201,8 +7507,7 @@ class WorldsCompanion extends UpdateCompanion<World> {
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (lorebook != null) 'lorebook': lorebook,
-      if (linkedCharacterName != null)
-        'linked_character_name': linkedCharacterName,
+      if (linkedCharacterName != null) 'linked_character_name': linkedCharacterName,
       if (coverImage != null) 'cover_image': coverImage,
       if (formatVersion != null) 'format_version': formatVersion,
       if (sourceId != null) 'source_id': sourceId,
@@ -10277,9 +7582,7 @@ class WorldsCompanion extends UpdateCompanion<World> {
       map['lorebook'] = Variable<String>(lorebook.value);
     }
     if (linkedCharacterName.present) {
-      map['linked_character_name'] = Variable<String>(
-        linkedCharacterName.value,
-      );
+      map['linked_character_name'] = Variable<String>(linkedCharacterName.value);
     }
     if (coverImage.present) {
       map['cover_image'] = Variable<String>(coverImage.value);
@@ -10349,44 +7652,21 @@ class WorldsCompanion extends UpdateCompanion<World> {
   }
 }
 
-class $ChatWorldsTable extends ChatWorlds
-    with TableInfo<$ChatWorldsTable, ChatWorld> {
+class $ChatWorldsTable extends ChatWorlds with TableInfo<$ChatWorldsTable, ChatWorld> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ChatWorldsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _chatIdMeta = const VerificationMeta('chatId');
   @override
-  late final GeneratedColumn<String> chatId = GeneratedColumn<String>(
-    'chat_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _worldIdMeta = const VerificationMeta(
-    'worldId',
-  );
+  late final GeneratedColumn<String> chatId = GeneratedColumn<String>('chat_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _worldIdMeta = const VerificationMeta('worldId');
   @override
-  late final GeneratedColumn<String> worldId = GeneratedColumn<String>(
-    'world_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
-    'sortOrder',
-  );
+  late final GeneratedColumn<String> worldId = GeneratedColumn<String>('world_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta('sortOrder');
   @override
   late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
     'sort_order',
@@ -10396,9 +7676,7 @@ class $ChatWorldsTable extends ChatWorlds
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _isPrimaryMeta = const VerificationMeta(
-    'isPrimary',
-  );
+  static const VerificationMeta _isPrimaryMeta = const VerificationMeta('isPrimary');
   @override
   late final GeneratedColumn<bool> isPrimary = GeneratedColumn<bool>(
     'is_primary',
@@ -10406,14 +7684,10 @@ class $ChatWorldsTable extends ChatWorlds
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_primary" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_primary" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -10424,24 +7698,14 @@ class $ChatWorldsTable extends ChatWorlds
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    chatId,
-    worldId,
-    sortOrder,
-    isPrimary,
-    createdAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, chatId, worldId, sortOrder, isPrimary, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'chat_worlds';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<ChatWorld> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<ChatWorld> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -10450,38 +7714,23 @@ class $ChatWorldsTable extends ChatWorlds
       context.missing(_idMeta);
     }
     if (data.containsKey('chat_id')) {
-      context.handle(
-        _chatIdMeta,
-        chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta),
-      );
+      context.handle(_chatIdMeta, chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta));
     } else if (isInserting) {
       context.missing(_chatIdMeta);
     }
     if (data.containsKey('world_id')) {
-      context.handle(
-        _worldIdMeta,
-        worldId.isAcceptableOrUnknown(data['world_id']!, _worldIdMeta),
-      );
+      context.handle(_worldIdMeta, worldId.isAcceptableOrUnknown(data['world_id']!, _worldIdMeta));
     } else if (isInserting) {
       context.missing(_worldIdMeta);
     }
     if (data.containsKey('sort_order')) {
-      context.handle(
-        _sortOrderMeta,
-        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
-      );
+      context.handle(_sortOrderMeta, sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta));
     }
     if (data.containsKey('is_primary')) {
-      context.handle(
-        _isPrimaryMeta,
-        isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta),
-      );
+      context.handle(_isPrimaryMeta, isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     return context;
   }
@@ -10492,30 +7741,12 @@ class $ChatWorldsTable extends ChatWorlds
   ChatWorld map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ChatWorld(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      chatId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chat_id'],
-      )!,
-      worldId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}world_id'],
-      )!,
-      sortOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}sort_order'],
-      )!,
-      isPrimary: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_primary'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      chatId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chat_id'])!,
+      worldId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}world_id'])!,
+      sortOrder: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}sort_order'])!,
+      isPrimary: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_primary'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
@@ -10531,19 +7762,9 @@ class ChatWorld extends DataClass implements Insertable<ChatWorld> {
   final String worldId;
   final int sortOrder;
 
-  /// v52 — Setting (Primary) vs Lore role for this chat. Slot role beats the
-  /// world file's climateEnabled at runtime: a climate-on Mars in Lore stays
-  /// lore-only for the session. Default false (lore).
   final bool isPrimary;
   final DateTime createdAt;
-  const ChatWorld({
-    required this.id,
-    required this.chatId,
-    required this.worldId,
-    required this.sortOrder,
-    required this.isPrimary,
-    required this.createdAt,
-  });
+  const ChatWorld({required this.id, required this.chatId, required this.worldId, required this.sortOrder, required this.isPrimary, required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -10567,10 +7788,7 @@ class ChatWorld extends DataClass implements Insertable<ChatWorld> {
     );
   }
 
-  factory ChatWorld.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory ChatWorld.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ChatWorld(
       id: serializer.fromJson<String>(json['id']),
@@ -10594,14 +7812,7 @@ class ChatWorld extends DataClass implements Insertable<ChatWorld> {
     };
   }
 
-  ChatWorld copyWith({
-    String? id,
-    String? chatId,
-    String? worldId,
-    int? sortOrder,
-    bool? isPrimary,
-    DateTime? createdAt,
-  }) => ChatWorld(
+  ChatWorld copyWith({String? id, String? chatId, String? worldId, int? sortOrder, bool? isPrimary, DateTime? createdAt}) => ChatWorld(
     id: id ?? this.id,
     chatId: chatId ?? this.chatId,
     worldId: worldId ?? this.worldId,
@@ -10634,8 +7845,7 @@ class ChatWorld extends DataClass implements Insertable<ChatWorld> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, chatId, worldId, sortOrder, isPrimary, createdAt);
+  int get hashCode => Object.hash(id, chatId, worldId, sortOrder, isPrimary, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10758,33 +7968,18 @@ class ChatWorldsCompanion extends UpdateCompanion<ChatWorld> {
   }
 }
 
-class $ChatBiomeSpansTable extends ChatBiomeSpans
-    with TableInfo<$ChatBiomeSpansTable, ChatBiomeSpan> {
+class $ChatBiomeSpansTable extends ChatBiomeSpans with TableInfo<$ChatBiomeSpansTable, ChatBiomeSpan> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ChatBiomeSpansTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _chatIdMeta = const VerificationMeta('chatId');
   @override
-  late final GeneratedColumn<String> chatId = GeneratedColumn<String>(
-    'chat_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _effectiveFromDayMeta = const VerificationMeta(
-    'effectiveFromDay',
-  );
+  late final GeneratedColumn<String> chatId = GeneratedColumn<String>('chat_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _effectiveFromDayMeta = const VerificationMeta('effectiveFromDay');
   @override
   late final GeneratedColumn<int> effectiveFromDay = GeneratedColumn<int>(
     'effective_from_day',
@@ -10793,9 +7988,7 @@ class $ChatBiomeSpansTable extends ChatBiomeSpans
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _biomeJsonMeta = const VerificationMeta(
-    'biomeJson',
-  );
+  static const VerificationMeta _biomeJsonMeta = const VerificationMeta('biomeJson');
   @override
   late final GeneratedColumn<String> biomeJson = GeneratedColumn<String>(
     'biome_json',
@@ -10804,9 +7997,7 @@ class $ChatBiomeSpansTable extends ChatBiomeSpans
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -10817,23 +8008,14 @@ class $ChatBiomeSpansTable extends ChatBiomeSpans
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    chatId,
-    effectiveFromDay,
-    biomeJson,
-    createdAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, chatId, effectiveFromDay, biomeJson, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'chat_biome_spans';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<ChatBiomeSpan> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<ChatBiomeSpan> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -10842,37 +8024,22 @@ class $ChatBiomeSpansTable extends ChatBiomeSpans
       context.missing(_idMeta);
     }
     if (data.containsKey('chat_id')) {
-      context.handle(
-        _chatIdMeta,
-        chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta),
-      );
+      context.handle(_chatIdMeta, chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta));
     } else if (isInserting) {
       context.missing(_chatIdMeta);
     }
     if (data.containsKey('effective_from_day')) {
-      context.handle(
-        _effectiveFromDayMeta,
-        effectiveFromDay.isAcceptableOrUnknown(
-          data['effective_from_day']!,
-          _effectiveFromDayMeta,
-        ),
-      );
+      context.handle(_effectiveFromDayMeta, effectiveFromDay.isAcceptableOrUnknown(data['effective_from_day']!, _effectiveFromDayMeta));
     } else if (isInserting) {
       context.missing(_effectiveFromDayMeta);
     }
     if (data.containsKey('biome_json')) {
-      context.handle(
-        _biomeJsonMeta,
-        biomeJson.isAcceptableOrUnknown(data['biome_json']!, _biomeJsonMeta),
-      );
+      context.handle(_biomeJsonMeta, biomeJson.isAcceptableOrUnknown(data['biome_json']!, _biomeJsonMeta));
     } else if (isInserting) {
       context.missing(_biomeJsonMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     return context;
   }
@@ -10883,26 +8050,11 @@ class $ChatBiomeSpansTable extends ChatBiomeSpans
   ChatBiomeSpan map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return ChatBiomeSpan(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      chatId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chat_id'],
-      )!,
-      effectiveFromDay: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}effective_from_day'],
-      )!,
-      biomeJson: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}biome_json'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      chatId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chat_id'])!,
+      effectiveFromDay: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}effective_from_day'])!,
+      biomeJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}biome_json'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
@@ -10918,13 +8070,7 @@ class ChatBiomeSpan extends DataClass implements Insertable<ChatBiomeSpan> {
   final int effectiveFromDay;
   final String biomeJson;
   final DateTime createdAt;
-  const ChatBiomeSpan({
-    required this.id,
-    required this.chatId,
-    required this.effectiveFromDay,
-    required this.biomeJson,
-    required this.createdAt,
-  });
+  const ChatBiomeSpan({required this.id, required this.chatId, required this.effectiveFromDay, required this.biomeJson, required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -10946,10 +8092,7 @@ class ChatBiomeSpan extends DataClass implements Insertable<ChatBiomeSpan> {
     );
   }
 
-  factory ChatBiomeSpan.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory ChatBiomeSpan.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return ChatBiomeSpan(
       id: serializer.fromJson<String>(json['id']),
@@ -10971,13 +8114,7 @@ class ChatBiomeSpan extends DataClass implements Insertable<ChatBiomeSpan> {
     };
   }
 
-  ChatBiomeSpan copyWith({
-    String? id,
-    String? chatId,
-    int? effectiveFromDay,
-    String? biomeJson,
-    DateTime? createdAt,
-  }) => ChatBiomeSpan(
+  ChatBiomeSpan copyWith({String? id, String? chatId, int? effectiveFromDay, String? biomeJson, DateTime? createdAt}) => ChatBiomeSpan(
     id: id ?? this.id,
     chatId: chatId ?? this.chatId,
     effectiveFromDay: effectiveFromDay ?? this.effectiveFromDay,
@@ -10988,9 +8125,7 @@ class ChatBiomeSpan extends DataClass implements Insertable<ChatBiomeSpan> {
     return ChatBiomeSpan(
       id: data.id.present ? data.id.value : this.id,
       chatId: data.chatId.present ? data.chatId.value : this.chatId,
-      effectiveFromDay: data.effectiveFromDay.present
-          ? data.effectiveFromDay.value
-          : this.effectiveFromDay,
+      effectiveFromDay: data.effectiveFromDay.present ? data.effectiveFromDay.value : this.effectiveFromDay,
       biomeJson: data.biomeJson.present ? data.biomeJson.value : this.biomeJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -11009,8 +8144,7 @@ class ChatBiomeSpan extends DataClass implements Insertable<ChatBiomeSpan> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, chatId, effectiveFromDay, biomeJson, createdAt);
+  int get hashCode => Object.hash(id, chatId, effectiveFromDay, biomeJson, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -11122,24 +8256,15 @@ class ChatBiomeSpansCompanion extends UpdateCompanion<ChatBiomeSpan> {
   }
 }
 
-class $MessageEmbeddingsTable extends MessageEmbeddings
-    with TableInfo<$MessageEmbeddingsTable, MessageEmbedding> {
+class $MessageEmbeddingsTable extends MessageEmbeddings with TableInfo<$MessageEmbeddingsTable, MessageEmbedding> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $MessageEmbeddingsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -11148,9 +8273,7 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -11159,9 +8282,7 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _positionStartMeta = const VerificationMeta(
-    'positionStart',
-  );
+  static const VerificationMeta _positionStartMeta = const VerificationMeta('positionStart');
   @override
   late final GeneratedColumn<int> positionStart = GeneratedColumn<int>(
     'position_start',
@@ -11170,31 +8291,13 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _positionEndMeta = const VerificationMeta(
-    'positionEnd',
-  );
+  static const VerificationMeta _positionEndMeta = const VerificationMeta('positionEnd');
   @override
-  late final GeneratedColumn<int> positionEnd = GeneratedColumn<int>(
-    'position_end',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+  late final GeneratedColumn<int> positionEnd = GeneratedColumn<int>('position_end', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _contentMeta = const VerificationMeta('content');
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _embeddingMeta = const VerificationMeta(
-    'embedding',
-  );
+  late final GeneratedColumn<String> content = GeneratedColumn<String>('content', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _embeddingMeta = const VerificationMeta('embedding');
   @override
   late final GeneratedColumn<Uint8List> embedding = GeneratedColumn<Uint8List>(
     'embedding',
@@ -11203,20 +8306,10 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     type: DriftSqlType.blob,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _dimensionsMeta = const VerificationMeta(
-    'dimensions',
-  );
+  static const VerificationMeta _dimensionsMeta = const VerificationMeta('dimensions');
   @override
-  late final GeneratedColumn<int> dimensions = GeneratedColumn<int>(
-    'dimensions',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  late final GeneratedColumn<int> dimensions = GeneratedColumn<int>('dimensions', aliasedName, false, type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -11226,9 +8319,7 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _memoryTypeMeta = const VerificationMeta(
-    'memoryType',
-  );
+  static const VerificationMeta _memoryTypeMeta = const VerificationMeta('memoryType');
   @override
   late final GeneratedColumn<String> memoryType = GeneratedColumn<String>(
     'memory_type',
@@ -11238,17 +8329,9 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
     requiredDuringInsert: false,
     defaultValue: const Constant('message'),
   );
-  static const VerificationMeta _metadataMeta = const VerificationMeta(
-    'metadata',
-  );
+  static const VerificationMeta _metadataMeta = const VerificationMeta('metadata');
   @override
-  late final GeneratedColumn<String> metadata = GeneratedColumn<String>(
-    'metadata',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> metadata = GeneratedColumn<String>('metadata', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11269,10 +8352,7 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
   String get actualTableName => $name;
   static const String $name = 'message_embeddings';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<MessageEmbedding> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<MessageEmbedding> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -11281,85 +8361,46 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
       context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     }
     if (data.containsKey('position_start')) {
-      context.handle(
-        _positionStartMeta,
-        positionStart.isAcceptableOrUnknown(
-          data['position_start']!,
-          _positionStartMeta,
-        ),
-      );
+      context.handle(_positionStartMeta, positionStart.isAcceptableOrUnknown(data['position_start']!, _positionStartMeta));
     } else if (isInserting) {
       context.missing(_positionStartMeta);
     }
     if (data.containsKey('position_end')) {
-      context.handle(
-        _positionEndMeta,
-        positionEnd.isAcceptableOrUnknown(
-          data['position_end']!,
-          _positionEndMeta,
-        ),
-      );
+      context.handle(_positionEndMeta, positionEnd.isAcceptableOrUnknown(data['position_end']!, _positionEndMeta));
     } else if (isInserting) {
       context.missing(_positionEndMeta);
     }
     if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
-      );
+      context.handle(_contentMeta, content.isAcceptableOrUnknown(data['content']!, _contentMeta));
     } else if (isInserting) {
       context.missing(_contentMeta);
     }
     if (data.containsKey('embedding')) {
-      context.handle(
-        _embeddingMeta,
-        embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta),
-      );
+      context.handle(_embeddingMeta, embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta));
     } else if (isInserting) {
       context.missing(_embeddingMeta);
     }
     if (data.containsKey('dimensions')) {
-      context.handle(
-        _dimensionsMeta,
-        dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta),
-      );
+      context.handle(_dimensionsMeta, dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta));
     } else if (isInserting) {
       context.missing(_dimensionsMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('memory_type')) {
-      context.handle(
-        _memoryTypeMeta,
-        memoryType.isAcceptableOrUnknown(data['memory_type']!, _memoryTypeMeta),
-      );
+      context.handle(_memoryTypeMeta, memoryType.isAcceptableOrUnknown(data['memory_type']!, _memoryTypeMeta));
     }
     if (data.containsKey('metadata')) {
-      context.handle(
-        _metadataMeta,
-        metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
-      );
+      context.handle(_metadataMeta, metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta));
     }
     return context;
   }
@@ -11370,50 +8411,17 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
   MessageEmbedding map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return MessageEmbedding(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      ),
-      positionStart: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}position_start'],
-      )!,
-      positionEnd: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}position_end'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-      embedding: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}embedding'],
-      )!,
-      dimensions: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}dimensions'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      memoryType: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}memory_type'],
-      )!,
-      metadata: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}metadata'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id']),
+      positionStart: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}position_start'])!,
+      positionEnd: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}position_end'])!,
+      content: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}content'])!,
+      embedding: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}embedding'])!,
+      dimensions: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}dimensions'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      memoryType: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}memory_type'])!,
+      metadata: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}metadata']),
     );
   }
 
@@ -11423,8 +8431,7 @@ class $MessageEmbeddingsTable extends MessageEmbeddings
   }
 }
 
-class MessageEmbedding extends DataClass
-    implements Insertable<MessageEmbedding> {
+class MessageEmbedding extends DataClass implements Insertable<MessageEmbedding> {
   final String id;
   final String sessionId;
   final String? characterId;
@@ -11435,13 +8442,8 @@ class MessageEmbedding extends DataClass
   final int dimensions;
   final DateTime createdAt;
 
-  /// 'message' for normal RAG windows (default). DORMANT: the 'needs_event'
-  /// type (and its writer/reader in MemoryService) was removed with the
-  /// Journal work — column kept for additive-migration safety.
   final String memoryType;
 
-  /// Optional JSON blob for event details. DORMANT (see memoryType) —
-  /// null for ordinary message embeddings.
   final String? metadata;
   const MessageEmbedding({
     required this.id,
@@ -11481,9 +8483,7 @@ class MessageEmbedding extends DataClass
     return MessageEmbeddingsCompanion(
       id: Value(id),
       sessionId: Value(sessionId),
-      characterId: characterId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(characterId),
+      characterId: characterId == null && nullToAbsent ? const Value.absent() : Value(characterId),
       positionStart: Value(positionStart),
       positionEnd: Value(positionEnd),
       content: Value(content),
@@ -11491,16 +8491,11 @@ class MessageEmbedding extends DataClass
       dimensions: Value(dimensions),
       createdAt: Value(createdAt),
       memoryType: Value(memoryType),
-      metadata: metadata == null && nullToAbsent
-          ? const Value.absent()
-          : Value(metadata),
+      metadata: metadata == null && nullToAbsent ? const Value.absent() : Value(metadata),
     );
   }
 
-  factory MessageEmbedding.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory MessageEmbedding.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return MessageEmbedding(
       id: serializer.fromJson<String>(json['id']),
@@ -11563,24 +8558,14 @@ class MessageEmbedding extends DataClass
     return MessageEmbedding(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
-      positionStart: data.positionStart.present
-          ? data.positionStart.value
-          : this.positionStart,
-      positionEnd: data.positionEnd.present
-          ? data.positionEnd.value
-          : this.positionEnd,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
+      positionStart: data.positionStart.present ? data.positionStart.value : this.positionStart,
+      positionEnd: data.positionEnd.present ? data.positionEnd.value : this.positionEnd,
       content: data.content.present ? data.content.value : this.content,
       embedding: data.embedding.present ? data.embedding.value : this.embedding,
-      dimensions: data.dimensions.present
-          ? data.dimensions.value
-          : this.dimensions,
+      dimensions: data.dimensions.present ? data.dimensions.value : this.dimensions,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      memoryType: data.memoryType.present
-          ? data.memoryType.value
-          : this.memoryType,
+      memoryType: data.memoryType.present ? data.memoryType.value : this.memoryType,
       metadata: data.metadata.present ? data.metadata.value : this.metadata,
     );
   }
@@ -11803,24 +8788,15 @@ class MessageEmbeddingsCompanion extends UpdateCompanion<MessageEmbedding> {
   }
 }
 
-class $DataBankEntriesTable extends DataBankEntries
-    with TableInfo<$DataBankEntriesTable, DataBankEntry> {
+class $DataBankEntriesTable extends DataBankEntries with TableInfo<$DataBankEntriesTable, DataBankEntry> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $DataBankEntriesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -11831,27 +8807,11 @@ class $DataBankEntriesTable extends DataBankEntries
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-    'title',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+  late final GeneratedColumn<String> title = GeneratedColumn<String>('title', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _contentMeta = const VerificationMeta('content');
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _embeddingMeta = const VerificationMeta(
-    'embedding',
-  );
+  late final GeneratedColumn<String> content = GeneratedColumn<String>('content', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _embeddingMeta = const VerificationMeta('embedding');
   @override
   late final GeneratedColumn<Uint8List> embedding = GeneratedColumn<Uint8List>(
     'embedding',
@@ -11860,9 +8820,7 @@ class $DataBankEntriesTable extends DataBankEntries
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _dimensionsMeta = const VerificationMeta(
-    'dimensions',
-  );
+  static const VerificationMeta _dimensionsMeta = const VerificationMeta('dimensions');
   @override
   late final GeneratedColumn<int> dimensions = GeneratedColumn<int>(
     'dimensions',
@@ -11872,9 +8830,7 @@ class $DataBankEntriesTable extends DataBankEntries
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -11885,25 +8841,14 @@ class $DataBankEntriesTable extends DataBankEntries
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    characterId,
-    title,
-    content,
-    embedding,
-    dimensions,
-    createdAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, characterId, title, content, embedding, dimensions, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'data_bank_entries';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<DataBankEntry> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<DataBankEntry> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -11912,49 +8857,28 @@ class $DataBankEntriesTable extends DataBankEntries
       context.missing(_idMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('title')) {
-      context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
-      );
+      context.handle(_titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
     } else if (isInserting) {
       context.missing(_titleMeta);
     }
     if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
-      );
+      context.handle(_contentMeta, content.isAcceptableOrUnknown(data['content']!, _contentMeta));
     } else if (isInserting) {
       context.missing(_contentMeta);
     }
     if (data.containsKey('embedding')) {
-      context.handle(
-        _embeddingMeta,
-        embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta),
-      );
+      context.handle(_embeddingMeta, embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta));
     }
     if (data.containsKey('dimensions')) {
-      context.handle(
-        _dimensionsMeta,
-        dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta),
-      );
+      context.handle(_dimensionsMeta, dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     return context;
   }
@@ -11965,34 +8889,13 @@ class $DataBankEntriesTable extends DataBankEntries
   DataBankEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return DataBankEntry(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-      embedding: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}embedding'],
-      ),
-      dimensions: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}dimensions'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      title: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      content: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}content'])!,
+      embedding: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}embedding']),
+      dimensions: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}dimensions'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
@@ -12040,18 +8943,13 @@ class DataBankEntry extends DataClass implements Insertable<DataBankEntry> {
       characterId: Value(characterId),
       title: Value(title),
       content: Value(content),
-      embedding: embedding == null && nullToAbsent
-          ? const Value.absent()
-          : Value(embedding),
+      embedding: embedding == null && nullToAbsent ? const Value.absent() : Value(embedding),
       dimensions: Value(dimensions),
       createdAt: Value(createdAt),
     );
   }
 
-  factory DataBankEntry.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory DataBankEntry.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return DataBankEntry(
       id: serializer.fromJson<String>(json['id']),
@@ -12097,15 +8995,11 @@ class DataBankEntry extends DataClass implements Insertable<DataBankEntry> {
   DataBankEntry copyWithCompanion(DataBankEntriesCompanion data) {
     return DataBankEntry(
       id: data.id.present ? data.id.value : this.id,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       title: data.title.present ? data.title.value : this.title,
       content: data.content.present ? data.content.value : this.content,
       embedding: data.embedding.present ? data.embedding.value : this.embedding,
-      dimensions: data.dimensions.present
-          ? data.dimensions.value
-          : this.dimensions,
+      dimensions: data.dimensions.present ? data.dimensions.value : this.dimensions,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -12125,15 +9019,7 @@ class DataBankEntry extends DataClass implements Insertable<DataBankEntry> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    characterId,
-    title,
-    content,
-    $driftBlobEquality.hash(embedding),
-    dimensions,
-    createdAt,
-  );
+  int get hashCode => Object.hash(id, characterId, title, content, $driftBlobEquality.hash(embedding), dimensions, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -12269,24 +9155,15 @@ class DataBankEntriesCompanion extends UpdateCompanion<DataBankEntry> {
   }
 }
 
-class $JournalMemoriesTable extends JournalMemories
-    with TableInfo<$JournalMemoriesTable, JournalMemoryData> {
+class $JournalMemoriesTable extends JournalMemories with TableInfo<$JournalMemoriesTable, JournalMemoryData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $JournalMemoriesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -12295,9 +9172,7 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -12306,9 +9181,7 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _sourceMessageIdsMeta = const VerificationMeta(
-    'sourceMessageIds',
-  );
+  static const VerificationMeta _sourceMessageIdsMeta = const VerificationMeta('sourceMessageIds');
   @override
   late final GeneratedColumn<String> sourceMessageIds = GeneratedColumn<String>(
     'source_message_ids',
@@ -12317,20 +9190,10 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+  static const VerificationMeta _contentMeta = const VerificationMeta('content');
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
+  late final GeneratedColumn<String> content = GeneratedColumn<String>('content', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _categoryMeta = const VerificationMeta('category');
   @override
   late final GeneratedColumn<String> category = GeneratedColumn<String>(
     'category',
@@ -12340,9 +9203,7 @@ class $JournalMemoriesTable extends JournalMemories
     requiredDuringInsert: false,
     defaultValue: const Constant('moment'),
   );
-  static const VerificationMeta _emotionLabelMeta = const VerificationMeta(
-    'emotionLabel',
-  );
+  static const VerificationMeta _emotionLabelMeta = const VerificationMeta('emotionLabel');
   @override
   late final GeneratedColumn<String> emotionLabel = GeneratedColumn<String>(
     'emotion_label',
@@ -12351,9 +9212,7 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _emotionIntensityMeta = const VerificationMeta(
-    'emotionIntensity',
-  );
+  static const VerificationMeta _emotionIntensityMeta = const VerificationMeta('emotionIntensity');
   @override
   late final GeneratedColumn<String> emotionIntensity = GeneratedColumn<String>(
     'emotion_intensity',
@@ -12362,17 +9221,15 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _originalEmotionLabelMeta =
-      const VerificationMeta('originalEmotionLabel');
+  static const VerificationMeta _originalEmotionLabelMeta = const VerificationMeta('originalEmotionLabel');
   @override
-  late final GeneratedColumn<String> originalEmotionLabel =
-      GeneratedColumn<String>(
-        'original_emotion_label',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
+  late final GeneratedColumn<String> originalEmotionLabel = GeneratedColumn<String>(
+    'original_emotion_label',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _heatMeta = const VerificationMeta('heat');
   @override
   late final GeneratedColumn<double> heat = GeneratedColumn<double>(
@@ -12383,9 +9240,7 @@ class $JournalMemoriesTable extends JournalMemories
     requiredDuringInsert: false,
     defaultValue: const Constant(1.0),
   );
-  static const VerificationMeta _accessCountMeta = const VerificationMeta(
-    'accessCount',
-  );
+  static const VerificationMeta _accessCountMeta = const VerificationMeta('accessCount');
   @override
   late final GeneratedColumn<int> accessCount = GeneratedColumn<int>(
     'access_count',
@@ -12403,14 +9258,10 @@ class $JournalMemoriesTable extends JournalMemories
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("pinned" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("pinned" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _embeddingMeta = const VerificationMeta(
-    'embedding',
-  );
+  static const VerificationMeta _embeddingMeta = const VerificationMeta('embedding');
   @override
   late final GeneratedColumn<Uint8List> embedding = GeneratedColumn<Uint8List>(
     'embedding',
@@ -12419,9 +9270,7 @@ class $JournalMemoriesTable extends JournalMemories
     type: DriftSqlType.blob,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _dimensionsMeta = const VerificationMeta(
-    'dimensions',
-  );
+  static const VerificationMeta _dimensionsMeta = const VerificationMeta('dimensions');
   @override
   late final GeneratedColumn<int> dimensions = GeneratedColumn<int>(
     'dimensions',
@@ -12431,9 +9280,7 @@ class $JournalMemoriesTable extends JournalMemories
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -12443,22 +9290,17 @@ class $JournalMemoriesTable extends JournalMemories
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _lastAccessedAtMeta = const VerificationMeta(
-    'lastAccessedAt',
-  );
+  static const VerificationMeta _lastAccessedAtMeta = const VerificationMeta('lastAccessedAt');
   @override
-  late final GeneratedColumn<DateTime> lastAccessedAt =
-      GeneratedColumn<DateTime>(
-        'last_accessed_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-        defaultValue: currentDateAndTime,
-      );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
+  late final GeneratedColumn<DateTime> lastAccessedAt = GeneratedColumn<DateTime>(
+    'last_accessed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -12468,17 +9310,9 @@ class $JournalMemoriesTable extends JournalMemories
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _metadataMeta = const VerificationMeta(
-    'metadata',
-  );
+  static const VerificationMeta _metadataMeta = const VerificationMeta('metadata');
   @override
-  late final GeneratedColumn<String> metadata = GeneratedColumn<String>(
-    'metadata',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> metadata = GeneratedColumn<String>('metadata', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12506,10 +9340,7 @@ class $JournalMemoriesTable extends JournalMemories
   String get actualTableName => $name;
   static const String $name = 'journal_memories';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<JournalMemoryData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<JournalMemoryData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -12518,133 +9349,61 @@ class $JournalMemoriesTable extends JournalMemories
       context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('source_message_ids')) {
-      context.handle(
-        _sourceMessageIdsMeta,
-        sourceMessageIds.isAcceptableOrUnknown(
-          data['source_message_ids']!,
-          _sourceMessageIdsMeta,
-        ),
-      );
+      context.handle(_sourceMessageIdsMeta, sourceMessageIds.isAcceptableOrUnknown(data['source_message_ids']!, _sourceMessageIdsMeta));
     }
     if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
-      );
+      context.handle(_contentMeta, content.isAcceptableOrUnknown(data['content']!, _contentMeta));
     } else if (isInserting) {
       context.missing(_contentMeta);
     }
     if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
+      context.handle(_categoryMeta, category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
     }
     if (data.containsKey('emotion_label')) {
-      context.handle(
-        _emotionLabelMeta,
-        emotionLabel.isAcceptableOrUnknown(
-          data['emotion_label']!,
-          _emotionLabelMeta,
-        ),
-      );
+      context.handle(_emotionLabelMeta, emotionLabel.isAcceptableOrUnknown(data['emotion_label']!, _emotionLabelMeta));
     }
     if (data.containsKey('emotion_intensity')) {
-      context.handle(
-        _emotionIntensityMeta,
-        emotionIntensity.isAcceptableOrUnknown(
-          data['emotion_intensity']!,
-          _emotionIntensityMeta,
-        ),
-      );
+      context.handle(_emotionIntensityMeta, emotionIntensity.isAcceptableOrUnknown(data['emotion_intensity']!, _emotionIntensityMeta));
     }
     if (data.containsKey('original_emotion_label')) {
-      context.handle(
-        _originalEmotionLabelMeta,
-        originalEmotionLabel.isAcceptableOrUnknown(
-          data['original_emotion_label']!,
-          _originalEmotionLabelMeta,
-        ),
-      );
+      context.handle(_originalEmotionLabelMeta, originalEmotionLabel.isAcceptableOrUnknown(data['original_emotion_label']!, _originalEmotionLabelMeta));
     }
     if (data.containsKey('heat')) {
-      context.handle(
-        _heatMeta,
-        heat.isAcceptableOrUnknown(data['heat']!, _heatMeta),
-      );
+      context.handle(_heatMeta, heat.isAcceptableOrUnknown(data['heat']!, _heatMeta));
     }
     if (data.containsKey('access_count')) {
-      context.handle(
-        _accessCountMeta,
-        accessCount.isAcceptableOrUnknown(
-          data['access_count']!,
-          _accessCountMeta,
-        ),
-      );
+      context.handle(_accessCountMeta, accessCount.isAcceptableOrUnknown(data['access_count']!, _accessCountMeta));
     }
     if (data.containsKey('pinned')) {
-      context.handle(
-        _pinnedMeta,
-        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
-      );
+      context.handle(_pinnedMeta, pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta));
     }
     if (data.containsKey('embedding')) {
-      context.handle(
-        _embeddingMeta,
-        embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta),
-      );
+      context.handle(_embeddingMeta, embedding.isAcceptableOrUnknown(data['embedding']!, _embeddingMeta));
     }
     if (data.containsKey('dimensions')) {
-      context.handle(
-        _dimensionsMeta,
-        dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta),
-      );
+      context.handle(_dimensionsMeta, dimensions.isAcceptableOrUnknown(data['dimensions']!, _dimensionsMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('last_accessed_at')) {
-      context.handle(
-        _lastAccessedAtMeta,
-        lastAccessedAt.isAcceptableOrUnknown(
-          data['last_accessed_at']!,
-          _lastAccessedAtMeta,
-        ),
-      );
+      context.handle(_lastAccessedAtMeta, lastAccessedAt.isAcceptableOrUnknown(data['last_accessed_at']!, _lastAccessedAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('metadata')) {
-      context.handle(
-        _metadataMeta,
-        metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
-      );
+      context.handle(_metadataMeta, metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta));
     }
     return context;
   }
@@ -12655,78 +9414,24 @@ class $JournalMemoriesTable extends JournalMemories
   JournalMemoryData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return JournalMemoryData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      sourceMessageIds: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_message_ids'],
-      ),
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-      category: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category'],
-      )!,
-      emotionLabel: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}emotion_label'],
-      ),
-      emotionIntensity: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}emotion_intensity'],
-      ),
-      originalEmotionLabel: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}original_emotion_label'],
-      ),
-      heat: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}heat'],
-      )!,
-      accessCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}access_count'],
-      )!,
-      pinned: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}pinned'],
-      )!,
-      embedding: attachedDatabase.typeMapping.read(
-        DriftSqlType.blob,
-        data['${effectivePrefix}embedding'],
-      ),
-      dimensions: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}dimensions'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      lastAccessedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_accessed_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      metadata: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}metadata'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      sourceMessageIds: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source_message_ids']),
+      content: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}content'])!,
+      category: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}category'])!,
+      emotionLabel: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_label']),
+      emotionIntensity: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}emotion_intensity']),
+      originalEmotionLabel: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}original_emotion_label']),
+      heat: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}heat'])!,
+      accessCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}access_count'])!,
+      pinned: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}pinned'])!,
+      embedding: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}embedding']),
+      dimensions: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}dimensions'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastAccessedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}last_accessed_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      metadata: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}metadata']),
     );
   }
 
@@ -12736,15 +9441,11 @@ class $JournalMemoriesTable extends JournalMemories
   }
 }
 
-class JournalMemoryData extends DataClass
-    implements Insertable<JournalMemoryData> {
+class JournalMemoryData extends DataClass implements Insertable<JournalMemoryData> {
   final String id;
   final String sessionId;
   final String characterId;
 
-  /// JSON array of int message POSITIONS (not DB ids — message UUIDs are
-  /// regenerated on every save, so positions are the stable receipt, same
-  /// trade-off MessageEmbeddings.positionStart/End already makes).
   final String? sourceMessageIds;
   final String content;
   final String category;
@@ -12821,40 +9522,25 @@ class JournalMemoryData extends DataClass
       id: Value(id),
       sessionId: Value(sessionId),
       characterId: Value(characterId),
-      sourceMessageIds: sourceMessageIds == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceMessageIds),
+      sourceMessageIds: sourceMessageIds == null && nullToAbsent ? const Value.absent() : Value(sourceMessageIds),
       content: Value(content),
       category: Value(category),
-      emotionLabel: emotionLabel == null && nullToAbsent
-          ? const Value.absent()
-          : Value(emotionLabel),
-      emotionIntensity: emotionIntensity == null && nullToAbsent
-          ? const Value.absent()
-          : Value(emotionIntensity),
-      originalEmotionLabel: originalEmotionLabel == null && nullToAbsent
-          ? const Value.absent()
-          : Value(originalEmotionLabel),
+      emotionLabel: emotionLabel == null && nullToAbsent ? const Value.absent() : Value(emotionLabel),
+      emotionIntensity: emotionIntensity == null && nullToAbsent ? const Value.absent() : Value(emotionIntensity),
+      originalEmotionLabel: originalEmotionLabel == null && nullToAbsent ? const Value.absent() : Value(originalEmotionLabel),
       heat: Value(heat),
       accessCount: Value(accessCount),
       pinned: Value(pinned),
-      embedding: embedding == null && nullToAbsent
-          ? const Value.absent()
-          : Value(embedding),
+      embedding: embedding == null && nullToAbsent ? const Value.absent() : Value(embedding),
       dimensions: Value(dimensions),
       createdAt: Value(createdAt),
       lastAccessedAt: Value(lastAccessedAt),
       updatedAt: Value(updatedAt),
-      metadata: metadata == null && nullToAbsent
-          ? const Value.absent()
-          : Value(metadata),
+      metadata: metadata == null && nullToAbsent ? const Value.absent() : Value(metadata),
     );
   }
 
-  factory JournalMemoryData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory JournalMemoryData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return JournalMemoryData(
       id: serializer.fromJson<String>(json['id']),
@@ -12865,9 +9551,7 @@ class JournalMemoryData extends DataClass
       category: serializer.fromJson<String>(json['category']),
       emotionLabel: serializer.fromJson<String?>(json['emotionLabel']),
       emotionIntensity: serializer.fromJson<String?>(json['emotionIntensity']),
-      originalEmotionLabel: serializer.fromJson<String?>(
-        json['originalEmotionLabel'],
-      ),
+      originalEmotionLabel: serializer.fromJson<String?>(json['originalEmotionLabel']),
       heat: serializer.fromJson<double>(json['heat']),
       accessCount: serializer.fromJson<int>(json['accessCount']),
       pinned: serializer.fromJson<bool>(json['pinned']),
@@ -12927,18 +9611,12 @@ class JournalMemoryData extends DataClass
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
     characterId: characterId ?? this.characterId,
-    sourceMessageIds: sourceMessageIds.present
-        ? sourceMessageIds.value
-        : this.sourceMessageIds,
+    sourceMessageIds: sourceMessageIds.present ? sourceMessageIds.value : this.sourceMessageIds,
     content: content ?? this.content,
     category: category ?? this.category,
     emotionLabel: emotionLabel.present ? emotionLabel.value : this.emotionLabel,
-    emotionIntensity: emotionIntensity.present
-        ? emotionIntensity.value
-        : this.emotionIntensity,
-    originalEmotionLabel: originalEmotionLabel.present
-        ? originalEmotionLabel.value
-        : this.originalEmotionLabel,
+    emotionIntensity: emotionIntensity.present ? emotionIntensity.value : this.emotionIntensity,
+    originalEmotionLabel: originalEmotionLabel.present ? originalEmotionLabel.value : this.originalEmotionLabel,
     heat: heat ?? this.heat,
     accessCount: accessCount ?? this.accessCount,
     pinned: pinned ?? this.pinned,
@@ -12953,36 +9631,20 @@ class JournalMemoryData extends DataClass
     return JournalMemoryData(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
-      sourceMessageIds: data.sourceMessageIds.present
-          ? data.sourceMessageIds.value
-          : this.sourceMessageIds,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
+      sourceMessageIds: data.sourceMessageIds.present ? data.sourceMessageIds.value : this.sourceMessageIds,
       content: data.content.present ? data.content.value : this.content,
       category: data.category.present ? data.category.value : this.category,
-      emotionLabel: data.emotionLabel.present
-          ? data.emotionLabel.value
-          : this.emotionLabel,
-      emotionIntensity: data.emotionIntensity.present
-          ? data.emotionIntensity.value
-          : this.emotionIntensity,
-      originalEmotionLabel: data.originalEmotionLabel.present
-          ? data.originalEmotionLabel.value
-          : this.originalEmotionLabel,
+      emotionLabel: data.emotionLabel.present ? data.emotionLabel.value : this.emotionLabel,
+      emotionIntensity: data.emotionIntensity.present ? data.emotionIntensity.value : this.emotionIntensity,
+      originalEmotionLabel: data.originalEmotionLabel.present ? data.originalEmotionLabel.value : this.originalEmotionLabel,
       heat: data.heat.present ? data.heat.value : this.heat,
-      accessCount: data.accessCount.present
-          ? data.accessCount.value
-          : this.accessCount,
+      accessCount: data.accessCount.present ? data.accessCount.value : this.accessCount,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
       embedding: data.embedding.present ? data.embedding.value : this.embedding,
-      dimensions: data.dimensions.present
-          ? data.dimensions.value
-          : this.dimensions,
+      dimensions: data.dimensions.present ? data.dimensions.value : this.dimensions,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      lastAccessedAt: data.lastAccessedAt.present
-          ? data.lastAccessedAt.value
-          : this.lastAccessedAt,
+      lastAccessedAt: data.lastAccessedAt.present ? data.lastAccessedAt.value : this.lastAccessedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       metadata: data.metadata.present ? data.metadata.value : this.metadata,
     );
@@ -13153,8 +9815,7 @@ class JournalMemoriesCompanion extends UpdateCompanion<JournalMemoryData> {
       if (category != null) 'category': category,
       if (emotionLabel != null) 'emotion_label': emotionLabel,
       if (emotionIntensity != null) 'emotion_intensity': emotionIntensity,
-      if (originalEmotionLabel != null)
-        'original_emotion_label': originalEmotionLabel,
+      if (originalEmotionLabel != null) 'original_emotion_label': originalEmotionLabel,
       if (heat != null) 'heat': heat,
       if (accessCount != null) 'access_count': accessCount,
       if (pinned != null) 'pinned': pinned,
@@ -13240,9 +9901,7 @@ class JournalMemoriesCompanion extends UpdateCompanion<JournalMemoryData> {
       map['emotion_intensity'] = Variable<String>(emotionIntensity.value);
     }
     if (originalEmotionLabel.present) {
-      map['original_emotion_label'] = Variable<String>(
-        originalEmotionLabel.value,
-      );
+      map['original_emotion_label'] = Variable<String>(originalEmotionLabel.value);
     }
     if (heat.present) {
       map['heat'] = Variable<double>(heat.value);
@@ -13304,24 +9963,15 @@ class JournalMemoriesCompanion extends UpdateCompanion<JournalMemoryData> {
   }
 }
 
-class $GrowthRingsTable extends GrowthRings
-    with TableInfo<$GrowthRingsTable, GrowthRingData> {
+class $GrowthRingsTable extends GrowthRings with TableInfo<$GrowthRingsTable, GrowthRingData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $GrowthRingsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -13330,9 +9980,7 @@ class $GrowthRingsTable extends GrowthRings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -13341,20 +9989,10 @@ class $GrowthRingsTable extends GrowthRings
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _contentMeta = const VerificationMeta(
-    'content',
-  );
+  static const VerificationMeta _contentMeta = const VerificationMeta('content');
   @override
-  late final GeneratedColumn<String> content = GeneratedColumn<String>(
-    'content',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _categoryMeta = const VerificationMeta(
-    'category',
-  );
+  late final GeneratedColumn<String> content = GeneratedColumn<String>('content', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _categoryMeta = const VerificationMeta('category');
   @override
   late final GeneratedColumn<String> category = GeneratedColumn<String>(
     'category',
@@ -13364,9 +10002,7 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: const Constant('trait'),
   );
-  static const VerificationMeta _strengthMeta = const VerificationMeta(
-    'strength',
-  );
+  static const VerificationMeta _strengthMeta = const VerificationMeta('strength');
   @override
   late final GeneratedColumn<double> strength = GeneratedColumn<double>(
     'strength',
@@ -13384,14 +10020,10 @@ class $GrowthRingsTable extends GrowthRings
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("pinned" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("pinned" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _retiredMeta = const VerificationMeta(
-    'retired',
-  );
+  static const VerificationMeta _retiredMeta = const VerificationMeta('retired');
   @override
   late final GeneratedColumn<bool> retired = GeneratedColumn<bool>(
     'retired',
@@ -13399,14 +10031,10 @@ class $GrowthRingsTable extends GrowthRings
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("retired" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("retired" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _sourceMessageIdsMeta = const VerificationMeta(
-    'sourceMessageIds',
-  );
+  static const VerificationMeta _sourceMessageIdsMeta = const VerificationMeta('sourceMessageIds');
   @override
   late final GeneratedColumn<String> sourceMessageIds = GeneratedColumn<String>(
     'source_message_ids',
@@ -13415,9 +10043,7 @@ class $GrowthRingsTable extends GrowthRings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -13427,22 +10053,17 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _lastReinforcedAtMeta = const VerificationMeta(
-    'lastReinforcedAt',
-  );
+  static const VerificationMeta _lastReinforcedAtMeta = const VerificationMeta('lastReinforcedAt');
   @override
-  late final GeneratedColumn<DateTime> lastReinforcedAt =
-      GeneratedColumn<DateTime>(
-        'last_reinforced_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-        defaultValue: currentDateAndTime,
-      );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
+  late final GeneratedColumn<DateTime> lastReinforcedAt = GeneratedColumn<DateTime>(
+    'last_reinforced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -13452,20 +10073,10 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _metadataMeta = const VerificationMeta(
-    'metadata',
-  );
+  static const VerificationMeta _metadataMeta = const VerificationMeta('metadata');
   @override
-  late final GeneratedColumn<String> metadata = GeneratedColumn<String>(
-    'metadata',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _advanceCountMeta = const VerificationMeta(
-    'advanceCount',
-  );
+  late final GeneratedColumn<String> metadata = GeneratedColumn<String>('metadata', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _advanceCountMeta = const VerificationMeta('advanceCount');
   @override
   late final GeneratedColumn<int> advanceCount = GeneratedColumn<int>(
     'advance_count',
@@ -13475,9 +10086,7 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _bogeyPressureMeta = const VerificationMeta(
-    'bogeyPressure',
-  );
+  static const VerificationMeta _bogeyPressureMeta = const VerificationMeta('bogeyPressure');
   @override
   late final GeneratedColumn<int> bogeyPressure = GeneratedColumn<int>(
     'bogey_pressure',
@@ -13487,9 +10096,7 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _bogeyCooldownMeta = const VerificationMeta(
-    'bogeyCooldown',
-  );
+  static const VerificationMeta _bogeyCooldownMeta = const VerificationMeta('bogeyCooldown');
   @override
   late final GeneratedColumn<int> bogeyCooldown = GeneratedColumn<int>(
     'bogey_cooldown',
@@ -13499,9 +10106,7 @@ class $GrowthRingsTable extends GrowthRings
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _bogeyPendingMeta = const VerificationMeta(
-    'bogeyPending',
-  );
+  static const VerificationMeta _bogeyPendingMeta = const VerificationMeta('bogeyPending');
   @override
   late final GeneratedColumn<String> bogeyPending = GeneratedColumn<String>(
     'bogey_pending',
@@ -13510,9 +10115,7 @@ class $GrowthRingsTable extends GrowthRings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _bogeyDeliveredMeta = const VerificationMeta(
-    'bogeyDelivered',
-  );
+  static const VerificationMeta _bogeyDeliveredMeta = const VerificationMeta('bogeyDelivered');
   @override
   late final GeneratedColumn<bool> bogeyDelivered = GeneratedColumn<bool>(
     'bogey_delivered',
@@ -13520,14 +10123,10 @@ class $GrowthRingsTable extends GrowthRings
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("bogey_delivered" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("bogey_delivered" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _masterDeclinedMeta = const VerificationMeta(
-    'masterDeclined',
-  );
+  static const VerificationMeta _masterDeclinedMeta = const VerificationMeta('masterDeclined');
   @override
   late final GeneratedColumn<bool> masterDeclined = GeneratedColumn<bool>(
     'master_declined',
@@ -13535,9 +10134,7 @@ class $GrowthRingsTable extends GrowthRings
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("master_declined" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("master_declined" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   @override
@@ -13568,10 +10165,7 @@ class $GrowthRingsTable extends GrowthRings
   String get actualTableName => $name;
   static const String $name = 'growth_rings';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<GrowthRingData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<GrowthRingData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -13580,145 +10174,64 @@ class $GrowthRingsTable extends GrowthRings
       context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('content')) {
-      context.handle(
-        _contentMeta,
-        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
-      );
+      context.handle(_contentMeta, content.isAcceptableOrUnknown(data['content']!, _contentMeta));
     } else if (isInserting) {
       context.missing(_contentMeta);
     }
     if (data.containsKey('category')) {
-      context.handle(
-        _categoryMeta,
-        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
-      );
+      context.handle(_categoryMeta, category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
     }
     if (data.containsKey('strength')) {
-      context.handle(
-        _strengthMeta,
-        strength.isAcceptableOrUnknown(data['strength']!, _strengthMeta),
-      );
+      context.handle(_strengthMeta, strength.isAcceptableOrUnknown(data['strength']!, _strengthMeta));
     }
     if (data.containsKey('pinned')) {
-      context.handle(
-        _pinnedMeta,
-        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
-      );
+      context.handle(_pinnedMeta, pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta));
     }
     if (data.containsKey('retired')) {
-      context.handle(
-        _retiredMeta,
-        retired.isAcceptableOrUnknown(data['retired']!, _retiredMeta),
-      );
+      context.handle(_retiredMeta, retired.isAcceptableOrUnknown(data['retired']!, _retiredMeta));
     }
     if (data.containsKey('source_message_ids')) {
-      context.handle(
-        _sourceMessageIdsMeta,
-        sourceMessageIds.isAcceptableOrUnknown(
-          data['source_message_ids']!,
-          _sourceMessageIdsMeta,
-        ),
-      );
+      context.handle(_sourceMessageIdsMeta, sourceMessageIds.isAcceptableOrUnknown(data['source_message_ids']!, _sourceMessageIdsMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('last_reinforced_at')) {
-      context.handle(
-        _lastReinforcedAtMeta,
-        lastReinforcedAt.isAcceptableOrUnknown(
-          data['last_reinforced_at']!,
-          _lastReinforcedAtMeta,
-        ),
-      );
+      context.handle(_lastReinforcedAtMeta, lastReinforcedAt.isAcceptableOrUnknown(data['last_reinforced_at']!, _lastReinforcedAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('metadata')) {
-      context.handle(
-        _metadataMeta,
-        metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta),
-      );
+      context.handle(_metadataMeta, metadata.isAcceptableOrUnknown(data['metadata']!, _metadataMeta));
     }
     if (data.containsKey('advance_count')) {
-      context.handle(
-        _advanceCountMeta,
-        advanceCount.isAcceptableOrUnknown(
-          data['advance_count']!,
-          _advanceCountMeta,
-        ),
-      );
+      context.handle(_advanceCountMeta, advanceCount.isAcceptableOrUnknown(data['advance_count']!, _advanceCountMeta));
     }
     if (data.containsKey('bogey_pressure')) {
-      context.handle(
-        _bogeyPressureMeta,
-        bogeyPressure.isAcceptableOrUnknown(
-          data['bogey_pressure']!,
-          _bogeyPressureMeta,
-        ),
-      );
+      context.handle(_bogeyPressureMeta, bogeyPressure.isAcceptableOrUnknown(data['bogey_pressure']!, _bogeyPressureMeta));
     }
     if (data.containsKey('bogey_cooldown')) {
-      context.handle(
-        _bogeyCooldownMeta,
-        bogeyCooldown.isAcceptableOrUnknown(
-          data['bogey_cooldown']!,
-          _bogeyCooldownMeta,
-        ),
-      );
+      context.handle(_bogeyCooldownMeta, bogeyCooldown.isAcceptableOrUnknown(data['bogey_cooldown']!, _bogeyCooldownMeta));
     }
     if (data.containsKey('bogey_pending')) {
-      context.handle(
-        _bogeyPendingMeta,
-        bogeyPending.isAcceptableOrUnknown(
-          data['bogey_pending']!,
-          _bogeyPendingMeta,
-        ),
-      );
+      context.handle(_bogeyPendingMeta, bogeyPending.isAcceptableOrUnknown(data['bogey_pending']!, _bogeyPendingMeta));
     }
     if (data.containsKey('bogey_delivered')) {
-      context.handle(
-        _bogeyDeliveredMeta,
-        bogeyDelivered.isAcceptableOrUnknown(
-          data['bogey_delivered']!,
-          _bogeyDeliveredMeta,
-        ),
-      );
+      context.handle(_bogeyDeliveredMeta, bogeyDelivered.isAcceptableOrUnknown(data['bogey_delivered']!, _bogeyDeliveredMeta));
     }
     if (data.containsKey('master_declined')) {
-      context.handle(
-        _masterDeclinedMeta,
-        masterDeclined.isAcceptableOrUnknown(
-          data['master_declined']!,
-          _masterDeclinedMeta,
-        ),
-      );
+      context.handle(_masterDeclinedMeta, masterDeclined.isAcceptableOrUnknown(data['master_declined']!, _masterDeclinedMeta));
     }
     return context;
   }
@@ -13729,82 +10242,25 @@ class $GrowthRingsTable extends GrowthRings
   GrowthRingData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return GrowthRingData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      content: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}content'],
-      )!,
-      category: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}category'],
-      )!,
-      strength: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}strength'],
-      )!,
-      pinned: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}pinned'],
-      )!,
-      retired: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}retired'],
-      )!,
-      sourceMessageIds: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_message_ids'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      lastReinforcedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_reinforced_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      metadata: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}metadata'],
-      ),
-      advanceCount: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}advance_count'],
-      )!,
-      bogeyPressure: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}bogey_pressure'],
-      )!,
-      bogeyCooldown: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}bogey_cooldown'],
-      )!,
-      bogeyPending: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}bogey_pending'],
-      ),
-      bogeyDelivered: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}bogey_delivered'],
-      )!,
-      masterDeclined: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}master_declined'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      content: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}content'])!,
+      category: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}category'])!,
+      strength: attachedDatabase.typeMapping.read(DriftSqlType.double, data['${effectivePrefix}strength'])!,
+      pinned: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}pinned'])!,
+      retired: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}retired'])!,
+      sourceMessageIds: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}source_message_ids']),
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      lastReinforcedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}last_reinforced_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      metadata: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}metadata']),
+      advanceCount: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}advance_count'])!,
+      bogeyPressure: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}bogey_pressure'])!,
+      bogeyCooldown: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}bogey_cooldown'])!,
+      bogeyPending: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}bogey_pending']),
+      bogeyDelivered: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}bogey_delivered'])!,
+      masterDeclined: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}master_declined'])!,
     );
   }
 
@@ -13824,37 +10280,22 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
   final bool pinned;
   final bool retired;
 
-  /// JSON array of int message POSITIONS (receipts; reinforcement appends).
-  /// Positions, not DB ids — same trade-off as JournalMemories.
   final String? sourceMessageIds;
   final DateTime createdAt;
   final DateTime lastReinforcedAt;
   final DateTime updatedAt;
   final String? metadata;
 
-  /// Advancement evidence. A boon counts growth passes that used it (3 →
-  /// Skilled, 8 → Master); a bogey counts the times it actually fired
-  /// (4 → Skilled, 12 → Master).
   final int advanceCount;
 
-  /// Bogey roll gauge, 0..100. Written ONLY by the roll gauge writer —
-  /// never by the content applier.
   final int bogeyPressure;
 
-  /// Replies left before this bogey can roll again.
   final int bogeyCooldown;
 
-  /// The injected sentence for the reply being generated. A soft nudge, not
-  /// an event; cleared on the next user turn.
   final String? bogeyPending;
 
-  /// True once [bogeyPending] reached a generation. Regen and swipe re-inject
-  /// the same bogey until the slot clears (the chaos delivered-flag pattern).
   final bool bogeyDelivered;
 
-  /// A Master proposal the user rejected never nags again. A boon latches
-  /// permanently; a bogey may re-raise only after its count falls below 4
-  /// and climbs back to 12.
   final bool masterDeclined;
   const GrowthRingData({
     required this.id,
@@ -13918,30 +10359,21 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
       strength: Value(strength),
       pinned: Value(pinned),
       retired: Value(retired),
-      sourceMessageIds: sourceMessageIds == null && nullToAbsent
-          ? const Value.absent()
-          : Value(sourceMessageIds),
+      sourceMessageIds: sourceMessageIds == null && nullToAbsent ? const Value.absent() : Value(sourceMessageIds),
       createdAt: Value(createdAt),
       lastReinforcedAt: Value(lastReinforcedAt),
       updatedAt: Value(updatedAt),
-      metadata: metadata == null && nullToAbsent
-          ? const Value.absent()
-          : Value(metadata),
+      metadata: metadata == null && nullToAbsent ? const Value.absent() : Value(metadata),
       advanceCount: Value(advanceCount),
       bogeyPressure: Value(bogeyPressure),
       bogeyCooldown: Value(bogeyCooldown),
-      bogeyPending: bogeyPending == null && nullToAbsent
-          ? const Value.absent()
-          : Value(bogeyPending),
+      bogeyPending: bogeyPending == null && nullToAbsent ? const Value.absent() : Value(bogeyPending),
       bogeyDelivered: Value(bogeyDelivered),
       masterDeclined: Value(masterDeclined),
     );
   }
 
-  factory GrowthRingData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory GrowthRingData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return GrowthRingData(
       id: serializer.fromJson<String>(json['id']),
@@ -14020,9 +10452,7 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     strength: strength ?? this.strength,
     pinned: pinned ?? this.pinned,
     retired: retired ?? this.retired,
-    sourceMessageIds: sourceMessageIds.present
-        ? sourceMessageIds.value
-        : this.sourceMessageIds,
+    sourceMessageIds: sourceMessageIds.present ? sourceMessageIds.value : this.sourceMessageIds,
     createdAt: createdAt ?? this.createdAt,
     lastReinforcedAt: lastReinforcedAt ?? this.lastReinforcedAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -14038,41 +10468,23 @@ class GrowthRingData extends DataClass implements Insertable<GrowthRingData> {
     return GrowthRingData(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       content: data.content.present ? data.content.value : this.content,
       category: data.category.present ? data.category.value : this.category,
       strength: data.strength.present ? data.strength.value : this.strength,
       pinned: data.pinned.present ? data.pinned.value : this.pinned,
       retired: data.retired.present ? data.retired.value : this.retired,
-      sourceMessageIds: data.sourceMessageIds.present
-          ? data.sourceMessageIds.value
-          : this.sourceMessageIds,
+      sourceMessageIds: data.sourceMessageIds.present ? data.sourceMessageIds.value : this.sourceMessageIds,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      lastReinforcedAt: data.lastReinforcedAt.present
-          ? data.lastReinforcedAt.value
-          : this.lastReinforcedAt,
+      lastReinforcedAt: data.lastReinforcedAt.present ? data.lastReinforcedAt.value : this.lastReinforcedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       metadata: data.metadata.present ? data.metadata.value : this.metadata,
-      advanceCount: data.advanceCount.present
-          ? data.advanceCount.value
-          : this.advanceCount,
-      bogeyPressure: data.bogeyPressure.present
-          ? data.bogeyPressure.value
-          : this.bogeyPressure,
-      bogeyCooldown: data.bogeyCooldown.present
-          ? data.bogeyCooldown.value
-          : this.bogeyCooldown,
-      bogeyPending: data.bogeyPending.present
-          ? data.bogeyPending.value
-          : this.bogeyPending,
-      bogeyDelivered: data.bogeyDelivered.present
-          ? data.bogeyDelivered.value
-          : this.bogeyDelivered,
-      masterDeclined: data.masterDeclined.present
-          ? data.masterDeclined.value
-          : this.masterDeclined,
+      advanceCount: data.advanceCount.present ? data.advanceCount.value : this.advanceCount,
+      bogeyPressure: data.bogeyPressure.present ? data.bogeyPressure.value : this.bogeyPressure,
+      bogeyCooldown: data.bogeyCooldown.present ? data.bogeyCooldown.value : this.bogeyCooldown,
+      bogeyPending: data.bogeyPending.present ? data.bogeyPending.value : this.bogeyPending,
+      bogeyDelivered: data.bogeyDelivered.present ? data.bogeyDelivered.value : this.bogeyDelivered,
+      masterDeclined: data.masterDeclined.present ? data.masterDeclined.value : this.masterDeclined,
     );
   }
 
@@ -14403,15 +10815,12 @@ class GrowthRingsCompanion extends UpdateCompanion<GrowthRingData> {
   }
 }
 
-class $GrowthStateTable extends GrowthState
-    with TableInfo<$GrowthStateTable, GrowthStateData> {
+class $GrowthStateTable extends GrowthState with TableInfo<$GrowthStateTable, GrowthStateData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $GrowthStateTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -14430,9 +10839,7 @@ class $GrowthStateTable extends GrowthState
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _kitSeedStateMeta = const VerificationMeta(
-    'kitSeedState',
-  );
+  static const VerificationMeta _kitSeedStateMeta = const VerificationMeta('kitSeedState');
   @override
   late final GeneratedColumn<int> kitSeedState = GeneratedColumn<int>(
     'kit_seed_state',
@@ -14442,64 +10849,33 @@ class $GrowthStateTable extends GrowthState
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _kitSeenMeta = const VerificationMeta(
-    'kitSeen',
-  );
+  static const VerificationMeta _kitSeenMeta = const VerificationMeta('kitSeen');
   @override
-  late final GeneratedColumn<String> kitSeen = GeneratedColumn<String>(
-    'kit_seen',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> kitSeen = GeneratedColumn<String>('kit_seen', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   @override
-  List<GeneratedColumn> get $columns => [
-    sessionId,
-    cursor,
-    kitSeedState,
-    kitSeen,
-  ];
+  List<GeneratedColumn> get $columns => [sessionId, cursor, kitSeedState, kitSeen];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'growth_state';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<GrowthStateData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<GrowthStateData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('cursor')) {
-      context.handle(
-        _cursorMeta,
-        cursor.isAcceptableOrUnknown(data['cursor']!, _cursorMeta),
-      );
+      context.handle(_cursorMeta, cursor.isAcceptableOrUnknown(data['cursor']!, _cursorMeta));
     }
     if (data.containsKey('kit_seed_state')) {
-      context.handle(
-        _kitSeedStateMeta,
-        kitSeedState.isAcceptableOrUnknown(
-          data['kit_seed_state']!,
-          _kitSeedStateMeta,
-        ),
-      );
+      context.handle(_kitSeedStateMeta, kitSeedState.isAcceptableOrUnknown(data['kit_seed_state']!, _kitSeedStateMeta));
     }
     if (data.containsKey('kit_seen')) {
-      context.handle(
-        _kitSeenMeta,
-        kitSeen.isAcceptableOrUnknown(data['kit_seen']!, _kitSeenMeta),
-      );
+      context.handle(_kitSeenMeta, kitSeen.isAcceptableOrUnknown(data['kit_seen']!, _kitSeenMeta));
     }
     return context;
   }
@@ -14510,22 +10886,10 @@ class $GrowthStateTable extends GrowthState
   GrowthStateData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return GrowthStateData(
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      cursor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cursor'],
-      )!,
-      kitSeedState: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}kit_seed_state'],
-      )!,
-      kitSeen: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kit_seen'],
-      ),
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      cursor: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}cursor'])!,
+      kitSeedState: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}kit_seed_state'])!,
+      kitSeen: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kit_seen']),
     );
   }
 
@@ -14539,23 +10903,10 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
   final String sessionId;
   final int cursor;
 
-  /// v69 — Boons & Bogies kit seeding (docs/design/boons-and-bogies.md §4):
-  /// 0 = the chat has never been touched while the feature was on; 1 =
-  /// settled — seeded silently, offered and accepted, or declined. Decline
-  /// writes no ring, so this row is the only trace it exists.
   final int kitSeedState;
 
-  /// v72 — the kit entries this chat has taken, per owner (JSON
-  /// `{ownerId: [textKey]}`): an entry the author adds later lands on the
-  /// next refresh; one the user removed from this chat stays removed. Null
-  /// on a chat from before v72 (its rings stand in).
   final String? kitSeen;
-  const GrowthStateData({
-    required this.sessionId,
-    required this.cursor,
-    required this.kitSeedState,
-    this.kitSeen,
-  });
+  const GrowthStateData({required this.sessionId, required this.cursor, required this.kitSeedState, this.kitSeen});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -14573,16 +10924,11 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
       sessionId: Value(sessionId),
       cursor: Value(cursor),
       kitSeedState: Value(kitSeedState),
-      kitSeen: kitSeen == null && nullToAbsent
-          ? const Value.absent()
-          : Value(kitSeen),
+      kitSeen: kitSeen == null && nullToAbsent ? const Value.absent() : Value(kitSeen),
     );
   }
 
-  factory GrowthStateData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory GrowthStateData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return GrowthStateData(
       sessionId: serializer.fromJson<String>(json['sessionId']),
@@ -14602,12 +10948,7 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
     };
   }
 
-  GrowthStateData copyWith({
-    String? sessionId,
-    int? cursor,
-    int? kitSeedState,
-    Value<String?> kitSeen = const Value.absent(),
-  }) => GrowthStateData(
+  GrowthStateData copyWith({String? sessionId, int? cursor, int? kitSeedState, Value<String?> kitSeen = const Value.absent()}) => GrowthStateData(
     sessionId: sessionId ?? this.sessionId,
     cursor: cursor ?? this.cursor,
     kitSeedState: kitSeedState ?? this.kitSeedState,
@@ -14617,9 +10958,7 @@ class GrowthStateData extends DataClass implements Insertable<GrowthStateData> {
     return GrowthStateData(
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       cursor: data.cursor.present ? data.cursor.value : this.cursor,
-      kitSeedState: data.kitSeedState.present
-          ? data.kitSeedState.value
-          : this.kitSeedState,
+      kitSeedState: data.kitSeedState.present ? data.kitSeedState.value : this.kitSeedState,
       kitSeen: data.kitSeen.present ? data.kitSeen.value : this.kitSeen,
     );
   }
@@ -14683,13 +11022,7 @@ class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
     });
   }
 
-  GrowthStateCompanion copyWith({
-    Value<String>? sessionId,
-    Value<int>? cursor,
-    Value<int>? kitSeedState,
-    Value<String?>? kitSeen,
-    Value<int>? rowid,
-  }) {
+  GrowthStateCompanion copyWith({Value<String>? sessionId, Value<int>? cursor, Value<int>? kitSeedState, Value<String?>? kitSeen, Value<int>? rowid}) {
     return GrowthStateCompanion(
       sessionId: sessionId ?? this.sessionId,
       cursor: cursor ?? this.cursor,
@@ -14733,24 +11066,15 @@ class GrowthStateCompanion extends UpdateCompanion<GrowthStateData> {
   }
 }
 
-class $GrowthMomentsTable extends GrowthMoments
-    with TableInfo<$GrowthMomentsTable, GrowthMomentData> {
+class $GrowthMomentsTable extends GrowthMoments with TableInfo<$GrowthMomentsTable, GrowthMomentData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $GrowthMomentsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
-    'sessionId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta('sessionId');
   @override
   late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
     'session_id',
@@ -14759,9 +11083,7 @@ class $GrowthMomentsTable extends GrowthMoments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -14772,34 +11094,14 @@ class $GrowthMomentsTable extends GrowthMoments
   );
   static const VerificationMeta _ringIdMeta = const VerificationMeta('ringId');
   @override
-  late final GeneratedColumn<String> ringId = GeneratedColumn<String>(
-    'ring_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> ringId = GeneratedColumn<String>('ring_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
-  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
-    'kind',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>('kind', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _tierMeta = const VerificationMeta('tier');
   @override
-  late final GeneratedColumn<String> tier = GeneratedColumn<String>(
-    'tier',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  late final GeneratedColumn<String> tier = GeneratedColumn<String>('tier', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -14817,9 +11119,7 @@ class $GrowthMomentsTable extends GrowthMoments
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("seen" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("seen" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
@@ -14832,52 +11132,21 @@ class $GrowthMomentsTable extends GrowthMoments
     requiredDuringInsert: false,
     defaultValue: const Constant('pending'),
   );
-  static const VerificationMeta _payloadMeta = const VerificationMeta(
-    'payload',
-  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta('payload');
   @override
-  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
-    'payload',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _shownAtMeta = const VerificationMeta(
-    'shownAt',
-  );
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>('payload', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _shownAtMeta = const VerificationMeta('shownAt');
   @override
-  late final GeneratedColumn<int> shownAt = GeneratedColumn<int>(
-    'shown_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<int> shownAt = GeneratedColumn<int>('shown_at', aliasedName, true, type: DriftSqlType.int, requiredDuringInsert: false);
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    sessionId,
-    characterId,
-    ringId,
-    kind,
-    tier,
-    createdAt,
-    seen,
-    status,
-    payload,
-    shownAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, sessionId, characterId, ringId, kind, tier, createdAt, seen, status, payload, shownAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'growth_moments';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<GrowthMomentData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<GrowthMomentData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -14886,73 +11155,40 @@ class $GrowthMomentsTable extends GrowthMoments
       context.missing(_idMeta);
     }
     if (data.containsKey('session_id')) {
-      context.handle(
-        _sessionIdMeta,
-        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
-      );
+      context.handle(_sessionIdMeta, sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta));
     } else if (isInserting) {
       context.missing(_sessionIdMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('ring_id')) {
-      context.handle(
-        _ringIdMeta,
-        ringId.isAcceptableOrUnknown(data['ring_id']!, _ringIdMeta),
-      );
+      context.handle(_ringIdMeta, ringId.isAcceptableOrUnknown(data['ring_id']!, _ringIdMeta));
     }
     if (data.containsKey('kind')) {
-      context.handle(
-        _kindMeta,
-        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
-      );
+      context.handle(_kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
     } else if (isInserting) {
       context.missing(_kindMeta);
     }
     if (data.containsKey('tier')) {
-      context.handle(
-        _tierMeta,
-        tier.isAcceptableOrUnknown(data['tier']!, _tierMeta),
-      );
+      context.handle(_tierMeta, tier.isAcceptableOrUnknown(data['tier']!, _tierMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('seen')) {
-      context.handle(
-        _seenMeta,
-        seen.isAcceptableOrUnknown(data['seen']!, _seenMeta),
-      );
+      context.handle(_seenMeta, seen.isAcceptableOrUnknown(data['seen']!, _seenMeta));
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     }
     if (data.containsKey('payload')) {
-      context.handle(
-        _payloadMeta,
-        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
-      );
+      context.handle(_payloadMeta, payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta));
     }
     if (data.containsKey('shown_at')) {
-      context.handle(
-        _shownAtMeta,
-        shownAt.isAcceptableOrUnknown(data['shown_at']!, _shownAtMeta),
-      );
+      context.handle(_shownAtMeta, shownAt.isAcceptableOrUnknown(data['shown_at']!, _shownAtMeta));
     }
     return context;
   }
@@ -14963,50 +11199,17 @@ class $GrowthMomentsTable extends GrowthMoments
   GrowthMomentData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return GrowthMomentData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      sessionId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}session_id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      ringId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}ring_id'],
-      ),
-      kind: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}kind'],
-      )!,
-      tier: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tier'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      seen: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}seen'],
-      )!,
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      )!,
-      payload: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}payload'],
-      ),
-      shownAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}shown_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      sessionId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}session_id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      ringId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}ring_id']),
+      kind: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      tier: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tier']),
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      seen: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}seen'])!,
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      payload: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}payload']),
+      shownAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}shown_at']),
     );
   }
 
@@ -15016,27 +11219,19 @@ class $GrowthMomentsTable extends GrowthMoments
   }
 }
 
-class GrowthMomentData extends DataClass
-    implements Insertable<GrowthMomentData> {
+class GrowthMomentData extends DataClass implements Insertable<GrowthMomentData> {
   final String id;
   final String sessionId;
   final String characterId;
 
-  /// The ring the moment is about; kept even if the ring is later deleted.
   final String? ringId;
 
-  /// new_boon / new_bogey / master_boon / master_bogey / overcome.
   final String kind;
 
-  /// The tier reached (novice / skilled / master) when the moment is a
-  /// crossing; null for a plain add or overcome.
   final String? tier;
   final DateTime createdAt;
   final bool seen;
 
-  /// v71 (phase 5): pending / accepted / rejected; the proposal as JSON
-  /// (text, category, receipts, owner name); the user-message count it
-  /// popped at — null never popped, the max is the 8-message budget's clock.
   final String status;
   final String? payload;
   final int? shownAt;
@@ -15083,27 +11278,18 @@ class GrowthMomentData extends DataClass
       id: Value(id),
       sessionId: Value(sessionId),
       characterId: Value(characterId),
-      ringId: ringId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(ringId),
+      ringId: ringId == null && nullToAbsent ? const Value.absent() : Value(ringId),
       kind: Value(kind),
       tier: tier == null && nullToAbsent ? const Value.absent() : Value(tier),
       createdAt: Value(createdAt),
       seen: Value(seen),
       status: Value(status),
-      payload: payload == null && nullToAbsent
-          ? const Value.absent()
-          : Value(payload),
-      shownAt: shownAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(shownAt),
+      payload: payload == null && nullToAbsent ? const Value.absent() : Value(payload),
+      shownAt: shownAt == null && nullToAbsent ? const Value.absent() : Value(shownAt),
     );
   }
 
-  factory GrowthMomentData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory GrowthMomentData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return GrowthMomentData(
       id: serializer.fromJson<String>(json['id']),
@@ -15166,9 +11352,7 @@ class GrowthMomentData extends DataClass
     return GrowthMomentData(
       id: data.id.present ? data.id.value : this.id,
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       ringId: data.ringId.present ? data.ringId.value : this.ringId,
       kind: data.kind.present ? data.kind.value : this.kind,
       tier: data.tier.present ? data.tier.value : this.tier,
@@ -15199,19 +11383,7 @@ class GrowthMomentData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    sessionId,
-    characterId,
-    ringId,
-    kind,
-    tier,
-    createdAt,
-    seen,
-    status,
-    payload,
-    shownAt,
-  );
+  int get hashCode => Object.hash(id, sessionId, characterId, ringId, kind, tier, createdAt, seen, status, payload, shownAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -15395,24 +11567,15 @@ class GrowthMomentsCompanion extends UpdateCompanion<GrowthMomentData> {
   }
 }
 
-class $ObjectivesTable extends Objectives
-    with TableInfo<$ObjectivesTable, Objective> {
+class $ObjectivesTable extends Objectives with TableInfo<$ObjectivesTable, Objective> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $ObjectivesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -15423,16 +11586,8 @@ class $ObjectivesTable extends Objectives
   );
   static const VerificationMeta _chatIdMeta = const VerificationMeta('chatId');
   @override
-  late final GeneratedColumn<String> chatId = GeneratedColumn<String>(
-    'chat_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _objectiveMeta = const VerificationMeta(
-    'objective',
-  );
+  late final GeneratedColumn<String> chatId = GeneratedColumn<String>('chat_id', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _objectiveMeta = const VerificationMeta('objective');
   @override
   late final GeneratedColumn<String> objective = GeneratedColumn<String>(
     'objective',
@@ -15459,14 +11614,10 @@ class $ObjectivesTable extends Objectives
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("active" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("active" IN (0, 1))'),
     defaultValue: const Constant(true),
   );
-  static const VerificationMeta _isPrimaryMeta = const VerificationMeta(
-    'isPrimary',
-  );
+  static const VerificationMeta _isPrimaryMeta = const VerificationMeta('isPrimary');
   @override
   late final GeneratedColumn<bool> isPrimary = GeneratedColumn<bool>(
     'is_primary',
@@ -15474,14 +11625,10 @@ class $ObjectivesTable extends Objectives
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("is_primary" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("is_primary" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _checkFrequencyMeta = const VerificationMeta(
-    'checkFrequency',
-  );
+  static const VerificationMeta _checkFrequencyMeta = const VerificationMeta('checkFrequency');
   @override
   late final GeneratedColumn<int> checkFrequency = GeneratedColumn<int>(
     'check_frequency',
@@ -15491,9 +11638,7 @@ class $ObjectivesTable extends Objectives
     requiredDuringInsert: false,
     defaultValue: const Constant(3),
   );
-  static const VerificationMeta _injectionDepthMeta = const VerificationMeta(
-    'injectionDepth',
-  );
+  static const VerificationMeta _injectionDepthMeta = const VerificationMeta('injectionDepth');
   @override
   late final GeneratedColumn<int> injectionDepth = GeneratedColumn<int>(
     'injection_depth',
@@ -15503,9 +11648,7 @@ class $ObjectivesTable extends Objectives
     requiredDuringInsert: false,
     defaultValue: const Constant(4),
   );
-  static const VerificationMeta _servedAmbitionMeta = const VerificationMeta(
-    'servedAmbition',
-  );
+  static const VerificationMeta _servedAmbitionMeta = const VerificationMeta('servedAmbition');
   @override
   late final GeneratedColumn<String> servedAmbition = GeneratedColumn<String>(
     'served_ambition',
@@ -15514,9 +11657,7 @@ class $ObjectivesTable extends Objectives
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -15528,25 +11669,11 @@ class $ObjectivesTable extends Objectives
   );
   static const VerificationMeta _originMeta = const VerificationMeta('origin');
   @override
-  late final GeneratedColumn<String> origin = GeneratedColumn<String>(
-    'origin',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
+  late final GeneratedColumn<String> origin = GeneratedColumn<String>('origin', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-    'status',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _endedAtMeta = const VerificationMeta(
-    'endedAt',
-  );
+  late final GeneratedColumn<String> status = GeneratedColumn<String>('status', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _endedAtMeta = const VerificationMeta('endedAt');
   @override
   late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
     'ended_at',
@@ -15578,10 +11705,7 @@ class $ObjectivesTable extends Objectives
   String get actualTableName => $name;
   static const String $name = 'objectives';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<Objective> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<Objective> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -15590,98 +11714,47 @@ class $ObjectivesTable extends Objectives
       context.missing(_idMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('chat_id')) {
-      context.handle(
-        _chatIdMeta,
-        chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta),
-      );
+      context.handle(_chatIdMeta, chatId.isAcceptableOrUnknown(data['chat_id']!, _chatIdMeta));
     }
     if (data.containsKey('objective')) {
-      context.handle(
-        _objectiveMeta,
-        objective.isAcceptableOrUnknown(data['objective']!, _objectiveMeta),
-      );
+      context.handle(_objectiveMeta, objective.isAcceptableOrUnknown(data['objective']!, _objectiveMeta));
     } else if (isInserting) {
       context.missing(_objectiveMeta);
     }
     if (data.containsKey('tasks')) {
-      context.handle(
-        _tasksMeta,
-        tasks.isAcceptableOrUnknown(data['tasks']!, _tasksMeta),
-      );
+      context.handle(_tasksMeta, tasks.isAcceptableOrUnknown(data['tasks']!, _tasksMeta));
     }
     if (data.containsKey('active')) {
-      context.handle(
-        _activeMeta,
-        active.isAcceptableOrUnknown(data['active']!, _activeMeta),
-      );
+      context.handle(_activeMeta, active.isAcceptableOrUnknown(data['active']!, _activeMeta));
     }
     if (data.containsKey('is_primary')) {
-      context.handle(
-        _isPrimaryMeta,
-        isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta),
-      );
+      context.handle(_isPrimaryMeta, isPrimary.isAcceptableOrUnknown(data['is_primary']!, _isPrimaryMeta));
     }
     if (data.containsKey('check_frequency')) {
-      context.handle(
-        _checkFrequencyMeta,
-        checkFrequency.isAcceptableOrUnknown(
-          data['check_frequency']!,
-          _checkFrequencyMeta,
-        ),
-      );
+      context.handle(_checkFrequencyMeta, checkFrequency.isAcceptableOrUnknown(data['check_frequency']!, _checkFrequencyMeta));
     }
     if (data.containsKey('injection_depth')) {
-      context.handle(
-        _injectionDepthMeta,
-        injectionDepth.isAcceptableOrUnknown(
-          data['injection_depth']!,
-          _injectionDepthMeta,
-        ),
-      );
+      context.handle(_injectionDepthMeta, injectionDepth.isAcceptableOrUnknown(data['injection_depth']!, _injectionDepthMeta));
     }
     if (data.containsKey('served_ambition')) {
-      context.handle(
-        _servedAmbitionMeta,
-        servedAmbition.isAcceptableOrUnknown(
-          data['served_ambition']!,
-          _servedAmbitionMeta,
-        ),
-      );
+      context.handle(_servedAmbitionMeta, servedAmbition.isAcceptableOrUnknown(data['served_ambition']!, _servedAmbitionMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('origin')) {
-      context.handle(
-        _originMeta,
-        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
-      );
+      context.handle(_originMeta, origin.isAcceptableOrUnknown(data['origin']!, _originMeta));
     }
     if (data.containsKey('status')) {
-      context.handle(
-        _statusMeta,
-        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
-      );
+      context.handle(_statusMeta, status.isAcceptableOrUnknown(data['status']!, _statusMeta));
     }
     if (data.containsKey('ended_at')) {
-      context.handle(
-        _endedAtMeta,
-        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
-      );
+      context.handle(_endedAtMeta, endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta));
     }
     return context;
   }
@@ -15692,62 +11765,20 @@ class $ObjectivesTable extends Objectives
   Objective map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Objective(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      chatId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}chat_id'],
-      ),
-      objective: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}objective'],
-      )!,
-      tasks: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tasks'],
-      )!,
-      active: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}active'],
-      )!,
-      isPrimary: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}is_primary'],
-      )!,
-      checkFrequency: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}check_frequency'],
-      )!,
-      injectionDepth: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}injection_depth'],
-      )!,
-      servedAmbition: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}served_ambition'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      origin: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}origin'],
-      ),
-      status: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}status'],
-      ),
-      endedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}ended_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      chatId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}chat_id']),
+      objective: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}objective'])!,
+      tasks: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tasks'])!,
+      active: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}active'])!,
+      isPrimary: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}is_primary'])!,
+      checkFrequency: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}check_frequency'])!,
+      injectionDepth: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}injection_depth'])!,
+      servedAmbition: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}served_ambition']),
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      origin: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}origin']),
+      status: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}status']),
+      endedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}ended_at']),
     );
   }
 
@@ -15768,35 +11799,13 @@ class Objective extends DataClass implements Insertable<Objective> {
   final int checkFrequency;
   final int injectionDepth;
 
-  /// v46 — the ambition this objective is a step toward, stored as the
-  /// ambition's TEXT (the same string the card authors and the journal
-  /// progress cards key on), or NULL for a situational quest that serves no
-  /// long-term goal.
-  ///
-  /// Nullable with no default on purpose: NULL is a real, common answer, not
-  /// a missing value. Ambition (the mountain) → Objectives (the switchbacks)
-  /// → Tasks (the steps); most switchbacks are on the mountain, but life
-  /// happens and some are not.
-  ///
-  /// Text and not an index: ambitions live in the card's `ambitions` list,
-  /// which the author can reorder or edit at any time, so a stored index
-  /// would silently start pointing at a different goal. The text is what
-  /// AmbitionService already keys progress on, so the two agree by
-  /// construction.
   final String? servedAmbition;
   final DateTime createdAt;
 
-  /// v58 (docs/design/objectives-that-keep-up.md): where the goal came from
-  /// — user, card, character or planner — which decides the voice it is
-  /// injected in. Read through objectiveOrigin(), which applies the
-  /// backfill rule to a NULL.
   final String? origin;
 
-  /// v58: dormant (set aside, still theirs), done or overtaken. NULL is an
-  /// open goal on track.
   final String? status;
 
-  /// v58: when a goal was finished or let go; feeds "recently finished".
   final DateTime? endedAt;
   const Objective({
     required this.id,
@@ -15848,35 +11857,22 @@ class Objective extends DataClass implements Insertable<Objective> {
     return ObjectivesCompanion(
       id: Value(id),
       characterId: Value(characterId),
-      chatId: chatId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(chatId),
+      chatId: chatId == null && nullToAbsent ? const Value.absent() : Value(chatId),
       objective: Value(objective),
       tasks: Value(tasks),
       active: Value(active),
       isPrimary: Value(isPrimary),
       checkFrequency: Value(checkFrequency),
       injectionDepth: Value(injectionDepth),
-      servedAmbition: servedAmbition == null && nullToAbsent
-          ? const Value.absent()
-          : Value(servedAmbition),
+      servedAmbition: servedAmbition == null && nullToAbsent ? const Value.absent() : Value(servedAmbition),
       createdAt: Value(createdAt),
-      origin: origin == null && nullToAbsent
-          ? const Value.absent()
-          : Value(origin),
-      status: status == null && nullToAbsent
-          ? const Value.absent()
-          : Value(status),
-      endedAt: endedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(endedAt),
+      origin: origin == null && nullToAbsent ? const Value.absent() : Value(origin),
+      status: status == null && nullToAbsent ? const Value.absent() : Value(status),
+      endedAt: endedAt == null && nullToAbsent ? const Value.absent() : Value(endedAt),
     );
   }
 
-  factory Objective.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory Objective.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Objective(
       id: serializer.fromJson<String>(json['id']),
@@ -15941,9 +11937,7 @@ class Objective extends DataClass implements Insertable<Objective> {
     isPrimary: isPrimary ?? this.isPrimary,
     checkFrequency: checkFrequency ?? this.checkFrequency,
     injectionDepth: injectionDepth ?? this.injectionDepth,
-    servedAmbition: servedAmbition.present
-        ? servedAmbition.value
-        : this.servedAmbition,
+    servedAmbition: servedAmbition.present ? servedAmbition.value : this.servedAmbition,
     createdAt: createdAt ?? this.createdAt,
     origin: origin.present ? origin.value : this.origin,
     status: status.present ? status.value : this.status,
@@ -15952,23 +11946,15 @@ class Objective extends DataClass implements Insertable<Objective> {
   Objective copyWithCompanion(ObjectivesCompanion data) {
     return Objective(
       id: data.id.present ? data.id.value : this.id,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       chatId: data.chatId.present ? data.chatId.value : this.chatId,
       objective: data.objective.present ? data.objective.value : this.objective,
       tasks: data.tasks.present ? data.tasks.value : this.tasks,
       active: data.active.present ? data.active.value : this.active,
       isPrimary: data.isPrimary.present ? data.isPrimary.value : this.isPrimary,
-      checkFrequency: data.checkFrequency.present
-          ? data.checkFrequency.value
-          : this.checkFrequency,
-      injectionDepth: data.injectionDepth.present
-          ? data.injectionDepth.value
-          : this.injectionDepth,
-      servedAmbition: data.servedAmbition.present
-          ? data.servedAmbition.value
-          : this.servedAmbition,
+      checkFrequency: data.checkFrequency.present ? data.checkFrequency.value : this.checkFrequency,
+      injectionDepth: data.injectionDepth.present ? data.injectionDepth.value : this.injectionDepth,
+      servedAmbition: data.servedAmbition.present ? data.servedAmbition.value : this.servedAmbition,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       origin: data.origin.present ? data.origin.value : this.origin,
       status: data.status.present ? data.status.value : this.status,
@@ -16232,21 +12218,14 @@ class ObjectivesCompanion extends UpdateCompanion<Objective> {
   }
 }
 
-class $StoryProjectsTable extends StoryProjects
-    with TableInfo<$StoryProjectsTable, StoryProject> {
+class $StoryProjectsTable extends StoryProjects with TableInfo<$StoryProjectsTable, StoryProject> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $StoryProjectsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
   late final GeneratedColumn<String> title = GeneratedColumn<String>(
@@ -16259,16 +12238,8 @@ class $StoryProjectsTable extends StoryProjects
   );
   static const VerificationMeta _dataMeta = const VerificationMeta('data');
   @override
-  late final GeneratedColumn<String> data = GeneratedColumn<String>(
-    'data',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  late final GeneratedColumn<String> data = GeneratedColumn<String>('data', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -16278,9 +12249,7 @@ class $StoryProjectsTable extends StoryProjects
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -16290,9 +12259,7 @@ class $StoryProjectsTable extends StoryProjects
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
-    'deletedAt',
-  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta('deletedAt');
   @override
   late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
     'deleted_at',
@@ -16302,24 +12269,14 @@ class $StoryProjectsTable extends StoryProjects
     requiredDuringInsert: false,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    title,
-    data,
-    createdAt,
-    updatedAt,
-    deletedAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, title, data, createdAt, updatedAt, deletedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'story_projects';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<StoryProject> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<StoryProject> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -16328,36 +12285,21 @@ class $StoryProjectsTable extends StoryProjects
       context.missing(_idMeta);
     }
     if (data.containsKey('title')) {
-      context.handle(
-        _titleMeta,
-        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
-      );
+      context.handle(_titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
     }
     if (data.containsKey('data')) {
-      context.handle(
-        _dataMeta,
-        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
-      );
+      context.handle(_dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
     } else if (isInserting) {
       context.missing(_dataMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('deleted_at')) {
-      context.handle(
-        _deletedAtMeta,
-        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
-      );
+      context.handle(_deletedAtMeta, deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
     }
     return context;
   }
@@ -16368,30 +12310,12 @@ class $StoryProjectsTable extends StoryProjects
   StoryProject map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return StoryProject(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      title: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}title'],
-      )!,
-      data: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}data'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      deletedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}deleted_at'],
-      ),
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      title: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}title'])!,
+      data: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}data'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      deletedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
     );
   }
 
@@ -16408,14 +12332,7 @@ class StoryProject extends DataClass implements Insertable<StoryProject> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
-  const StoryProject({
-    required this.id,
-    required this.title,
-    required this.data,
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-  });
+  const StoryProject({required this.id, required this.title, required this.data, required this.createdAt, required this.updatedAt, this.deletedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -16437,16 +12354,11 @@ class StoryProject extends DataClass implements Insertable<StoryProject> {
       data: Value(data),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
+      deletedAt: deletedAt == null && nullToAbsent ? const Value.absent() : Value(deletedAt),
     );
   }
 
-  factory StoryProject.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory StoryProject.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return StoryProject(
       id: serializer.fromJson<String>(json['id']),
@@ -16510,8 +12422,7 @@ class StoryProject extends DataClass implements Insertable<StoryProject> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, data, createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(id, title, data, createdAt, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -16633,8 +12544,7 @@ class StoryProjectsCompanion extends UpdateCompanion<StoryProject> {
   }
 }
 
-class $SyncMetaTable extends SyncMeta
-    with TableInfo<$SyncMetaTable, SyncMetaData> {
+class $SyncMetaTable extends SyncMeta with TableInfo<$SyncMetaTable, SyncMetaData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -16649,9 +12559,7 @@ class $SyncMetaTable extends SyncMeta
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
-  static const VerificationMeta _versionMeta = const VerificationMeta(
-    'version',
-  );
+  static const VerificationMeta _versionMeta = const VerificationMeta('version');
   @override
   late final GeneratedColumn<int> version = GeneratedColumn<int>(
     'version',
@@ -16661,19 +12569,16 @@ class $SyncMetaTable extends SyncMeta
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _lastModifiedAtMeta = const VerificationMeta(
-    'lastModifiedAt',
-  );
+  static const VerificationMeta _lastModifiedAtMeta = const VerificationMeta('lastModifiedAt');
   @override
-  late final GeneratedColumn<DateTime> lastModifiedAt =
-      GeneratedColumn<DateTime>(
-        'last_modified_at',
-        aliasedName,
-        false,
-        type: DriftSqlType.dateTime,
-        requiredDuringInsert: false,
-        defaultValue: currentDateAndTime,
-      );
+  late final GeneratedColumn<DateTime> lastModifiedAt = GeneratedColumn<DateTime>(
+    'last_modified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [id, version, lastModifiedAt];
   @override
@@ -16682,29 +12587,17 @@ class $SyncMetaTable extends SyncMeta
   String get actualTableName => $name;
   static const String $name = 'sync_meta';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<SyncMetaData> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<SyncMetaData> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
     if (data.containsKey('version')) {
-      context.handle(
-        _versionMeta,
-        version.isAcceptableOrUnknown(data['version']!, _versionMeta),
-      );
+      context.handle(_versionMeta, version.isAcceptableOrUnknown(data['version']!, _versionMeta));
     }
     if (data.containsKey('last_modified_at')) {
-      context.handle(
-        _lastModifiedAtMeta,
-        lastModifiedAt.isAcceptableOrUnknown(
-          data['last_modified_at']!,
-          _lastModifiedAtMeta,
-        ),
-      );
+      context.handle(_lastModifiedAtMeta, lastModifiedAt.isAcceptableOrUnknown(data['last_modified_at']!, _lastModifiedAtMeta));
     }
     return context;
   }
@@ -16715,18 +12608,9 @@ class $SyncMetaTable extends SyncMeta
   SyncMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return SyncMetaData(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      version: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}version'],
-      )!,
-      lastModifiedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}last_modified_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      version: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}version'])!,
+      lastModifiedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}last_modified_at'])!,
     );
   }
 
@@ -16740,11 +12624,7 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   final int id;
   final int version;
   final DateTime lastModifiedAt;
-  const SyncMetaData({
-    required this.id,
-    required this.version,
-    required this.lastModifiedAt,
-  });
+  const SyncMetaData({required this.id, required this.version, required this.lastModifiedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -16755,17 +12635,10 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   }
 
   SyncMetaCompanion toCompanion(bool nullToAbsent) {
-    return SyncMetaCompanion(
-      id: Value(id),
-      version: Value(version),
-      lastModifiedAt: Value(lastModifiedAt),
-    );
+    return SyncMetaCompanion(id: Value(id), version: Value(version), lastModifiedAt: Value(lastModifiedAt));
   }
 
-  factory SyncMetaData.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory SyncMetaData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return SyncMetaData(
       id: serializer.fromJson<int>(json['id']),
@@ -16784,18 +12657,12 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   }
 
   SyncMetaData copyWith({int? id, int? version, DateTime? lastModifiedAt}) =>
-      SyncMetaData(
-        id: id ?? this.id,
-        version: version ?? this.version,
-        lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
-      );
+      SyncMetaData(id: id ?? this.id, version: version ?? this.version, lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt);
   SyncMetaData copyWithCompanion(SyncMetaCompanion data) {
     return SyncMetaData(
       id: data.id.present ? data.id.value : this.id,
       version: data.version.present ? data.version.value : this.version,
-      lastModifiedAt: data.lastModifiedAt.present
-          ? data.lastModifiedAt.value
-          : this.lastModifiedAt,
+      lastModifiedAt: data.lastModifiedAt.present ? data.lastModifiedAt.value : this.lastModifiedAt,
     );
   }
 
@@ -16813,32 +12680,16 @@ class SyncMetaData extends DataClass implements Insertable<SyncMetaData> {
   int get hashCode => Object.hash(id, version, lastModifiedAt);
   @override
   bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is SyncMetaData &&
-          other.id == this.id &&
-          other.version == this.version &&
-          other.lastModifiedAt == this.lastModifiedAt);
+      identical(this, other) || (other is SyncMetaData && other.id == this.id && other.version == this.version && other.lastModifiedAt == this.lastModifiedAt);
 }
 
 class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   final Value<int> id;
   final Value<int> version;
   final Value<DateTime> lastModifiedAt;
-  const SyncMetaCompanion({
-    this.id = const Value.absent(),
-    this.version = const Value.absent(),
-    this.lastModifiedAt = const Value.absent(),
-  });
-  SyncMetaCompanion.insert({
-    this.id = const Value.absent(),
-    this.version = const Value.absent(),
-    this.lastModifiedAt = const Value.absent(),
-  });
-  static Insertable<SyncMetaData> custom({
-    Expression<int>? id,
-    Expression<int>? version,
-    Expression<DateTime>? lastModifiedAt,
-  }) {
+  const SyncMetaCompanion({this.id = const Value.absent(), this.version = const Value.absent(), this.lastModifiedAt = const Value.absent()});
+  SyncMetaCompanion.insert({this.id = const Value.absent(), this.version = const Value.absent(), this.lastModifiedAt = const Value.absent()});
+  static Insertable<SyncMetaData> custom({Expression<int>? id, Expression<int>? version, Expression<DateTime>? lastModifiedAt}) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (version != null) 'version': version,
@@ -16846,16 +12697,8 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
     });
   }
 
-  SyncMetaCompanion copyWith({
-    Value<int>? id,
-    Value<int>? version,
-    Value<DateTime>? lastModifiedAt,
-  }) {
-    return SyncMetaCompanion(
-      id: id ?? this.id,
-      version: version ?? this.version,
-      lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
-    );
+  SyncMetaCompanion copyWith({Value<int>? id, Value<int>? version, Value<DateTime>? lastModifiedAt}) {
+    return SyncMetaCompanion(id: id ?? this.id, version: version ?? this.version, lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt);
   }
 
   @override
@@ -16884,24 +12727,15 @@ class SyncMetaCompanion extends UpdateCompanion<SyncMetaData> {
   }
 }
 
-class $AvatarImagesTable extends AvatarImages
-    with TableInfo<$AvatarImagesTable, AvatarImage> {
+class $AvatarImagesTable extends AvatarImages with TableInfo<$AvatarImagesTable, AvatarImage> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $AvatarImagesTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _characterIdMeta = const VerificationMeta(
-    'characterId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _characterIdMeta = const VerificationMeta('characterId');
   @override
   late final GeneratedColumn<String> characterId = GeneratedColumn<String>(
     'character_id',
@@ -16910,29 +12744,13 @@ class $AvatarImagesTable extends AvatarImages
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _filenameMeta = const VerificationMeta(
-    'filename',
-  );
+  static const VerificationMeta _filenameMeta = const VerificationMeta('filename');
   @override
-  late final GeneratedColumn<String> filename = GeneratedColumn<String>(
-    'filename',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> filename = GeneratedColumn<String>('filename', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _labelMeta = const VerificationMeta('label');
   @override
-  late final GeneratedColumn<String> label = GeneratedColumn<String>(
-    'label',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _displayOrderMeta = const VerificationMeta(
-    'displayOrder',
-  );
+  late final GeneratedColumn<String> label = GeneratedColumn<String>('label', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _displayOrderMeta = const VerificationMeta('displayOrder');
   @override
   late final GeneratedColumn<int> displayOrder = GeneratedColumn<int>(
     'display_order',
@@ -16942,9 +12760,7 @@ class $AvatarImagesTable extends AvatarImages
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -16955,24 +12771,14 @@ class $AvatarImagesTable extends AvatarImages
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    characterId,
-    filename,
-    label,
-    displayOrder,
-    createdAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, characterId, filename, label, displayOrder, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'avatar_images';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<AvatarImage> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<AvatarImage> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -16981,44 +12787,23 @@ class $AvatarImagesTable extends AvatarImages
       context.missing(_idMeta);
     }
     if (data.containsKey('character_id')) {
-      context.handle(
-        _characterIdMeta,
-        characterId.isAcceptableOrUnknown(
-          data['character_id']!,
-          _characterIdMeta,
-        ),
-      );
+      context.handle(_characterIdMeta, characterId.isAcceptableOrUnknown(data['character_id']!, _characterIdMeta));
     } else if (isInserting) {
       context.missing(_characterIdMeta);
     }
     if (data.containsKey('filename')) {
-      context.handle(
-        _filenameMeta,
-        filename.isAcceptableOrUnknown(data['filename']!, _filenameMeta),
-      );
+      context.handle(_filenameMeta, filename.isAcceptableOrUnknown(data['filename']!, _filenameMeta));
     } else if (isInserting) {
       context.missing(_filenameMeta);
     }
     if (data.containsKey('label')) {
-      context.handle(
-        _labelMeta,
-        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
-      );
+      context.handle(_labelMeta, label.isAcceptableOrUnknown(data['label']!, _labelMeta));
     }
     if (data.containsKey('display_order')) {
-      context.handle(
-        _displayOrderMeta,
-        displayOrder.isAcceptableOrUnknown(
-          data['display_order']!,
-          _displayOrderMeta,
-        ),
-      );
+      context.handle(_displayOrderMeta, displayOrder.isAcceptableOrUnknown(data['display_order']!, _displayOrderMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     return context;
   }
@@ -17029,30 +12814,12 @@ class $AvatarImagesTable extends AvatarImages
   AvatarImage map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return AvatarImage(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      characterId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}character_id'],
-      )!,
-      filename: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}filename'],
-      )!,
-      label: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}label'],
-      ),
-      displayOrder: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}display_order'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      characterId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}character_id'])!,
+      filename: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}filename'])!,
+      label: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}label']),
+      displayOrder: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}display_order'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
@@ -17069,14 +12836,7 @@ class AvatarImage extends DataClass implements Insertable<AvatarImage> {
   final String? label;
   final int displayOrder;
   final DateTime createdAt;
-  const AvatarImage({
-    required this.id,
-    required this.characterId,
-    required this.filename,
-    this.label,
-    required this.displayOrder,
-    required this.createdAt,
-  });
+  const AvatarImage({required this.id, required this.characterId, required this.filename, this.label, required this.displayOrder, required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -17096,18 +12856,13 @@ class AvatarImage extends DataClass implements Insertable<AvatarImage> {
       id: Value(id),
       characterId: Value(characterId),
       filename: Value(filename),
-      label: label == null && nullToAbsent
-          ? const Value.absent()
-          : Value(label),
+      label: label == null && nullToAbsent ? const Value.absent() : Value(label),
       displayOrder: Value(displayOrder),
       createdAt: Value(createdAt),
     );
   }
 
-  factory AvatarImage.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory AvatarImage.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AvatarImage(
       id: serializer.fromJson<String>(json['id']),
@@ -17149,14 +12904,10 @@ class AvatarImage extends DataClass implements Insertable<AvatarImage> {
   AvatarImage copyWithCompanion(AvatarImagesCompanion data) {
     return AvatarImage(
       id: data.id.present ? data.id.value : this.id,
-      characterId: data.characterId.present
-          ? data.characterId.value
-          : this.characterId,
+      characterId: data.characterId.present ? data.characterId.value : this.characterId,
       filename: data.filename.present ? data.filename.value : this.filename,
       label: data.label.present ? data.label.value : this.label,
-      displayOrder: data.displayOrder.present
-          ? data.displayOrder.value
-          : this.displayOrder,
+      displayOrder: data.displayOrder.present ? data.displayOrder.value : this.displayOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -17175,8 +12926,7 @@ class AvatarImage extends DataClass implements Insertable<AvatarImage> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, characterId, filename, label, displayOrder, createdAt);
+  int get hashCode => Object.hash(id, characterId, filename, label, displayOrder, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -17299,44 +13049,21 @@ class AvatarImagesCompanion extends UpdateCompanion<AvatarImage> {
   }
 }
 
-class $GroupMembersTable extends GroupMembers
-    with TableInfo<$GroupMembersTable, GroupMemberRow> {
+class $GroupMembersTable extends GroupMembers with TableInfo<$GroupMembersTable, GroupMemberRow> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $GroupMembersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _groupIdMeta = const VerificationMeta(
-    'groupId',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _groupIdMeta = const VerificationMeta('groupId');
   @override
-  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
-    'group_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>('group_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
-  late final GeneratedColumn<String> name = GeneratedColumn<String>(
-    'name',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
+  late final GeneratedColumn<String> name = GeneratedColumn<String>('name', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _descriptionMeta = const VerificationMeta('description');
   @override
   late final GeneratedColumn<String> description = GeneratedColumn<String>(
     'description',
@@ -17346,9 +13073,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _personalityMeta = const VerificationMeta(
-    'personality',
-  );
+  static const VerificationMeta _personalityMeta = const VerificationMeta('personality');
   @override
   late final GeneratedColumn<String> personality = GeneratedColumn<String>(
     'personality',
@@ -17358,9 +13083,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _scenarioMeta = const VerificationMeta(
-    'scenario',
-  );
+  static const VerificationMeta _scenarioMeta = const VerificationMeta('scenario');
   @override
   late final GeneratedColumn<String> scenario = GeneratedColumn<String>(
     'scenario',
@@ -17370,9 +13093,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _firstMessageMeta = const VerificationMeta(
-    'firstMessage',
-  );
+  static const VerificationMeta _firstMessageMeta = const VerificationMeta('firstMessage');
   @override
   late final GeneratedColumn<String> firstMessage = GeneratedColumn<String>(
     'first_message',
@@ -17382,9 +13103,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _mesExampleMeta = const VerificationMeta(
-    'mesExample',
-  );
+  static const VerificationMeta _mesExampleMeta = const VerificationMeta('mesExample');
   @override
   late final GeneratedColumn<String> mesExample = GeneratedColumn<String>(
     'mes_example',
@@ -17394,9 +13113,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _systemPromptMeta = const VerificationMeta(
-    'systemPrompt',
-  );
+  static const VerificationMeta _systemPromptMeta = const VerificationMeta('systemPrompt');
   @override
   late final GeneratedColumn<String> systemPrompt = GeneratedColumn<String>(
     'system_prompt',
@@ -17406,30 +13123,26 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _postHistoryInstructionsMeta =
-      const VerificationMeta('postHistoryInstructions');
+  static const VerificationMeta _postHistoryInstructionsMeta = const VerificationMeta('postHistoryInstructions');
   @override
-  late final GeneratedColumn<String> postHistoryInstructions =
-      GeneratedColumn<String>(
-        'post_history_instructions',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant(''),
-      );
-  static const VerificationMeta _alternateGreetingsMeta =
-      const VerificationMeta('alternateGreetings');
+  late final GeneratedColumn<String> postHistoryInstructions = GeneratedColumn<String>(
+    'post_history_instructions',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _alternateGreetingsMeta = const VerificationMeta('alternateGreetings');
   @override
-  late final GeneratedColumn<String> alternateGreetings =
-      GeneratedColumn<String>(
-        'alternate_greetings',
-        aliasedName,
-        false,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-        defaultValue: const Constant('[]'),
-      );
+  late final GeneratedColumn<String> alternateGreetings = GeneratedColumn<String>(
+    'alternate_greetings',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _tagsMeta = const VerificationMeta('tags');
   @override
   late final GeneratedColumn<String> tags = GeneratedColumn<String>(
@@ -17440,9 +13153,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _avatarFilenameMeta = const VerificationMeta(
-    'avatarFilename',
-  );
+  static const VerificationMeta _avatarFilenameMeta = const VerificationMeta('avatarFilename');
   @override
   late final GeneratedColumn<String> avatarFilename = GeneratedColumn<String>(
     'avatar_filename',
@@ -17451,31 +13162,13 @@ class $GroupMembersTable extends GroupMembers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _ttsVoiceMeta = const VerificationMeta(
-    'ttsVoice',
-  );
+  static const VerificationMeta _ttsVoiceMeta = const VerificationMeta('ttsVoice');
   @override
-  late final GeneratedColumn<String> ttsVoice = GeneratedColumn<String>(
-    'tts_voice',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _lorebookMeta = const VerificationMeta(
-    'lorebook',
-  );
+  late final GeneratedColumn<String> ttsVoice = GeneratedColumn<String>('tts_voice', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _lorebookMeta = const VerificationMeta('lorebook');
   @override
-  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>(
-    'lorebook',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _worldNamesMeta = const VerificationMeta(
-    'worldNames',
-  );
+  late final GeneratedColumn<String> lorebook = GeneratedColumn<String>('lorebook', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _worldNamesMeta = const VerificationMeta('worldNames');
   @override
   late final GeneratedColumn<String> worldNames = GeneratedColumn<String>(
     'world_names',
@@ -17485,20 +13178,16 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
-  static const VerificationMeta _frontPorchExtensionsMeta =
-      const VerificationMeta('frontPorchExtensions');
+  static const VerificationMeta _frontPorchExtensionsMeta = const VerificationMeta('frontPorchExtensions');
   @override
-  late final GeneratedColumn<String> frontPorchExtensions =
-      GeneratedColumn<String>(
-        'front_porch_extensions',
-        aliasedName,
-        true,
-        type: DriftSqlType.string,
-        requiredDuringInsert: false,
-      );
-  static const VerificationMeta _rawExtensionsMeta = const VerificationMeta(
-    'rawExtensions',
+  late final GeneratedColumn<String> frontPorchExtensions = GeneratedColumn<String>(
+    'front_porch_extensions',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
+  static const VerificationMeta _rawExtensionsMeta = const VerificationMeta('rawExtensions');
   @override
   late final GeneratedColumn<String> rawExtensions = GeneratedColumn<String>(
     'raw_extensions',
@@ -17507,9 +13196,7 @@ class $GroupMembersTable extends GroupMembers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _memberStateMeta = const VerificationMeta(
-    'memberState',
-  );
+  static const VerificationMeta _memberStateMeta = const VerificationMeta('memberState');
   @override
   late final GeneratedColumn<String> memberState = GeneratedColumn<String>(
     'member_state',
@@ -17519,9 +13206,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -17531,9 +13216,7 @@ class $GroupMembersTable extends GroupMembers
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
@@ -17573,10 +13256,7 @@ class $GroupMembersTable extends GroupMembers
   String get actualTableName => $name;
   static const String $name = 'group_members';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<GroupMemberRow> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<GroupMemberRow> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -17585,158 +13265,71 @@ class $GroupMembersTable extends GroupMembers
       context.missing(_idMeta);
     }
     if (data.containsKey('group_id')) {
-      context.handle(
-        _groupIdMeta,
-        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
-      );
+      context.handle(_groupIdMeta, groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta));
     } else if (isInserting) {
       context.missing(_groupIdMeta);
     }
     if (data.containsKey('name')) {
-      context.handle(
-        _nameMeta,
-        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
-      );
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
     if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
+      context.handle(_descriptionMeta, description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
     }
     if (data.containsKey('personality')) {
-      context.handle(
-        _personalityMeta,
-        personality.isAcceptableOrUnknown(
-          data['personality']!,
-          _personalityMeta,
-        ),
-      );
+      context.handle(_personalityMeta, personality.isAcceptableOrUnknown(data['personality']!, _personalityMeta));
     }
     if (data.containsKey('scenario')) {
-      context.handle(
-        _scenarioMeta,
-        scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta),
-      );
+      context.handle(_scenarioMeta, scenario.isAcceptableOrUnknown(data['scenario']!, _scenarioMeta));
     }
     if (data.containsKey('first_message')) {
-      context.handle(
-        _firstMessageMeta,
-        firstMessage.isAcceptableOrUnknown(
-          data['first_message']!,
-          _firstMessageMeta,
-        ),
-      );
+      context.handle(_firstMessageMeta, firstMessage.isAcceptableOrUnknown(data['first_message']!, _firstMessageMeta));
     }
     if (data.containsKey('mes_example')) {
-      context.handle(
-        _mesExampleMeta,
-        mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta),
-      );
+      context.handle(_mesExampleMeta, mesExample.isAcceptableOrUnknown(data['mes_example']!, _mesExampleMeta));
     }
     if (data.containsKey('system_prompt')) {
-      context.handle(
-        _systemPromptMeta,
-        systemPrompt.isAcceptableOrUnknown(
-          data['system_prompt']!,
-          _systemPromptMeta,
-        ),
-      );
+      context.handle(_systemPromptMeta, systemPrompt.isAcceptableOrUnknown(data['system_prompt']!, _systemPromptMeta));
     }
     if (data.containsKey('post_history_instructions')) {
       context.handle(
         _postHistoryInstructionsMeta,
-        postHistoryInstructions.isAcceptableOrUnknown(
-          data['post_history_instructions']!,
-          _postHistoryInstructionsMeta,
-        ),
+        postHistoryInstructions.isAcceptableOrUnknown(data['post_history_instructions']!, _postHistoryInstructionsMeta),
       );
     }
     if (data.containsKey('alternate_greetings')) {
-      context.handle(
-        _alternateGreetingsMeta,
-        alternateGreetings.isAcceptableOrUnknown(
-          data['alternate_greetings']!,
-          _alternateGreetingsMeta,
-        ),
-      );
+      context.handle(_alternateGreetingsMeta, alternateGreetings.isAcceptableOrUnknown(data['alternate_greetings']!, _alternateGreetingsMeta));
     }
     if (data.containsKey('tags')) {
-      context.handle(
-        _tagsMeta,
-        tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta),
-      );
+      context.handle(_tagsMeta, tags.isAcceptableOrUnknown(data['tags']!, _tagsMeta));
     }
     if (data.containsKey('avatar_filename')) {
-      context.handle(
-        _avatarFilenameMeta,
-        avatarFilename.isAcceptableOrUnknown(
-          data['avatar_filename']!,
-          _avatarFilenameMeta,
-        ),
-      );
+      context.handle(_avatarFilenameMeta, avatarFilename.isAcceptableOrUnknown(data['avatar_filename']!, _avatarFilenameMeta));
     }
     if (data.containsKey('tts_voice')) {
-      context.handle(
-        _ttsVoiceMeta,
-        ttsVoice.isAcceptableOrUnknown(data['tts_voice']!, _ttsVoiceMeta),
-      );
+      context.handle(_ttsVoiceMeta, ttsVoice.isAcceptableOrUnknown(data['tts_voice']!, _ttsVoiceMeta));
     }
     if (data.containsKey('lorebook')) {
-      context.handle(
-        _lorebookMeta,
-        lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta),
-      );
+      context.handle(_lorebookMeta, lorebook.isAcceptableOrUnknown(data['lorebook']!, _lorebookMeta));
     }
     if (data.containsKey('world_names')) {
-      context.handle(
-        _worldNamesMeta,
-        worldNames.isAcceptableOrUnknown(data['world_names']!, _worldNamesMeta),
-      );
+      context.handle(_worldNamesMeta, worldNames.isAcceptableOrUnknown(data['world_names']!, _worldNamesMeta));
     }
     if (data.containsKey('front_porch_extensions')) {
-      context.handle(
-        _frontPorchExtensionsMeta,
-        frontPorchExtensions.isAcceptableOrUnknown(
-          data['front_porch_extensions']!,
-          _frontPorchExtensionsMeta,
-        ),
-      );
+      context.handle(_frontPorchExtensionsMeta, frontPorchExtensions.isAcceptableOrUnknown(data['front_porch_extensions']!, _frontPorchExtensionsMeta));
     }
     if (data.containsKey('raw_extensions')) {
-      context.handle(
-        _rawExtensionsMeta,
-        rawExtensions.isAcceptableOrUnknown(
-          data['raw_extensions']!,
-          _rawExtensionsMeta,
-        ),
-      );
+      context.handle(_rawExtensionsMeta, rawExtensions.isAcceptableOrUnknown(data['raw_extensions']!, _rawExtensionsMeta));
     }
     if (data.containsKey('member_state')) {
-      context.handle(
-        _memberStateMeta,
-        memberState.isAcceptableOrUnknown(
-          data['member_state']!,
-          _memberStateMeta,
-        ),
-      );
+      context.handle(_memberStateMeta, memberState.isAcceptableOrUnknown(data['member_state']!, _memberStateMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     return context;
   }
@@ -17747,90 +13340,27 @@ class $GroupMembersTable extends GroupMembers
   GroupMemberRow map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return GroupMemberRow(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      groupId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}group_id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      )!,
-      personality: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}personality'],
-      )!,
-      scenario: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}scenario'],
-      )!,
-      firstMessage: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}first_message'],
-      )!,
-      mesExample: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}mes_example'],
-      )!,
-      systemPrompt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}system_prompt'],
-      )!,
-      postHistoryInstructions: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}post_history_instructions'],
-      )!,
-      alternateGreetings: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}alternate_greetings'],
-      )!,
-      tags: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tags'],
-      )!,
-      avatarFilename: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}avatar_filename'],
-      ),
-      ttsVoice: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tts_voice'],
-      ),
-      lorebook: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}lorebook'],
-      ),
-      worldNames: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}world_names'],
-      )!,
-      frontPorchExtensions: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}front_porch_extensions'],
-      ),
-      rawExtensions: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}raw_extensions'],
-      ),
-      memberState: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}member_state'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}created_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      groupId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}group_id'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      description: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}description'])!,
+      personality: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}personality'])!,
+      scenario: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}scenario'])!,
+      firstMessage: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}first_message'])!,
+      mesExample: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}mes_example'])!,
+      systemPrompt: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}system_prompt'])!,
+      postHistoryInstructions: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}post_history_instructions'])!,
+      alternateGreetings: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}alternate_greetings'])!,
+      tags: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tags'])!,
+      avatarFilename: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}avatar_filename']),
+      ttsVoice: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}tts_voice']),
+      lorebook: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}lorebook']),
+      worldNames: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}world_names'])!,
+      frontPorchExtensions: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}front_porch_extensions']),
+      rawExtensions: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}raw_extensions']),
+      memberState: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}member_state'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
     );
   }
 
@@ -17854,28 +13384,17 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
   final String alternateGreetings;
   final String tags;
 
-  /// Basename of the single primary PNG stored in this group's private avatars dir.
-  /// Resolved at runtime via StorageService.groupsDir + groupId + 'avatars' + this filename.
-  /// Never a full path, never an expression list.
   final String? avatarFilename;
   final String? ttsVoice;
   final String? lorebook;
   final String worldNames;
 
-  /// JSON of FrontPorchExtensions (realism defaults etc.) + any raw third-party extensions.
   final String? frontPorchExtensions;
   final String? rawExtensions;
 
-  /// Small JSON for any *group-scoped* per-member state that travels with the group definition
-  /// (e.g. initial realism seed fragments specific to this membership, or future overrides).
-  /// The primary evolving per-char realism + needs lives in sessions.group_realism_state
-  /// (keyed by these member UUIDs) and groups.defaultMemberRealismState (for seeds/export).
-  /// This column keeps the member rows free of "the card" blobs while still self-contained.
   final String memberState;
   final DateTime updatedAt;
 
-  /// IntColumn (not DateTime) DEFAULT 0 — byte-matches the repaired physical
-  /// shape. Was repair-only until 2026-08-04; see Sessions.themeOverrides.
   final int createdAt;
   const GroupMemberRow({
     required this.id,
@@ -17912,9 +13431,7 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
     map['first_message'] = Variable<String>(firstMessage);
     map['mes_example'] = Variable<String>(mesExample);
     map['system_prompt'] = Variable<String>(systemPrompt);
-    map['post_history_instructions'] = Variable<String>(
-      postHistoryInstructions,
-    );
+    map['post_history_instructions'] = Variable<String>(postHistoryInstructions);
     map['alternate_greetings'] = Variable<String>(alternateGreetings);
     map['tags'] = Variable<String>(tags);
     if (!nullToAbsent || avatarFilename != null) {
@@ -17953,32 +13470,19 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
       postHistoryInstructions: Value(postHistoryInstructions),
       alternateGreetings: Value(alternateGreetings),
       tags: Value(tags),
-      avatarFilename: avatarFilename == null && nullToAbsent
-          ? const Value.absent()
-          : Value(avatarFilename),
-      ttsVoice: ttsVoice == null && nullToAbsent
-          ? const Value.absent()
-          : Value(ttsVoice),
-      lorebook: lorebook == null && nullToAbsent
-          ? const Value.absent()
-          : Value(lorebook),
+      avatarFilename: avatarFilename == null && nullToAbsent ? const Value.absent() : Value(avatarFilename),
+      ttsVoice: ttsVoice == null && nullToAbsent ? const Value.absent() : Value(ttsVoice),
+      lorebook: lorebook == null && nullToAbsent ? const Value.absent() : Value(lorebook),
       worldNames: Value(worldNames),
-      frontPorchExtensions: frontPorchExtensions == null && nullToAbsent
-          ? const Value.absent()
-          : Value(frontPorchExtensions),
-      rawExtensions: rawExtensions == null && nullToAbsent
-          ? const Value.absent()
-          : Value(rawExtensions),
+      frontPorchExtensions: frontPorchExtensions == null && nullToAbsent ? const Value.absent() : Value(frontPorchExtensions),
+      rawExtensions: rawExtensions == null && nullToAbsent ? const Value.absent() : Value(rawExtensions),
       memberState: Value(memberState),
       updatedAt: Value(updatedAt),
       createdAt: Value(createdAt),
     );
   }
 
-  factory GroupMemberRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory GroupMemberRow.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return GroupMemberRow(
       id: serializer.fromJson<String>(json['id']),
@@ -17990,20 +13494,14 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
       firstMessage: serializer.fromJson<String>(json['firstMessage']),
       mesExample: serializer.fromJson<String>(json['mesExample']),
       systemPrompt: serializer.fromJson<String>(json['systemPrompt']),
-      postHistoryInstructions: serializer.fromJson<String>(
-        json['postHistoryInstructions'],
-      ),
-      alternateGreetings: serializer.fromJson<String>(
-        json['alternateGreetings'],
-      ),
+      postHistoryInstructions: serializer.fromJson<String>(json['postHistoryInstructions']),
+      alternateGreetings: serializer.fromJson<String>(json['alternateGreetings']),
       tags: serializer.fromJson<String>(json['tags']),
       avatarFilename: serializer.fromJson<String?>(json['avatarFilename']),
       ttsVoice: serializer.fromJson<String?>(json['ttsVoice']),
       lorebook: serializer.fromJson<String?>(json['lorebook']),
       worldNames: serializer.fromJson<String>(json['worldNames']),
-      frontPorchExtensions: serializer.fromJson<String?>(
-        json['frontPorchExtensions'],
-      ),
+      frontPorchExtensions: serializer.fromJson<String?>(json['frontPorchExtensions']),
       rawExtensions: serializer.fromJson<String?>(json['rawExtensions']),
       memberState: serializer.fromJson<String>(json['memberState']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -18023,9 +13521,7 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
       'firstMessage': serializer.toJson<String>(firstMessage),
       'mesExample': serializer.toJson<String>(mesExample),
       'systemPrompt': serializer.toJson<String>(systemPrompt),
-      'postHistoryInstructions': serializer.toJson<String>(
-        postHistoryInstructions,
-      ),
+      'postHistoryInstructions': serializer.toJson<String>(postHistoryInstructions),
       'alternateGreetings': serializer.toJson<String>(alternateGreetings),
       'tags': serializer.toJson<String>(tags),
       'avatarFilename': serializer.toJson<String?>(avatarFilename),
@@ -18072,22 +13568,15 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
     firstMessage: firstMessage ?? this.firstMessage,
     mesExample: mesExample ?? this.mesExample,
     systemPrompt: systemPrompt ?? this.systemPrompt,
-    postHistoryInstructions:
-        postHistoryInstructions ?? this.postHistoryInstructions,
+    postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
     alternateGreetings: alternateGreetings ?? this.alternateGreetings,
     tags: tags ?? this.tags,
-    avatarFilename: avatarFilename.present
-        ? avatarFilename.value
-        : this.avatarFilename,
+    avatarFilename: avatarFilename.present ? avatarFilename.value : this.avatarFilename,
     ttsVoice: ttsVoice.present ? ttsVoice.value : this.ttsVoice,
     lorebook: lorebook.present ? lorebook.value : this.lorebook,
     worldNames: worldNames ?? this.worldNames,
-    frontPorchExtensions: frontPorchExtensions.present
-        ? frontPorchExtensions.value
-        : this.frontPorchExtensions,
-    rawExtensions: rawExtensions.present
-        ? rawExtensions.value
-        : this.rawExtensions,
+    frontPorchExtensions: frontPorchExtensions.present ? frontPorchExtensions.value : this.frontPorchExtensions,
+    rawExtensions: rawExtensions.present ? rawExtensions.value : this.rawExtensions,
     memberState: memberState ?? this.memberState,
     updatedAt: updatedAt ?? this.updatedAt,
     createdAt: createdAt ?? this.createdAt,
@@ -18097,46 +13586,22 @@ class GroupMemberRow extends DataClass implements Insertable<GroupMemberRow> {
       id: data.id.present ? data.id.value : this.id,
       groupId: data.groupId.present ? data.groupId.value : this.groupId,
       name: data.name.present ? data.name.value : this.name,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
-      personality: data.personality.present
-          ? data.personality.value
-          : this.personality,
+      description: data.description.present ? data.description.value : this.description,
+      personality: data.personality.present ? data.personality.value : this.personality,
       scenario: data.scenario.present ? data.scenario.value : this.scenario,
-      firstMessage: data.firstMessage.present
-          ? data.firstMessage.value
-          : this.firstMessage,
-      mesExample: data.mesExample.present
-          ? data.mesExample.value
-          : this.mesExample,
-      systemPrompt: data.systemPrompt.present
-          ? data.systemPrompt.value
-          : this.systemPrompt,
-      postHistoryInstructions: data.postHistoryInstructions.present
-          ? data.postHistoryInstructions.value
-          : this.postHistoryInstructions,
-      alternateGreetings: data.alternateGreetings.present
-          ? data.alternateGreetings.value
-          : this.alternateGreetings,
+      firstMessage: data.firstMessage.present ? data.firstMessage.value : this.firstMessage,
+      mesExample: data.mesExample.present ? data.mesExample.value : this.mesExample,
+      systemPrompt: data.systemPrompt.present ? data.systemPrompt.value : this.systemPrompt,
+      postHistoryInstructions: data.postHistoryInstructions.present ? data.postHistoryInstructions.value : this.postHistoryInstructions,
+      alternateGreetings: data.alternateGreetings.present ? data.alternateGreetings.value : this.alternateGreetings,
       tags: data.tags.present ? data.tags.value : this.tags,
-      avatarFilename: data.avatarFilename.present
-          ? data.avatarFilename.value
-          : this.avatarFilename,
+      avatarFilename: data.avatarFilename.present ? data.avatarFilename.value : this.avatarFilename,
       ttsVoice: data.ttsVoice.present ? data.ttsVoice.value : this.ttsVoice,
       lorebook: data.lorebook.present ? data.lorebook.value : this.lorebook,
-      worldNames: data.worldNames.present
-          ? data.worldNames.value
-          : this.worldNames,
-      frontPorchExtensions: data.frontPorchExtensions.present
-          ? data.frontPorchExtensions.value
-          : this.frontPorchExtensions,
-      rawExtensions: data.rawExtensions.present
-          ? data.rawExtensions.value
-          : this.rawExtensions,
-      memberState: data.memberState.present
-          ? data.memberState.value
-          : this.memberState,
+      worldNames: data.worldNames.present ? data.worldNames.value : this.worldNames,
+      frontPorchExtensions: data.frontPorchExtensions.present ? data.frontPorchExtensions.value : this.frontPorchExtensions,
+      rawExtensions: data.rawExtensions.present ? data.rawExtensions.value : this.rawExtensions,
+      memberState: data.memberState.present ? data.memberState.value : this.memberState,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -18328,16 +13793,14 @@ class GroupMembersCompanion extends UpdateCompanion<GroupMemberRow> {
       if (firstMessage != null) 'first_message': firstMessage,
       if (mesExample != null) 'mes_example': mesExample,
       if (systemPrompt != null) 'system_prompt': systemPrompt,
-      if (postHistoryInstructions != null)
-        'post_history_instructions': postHistoryInstructions,
+      if (postHistoryInstructions != null) 'post_history_instructions': postHistoryInstructions,
       if (alternateGreetings != null) 'alternate_greetings': alternateGreetings,
       if (tags != null) 'tags': tags,
       if (avatarFilename != null) 'avatar_filename': avatarFilename,
       if (ttsVoice != null) 'tts_voice': ttsVoice,
       if (lorebook != null) 'lorebook': lorebook,
       if (worldNames != null) 'world_names': worldNames,
-      if (frontPorchExtensions != null)
-        'front_porch_extensions': frontPorchExtensions,
+      if (frontPorchExtensions != null) 'front_porch_extensions': frontPorchExtensions,
       if (rawExtensions != null) 'raw_extensions': rawExtensions,
       if (memberState != null) 'member_state': memberState,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -18380,8 +13843,7 @@ class GroupMembersCompanion extends UpdateCompanion<GroupMemberRow> {
       firstMessage: firstMessage ?? this.firstMessage,
       mesExample: mesExample ?? this.mesExample,
       systemPrompt: systemPrompt ?? this.systemPrompt,
-      postHistoryInstructions:
-          postHistoryInstructions ?? this.postHistoryInstructions,
+      postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
       alternateGreetings: alternateGreetings ?? this.alternateGreetings,
       tags: tags ?? this.tags,
       avatarFilename: avatarFilename ?? this.avatarFilename,
@@ -18428,9 +13890,7 @@ class GroupMembersCompanion extends UpdateCompanion<GroupMemberRow> {
       map['system_prompt'] = Variable<String>(systemPrompt.value);
     }
     if (postHistoryInstructions.present) {
-      map['post_history_instructions'] = Variable<String>(
-        postHistoryInstructions.value,
-      );
+      map['post_history_instructions'] = Variable<String>(postHistoryInstructions.value);
     }
     if (alternateGreetings.present) {
       map['alternate_greetings'] = Variable<String>(alternateGreetings.value);
@@ -18451,9 +13911,7 @@ class GroupMembersCompanion extends UpdateCompanion<GroupMemberRow> {
       map['world_names'] = Variable<String>(worldNames.value);
     }
     if (frontPorchExtensions.present) {
-      map['front_porch_extensions'] = Variable<String>(
-        frontPorchExtensions.value,
-      );
+      map['front_porch_extensions'] = Variable<String>(frontPorchExtensions.value);
     }
     if (rawExtensions.present) {
       map['raw_extensions'] = Variable<String>(rawExtensions.value);
@@ -18503,35 +13961,18 @@ class GroupMembersCompanion extends UpdateCompanion<GroupMemberRow> {
   }
 }
 
-class $WebAuthCredentialsTable extends WebAuthCredentials
-    with TableInfo<$WebAuthCredentialsTable, WebAuthCredential> {
+class $WebAuthCredentialsTable extends WebAuthCredentials with TableInfo<$WebAuthCredentialsTable, WebAuthCredential> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $WebAuthCredentialsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _usernameMeta = const VerificationMeta(
-    'username',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _usernameMeta = const VerificationMeta('username');
   @override
-  late final GeneratedColumn<String> username = GeneratedColumn<String>(
-    'username',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _passwordHashMeta = const VerificationMeta(
-    'passwordHash',
-  );
+  late final GeneratedColumn<String> username = GeneratedColumn<String>('username', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _passwordHashMeta = const VerificationMeta('passwordHash');
   @override
   late final GeneratedColumn<String> passwordHash = GeneratedColumn<String>(
     'password_hash',
@@ -18540,9 +13981,7 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _totpSecretMeta = const VerificationMeta(
-    'totpSecret',
-  );
+  static const VerificationMeta _totpSecretMeta = const VerificationMeta('totpSecret');
   @override
   late final GeneratedColumn<String> totpSecret = GeneratedColumn<String>(
     'totp_secret',
@@ -18551,9 +13990,7 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _totpEnabledMeta = const VerificationMeta(
-    'totpEnabled',
-  );
+  static const VerificationMeta _totpEnabledMeta = const VerificationMeta('totpEnabled');
   @override
   late final GeneratedColumn<bool> totpEnabled = GeneratedColumn<bool>(
     'totp_enabled',
@@ -18561,14 +13998,10 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("totp_enabled" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("totp_enabled" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
-  static const VerificationMeta _recoveryCodesMeta = const VerificationMeta(
-    'recoveryCodes',
-  );
+  static const VerificationMeta _recoveryCodesMeta = const VerificationMeta('recoveryCodes');
   @override
   late final GeneratedColumn<String> recoveryCodes = GeneratedColumn<String>(
     'recovery_codes',
@@ -18577,9 +14010,7 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
     'created_at',
@@ -18589,9 +14020,7 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     requiredDuringInsert: false,
     defaultValue: currentDateAndTime,
   );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta('updatedAt');
   @override
   late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
     'updated_at',
@@ -18602,26 +14031,14 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
     defaultValue: currentDateAndTime,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    username,
-    passwordHash,
-    totpSecret,
-    totpEnabled,
-    recoveryCodes,
-    createdAt,
-    updatedAt,
-  ];
+  List<GeneratedColumn> get $columns => [id, username, passwordHash, totpSecret, totpEnabled, recoveryCodes, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'web_auth_credentials';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WebAuthCredential> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<WebAuthCredential> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -18630,59 +14047,29 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
       context.missing(_idMeta);
     }
     if (data.containsKey('username')) {
-      context.handle(
-        _usernameMeta,
-        username.isAcceptableOrUnknown(data['username']!, _usernameMeta),
-      );
+      context.handle(_usernameMeta, username.isAcceptableOrUnknown(data['username']!, _usernameMeta));
     } else if (isInserting) {
       context.missing(_usernameMeta);
     }
     if (data.containsKey('password_hash')) {
-      context.handle(
-        _passwordHashMeta,
-        passwordHash.isAcceptableOrUnknown(
-          data['password_hash']!,
-          _passwordHashMeta,
-        ),
-      );
+      context.handle(_passwordHashMeta, passwordHash.isAcceptableOrUnknown(data['password_hash']!, _passwordHashMeta));
     } else if (isInserting) {
       context.missing(_passwordHashMeta);
     }
     if (data.containsKey('totp_secret')) {
-      context.handle(
-        _totpSecretMeta,
-        totpSecret.isAcceptableOrUnknown(data['totp_secret']!, _totpSecretMeta),
-      );
+      context.handle(_totpSecretMeta, totpSecret.isAcceptableOrUnknown(data['totp_secret']!, _totpSecretMeta));
     }
     if (data.containsKey('totp_enabled')) {
-      context.handle(
-        _totpEnabledMeta,
-        totpEnabled.isAcceptableOrUnknown(
-          data['totp_enabled']!,
-          _totpEnabledMeta,
-        ),
-      );
+      context.handle(_totpEnabledMeta, totpEnabled.isAcceptableOrUnknown(data['totp_enabled']!, _totpEnabledMeta));
     }
     if (data.containsKey('recovery_codes')) {
-      context.handle(
-        _recoveryCodesMeta,
-        recoveryCodes.isAcceptableOrUnknown(
-          data['recovery_codes']!,
-          _recoveryCodesMeta,
-        ),
-      );
+      context.handle(_recoveryCodesMeta, recoveryCodes.isAcceptableOrUnknown(data['recovery_codes']!, _recoveryCodesMeta));
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
+      context.handle(_updatedAtMeta, updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     return context;
   }
@@ -18693,38 +14080,14 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
   WebAuthCredential map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return WebAuthCredential(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      username: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}username'],
-      )!,
-      passwordHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}password_hash'],
-      )!,
-      totpSecret: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}totp_secret'],
-      ),
-      totpEnabled: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}totp_enabled'],
-      )!,
-      recoveryCodes: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}recovery_codes'],
-      ),
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}created_at'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}updated_at'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      username: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}username'])!,
+      passwordHash: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}password_hash'])!,
+      totpSecret: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}totp_secret']),
+      totpEnabled: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}totp_enabled'])!,
+      recoveryCodes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}recovery_codes']),
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping.read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -18734,8 +14097,7 @@ class $WebAuthCredentialsTable extends WebAuthCredentials
   }
 }
 
-class WebAuthCredential extends DataClass
-    implements Insertable<WebAuthCredential> {
+class WebAuthCredential extends DataClass implements Insertable<WebAuthCredential> {
   final String id;
   final String username;
   final String passwordHash;
@@ -18777,22 +14139,15 @@ class WebAuthCredential extends DataClass
       id: Value(id),
       username: Value(username),
       passwordHash: Value(passwordHash),
-      totpSecret: totpSecret == null && nullToAbsent
-          ? const Value.absent()
-          : Value(totpSecret),
+      totpSecret: totpSecret == null && nullToAbsent ? const Value.absent() : Value(totpSecret),
       totpEnabled: Value(totpEnabled),
-      recoveryCodes: recoveryCodes == null && nullToAbsent
-          ? const Value.absent()
-          : Value(recoveryCodes),
+      recoveryCodes: recoveryCodes == null && nullToAbsent ? const Value.absent() : Value(recoveryCodes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
   }
 
-  factory WebAuthCredential.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory WebAuthCredential.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return WebAuthCredential(
       id: serializer.fromJson<String>(json['id']),
@@ -18835,9 +14190,7 @@ class WebAuthCredential extends DataClass
     passwordHash: passwordHash ?? this.passwordHash,
     totpSecret: totpSecret.present ? totpSecret.value : this.totpSecret,
     totpEnabled: totpEnabled ?? this.totpEnabled,
-    recoveryCodes: recoveryCodes.present
-        ? recoveryCodes.value
-        : this.recoveryCodes,
+    recoveryCodes: recoveryCodes.present ? recoveryCodes.value : this.recoveryCodes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -18845,18 +14198,10 @@ class WebAuthCredential extends DataClass
     return WebAuthCredential(
       id: data.id.present ? data.id.value : this.id,
       username: data.username.present ? data.username.value : this.username,
-      passwordHash: data.passwordHash.present
-          ? data.passwordHash.value
-          : this.passwordHash,
-      totpSecret: data.totpSecret.present
-          ? data.totpSecret.value
-          : this.totpSecret,
-      totpEnabled: data.totpEnabled.present
-          ? data.totpEnabled.value
-          : this.totpEnabled,
-      recoveryCodes: data.recoveryCodes.present
-          ? data.recoveryCodes.value
-          : this.recoveryCodes,
+      passwordHash: data.passwordHash.present ? data.passwordHash.value : this.passwordHash,
+      totpSecret: data.totpSecret.present ? data.totpSecret.value : this.totpSecret,
+      totpEnabled: data.totpEnabled.present ? data.totpEnabled.value : this.totpEnabled,
+      recoveryCodes: data.recoveryCodes.present ? data.recoveryCodes.value : this.recoveryCodes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -18878,16 +14223,7 @@ class WebAuthCredential extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    username,
-    passwordHash,
-    totpSecret,
-    totpEnabled,
-    recoveryCodes,
-    createdAt,
-    updatedAt,
-  );
+  int get hashCode => Object.hash(id, username, passwordHash, totpSecret, totpEnabled, recoveryCodes, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -19034,24 +14370,15 @@ class WebAuthCredentialsCompanion extends UpdateCompanion<WebAuthCredential> {
   }
 }
 
-class $WebAuthSessionsTable extends WebAuthSessions
-    with TableInfo<$WebAuthSessionsTable, WebAuthSession> {
+class $WebAuthSessionsTable extends WebAuthSessions with TableInfo<$WebAuthSessionsTable, WebAuthSession> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
   $WebAuthSessionsTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
-  late final GeneratedColumn<String> id = GeneratedColumn<String>(
-    'id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _tokenHashMeta = const VerificationMeta(
-    'tokenHash',
-  );
+  late final GeneratedColumn<String> id = GeneratedColumn<String>('id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _tokenHashMeta = const VerificationMeta('tokenHash');
   @override
   late final GeneratedColumn<String> tokenHash = GeneratedColumn<String>(
     'token_hash',
@@ -19062,16 +14389,8 @@ class $WebAuthSessionsTable extends WebAuthSessions
   );
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
-  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
-    'user_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _createdAtMeta = const VerificationMeta(
-    'createdAt',
-  );
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>('user_id', aliasedName, false, type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
     'created_at',
@@ -19081,9 +14400,7 @@ class $WebAuthSessionsTable extends WebAuthSessions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta(
-    'lastSeenAt',
-  );
+  static const VerificationMeta _lastSeenAtMeta = const VerificationMeta('lastSeenAt');
   @override
   late final GeneratedColumn<int> lastSeenAt = GeneratedColumn<int>(
     'last_seen_at',
@@ -19093,9 +14410,7 @@ class $WebAuthSessionsTable extends WebAuthSessions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
-    'expiresAt',
-  );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta('expiresAt');
   @override
   late final GeneratedColumn<int> expiresAt = GeneratedColumn<int>(
     'expires_at',
@@ -19105,9 +14420,7 @@ class $WebAuthSessionsTable extends WebAuthSessions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _userAgentMeta = const VerificationMeta(
-    'userAgent',
-  );
+  static const VerificationMeta _userAgentMeta = const VerificationMeta('userAgent');
   @override
   late final GeneratedColumn<String> userAgent = GeneratedColumn<String>(
     'user_agent',
@@ -19118,16 +14431,8 @@ class $WebAuthSessionsTable extends WebAuthSessions
   );
   static const VerificationMeta _ipMeta = const VerificationMeta('ip');
   @override
-  late final GeneratedColumn<String> ip = GeneratedColumn<String>(
-    'ip',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _revokedMeta = const VerificationMeta(
-    'revoked',
-  );
+  late final GeneratedColumn<String> ip = GeneratedColumn<String>('ip', aliasedName, true, type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _revokedMeta = const VerificationMeta('revoked');
   @override
   late final GeneratedColumn<bool> revoked = GeneratedColumn<bool>(
     'revoked',
@@ -19135,33 +14440,18 @@ class $WebAuthSessionsTable extends WebAuthSessions
     false,
     type: DriftSqlType.bool,
     requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("revoked" IN (0, 1))',
-    ),
+    defaultConstraints: GeneratedColumn.constraintIsAlways('CHECK ("revoked" IN (0, 1))'),
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    tokenHash,
-    userId,
-    createdAt,
-    lastSeenAt,
-    expiresAt,
-    userAgent,
-    ip,
-    revoked,
-  ];
+  List<GeneratedColumn> get $columns => [id, tokenHash, userId, createdAt, lastSeenAt, expiresAt, userAgent, ip, revoked];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
   static const String $name = 'web_auth_sessions';
   @override
-  VerificationContext validateIntegrity(
-    Insertable<WebAuthSession> instance, {
-    bool isInserting = false,
-  }) {
+  VerificationContext validateIntegrity(Insertable<WebAuthSession> instance, {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
@@ -19170,56 +14460,32 @@ class $WebAuthSessionsTable extends WebAuthSessions
       context.missing(_idMeta);
     }
     if (data.containsKey('token_hash')) {
-      context.handle(
-        _tokenHashMeta,
-        tokenHash.isAcceptableOrUnknown(data['token_hash']!, _tokenHashMeta),
-      );
+      context.handle(_tokenHashMeta, tokenHash.isAcceptableOrUnknown(data['token_hash']!, _tokenHashMeta));
     } else if (isInserting) {
       context.missing(_tokenHashMeta);
     }
     if (data.containsKey('user_id')) {
-      context.handle(
-        _userIdMeta,
-        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
-      );
+      context.handle(_userIdMeta, userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta));
     } else if (isInserting) {
       context.missing(_userIdMeta);
     }
     if (data.containsKey('created_at')) {
-      context.handle(
-        _createdAtMeta,
-        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
-      );
+      context.handle(_createdAtMeta, createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
     if (data.containsKey('last_seen_at')) {
-      context.handle(
-        _lastSeenAtMeta,
-        lastSeenAt.isAcceptableOrUnknown(
-          data['last_seen_at']!,
-          _lastSeenAtMeta,
-        ),
-      );
+      context.handle(_lastSeenAtMeta, lastSeenAt.isAcceptableOrUnknown(data['last_seen_at']!, _lastSeenAtMeta));
     }
     if (data.containsKey('expires_at')) {
-      context.handle(
-        _expiresAtMeta,
-        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
-      );
+      context.handle(_expiresAtMeta, expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta));
     }
     if (data.containsKey('user_agent')) {
-      context.handle(
-        _userAgentMeta,
-        userAgent.isAcceptableOrUnknown(data['user_agent']!, _userAgentMeta),
-      );
+      context.handle(_userAgentMeta, userAgent.isAcceptableOrUnknown(data['user_agent']!, _userAgentMeta));
     }
     if (data.containsKey('ip')) {
       context.handle(_ipMeta, ip.isAcceptableOrUnknown(data['ip']!, _ipMeta));
     }
     if (data.containsKey('revoked')) {
-      context.handle(
-        _revokedMeta,
-        revoked.isAcceptableOrUnknown(data['revoked']!, _revokedMeta),
-      );
+      context.handle(_revokedMeta, revoked.isAcceptableOrUnknown(data['revoked']!, _revokedMeta));
     }
     return context;
   }
@@ -19230,42 +14496,15 @@ class $WebAuthSessionsTable extends WebAuthSessions
   WebAuthSession map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return WebAuthSession(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      tokenHash: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}token_hash'],
-      )!,
-      userId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}user_id'],
-      )!,
-      createdAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}created_at'],
-      )!,
-      lastSeenAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}last_seen_at'],
-      )!,
-      expiresAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}expires_at'],
-      )!,
-      userAgent: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}user_agent'],
-      ),
-      ip: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}ip'],
-      ),
-      revoked: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}revoked'],
-      )!,
+      id: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}id'])!,
+      tokenHash: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}token_hash'])!,
+      userId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}user_id'])!,
+      createdAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
+      lastSeenAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}last_seen_at'])!,
+      expiresAt: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}expires_at'])!,
+      userAgent: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}user_agent']),
+      ip: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}ip']),
+      revoked: attachedDatabase.typeMapping.read(DriftSqlType.bool, data['${effectivePrefix}revoked'])!,
     );
   }
 
@@ -19323,18 +14562,13 @@ class WebAuthSession extends DataClass implements Insertable<WebAuthSession> {
       createdAt: Value(createdAt),
       lastSeenAt: Value(lastSeenAt),
       expiresAt: Value(expiresAt),
-      userAgent: userAgent == null && nullToAbsent
-          ? const Value.absent()
-          : Value(userAgent),
+      userAgent: userAgent == null && nullToAbsent ? const Value.absent() : Value(userAgent),
       ip: ip == null && nullToAbsent ? const Value.absent() : Value(ip),
       revoked: Value(revoked),
     );
   }
 
-  factory WebAuthSession.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
+  factory WebAuthSession.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return WebAuthSession(
       id: serializer.fromJson<String>(json['id']),
@@ -19391,9 +14625,7 @@ class WebAuthSession extends DataClass implements Insertable<WebAuthSession> {
       tokenHash: data.tokenHash.present ? data.tokenHash.value : this.tokenHash,
       userId: data.userId.present ? data.userId.value : this.userId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      lastSeenAt: data.lastSeenAt.present
-          ? data.lastSeenAt.value
-          : this.lastSeenAt,
+      lastSeenAt: data.lastSeenAt.present ? data.lastSeenAt.value : this.lastSeenAt,
       expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
       userAgent: data.userAgent.present ? data.userAgent.value : this.userAgent,
       ip: data.ip.present ? data.ip.value : this.ip,
@@ -19418,17 +14650,7 @@ class WebAuthSession extends DataClass implements Insertable<WebAuthSession> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    tokenHash,
-    userId,
-    createdAt,
-    lastSeenAt,
-    expiresAt,
-    userAgent,
-    ip,
-    revoked,
-  );
+  int get hashCode => Object.hash(id, tokenHash, userId, createdAt, lastSeenAt, expiresAt, userAgent, ip, revoked);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -19598,14 +14820,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WorldsTable worlds = $WorldsTable(this);
   late final $ChatWorldsTable chatWorlds = $ChatWorldsTable(this);
   late final $ChatBiomeSpansTable chatBiomeSpans = $ChatBiomeSpansTable(this);
-  late final $MessageEmbeddingsTable messageEmbeddings =
-      $MessageEmbeddingsTable(this);
-  late final $DataBankEntriesTable dataBankEntries = $DataBankEntriesTable(
-    this,
-  );
-  late final $JournalMemoriesTable journalMemories = $JournalMemoriesTable(
-    this,
-  );
+  late final $MessageEmbeddingsTable messageEmbeddings = $MessageEmbeddingsTable(this);
+  late final $DataBankEntriesTable dataBankEntries = $DataBankEntriesTable(this);
+  late final $JournalMemoriesTable journalMemories = $JournalMemoriesTable(this);
   late final $GrowthRingsTable growthRings = $GrowthRingsTable(this);
   late final $GrowthStateTable growthState = $GrowthStateTable(this);
   late final $GrowthMomentsTable growthMoments = $GrowthMomentsTable(this);
@@ -19614,11 +14831,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
   late final $AvatarImagesTable avatarImages = $AvatarImagesTable(this);
   late final $GroupMembersTable groupMembers = $GroupMembersTable(this);
-  late final $WebAuthCredentialsTable webAuthCredentials =
-      $WebAuthCredentialsTable(this);
-  late final $WebAuthSessionsTable webAuthSessions = $WebAuthSessionsTable(
-    this,
-  );
+  late final $WebAuthCredentialsTable webAuthCredentials = $WebAuthCredentialsTable(this);
+  late final $WebAuthSessionsTable webAuthSessions = $WebAuthSessionsTable(this);
   late final Index journalMemoriesSessionCharacter = Index(
     'journal_memories_session_character',
     'CREATE INDEX journal_memories_session_character ON journal_memories (session_id, character_id)',
@@ -19628,8 +14842,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX growth_rings_session_character ON growth_rings (session_id, character_id)',
   );
   @override
-  Iterable<TableInfo<Table, Object?>> get allTables =>
-      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     characters,

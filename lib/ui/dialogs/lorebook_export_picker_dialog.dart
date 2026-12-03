@@ -9,10 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-Future<List<LorebookEntry>?> showLorebookExportPicker({
-  required BuildContext context,
-  required List<LorebookEntry> entries,
-}) {
+Future<List<LorebookEntry>?> showLorebookExportPicker({required BuildContext context, required List<LorebookEntry> entries}) {
   return showDialog<List<LorebookEntry>>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.55),
@@ -97,10 +94,7 @@ class _LorebookExportPickerDialogState extends State<_LorebookExportPickerDialog
                   style: TextStyle(color: AppColors.textPrimary(context), fontSize: 17, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  'Tick the entries to write. The rest stay on the card.',
-                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
-                ),
+                Text('Tick the entries to write. The rest stay on the card.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
               ],
             ),
           ),
@@ -169,10 +163,7 @@ class _LorebookExportPickerDialogState extends State<_LorebookExportPickerDialog
     if (narrow) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [select, export, const SizedBox(height: 4), cancel],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [select, export, const SizedBox(height: 4), cancel]),
       );
     }
     return Padding(

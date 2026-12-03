@@ -96,10 +96,7 @@ class ObjectivesDoor extends ChangeNotifier {
     final charId = _d.characterIdFor(_session.activeCharacter!);
     try {
       activeObjectives = await _d.db.getActiveObjectives(charId, chatId: _session.currentSessionId!);
-      objectiveTally = objectiveTallyFrom(
-        charId,
-        await _d.db.getObjectivesForCharacter(charId, chatId: _session.currentSessionId),
-      );
+      objectiveTally = objectiveTallyFrom(charId, await _d.db.getObjectivesForCharacter(charId, chatId: _session.currentSessionId));
       for (final obj in activeObjectives) {
         debugPrint('[Objective] Loaded: ${obj.objective} (Primary: ${obj.isPrimary})');
       }
@@ -165,8 +162,7 @@ class ObjectivesDoor extends ChangeNotifier {
   }
 
   Set<String> objectiveIgnoreTokens() => <String>{
-    for (final c in [?_session.activeCharacter, ..._session.groupCharacters])
-      ...c.name.toLowerCase().split(RegExp(r'[^a-z0-9]+')),
+    for (final c in [?_session.activeCharacter, ..._session.groupCharacters]) ...c.name.toLowerCase().split(RegExp(r'[^a-z0-9]+')),
     ..._d.personas().persona.name.toLowerCase().split(RegExp(r'[^a-z0-9]+')),
   }..remove('');
 

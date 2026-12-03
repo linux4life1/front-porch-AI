@@ -106,17 +106,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
     final width = (crop.right.round() - left).clamp(1, 1 << 16);
     final height = (crop.bottom.round() - top).clamp(1, 1 << 16);
     try {
-      final bytes = await compute(cropCompositeSync, <Object>[
-        widget.imageBytes,
-        left,
-        top,
-        width,
-        height,
-        _fill.r,
-        _fill.g,
-        _fill.b,
-        _fill.a,
-      ]);
+      final bytes = await compute(cropCompositeSync, <Object>[widget.imageBytes, left, top, width, height, _fill.r, _fill.g, _fill.b, _fill.a]);
       if (!mounted) return;
       Navigator.of(context).pop(bytes);
     } catch (e) {
@@ -143,12 +133,8 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
     return (imageVp: imageVp, worldSrc: cropWorldRect(_imageSize!), scale: scale);
   }
 
-  Rect _srcToVp(Rect src, Rect imageVp, double scale) => Rect.fromLTWH(
-    imageVp.left + src.left * scale,
-    imageVp.top + src.top * scale,
-    src.width * scale,
-    src.height * scale,
-  );
+  Rect _srcToVp(Rect src, Rect imageVp, double scale) =>
+      Rect.fromLTWH(imageVp.left + src.left * scale, imageVp.top + src.top * scale, src.width * scale, src.height * scale);
 
   MouseCursor _cursorFor(CropHandle? handle) => switch (handle) {
     CropHandle.topLeft || CropHandle.bottomRight => SystemMouseCursors.resizeUpLeftDownRight,
@@ -205,12 +191,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                 CustomPaint(painter: CropFillBasePainter(_fill)),
                 Positioned.fromRect(
                   rect: layout.imageVp,
-                  child: Image.memory(
-                    widget.imageBytes,
-                    fit: BoxFit.fill,
-                    gaplessPlayback: true,
-                    filterQuality: FilterQuality.medium,
-                  ),
+                  child: Image.memory(widget.imageBytes, fit: BoxFit.fill, gaplessPlayback: true, filterQuality: FilterQuality.medium),
                 ),
                 IgnorePointer(
                   child: CustomPaint(
@@ -269,11 +250,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                       const SizedBox(width: 10),
                       Text(
                         'Crop Your Image',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                       ),
                       const Spacer(),
                       IconButton(
@@ -313,10 +290,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                             child: _error != null
                                 ? Padding(
                                     padding: const EdgeInsets.all(24),
-                                    child: SelectableText(
-                                      _error!,
-                                      style: TextStyle(color: AppColors.textSecondary(context)),
-                                    ),
+                                    child: SelectableText(_error!, style: TextStyle(color: AppColors.textSecondary(context))),
                                   )
                                 : CircularProgressIndicator(color: AppColors.porchAmberOf(context)),
                           )
@@ -326,10 +300,7 @@ class _ImageCropDialogState extends State<ImageCropDialog> {
                 if (_error != null && _imageSize != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: SelectableText(
-                      _error!,
-                      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                    ),
+                    child: SelectableText(_error!, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                   ),
                 CropFooterBar(
                   isCropping: _isCropping,

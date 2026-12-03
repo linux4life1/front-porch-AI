@@ -26,12 +26,7 @@ void waifuUpsertToolRow(
   required bool pending,
   required String callId,
 }) {
-  final row = WaifuMessage.tool(
-    name: name,
-    output: detail,
-    ok: pending ? true : ok,
-    callId: callId.isEmpty ? null : callId,
-  );
+  final row = WaifuMessage.tool(name: name, output: detail, ok: pending ? true : ok, callId: callId.isEmpty ? null : callId);
   if (callId.isNotEmpty) {
     for (var i = transcript.length - 1; i >= 0; i--) {
       final m = transcript[i];

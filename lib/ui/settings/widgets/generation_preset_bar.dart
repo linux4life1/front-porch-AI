@@ -166,8 +166,7 @@ class _GenerationPresetBarState extends State<GenerationPresetBar> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (state == GenPresetState.edited)
-                FilledButton(onPressed: () => _run(() => actions.saveAs(slot!)), child: Text('Save to “$slot”')),
+              if (state == GenPresetState.edited) FilledButton(onPressed: () => _run(() => actions.saveAs(slot!)), child: Text('Save to “$slot”')),
               OutlinedButton(onPressed: _saveAsNew, child: const Text('Save as new…')),
               TextButton(onPressed: _resetAll, child: const Text('Reset all to defaults')),
             ],

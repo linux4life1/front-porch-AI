@@ -53,9 +53,7 @@ Future<String> promoteLookOverPortrait({
     throw StateError('Cannot delete the portrait with no gallery avatars');
   }
   final favId = card.frontPorchExtensions?.favoriteAvatarId;
-  final promoted = candidateId == null
-      ? promotionCandidate(looks, favId)!
-      : looks.firstWhere((look) => look.id == candidateId);
+  final promoted = candidateId == null ? promotionCandidate(looks, favId)! : looks.firstWhere((look) => look.id == candidateId);
   final bytes = await promoted.resolveFile(storage.characterBaseDir(card.name).path).readAsBytes();
 
   Uint8List? oldPortraitBytes;

@@ -27,8 +27,7 @@ import 'package:front_porch_ai/services/reasoning_stream_wrapper.dart';
 import 'package:front_porch_ai/services/tool_choice_style_probe.dart';
 
 class OpenAiToolStreamParser {
-  OpenAiToolStreamParser({required bool wrap, bool salvage = false})
-    : _ingest = ReasoningIngest(wrap: wrap, salvage: salvage);
+  OpenAiToolStreamParser({required bool wrap, bool salvage = false}) : _ingest = ReasoningIngest(wrap: wrap, salvage: salvage);
 
   final ReasoningIngest _ingest;
   final _calls = <int, _Acc>{};
@@ -100,7 +99,9 @@ class OpenAiToolStreamParser {
         try {
           final decoded = jsonDecode(raw);
           if (decoded is Map) args = Map<String, dynamic>.from(decoded);
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       calls.add(LlmToolCall(name: slot.name, arguments: args, id: slot.id));
     }
@@ -122,12 +123,7 @@ class _Acc {
   final args = StringBuffer();
 }
 
-Future<LlmToolResponse?> consumeOpenAiToolSse(
-  Stream<List<int>> bytes, {
-  required bool wrap,
-  bool salvage = false,
-  void Function(String chunk)? onChunk,
-}) async {
+Future<LlmToolResponse?> consumeOpenAiToolSse(Stream<List<int>> bytes, {required bool wrap, bool salvage = false, void Function(String chunk)? onChunk}) async {
   final parser = OpenAiToolStreamParser(wrap: wrap, salvage: salvage);
   var buffer = '';
   await for (final chunk in bytes.transform(utf8.decoder)) {
@@ -179,7 +175,9 @@ void _ingestDataLine(OpenAiToolStreamParser parser, String data, void Function(S
     if (delta is! Map) return;
     final out = parser.onDelta(delta);
     if (out.isNotEmpty) onChunk?.call(out);
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 }
 
 Future<LlmToolResponse?> streamOpenAiChatToolsWithStyleRetry({

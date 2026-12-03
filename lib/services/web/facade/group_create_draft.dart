@@ -36,10 +36,7 @@ class GroupCreateDraft {
       memberVoices = {for (final e in _stringMap(body['memberVoices']).entries) e.key: e.value.trim()},
       memberStartsAway = _boolMap(body['memberStartsAway']),
       groupLore = _lore(body['groupLore']),
-      greetings = compactGreetingPairs(
-        greetingSlotsFromRaw(body['alternateGreetings']),
-        parseGreetingSeeds(body['greetingSeeds']),
-      ),
+      greetings = compactGreetingPairs(greetingSlotsFromRaw(body['alternateGreetings']), parseGreetingSeeds(body['greetingSeeds'])),
       _realism = body['realism'] is Map ? Map<String, dynamic>.from(body['realism'] as Map) : const {};
 
   final bool autoAdvance;
@@ -103,16 +100,12 @@ class GroupCreateDraft {
     for (final source in sources) {
       final libId = source.dbId;
       if (libId == null || !idMap.containsKey(libId)) continue;
-      final seed = groupMemberStartingSeed(
-        source.frontPorchExtensions,
-        memberSeedOverrides(_realism['members'], libId),
-      );
+      final seed = groupMemberStartingSeed(source.frontPorchExtensions, memberSeedOverrides(_realism['members'], libId));
       final r = rels[libId];
       seed['relationships'] = <String, int>{
         if (idMap.length <= 4 && r is Map)
           for (final e in r.entries)
-            if (e.value is num && idMap.containsKey(e.key) && e.key != libId)
-              e.key.toString(): (e.value as num).toInt().clamp(-300, 300),
+            if (e.value is num && idMap.containsKey(e.key) && e.key != libId) e.key.toString(): (e.value as num).toInt().clamp(-300, 300),
       };
       seeds[libId] = seed;
     }

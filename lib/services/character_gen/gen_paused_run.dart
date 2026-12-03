@@ -17,19 +17,10 @@ class GenPausedRun {
 
   final IdentityFacts? facts;
 
-  GenPausedRun copyWith({CharacterCard? card, IdentityFacts? facts}) => GenPausedRun(
-    inputs: inputs,
-    card: card ?? this.card,
-    interviewTranscript: interviewTranscript,
-    facts: facts ?? this.facts,
-  );
+  GenPausedRun copyWith({CharacterCard? card, IdentityFacts? facts}) =>
+      GenPausedRun(inputs: inputs, card: card ?? this.card, interviewTranscript: interviewTranscript, facts: facts ?? this.facts);
 
-  Map<String, dynamic> toJson() => {
-    'inputs': inputs.toJson(),
-    'card': card.toJson(),
-    'interviewTranscript': interviewTranscript,
-    'facts': facts?.toJson(),
-  };
+  Map<String, dynamic> toJson() => {'inputs': inputs.toJson(), 'card': card.toJson(), 'interviewTranscript': interviewTranscript, 'facts': facts?.toJson()};
 
   static GenPausedRun? fromJson(Map<String, dynamic> j) {
     final inputs = j['inputs'];

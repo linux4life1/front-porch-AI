@@ -65,9 +65,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
       'Female' => '♀ Female',
       _ => null,
     };
-    final place = voice.countryEnglish.isEmpty
-        ? voice.languageEnglish
-        : '${voice.languageEnglish} (${voice.countryEnglish})';
+    final place = voice.countryEnglish.isEmpty ? voice.languageEnglish : '${voice.languageEnglish} (${voice.countryEnglish})';
     return [place, ?gender, voice.quality, voice.sizeLabel].join(' • ');
   }
 
@@ -224,11 +222,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
                 const SizedBox(height: 12),
                 Text('Could not load voice catalog', style: TextStyle(color: AppColors.textSecondary(context))),
                 const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () => vm.fetchCatalog(),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
-                ),
+                ElevatedButton.icon(onPressed: () => vm.fetchCatalog(), icon: const Icon(Icons.refresh), label: const Text('Retry')),
               ],
             ),
           );
@@ -291,10 +285,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
                   voice.name,
                   style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(
-                  _voiceDetails(voice),
-                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                ),
+                subtitle: Text(_voiceDetails(voice), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                 trailing: _buildTrailingActions(voice, isInstalled, isDownloading, progress, vm),
               ),
             );
@@ -304,13 +295,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
     );
   }
 
-  Widget _buildTrailingActions(
-    PiperVoice voice,
-    bool isInstalled,
-    bool isDownloading,
-    double progress,
-    VoiceManager vm,
-  ) {
+  Widget _buildTrailingActions(PiperVoice voice, bool isInstalled, bool isDownloading, double progress, VoiceManager vm) {
     if (isDownloading) {
       return SizedBox(
         width: 140,
@@ -325,10 +310,7 @@ class _VoiceBrowserDialogState extends State<VoiceBrowserDialog> {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              '${(progress * 100).toStringAsFixed(0)}%',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
+            Text('${(progress * 100).toStringAsFixed(0)}%', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           ],
         ),
       );

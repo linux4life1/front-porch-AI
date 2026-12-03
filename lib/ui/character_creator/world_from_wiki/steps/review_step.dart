@@ -92,10 +92,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
       ],
     );
     if (!wide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [title, const SizedBox(height: 12), counts],
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, const SizedBox(height: 12), counts]);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -120,11 +117,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
       children: [
         Text(
           n,
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            color: accent ? StudioColors.amberOf(context) : StudioColors.inkOf(context),
-          ),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: accent ? StudioColors.amberOf(context) : StudioColors.inkOf(context)),
         ),
         Text(label, style: TextStyle(fontSize: 11, color: StudioColors.mutedOf(context))),
       ],
@@ -179,24 +172,14 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
         style: TextButton.styleFrom(foregroundColor: StudioColors.amberOf(context)),
         child: const Text('Only the backbone', style: TextStyle(fontWeight: FontWeight.w700)),
       ),
-      Text(
-        'era, places, factions, events: a shorter write',
-        style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)),
-      ),
+      Text('era, places, factions, events: a shorter write', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
     ],
   );
 
   List<Widget> _groups(BuildContext context, bool wide) {
     if (state.places.isEmpty) {
       return [
-        _group(
-          context,
-          placeKey: '',
-          title: 'The shelf',
-          place: null,
-          indices: [for (var i = 0; i < state.proposed.length; i++) i],
-          wide: wide,
-        ),
+        _group(context, placeKey: '', title: 'The shelf', place: null, indices: [for (var i = 0; i < state.proposed.length; i++) i], wide: wide),
       ];
     }
     final byPlace = state.indicesByPlace;
@@ -253,10 +236,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Own weather', style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
-                    Switch(
-                      value: state.placeClimate.contains(place.key),
-                      onChanged: (v) => state.togglePlaceClimate(place.key, v),
-                    ),
+                    Switch(value: state.placeClimate.contains(place.key), onChanged: (v) => state.togglePlaceClimate(place.key, v)),
                   ],
                 ),
               TextButton(
@@ -266,10 +246,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
                   foregroundColor: allSigned ? StudioColors.mutedOf(context) : StudioColors.amberOf(context),
                   visualDensity: VisualDensity.compact,
                 ),
-                child: Text(
-                  allSigned ? 'Unsign all here' : 'Sign all here',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                ),
+                child: Text(allSigned ? 'Unsign all here' : 'Sign all here', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -309,9 +286,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
     final on = state.signed.contains(i);
     final amber = StudioColors.amberOf(context);
     final kind = state.kindOf(card);
-    final role = card.role == WorldCraftRole.era || card.role == WorldCraftRole.hub || card.role == WorldCraftRole.crown
-        ? ' · ${card.role.name}'
-        : '';
+    final role = card.role == WorldCraftRole.era || card.role == WorldCraftRole.hub || card.role == WorldCraftRole.crown ? ' · ${card.role.name}' : '';
     final group = card.group.isEmpty ? '' : ' · ${card.group}';
     final invented = card.invented ? ' · invented' : '';
     final sources = card.sourceTitles.join(', ');
@@ -329,11 +304,7 @@ class _WorldFromWikiReviewStepState extends State<WorldFromWikiReviewStep> {
         contentPadding: const EdgeInsets.fromLTRB(8, 2, 12, 2),
         controlAffinity: ListTileControlAffinity.leading,
         title: Text(card.name),
-        subtitle: Text(
-          '$kind$role$group$invented${sources.isEmpty ? '' : '\n$sources'}',
-          maxLines: sources.isEmpty ? 1 : 2,
-          overflow: TextOverflow.ellipsis,
-        ),
+        subtitle: Text('$kind$role$group$invented${sources.isEmpty ? '' : '\n$sources'}', maxLines: sources.isEmpty ? 1 : 2, overflow: TextOverflow.ellipsis),
         isThreeLine: sources.isNotEmpty,
         onChanged: (v) => state.toggleSigned(i, v == true),
       ),

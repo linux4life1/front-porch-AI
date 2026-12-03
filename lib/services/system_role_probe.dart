@@ -20,8 +20,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:front_porch_ai/services/system_role/system_role_measure.dart';
 
-export 'package:front_porch_ai/services/system_role/system_role_measure.dart'
-    hide SystemRoleProbeRun, measureSystemRole, systemRoleProbePromptTokens;
+export 'package:front_porch_ai/services/system_role/system_role_measure.dart' hide SystemRoleProbeRun, measureSystemRole, systemRoleProbePromptTokens;
 
 class SystemRoleProbe {
   SystemRoleProbe({this.retryBackoff = kSystemRoleProbeRetryBackoff});
@@ -53,10 +52,7 @@ class SystemRoleProbe {
     Future<int?> Function(Future<int?> Function() body)? runExclusive,
     void Function(String message)? log,
   }) async {
-    if (identity.isEmpty ||
-        _verdicts.containsKey(identity) ||
-        _exhausted.contains(identity) ||
-        _runs.containsKey(identity)) {
+    if (identity.isEmpty || _verdicts.containsKey(identity) || _exhausted.contains(identity) || _runs.containsKey(identity)) {
       return;
     }
     final run = SystemRoleProbeRun();

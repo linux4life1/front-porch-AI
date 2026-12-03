@@ -65,11 +65,7 @@ class RealismMasterToggle extends StatelessWidget {
               children: [
                 Text(
                   'Enable Realism Engine',
-                  style: TextStyle(
-                    color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(

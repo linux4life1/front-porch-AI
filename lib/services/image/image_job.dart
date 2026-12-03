@@ -32,12 +32,7 @@ class ResolvedImageModel {
   final bool clearCreateSlot;
   final bool clearEditSlot;
 
-  const ResolvedImageModel({
-    this.model = '',
-    this.stopMessage,
-    this.clearCreateSlot = false,
-    this.clearEditSlot = false,
-  });
+  const ResolvedImageModel({this.model = '', this.stopMessage, this.clearCreateSlot = false, this.clearEditSlot = false});
 
   bool get stopped => stopMessage != null;
 }
@@ -73,14 +68,7 @@ class DrawThingsKnobs {
   final int seedMode;
   final double strength;
 
-  const DrawThingsKnobs({
-    required this.steps,
-    required this.cfg,
-    required this.sampler,
-    required this.shift,
-    required this.seedMode,
-    required this.strength,
-  });
+  const DrawThingsKnobs({required this.steps, required this.cfg, required this.sampler, required this.shift, required this.seedMode, required this.strength});
 }
 
 DrawThingsKnobs drawThingsGenerationKnobs({
@@ -99,14 +87,7 @@ DrawThingsKnobs drawThingsGenerationKnobs({
   required double? editStrength,
 }) {
   if (role != ImageReferenceRole.editConditioning) {
-    return DrawThingsKnobs(
-      steps: createSteps,
-      cfg: createCfg,
-      sampler: createSampler,
-      shift: createShift,
-      seedMode: createSeedMode,
-      strength: createStrength,
-    );
+    return DrawThingsKnobs(steps: createSteps, cfg: createCfg, sampler: createSampler, shift: createShift, seedMode: createSeedMode, strength: createStrength);
   }
   return DrawThingsKnobs(
     steps: editSteps,
@@ -153,8 +134,6 @@ ImageJobPlan planImageJob({
     hostModel: hostModel,
   );
   final capability = ImageReferenceResolver.resolveForBackend(backend: backend, modelName: model.model);
-  final role = model.stopped
-      ? ImageReferenceRole.none
-      : routeReference(intent: intent, attachedRefCount: attachedRefCount, cap: capability);
+  final role = model.stopped ? ImageReferenceRole.none : routeReference(intent: intent, attachedRefCount: attachedRefCount, cap: capability);
   return ImageJobPlan(backend: backend, model: model, role: role, capability: capability);
 }

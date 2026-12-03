@@ -30,13 +30,7 @@ import 'package:front_porch_ai/ui/chat_components/chat_components.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const ChatPageAppBar({
-    super.key,
-    required this.chatService,
-    required this.coverFor,
-    required this.sidebarOpen,
-    required this.onToggleSidebar,
-  });
+  const ChatPageAppBar({super.key, required this.chatService, required this.coverFor, required this.sidebarOpen, required this.onToggleSidebar});
 
   final ChatService chatService;
   final File? Function(ChatService chat, CharacterCard card) coverFor;
@@ -58,8 +52,7 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
       final cover = card == null ? null : coverFor(chatService, card);
       avatars = RealPortrait(
         file: cover,
-        portrait: (_, file) =>
-            CircleAvatar(backgroundImage: portraitAvatarImage(file), onBackgroundImageError: (_, _) {}),
+        portrait: (_, file) => CircleAvatar(backgroundImage: portraitAvatarImage(file), onBackgroundImageError: (_, _) {}),
         noPortrait: (_) => CircleAvatar(
           backgroundColor: AppColors.surfaceContainerOf(context),
           child: Icon(Icons.person, color: AppColors.iconSecondary(context)),
@@ -78,15 +71,10 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Builder(
                   builder: (_) {
                     final card = cast[i].card;
-                    final realismOn =
-                        chatService.isGroupMode && chatService.realismEnabledFor(chatService.characterIdFor(card));
+                    final realismOn = chatService.isGroupMode && chatService.realismEnabledFor(chatService.characterIdFor(card));
                     final emo = realismOn ? chatService.getEmotionForGroupCharacter(card) : null;
                     final fix = realismOn ? chatService.getFixationForGroupCharacter(card) : null;
-                    final tooltip = emo == null
-                        ? card.name
-                        : (fix != null && fix.isNotEmpty
-                              ? '${card.name} • $emo\nFixated: $fix'
-                              : '${card.name} • $emo');
+                    final tooltip = emo == null ? card.name : (fix != null && fix.isNotEmpty ? '${card.name} • $emo\nFixated: $fix' : '${card.name} • $emo');
                     return Tooltip(
                       message: tooltip,
                       child: Container(
@@ -99,18 +87,11 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                             final color = groupCharacterColor(i);
                             return RealPortrait(
                               file: coverFor(chatService, card),
-                              portrait: (_, file) => CircleAvatar(
-                                radius: 16,
-                                backgroundColor: color,
-                                backgroundImage: portraitAvatarImage(file),
-                              ),
+                              portrait: (_, file) => CircleAvatar(radius: 16, backgroundColor: color, backgroundImage: portraitAvatarImage(file)),
                               noPortrait: (_) => CircleAvatar(
                                 radius: 16,
                                 backgroundColor: color,
-                                child: Text(
-                                  card.name.isNotEmpty ? card.name[0] : '?',
-                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                ),
+                                child: Text(card.name.isNotEmpty ? card.name[0] : '?', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ),
                             );
                           },
@@ -147,8 +128,7 @@ class ChatPageAppBar extends StatelessWidget implements PreferredSizeWidget {
                 title,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
               ),
-              if (subtitle != null)
-                Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
+              if (subtitle != null) Text(subtitle, style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
             ],
           ),
         ],

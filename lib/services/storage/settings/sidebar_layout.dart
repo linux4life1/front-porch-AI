@@ -37,17 +37,7 @@ const _kLeafContainers = ['story_tools', 'journal_memory', 'character_state'];
 const _kLeafDefaults = {
   'story_tools': ['chaos', 'afk', 'places', 'lorebook', 'chat_lorebook'],
   'journal_memory': ['summary', 'journal', 'memory', 'growth'],
-  'character_state': [
-    'realism_off',
-    'member_card',
-    'bond_bars',
-    'fixation',
-    'needs',
-    'boons_bogies',
-    'ambitions',
-    'pockets',
-    'time',
-  ],
+  'character_state': ['realism_off', 'member_card', 'bond_bars', 'fixation', 'needs', 'boons_bogies', 'ambitions', 'pockets', 'time'],
 };
 
 const _kWebInsightDefault = [
@@ -104,7 +94,9 @@ mixin SidebarLayout on SettingsBase {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is List) return decoded.cast<String>().toList();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return List.of(fallback);
   }
 
@@ -146,13 +138,10 @@ mixin SidebarLayout on SettingsBase {
 
   List<String> webSidebarOrderFor(List<String> visible) => _resolve(_webSidebarOrder, visible, _kWebInsightDefault);
 
-  List<String> webSidebarToolsOrderFor(List<String> visible) =>
-      _resolve(_webSidebarToolsOrder, visible, _kWebToolsDefault);
+  List<String> webSidebarToolsOrderFor(List<String> visible) => _resolve(_webSidebarToolsOrder, visible, _kWebToolsDefault);
 
   List<String> get sidebarOrder => List.of(_sidebarOrder);
-  Map<String, List<String>> get sidebarLeafOrder => {
-    for (final e in _sidebarLeafOrder.entries) e.key: List.of(e.value),
-  };
+  Map<String, List<String>> get sidebarLeafOrder => {for (final e in _sidebarLeafOrder.entries) e.key: List.of(e.value)};
   List<String> get webSidebarOrder => List.of(_webSidebarOrder);
   List<String> get webSidebarToolsOrder => List.of(_webSidebarToolsOrder);
 

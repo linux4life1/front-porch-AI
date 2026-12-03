@@ -32,13 +32,7 @@ class LegendColors {
 
   static const Color unknownSection = Colors.grey;
 
-  static const List<Color> groupMembers = [
-    Color(0xFF14B8A6),
-    Color(0xFF8B5CF6),
-    Color(0xFF10B981),
-    Color(0xFFF59E0B),
-    Color(0xFF3B82F6),
-  ];
+  static const List<Color> groupMembers = [Color(0xFF14B8A6), Color(0xFF8B5CF6), Color(0xFF10B981), Color(0xFFF59E0B), Color(0xFF3B82F6)];
 
   static const List<Color> groupMembersWide = [
     Color(0xFF8B5CF6),
@@ -51,14 +45,10 @@ class LegendColors {
     Color(0xFFF97316),
   ];
 
-  static Color voiceFemaleOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.pinkAccent, const Color(0xFFC2185B));
-  static Color voiceMaleOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.cyanAccent, const Color(0xFF155E75));
+  static Color voiceFemaleOf(BuildContext context) => AppColors.resolve(context, Colors.pinkAccent, const Color(0xFFC2185B));
+  static Color voiceMaleOf(BuildContext context) => AppColors.resolve(context, Colors.cyanAccent, const Color(0xFF155E75));
 
-  static Color independentOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF9FD49F), const Color(0xFF1B5E20));
+  static Color independentOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF9FD49F), const Color(0xFF1B5E20));
 
-  static Color caveatOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFDAA83F), const Color(0xFF92400E));
+  static Color caveatOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFDAA83F), const Color(0xFF92400E));
 }

@@ -97,14 +97,8 @@ class RemoteBackendSettings extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
             ),
           ),
-        if (showUrl) ...[
-          ModelSettingsTextField(label: 'API URL', controller: apiUrlController, onEditingComplete: onSave),
-          const SizedBox(height: 12),
-        ],
-        if (isXai) ...[
-          SuperGrokCard(auth: llm.superGrok, onUseApiKey: showKey ? null : onOpenXaiKey),
-          const SizedBox(height: 12),
-        ],
+        if (showUrl) ...[ModelSettingsTextField(label: 'API URL', controller: apiUrlController, onEditingComplete: onSave), const SizedBox(height: 12)],
+        if (isXai) ...[SuperGrokCard(auth: llm.superGrok, onUseApiKey: showKey ? null : onOpenXaiKey), const SizedBox(height: 12)],
         if (showKey) ...[
           if (hasKey && !showKeyEditor)
             SavedApiKeyRow(onChange: onEditKey)
@@ -123,10 +117,7 @@ class RemoteBackendSettings extends StatelessWidget {
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerOf(context),
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
             child: Row(
               children: [
                 Expanded(
@@ -137,10 +128,7 @@ class RemoteBackendSettings extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         model.isEmpty ? 'Tap to select a model...' : model,
-                        style: TextStyle(
-                          color: model.isEmpty ? AppColors.textTertiary(context) : AppColors.textPrimary(context),
-                          fontSize: 14,
-                        ),
+                        style: TextStyle(color: model.isEmpty ? AppColors.textTertiary(context) : AppColors.textPrimary(context), fontSize: 14),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -158,9 +146,7 @@ class RemoteBackendSettings extends StatelessWidget {
             child: Text(
               connectionStatus!,
               style: TextStyle(
-                color: connectionStatus!.contains('successful')
-                    ? StatusColors.successOf(context)
-                    : StatusColors.dangerOf(context),
+                color: connectionStatus!.contains('successful') ? StatusColors.successOf(context) : StatusColors.dangerOf(context),
                 fontSize: 13,
               ),
             ),
@@ -171,10 +157,7 @@ class RemoteBackendSettings extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ready ? StatusColors.successOf(context) : AccentColors.goldOf(context),
-                ),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: ready ? StatusColors.successOf(context) : AccentColors.goldOf(context)),
               ),
               const SizedBox(width: 8),
               Text(

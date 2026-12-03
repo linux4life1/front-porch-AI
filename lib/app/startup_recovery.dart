@@ -59,9 +59,7 @@ class StartupRecovery {
     }
     if (_dbHealthy) return;
 
-    final backups = <BackupListing>[
-      for (final file in await BackupService.listBackups()) (file: file, stat: await file.stat()),
-    ];
+    final backups = <BackupListing>[for (final file in await BackupService.listBackups()) (file: file, stat: await file.stat())];
     if (context.mounted) {
       _rebuild(() {
         isDbCorrupt = true;
@@ -142,12 +140,7 @@ class StartupRecovery {
     final stablePath = await StableDbImportDialog.stableDbPath();
     if (stablePath == null) return;
 
-    final betaDbPath = p.join(
-      (await getApplicationDocumentsDirectory()).path,
-      'FrontPorchAI-Beta',
-      'KoboldManager',
-      'front_porch_beta.db',
-    );
+    final betaDbPath = p.join((await getApplicationDocumentsDirectory()).path, 'FrontPorchAI-Beta', 'KoboldManager', 'front_porch_beta.db');
     final db = AppDatabase.current;
     if (db == null || AppDatabase.dbFilePath != betaDbPath) return;
     if (!await db.hasNoUserContent()) return;
@@ -163,7 +156,9 @@ class StartupRecovery {
       for (final sidecar in ['$betaDbPath-wal', '$betaDbPath-shm']) {
         try {
           await File(sidecar).delete();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       debugPrint('[DB] Pre-release build — imported stable DB to beta DB');
     } catch (e) {

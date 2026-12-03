@@ -39,13 +39,7 @@ class JournalDialog extends StatefulWidget {
 
   final ValueChanged<int>? onJumpToMessage;
 
-  const JournalDialog({
-    super.key,
-    required this.chatService,
-    required this.ownerId,
-    required this.ownerName,
-    this.onJumpToMessage,
-  });
+  const JournalDialog({super.key, required this.chatService, required this.ownerId, required this.ownerName, this.onJumpToMessage});
 
   static Future<void> show(
     BuildContext context, {
@@ -55,12 +49,7 @@ class JournalDialog extends StatefulWidget {
     ValueChanged<int>? onJumpToMessage,
   }) => showDialog(
     context: context,
-    builder: (_) => JournalDialog(
-      chatService: chatService,
-      ownerId: ownerId,
-      ownerName: ownerName,
-      onJumpToMessage: onJumpToMessage,
-    ),
+    builder: (_) => JournalDialog(chatService: chatService, ownerId: ownerId, ownerName: ownerName, onJumpToMessage: onJumpToMessage),
   );
 
   @override
@@ -89,9 +78,7 @@ class _JournalDialogState extends State<JournalDialog> {
 
   Future<void> _load() async {
     final sessionId = _chat.currentSessionId;
-    final cards = sessionId == null
-        ? const <JournalMemoryData>[]
-        : await _chat.journalStore.cardsFor(sessionId, _ownerId);
+    final cards = sessionId == null ? const <JournalMemoryData>[] : await _chat.journalStore.cardsFor(sessionId, _ownerId);
     if (!mounted) return;
     setState(() {
       _cards = JournalReadingOrder.cards(cards);
@@ -136,11 +123,7 @@ class _JournalDialogState extends State<JournalDialog> {
                         )
                       : Text(
                           "$_ownerName's Journal",
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                           overflow: TextOverflow.ellipsis,
                         ),
                 ),
@@ -202,10 +185,7 @@ class _JournalDialogState extends State<JournalDialog> {
                                         'made, each stamped with how it felt. '
                                         'You can also plant one yourself.',
                                   )
-                                : _cardList(
-                                    userName,
-                                    categories: kJournalDisplayCategories.where((c) => c != 'item').toList(),
-                                  ),
+                                : _cardList(userName, categories: kJournalDisplayCategories.where((c) => c != 'item').toList()),
                             JournalPromisesTab(chat: _chat, ownerId: _ownerId, ownerName: widget.ownerName),
                             _loading
                                 ? Center(child: CircularProgressIndicator(color: accent))
@@ -253,11 +233,7 @@ class _JournalDialogState extends State<JournalDialog> {
   }
 
   Future<void> _plantMemory(String userName) async {
-    final draft = await JournalCardEditorDialog.show(
-      context,
-      title: 'Plant a memory in $_ownerName\'s journal',
-      userName: userName,
-    );
+    final draft = await JournalCardEditorDialog.show(context, title: 'Plant a memory in $_ownerName\'s journal', userName: userName);
     if (draft == null || !mounted) return;
     final sessionId = _chat.currentSessionId;
     if (sessionId == null) return;

@@ -25,9 +25,8 @@ import 'package:front_porch_ai/ui/theme/appearance_options.dart';
 class MoodLook {
   const MoodLook(this.level, this.drama);
 
-  factory MoodLook.of(StorageService storage) => storage.realismSettings.realismAllowed
-      ? MoodLook(storage.appearance.moodOnCharacter, storage.appearance.moodDrama)
-      : off;
+  factory MoodLook.of(StorageService storage) =>
+      storage.realismSettings.realismAllowed ? MoodLook(storage.appearance.moodOnCharacter, storage.appearance.moodDrama) : off;
 
   static const MoodLook off = MoodLook(MoodOnCharacter.off, kMoodDramaDefault);
 

@@ -21,13 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class ThemePreviewCard extends StatelessWidget {
-  const ThemePreviewCard({
-    super.key,
-    required this.theme,
-    required this.palette,
-    required this.selected,
-    required this.onTap,
-  });
+  const ThemePreviewCard({super.key, required this.theme, required this.palette, required this.selected, required this.onTap});
 
   final AppThemeId theme;
   final AppPalette palette;
@@ -47,10 +41,7 @@ class ThemePreviewCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: corners.circular(10),
-          side: BorderSide(
-            color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context),
-            width: selected ? 2 : 1,
-          ),
+          side: BorderSide(color: selected ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: selected ? 2 : 1),
         ),
         child: InkWell(
           onTap: onTap,

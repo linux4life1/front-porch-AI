@@ -63,11 +63,7 @@ class EngineStrip extends StatelessWidget {
                 ),
               IconButton(
                 tooltip: 'Image Studio settings',
-                icon: Icon(
-                  Icons.tune,
-                  size: 18,
-                  color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
-                ),
+                icon: Icon(Icons.tune, size: 18, color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context)),
                 onPressed: () async {
                   await showDialog(context: context, builder: (_) => const ImageGenSettingsDialog());
                   c.refreshEngine();
@@ -82,11 +78,7 @@ class EngineStrip extends StatelessWidget {
             'Bound to the Studio\'s Create-model slot — model memory is split '
             'per task, so a model left in the Edit tab can\'t poison base '
             'generation here.',
-            style: TextStyle(
-              color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-              fontSize: 10.5,
-              height: 1.35,
-            ),
+            style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 10.5, height: 1.35),
           ),
         ],
       ),
@@ -95,12 +87,7 @@ class EngineStrip extends StatelessWidget {
 
   Widget _label(BuildContext context, String text) => Text(
     text,
-    style: TextStyle(
-      fontSize: 10.5,
-      letterSpacing: 0.8,
-      fontWeight: FontWeight.w700,
-      color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-    ),
+    style: TextStyle(fontSize: 10.5, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
   );
 
   Widget _backendDropdown(BuildContext context, AvatarCreationController c) {
@@ -130,23 +117,13 @@ class EngineStrip extends StatelessWidget {
       return SizedBox(
         width: 14,
         height: 14,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
-        ),
+        child: CircularProgressIndicator(strokeWidth: 2, color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
       );
     }
     if (c.connectionOk == null) {
-      return Text(
-        'Not tested',
-        style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 12),
-      );
+      return Text('Not tested', style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 12));
     }
-    return _statusDot(
-      context,
-      ok: c.connectionOk == true,
-      text: c.connectionOk == true ? 'Connected' : 'Not reachable',
-    );
+    return _statusDot(context, ok: c.connectionOk == true, text: c.connectionOk == true ? 'Connected' : 'Not reachable');
   }
 
   Widget _statusDot(BuildContext context, {required bool ok, required String text}) {

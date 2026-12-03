@@ -29,10 +29,7 @@ class ImageGenPackLock {
 
   bool get inFlight => _status.packFlight;
 
-  Future<List<String>?> start(
-    List<String> emotions,
-    Future<List<String>> Function(List<String> emotions) driver,
-  ) async {
+  Future<List<String>?> start(List<String> emotions, Future<List<String>> Function(List<String> emotions) driver) async {
     if (_status.isGenerating) {
       _status.say(kAlreadyGeneratingMessage);
       return null;

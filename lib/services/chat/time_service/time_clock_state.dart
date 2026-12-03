@@ -84,12 +84,7 @@ class TimeClockState {
     bodyBeatLongSkip = total >= kLongSkipMinutes;
     bodyBeatOffScreen = offScreen || bodyBeatLongSkip;
     _timePassedLabel = timePassedLabel(minutes: total, nextMorning: nextMorning, isSkip: isSkip);
-    _needsSpanLabel = needsSpanForBeat(
-      minutes: total,
-      nextMorning: nextMorning,
-      isSkip: isSkip,
-      skipDestination: skipDestination,
-    );
+    _needsSpanLabel = needsSpanForBeat(minutes: total, nextMorning: nextMorning, isSkip: isSkip, skipDestination: skipDestination);
   }
 
   void noteLivedJump(int minutes, {String? destination}) {
@@ -117,13 +112,7 @@ class TimeClockState {
     clearCapturedClock();
   }
 
-  void seedFromV2OrExt({
-    required int dayCount,
-    required String timeOfDay,
-    String? storyStartDate,
-    String? storyStartTime,
-    bool? passageOfTimeEnabled,
-  }) {
+  void seedFromV2OrExt({required int dayCount, required String timeOfDay, String? storyStartDate, String? storyStartTime, bool? passageOfTimeEnabled}) {
     final anchor = StoryClock.parse(storyStartDate);
     final safeDay = dayCount.clamp(1, 9999);
     final DateTime current;
@@ -144,9 +133,7 @@ class TimeClockState {
       }
     }
     final hhmm = StoryClock.parseHHMM(storyStartTime);
-    clock = hhmm != null
-        ? DateTime.utc(current.year, current.month, current.day, hhmm.$1, hhmm.$2)
-        : StoryClock.representativeTime(current, timeOfDay);
+    clock = hhmm != null ? DateTime.utc(current.year, current.month, current.day, hhmm.$1, hhmm.$2) : StoryClock.representativeTime(current, timeOfDay);
     turnsSinceClockMoved = 0;
     if (passageOfTimeEnabled != null) {
       this.passageOfTimeEnabled = passageOfTimeEnabled;
@@ -154,13 +141,7 @@ class TimeClockState {
     }
   }
 
-  void loadTimeScalars({
-    required String timeOfDay,
-    required int dayCount,
-    required int startDayOfWeek,
-    String? storyClock,
-    String? storyStartDate,
-  }) {
+  void loadTimeScalars({required String timeOfDay, required int dayCount, required int startDayOfWeek, String? storyClock, String? storyStartDate}) {
     clearCapturedClock();
     namedReconcileExact = false;
 
@@ -179,12 +160,7 @@ class TimeClockState {
       startDate = StoryClock.dateOnly(anchor);
       clock = StoryClock.representativeTime(startDate.add(Duration(days: safeDay - 1)), timeOfDay);
     } else {
-      final legacy = StoryClock.fromLegacy(
-        timeOfDay: timeOfDay,
-        dayCount: dayCount,
-        startDayOfWeek: startDayOfWeek,
-        today: StoryClock.todayAnchor(),
-      );
+      final legacy = StoryClock.fromLegacy(timeOfDay: timeOfDay, dayCount: dayCount, startDayOfWeek: startDayOfWeek, today: StoryClock.todayAnchor());
       clock = legacy.clock;
       startDate = legacy.startDate;
     }

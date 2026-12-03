@@ -46,22 +46,14 @@ class GrowthPastSection extends StatelessWidget {
           childrenPadding: const EdgeInsets.only(left: 20, bottom: 4),
           dense: true,
           visualDensity: VisualDensity.compact,
-          title: Text(
-            'Past growth (${past.length})',
-            style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-          ),
+          title: Text('Past growth (${past.length})', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
           children: [
             for (final ring in past)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
                 child: Opacity(
                   opacity: 0.65,
-                  child: GrowthRingCard(
-                    ring: ring,
-                    isPast: true,
-                    chatService: chatService,
-                    onJumpToMessage: onJumpToMessage,
-                  ),
+                  child: GrowthRingCard(ring: ring, isPast: true, chatService: chatService, onJumpToMessage: onJumpToMessage),
                 ),
               ),
           ],
@@ -77,13 +69,7 @@ class GrowthRingCard extends StatelessWidget {
   final ChatService chatService;
   final ValueChanged<int>? onJumpToMessage;
 
-  const GrowthRingCard({
-    super.key,
-    required this.ring,
-    required this.chatService,
-    this.isPast = false,
-    this.onJumpToMessage,
-  });
+  const GrowthRingCard({super.key, required this.ring, required this.chatService, this.isPast = false, this.onJumpToMessage});
 
   @override
   Widget build(BuildContext context) {
@@ -97,10 +83,7 @@ class GrowthRingCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.deepWellOf(context),
         borderRadius: BorderRadius.circular(SidebarTokens.wellRadius),
-        border: Border.all(
-          color: AppColors.borderOf(context).withValues(alpha: 0.5),
-          style: emerging ? BorderStyle.none : BorderStyle.solid,
-        ),
+        border: Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.5), style: emerging ? BorderStyle.none : BorderStyle.solid),
       ),
       foregroundDecoration: emerging
           ? BoxDecoration(
@@ -115,10 +98,7 @@ class GrowthRingCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: chipColor.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                decoration: BoxDecoration(color: chipColor.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(4)),
                 child: Text(
                   isArchive ? 'PRE-RINGS ARCHIVE' : GrowthPanel.categoryLabel(ring.category).toUpperCase(),
                   style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: chipColor),
@@ -162,17 +142,10 @@ class GrowthRingCard extends StatelessWidget {
                     onTap: onJumpToMessage == null ? null : () => onJumpToMessage!(pos),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
-                      decoration: BoxDecoration(
-                        color: AppColors.porchAmberOf(context).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
                       child: Text(
                         '#${pos + 1}',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.porchAmberOf(context),
-                        ),
+                        style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
                       ),
                     ),
                   ),
@@ -180,10 +153,7 @@ class GrowthRingCard extends StatelessWidget {
               if (receipts.length > 3)
                 Padding(
                   padding: const EdgeInsets.only(left: 3),
-                  child: Text(
-                    '+${receipts.length - 3}',
-                    style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context)),
-                  ),
+                  child: Text('+${receipts.length - 3}', style: TextStyle(fontSize: 9, color: AppColors.textTertiary(context))),
                 ),
             ],
           ),
@@ -217,10 +187,7 @@ class GrowthRingCard extends StatelessWidget {
               final ok = await showWarmDialog<bool>(
                 context,
                 title: 'Delete this ring forever?',
-                content: Text(
-                  'This cannot be undone.',
-                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
-                ),
+                content: Text('This cannot be undone.', style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
                 actions: [
                   TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
                   FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Delete')),

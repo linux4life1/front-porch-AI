@@ -27,12 +27,7 @@ import 'package:front_porch_ai/ui/widgets/group_alternate_greetings_editor.dart'
 
 import 'create_group_chat_page.dart';
 
-Widget generateWithDynamicsButton(
-  BuildContext context, {
-  required bool busy,
-  required Future<void> Function() onPressed,
-  bool withDynamics = true,
-}) {
+Widget generateWithDynamicsButton(BuildContext context, {required bool busy, required Future<void> Function() onPressed, bool withDynamics = true}) {
   return TextButton.icon(
     onPressed: onPressed,
     icon: busy
@@ -46,10 +41,7 @@ Widget directorOpeningNote(BuildContext context) {
   return Container(
     padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(color: AccentColors.amberWash, borderRadius: BorderRadius.circular(8)),
-    child: Text(
-      'Director Mode: generated opening will be a self-contained group scene.',
-      style: TextStyle(fontSize: 13, color: AccentColors.amberOf(context)),
-    ),
+    child: Text('Director Mode: generated opening will be a self-contained group scene.', style: TextStyle(fontSize: 13, color: AccentColors.amberOf(context))),
   );
 }
 
@@ -63,9 +55,7 @@ class GroupOpeningStep extends StatelessWidget {
     final worlds = Provider.of<WorldRepository>(context);
     final where = groupSettingSummary(draft.worldChoice, worlds.worldById, groupWeatherLabels(worlds));
     return Text(
-      draft.worldChoice.settingId == null
-          ? '$where Generate makes up a place.'
-          : '$where Generate writes the scene there.',
+      draft.worldChoice.settingId == null ? '$where Generate makes up a place.' : '$where Generate writes the scene there.',
       key: const ValueKey('group-opening-setting'),
       style: TextStyle(color: AppColors.textSecondary(context)),
     );
@@ -108,11 +98,7 @@ class GroupOpeningStep extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'First Message (optional)',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                     ),
                   ),
                   generateWithDynamicsButton(
@@ -244,10 +230,7 @@ class GroupPromptsStep extends StatelessWidget {
         const SizedBox(height: 8),
         ...draft.members.map((c) {
           final id = draft.stableId(c);
-          final ctrl = StyledTextController(
-            preset: StyledTextPreset.prose,
-            text: draft.characterSystemPrompts[id]?.text ?? '',
-          );
+          final ctrl = StyledTextController(preset: StyledTextPreset.prose, text: draft.characterSystemPrompts[id]?.text ?? '');
           ctrl.addListener(() {
             draft.characterSystemPrompts[id] = ctrl;
           });
@@ -269,9 +252,7 @@ class GroupPromptsStep extends StatelessWidget {
                   AppTextField(
                     controller: ctrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
-                      hintText: 'Extra instructions only for this character in this group',
-                    ),
+                    decoration: const InputDecoration(hintText: 'Extra instructions only for this character in this group'),
                   ),
                 ],
               ),

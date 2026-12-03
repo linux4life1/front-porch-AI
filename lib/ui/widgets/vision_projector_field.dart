@@ -125,11 +125,7 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)),
-            ),
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context))),
             const SizedBox(width: 10),
             Text('Checking vision support…', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
           ],
@@ -185,20 +181,13 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  _showCustomOverride ? Icons.expand_less : Icons.expand_more,
-                  size: 16,
-                  color: AppColors.iconSecondary(context),
-                ),
+                Icon(_showCustomOverride ? Icons.expand_less : Icons.expand_more, size: 16, color: AppColors.iconSecondary(context)),
                 const SizedBox(width: 4),
                 Text('Use a custom projector', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
               ],
             ),
           ),
-          if (_showCustomOverride) ...[
-            const SizedBox(height: 6),
-            _pickerRow(context, hint: 'Override the built-in projector with your own mmproj.'),
-          ],
+          if (_showCustomOverride) ...[const SizedBox(height: 6), _pickerRow(context, hint: 'Override the built-in projector with your own mmproj.')],
         ],
       );
     }
@@ -227,14 +216,10 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
           children: [
             Expanded(
               child: Text(
-                mmproj == null
-                    ? 'No projector selected'
-                    : (exists ? p.basename(mmproj) : '${p.basename(mmproj)} (missing)'),
+                mmproj == null ? 'No projector selected' : (exists ? p.basename(mmproj) : '${p.basename(mmproj)} (missing)'),
                 style: TextStyle(
                   fontSize: 12,
-                  color: mmproj == null
-                      ? AppColors.textTertiary(context)
-                      : (exists ? AppColors.textPrimary(context) : StatusColors.dangerOf(context)),
+                  color: mmproj == null ? AppColors.textTertiary(context) : (exists ? AppColors.textPrimary(context) : StatusColors.dangerOf(context)),
                 ),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -265,9 +250,6 @@ class _VisionProjectorFieldState extends State<VisionProjectorField> {
   }
 
   Widget _note(BuildContext context, String text, {bool muted = false}) {
-    return Text(
-      text,
-      style: TextStyle(fontSize: 12, color: muted ? AppColors.textTertiary(context) : AppColors.textSecondary(context)),
-    );
+    return Text(text, style: TextStyle(fontSize: 12, color: muted ? AppColors.textTertiary(context) : AppColors.textSecondary(context)));
   }
 }

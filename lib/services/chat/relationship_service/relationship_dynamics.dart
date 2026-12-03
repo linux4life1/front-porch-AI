@@ -54,15 +54,7 @@ class RelationshipDynamics {
       _h.onNotify();
     }
     if (recordMilestone && oldTier != _s.relationshipTier && _h.onTierCrossing != null) {
-      _h.onTierCrossing!(
-        TierCrossing(
-          axis: 'bond',
-          oldTier: oldTier,
-          newTier: _s.relationshipTier,
-          oldLabel: oldLabel,
-          newLabel: _h.shortTermTierName,
-        ),
-      );
+      _h.onTierCrossing!(TierCrossing(axis: 'bond', oldTier: oldTier, newTier: _s.relationshipTier, oldLabel: oldLabel, newLabel: _h.shortTermTierName));
     }
   }
 
@@ -80,13 +72,7 @@ class RelationshipDynamics {
     }
     if (recordMilestone && oldTier != newTier && _h.onTierCrossing != null) {
       _h.onTierCrossing!(
-        TierCrossing(
-          axis: 'trust',
-          oldTier: oldTier,
-          newTier: newTier,
-          oldLabel: oldLabel,
-          newLabel: RelationshipTiers.trustTierLabel(newTier),
-        ),
+        TierCrossing(axis: 'trust', oldTier: oldTier, newTier: newTier, oldLabel: oldLabel, newLabel: RelationshipTiers.trustTierLabel(newTier)),
       );
     }
   }
@@ -126,15 +112,7 @@ class RelationshipDynamics {
       debugPrint('[Realism] Long-Term Bond check (No change) - Status: ${_s.longTermScore} (${_h.longTermTierName})');
     }
     if (recordMilestone && oldLTTier != _s.longTermTier && _h.onTierCrossing != null) {
-      _h.onTierCrossing!(
-        TierCrossing(
-          axis: 'long_term',
-          oldTier: oldLTTier,
-          newTier: _s.longTermTier,
-          oldLabel: oldLabel,
-          newLabel: _h.longTermTierName,
-        ),
-      );
+      _h.onTierCrossing!(TierCrossing(axis: 'long_term', oldTier: oldLTTier, newTier: _s.longTermTier, oldLabel: oldLabel, newLabel: _h.longTermTierName));
     }
   }
 
@@ -142,9 +120,7 @@ class RelationshipDynamics {
     final isGroup = _h.getIsGroupActive() && !_h.getObserverMode();
     final perSpeaker = _h.perSpeakerDecay;
     final speakerId = isGroup ? _h.decaySpeakerId : '';
-    var turns = perSpeaker
-        ? _h.getGroupCounter!(speakerId, 'turnsSinceDecayCheck', defaultValue: 0)
-        : _s.turnsSinceDecayCheck;
+    var turns = perSpeaker ? _h.getGroupCounter!(speakerId, 'turnsSinceDecayCheck', defaultValue: 0) : _s.turnsSinceDecayCheck;
     turns++;
     if (turns < 10) {
       if (perSpeaker) {

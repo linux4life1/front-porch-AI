@@ -33,13 +33,7 @@ String waifuTitleFrom(String task) {
 }
 
 class WaifuToolChip {
-  const WaifuToolChip({
-    required this.name,
-    required this.detail,
-    required this.ok,
-    this.pending = false,
-    this.callId = '',
-  });
+  const WaifuToolChip({required this.name, required this.detail, required this.ok, this.pending = false, this.callId = ''});
 
   final String name;
   final String detail;
@@ -88,8 +82,7 @@ class WaifuMessage {
     this.detail,
   }) : kind = kind ?? (hidden ? WaifuMsgKind.recap : (isUser ? WaifuMsgKind.user : WaifuMsgKind.assistant));
 
-  const WaifuMessage.user(String text, {String? imagePath})
-    : this(kind: WaifuMsgKind.user, text: text, imagePath: imagePath);
+  const WaifuMessage.user(String text, {String? imagePath}) : this(kind: WaifuMsgKind.user, text: text, imagePath: imagePath);
 
   const WaifuMessage.assistant(
     String text, {
@@ -112,22 +105,8 @@ class WaifuMessage {
 
   const WaifuMessage.stage(String line, {String? detail}) : this(kind: WaifuMsgKind.stage, text: line, detail: detail);
 
-  const WaifuMessage.tool({
-    required String name,
-    required String output,
-    required bool ok,
-    String? path,
-    String? callId,
-    Map<String, dynamic>? args,
-  }) : this(
-         kind: WaifuMsgKind.tool,
-         text: output,
-         toolName: name,
-         toolOk: ok,
-         toolPath: path,
-         toolCallId: callId,
-         toolArgs: args,
-       );
+  const WaifuMessage.tool({required String name, required String output, required bool ok, String? path, String? callId, Map<String, dynamic>? args})
+    : this(kind: WaifuMsgKind.tool, text: output, toolName: name, toolOk: ok, toolPath: path, toolCallId: callId, toolArgs: args);
 
   final WaifuMsgKind kind;
   final String text;
@@ -148,14 +127,7 @@ class WaifuMessage {
 
   bool get hidden => kind == WaifuMsgKind.recap;
 
-  WaifuMessage copyWith({
-    String? text,
-    List<WaifuToolChip>? chips,
-    String? reasoning,
-    int? thinkingStartMs,
-    int? thinkingMs,
-    String? imagePath,
-  }) {
+  WaifuMessage copyWith({String? text, List<WaifuToolChip>? chips, String? reasoning, int? thinkingStartMs, int? thinkingMs, String? imagePath}) {
     return WaifuMessage(
       kind: kind,
       text: text ?? this.text,

@@ -75,10 +75,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 30, bottom: 10),
-              child: Text(
-                'Uncheck anything that doesn\'t ring true, then apply.',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-              ),
+              child: Text('Uncheck anything that doesn\'t ring true, then apply.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ),
             Flexible(
               child: ListView(
@@ -90,12 +87,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                         padding: const EdgeInsets.only(top: 6, bottom: 4),
                         child: Text(
                           "${owner.ownerName.toUpperCase()}'S GROWTH",
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
-                            color: accent,
-                          ),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: accent),
                         ),
                       ),
                     for (final op in owner.ops)
@@ -179,12 +171,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Checkbox(
-            value: checked,
-            visualDensity: VisualDensity.compact,
-            activeColor: AppColors.porchHoneyOf(context),
-            onChanged: (v) => onChanged(v ?? false),
-          ),
+          Checkbox(value: checked, visualDensity: VisualDensity.compact, activeColor: AppColors.porchHoneyOf(context), onChanged: (v) => onChanged(v ?? false)),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(top: 6, right: 4),
@@ -197,11 +184,7 @@ class _GrowthReviewDialogState extends State<GrowthReviewDialog> {
                       const SizedBox(width: 5),
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary(context),
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
                       ),
                     ],
                   ),

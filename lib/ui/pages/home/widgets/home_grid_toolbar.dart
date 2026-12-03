@@ -88,12 +88,7 @@ class HomeGridToolbar extends StatelessWidget {
   List<Widget> _leadingChildren(BuildContext context, double toggleMaxWidth) {
     if (activeFolderId != null) {
       return [
-        IconButton(
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Up one level',
-          visualDensity: VisualDensity.compact,
-          onPressed: onFolderNavigateBack,
-        ),
+        IconButton(icon: const Icon(Icons.arrow_back), tooltip: 'Up one level', visualDensity: VisualDensity.compact, onPressed: onFolderNavigateBack),
         const SizedBox(width: 8),
         Expanded(child: _breadcrumb()),
       ];
@@ -114,11 +109,9 @@ class HomeGridToolbar extends StatelessWidget {
     onDropOnLevel: onDropOnLevel,
   );
 
-  Widget _sortControl({required bool labeled}) =>
-      HomeToolbarSortControl(sortMode: sortMode, labeled: labeled, onSortChanged: onSortChanged);
+  Widget _sortControl({required bool labeled}) => HomeToolbarSortControl(sortMode: sortMode, labeled: labeled, onSortChanged: onSortChanged);
 
-  Widget _scaleSlider() =>
-      HomeToolbarScaleSlider(gridScale: gridScale, onChanged: onGridScaleChanged, onChangeEnd: onGridScaleChangeEnd);
+  Widget _scaleSlider() => HomeToolbarScaleSlider(gridScale: gridScale, onChanged: onGridScaleChanged, onChangeEnd: onGridScaleChangeEnd);
 
   List<Widget> _actionButtons(BuildContext context) => homeToolbarActionButtons(
     context,
@@ -157,9 +150,7 @@ class HomeGridToolbar extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: math.max(0.0, strip.maxWidth - 56 - (strip.maxWidth >= 600 ? 220 : 0)),
-                    ),
+                    constraints: BoxConstraints(maxWidth: math.max(0.0, strip.maxWidth - 56 - (strip.maxWidth >= 600 ? 220 : 0))),
                     child: _breadcrumb(dropTargets: true),
                   ),
                   const SizedBox(width: 8),
@@ -241,8 +232,7 @@ class HomeGridToolbar extends StatelessWidget {
           var labeledSort = width >= 520;
           var inlineActions = width >= 440;
           if (activeFolderId != null) {
-            double left() =>
-                width - 12 - (labeledSort ? 190 : 48) - (showSlider ? 120 : 0) - (inlineActions ? 230 : 48);
+            double left() => width - 12 - (labeledSort ? 190 : 48) - (showSlider ? 120 : 0) - (inlineActions ? 230 : 48);
             const pathRoom = 280.0;
             if (left() < pathRoom) showSlider = false;
             if (left() < pathRoom) labeledSort = false;

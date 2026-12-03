@@ -28,8 +28,7 @@ final milestoneTimelineProvider = MilestoneTimelineFamily._();
 /// feed refetches when the chat moves. When v1.5 milestone writes land,
 /// mutation methods go on this notifier — the reason it's a class, not a
 /// FutureProvider.
-final class MilestoneTimelineProvider
-    extends $AsyncNotifierProvider<MilestoneTimeline, List<MilestoneEntry>> {
+final class MilestoneTimelineProvider extends $AsyncNotifierProvider<MilestoneTimeline, List<MilestoneEntry>> {
   /// "Our Story" timeline state (Living Time §7) — an @riverpod AsyncNotifier
   /// (project standard): the async build IS the fetch, consumers render
   /// through AsyncValue, and the class is unit-testable in a bare
@@ -40,20 +39,8 @@ final class MilestoneTimelineProvider
   /// FutureProvider.
   MilestoneTimelineProvider._({
     required MilestoneTimelineFamily super.from,
-    required ({
-      MilestoneFeed feed,
-      String sessionId,
-      String characterId,
-      int revision,
-    })
-    super.argument,
-  }) : super(
-         retry: null,
-         name: r'milestoneTimelineProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
+    required ({MilestoneFeed feed, String sessionId, String characterId, int revision}) super.argument,
+  }) : super(retry: null, name: r'milestoneTimelineProvider', isAutoDispose: true, dependencies: null, $allTransitiveDependencies: null);
 
   @override
   String debugGetCreateSourceHash() => _$milestoneTimelineHash();
@@ -98,21 +85,10 @@ final class MilestoneTimelineFamily extends $Family
           AsyncValue<List<MilestoneEntry>>,
           List<MilestoneEntry>,
           FutureOr<List<MilestoneEntry>>,
-          ({
-            MilestoneFeed feed,
-            String sessionId,
-            String characterId,
-            int revision,
-          })
+          ({MilestoneFeed feed, String sessionId, String characterId, int revision})
         > {
   MilestoneTimelineFamily._()
-    : super(
-        retry: null,
-        name: r'milestoneTimelineProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
+    : super(retry: null, name: r'milestoneTimelineProvider', dependencies: null, $allTransitiveDependencies: null, isAutoDispose: true);
 
   /// "Our Story" timeline state (Living Time §7) — an @riverpod AsyncNotifier
   /// (project standard): the async build IS the fetch, consumers render
@@ -123,20 +99,8 @@ final class MilestoneTimelineFamily extends $Family
   /// mutation methods go on this notifier — the reason it's a class, not a
   /// FutureProvider.
 
-  MilestoneTimelineProvider call({
-    required MilestoneFeed feed,
-    required String sessionId,
-    required String characterId,
-    required int revision,
-  }) => MilestoneTimelineProvider._(
-    argument: (
-      feed: feed,
-      sessionId: sessionId,
-      characterId: characterId,
-      revision: revision,
-    ),
-    from: this,
-  );
+  MilestoneTimelineProvider call({required MilestoneFeed feed, required String sessionId, required String characterId, required int revision}) =>
+      MilestoneTimelineProvider._(argument: (feed: feed, sessionId: sessionId, characterId: characterId, revision: revision), from: this);
 
   @override
   String toString() => r'milestoneTimelineProvider';
@@ -151,52 +115,21 @@ final class MilestoneTimelineFamily extends $Family
 /// mutation methods go on this notifier — the reason it's a class, not a
 /// FutureProvider.
 
-abstract class _$MilestoneTimeline
-    extends $AsyncNotifier<List<MilestoneEntry>> {
-  late final _$args =
-      ref.$arg
-          as ({
-            MilestoneFeed feed,
-            String sessionId,
-            String characterId,
-            int revision,
-          });
+abstract class _$MilestoneTimeline extends $AsyncNotifier<List<MilestoneEntry>> {
+  late final _$args = ref.$arg as ({MilestoneFeed feed, String sessionId, String characterId, int revision});
   MilestoneFeed get feed => _$args.feed;
   String get sessionId => _$args.sessionId;
   String get characterId => _$args.characterId;
   int get revision => _$args.revision;
 
-  FutureOr<List<MilestoneEntry>> build({
-    required MilestoneFeed feed,
-    required String sessionId,
-    required String characterId,
-    required int revision,
-  });
+  FutureOr<List<MilestoneEntry>> build({required MilestoneFeed feed, required String sessionId, required String characterId, required int revision});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref =
-        this.ref
-            as $Ref<AsyncValue<List<MilestoneEntry>>, List<MilestoneEntry>>;
+    final ref = this.ref as $Ref<AsyncValue<List<MilestoneEntry>>, List<MilestoneEntry>>;
     final element =
         ref.element
-            as $ClassProviderElement<
-              AnyNotifier<
-                AsyncValue<List<MilestoneEntry>>,
-                List<MilestoneEntry>
-              >,
-              AsyncValue<List<MilestoneEntry>>,
-              Object?,
-              Object?
-            >;
-    return element.handleCreate(
-      ref,
-      () => build(
-        feed: _$args.feed,
-        sessionId: _$args.sessionId,
-        characterId: _$args.characterId,
-        revision: _$args.revision,
-      ),
-    );
+            as $ClassProviderElement<AnyNotifier<AsyncValue<List<MilestoneEntry>>, List<MilestoneEntry>>, AsyncValue<List<MilestoneEntry>>, Object?, Object?>;
+    return element.handleCreate(ref, () => build(feed: _$args.feed, sessionId: _$args.sessionId, characterId: _$args.characterId, revision: _$args.revision));
   }
 }

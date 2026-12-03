@@ -42,9 +42,7 @@ class ImageGenDisk {
       await dir.create(recursive: true);
 
       final timestamp = DateTime.now().millisecondsSinceEpoch;
-      var base = (preferredFileName != null && preferredFileName.trim().isNotEmpty)
-          ? path.basename(preferredFileName.trim())
-          : 'img_$timestamp.png';
+      var base = (preferredFileName != null && preferredFileName.trim().isNotEmpty) ? path.basename(preferredFileName.trim()) : 'img_$timestamp.png';
       base = base.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
       if (base.isEmpty || base == '.' || base == '..') {
         base = 'img_$timestamp.png';

@@ -49,9 +49,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
         children: [
           Text(
             'Project folder',
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 6),
           Text(
@@ -85,13 +83,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
                       leadingColor: AppColors.iconSecondary(context),
                     ),
                   for (final dir in visible)
-                    _folderTile(
-                      context,
-                      icon: Icons.folder,
-                      label: dir.name,
-                      onTap: () => widget.onOpen(dir.path),
-                      leadingColor: amber,
-                    ),
+                    _folderTile(context, icon: Icons.folder, label: dir.name, onTap: () => widget.onOpen(dir.path), leadingColor: amber),
                 ],
               ),
             ),
@@ -112,13 +104,7 @@ class _WaifuWizardProjectStepState extends State<WaifuWizardProjectStep> {
     );
   }
 
-  Widget _folderTile(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-    required Color leadingColor,
-  }) {
+  Widget _folderTile(BuildContext context, {required IconData icon, required String label, required VoidCallback onTap, required Color leadingColor}) {
     final amber = AppColors.porchAmberOf(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

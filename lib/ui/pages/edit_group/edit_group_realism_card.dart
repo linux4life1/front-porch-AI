@@ -152,10 +152,7 @@ class EditGroupRealismCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '${from.name} toward ${to.name} · ${relationshipTierName(score)}',
-            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-          ),
+          Text('${from.name} toward ${to.name} · ${relationshipTierName(score)}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           Slider(
             key: Key('group-feeling-${_id(from)}-${_id(to)}'),
             value: score.toDouble().clamp(-300, 300),
@@ -192,12 +189,8 @@ class EditGroupStatsCard extends StatelessWidget {
           return const CharacterStats();
         }
       },
-      wrap: (content) => kit.sectionCard(
-        icon: Icons.insights_outlined,
-        title: 'Your chats together',
-        color: AppColors.porchAmberOf(context),
-        children: [content],
-      ),
+      wrap: (content) =>
+          kit.sectionCard(icon: Icons.insights_outlined, title: 'Your chats together', color: AppColors.porchAmberOf(context), children: [content]),
     );
   }
 }

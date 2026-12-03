@@ -125,10 +125,7 @@ class ChatInputBar extends StatelessWidget {
                   child: Container(
                     height: 3,
                     width: 50,
-                    decoration: BoxDecoration(
-                      color: InkColors.handleOf(context),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                    decoration: BoxDecoration(color: InkColors.handleOf(context), borderRadius: BorderRadius.circular(2)),
                   ),
                 ),
               ),
@@ -158,21 +155,13 @@ class ChatInputBar extends StatelessWidget {
                 color: AppColors.surfaceContainerOf(context),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: StatusColors.infoOf(context)),
-                    ),
+                    SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: StatusColors.infoOf(context))),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         'Reading the photo so the character knows what it '
                         'shows…',
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ],
@@ -200,12 +189,8 @@ class ChatInputBar extends StatelessWidget {
                         child: CircleAvatar(
                           radius: 16,
                           backgroundColor: InkColors.gripOf(context),
-                          backgroundImage: persona.avatarPath != null
-                              ? portraitAvatarImage(File(persona.avatarPath!))
-                              : null,
-                          child: persona.avatarPath == null
-                              ? Icon(Icons.person, size: 18, color: AppColors.iconSecondary(context))
-                              : null,
+                          backgroundImage: persona.avatarPath != null ? portraitAvatarImage(File(persona.avatarPath!)) : null,
+                          child: persona.avatarPath == null ? Icon(Icons.person, size: 18, color: AppColors.iconSecondary(context)) : null,
                         ),
                       ),
                     );

@@ -24,19 +24,10 @@ import 'package:front_porch_ai/services/chat/objective_origin.dart';
 
 bool objectiveEarnsRewards(Objective o) => objectiveOrigin(o) == kObjectiveOriginCharacter;
 
-MoodState? objectiveRewardMood({
-  required MoodState current,
-  required ObjectiveEnd end,
-  required bool primary,
-  required String goal,
-}) {
+MoodState? objectiveRewardMood({required MoodState current, required ObjectiveEnd end, required bool primary, required String goal}) {
   final text = goal.trim();
   final next = switch (end) {
-    ObjectiveEnd.achieved => MoodState(
-      label: 'proud',
-      intensity: primary ? 'strong' : 'moderate',
-      cause: 'pulled off: $text',
-    ),
+    ObjectiveEnd.achieved => MoodState(label: 'proud', intensity: primary ? 'strong' : 'moderate', cause: 'pulled off: $text'),
     ObjectiveEnd.letGo => MoodState(label: 'disappointed', intensity: 'mild', cause: 'had to let go of: $text'),
   };
   if (!current.isNeutral && current.intensityRank >= next.intensityRank) {
@@ -72,10 +63,7 @@ class ObjectiveTally {
 ObjectiveTally objectiveTallyFrom(String charId, Iterable<Objective> rows) {
   final ended = [
     for (final o in rows)
-      if (!o.active &&
-          objectiveEarnsRewards(o) &&
-          (o.status == kObjectiveStatusDone || o.status == kObjectiveStatusOvertaken))
-        o,
+      if (!o.active && objectiveEarnsRewards(o) && (o.status == kObjectiveStatusDone || o.status == kObjectiveStatusOvertaken)) o,
   ];
   ended.sort((a, b) => (b.endedAt ?? b.createdAt).compareTo(a.endedAt ?? a.createdAt));
   final landed = ended.where((o) => o.status == kObjectiveStatusDone).length;
@@ -83,9 +71,7 @@ ObjectiveTally objectiveTallyFrom(String charId, Iterable<Objective> rows) {
     charId: charId,
     landed: landed,
     letGo: ended.length - landed,
-    recent: [
-      for (final o in ended.take(3)) o.status == kObjectiveStatusDone ? ObjectiveEnd.achieved : ObjectiveEnd.letGo,
-    ],
+    recent: [for (final o in ended.take(3)) o.status == kObjectiveStatusDone ? ObjectiveEnd.achieved : ObjectiveEnd.letGo],
   );
 }
 

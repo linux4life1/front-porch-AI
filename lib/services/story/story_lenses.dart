@@ -39,8 +39,7 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'BUILDING_ROMANCE',
       name: 'Building romance',
-      context:
-          'Establishing chemistry, yearning, and romantic tension. Focus on the "slow burn" and gravity between characters.',
+      context: 'Establishing chemistry, yearning, and romantic tension. Focus on the "slow burn" and gravity between characters.',
       prompt:
           'Cultivate an atmosphere of electric tension and yearning by radically dilating narrative time so the reader feels the magnetic gravity between the characters. Filter the environment through hyper-awareness of proximity and desire. Shift sensory focus to radiant heat, the friction of breath, and the displacement of air. Push the prose past standard romantic clichés by inventing idiosyncratic, highly specific physical details that capture the terrifying vulnerability of attraction. Focus on micro-gestures: the exact mechanics of a gaze, the negative space between hands, the involuntary lean. Utilize flowing, unhurried sentence structures. Manifest attraction through concrete sensory correlatives rather than abstract emotional labels. Dialogue should be subtextual and hesitant, with overlapping, unfinished sentences serving as a proxy for physical intimacy.',
     ),
@@ -75,8 +74,7 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'WORLD_BUILDING',
       name: 'World-building',
-      context:
-          'Zooming in to creatively invent/explain specific details about histories, cultural practices, systems, or environments.',
+      context: 'Zooming in to creatively invent/explain specific details about histories, cultural practices, systems, or environments.',
       prompt:
           'Expand the world\'s lore through seamless, lived-in embedding so the reader absorbs complex rules or cultural histories without feeling lectured. Filter the lore through the POV character\'s personal bias—whether reverence, annoyance, or normalized routine—so the world feels inhabited. Anchor exposition in immediate sensory experience: specific tactile interactions with a relevant artifact, tool, or environmental detail. Avoid generic genre clichés. Manufacture defamiliarized sensory details that make the lore feel profoundly real and grounded. The prosody should be conversational but richly textured. Characters actively discuss, teach, or casually reference the lore through organic dialogue. Physical manipulation of world-building artifacts overlaps naturally with the spoken explanations.',
     ),
@@ -125,24 +123,21 @@ abstract final class StoryLenses {
     StoryLens(
       id: 'ENVIRONMENTAL_IMMERSION',
       name: 'Immersion',
-      context:
-          'Sensory immersion in setting and atmosphere; exploring a new environment to ground the reader in place.',
+      context: 'Sensory immersion in setting and atmosphere; exploring a new environment to ground the reader in place.',
       prompt:
           'Establish a profound sense of place and atmosphere by focusing on sensory immersion rather than immediate plot momentum, grounding the reader in the setting. Filter the architecture, weather, and ambient life through the character\'s initial emotional reaction to the space (alienation, wonder, claustrophobia), ensuring the environment is never described objectively. Utilize a sweeping, rhythmic prosody with rich sensory layering that slows the reader\'s pace to match the character\'s observation. Zoom in on highly specific, idiosyncratic micro-interactions rather than broad establishing shots. Avoid generic establishing clichés. Manufacture hyper-specific, localized textures and ambient noises that prove the world is deeply lived-in. Keep the character moving physically through the environment, brushing against the local texture and reacting to the sounds in real time. Brief anchored internal impressions (1-2 sentences) deepen the sense of place.',
     ),
     StoryLens(
       id: 'MORAL_DILEMMA',
       name: 'Moral dilemma',
-      context:
-          'The agonizing weight of an imminent, high-stakes decision; internal fracture and psychological pressure.',
+      context: 'The agonizing weight of an imminent, high-stakes decision; internal fracture and psychological pressure.',
       prompt:
           'Plunge the narrative into the agonizing weight of an imminent, high-stakes decision by actively wrestling with the thesis and antithesis of the character\'s choice so the reader feels the psychological pressure. Filter the environment through contrasts that mirror the fracturing of the character\'s resolve—light versus shadow, warmth versus cold, open spaces versus constraints. Use jagged, fragmented syntax and rhetorical questions that alternate between opposing justifications and terrifying consequences. Push the prose past standard physical markers of stress; invent idiosyncratic physical micro-tics or fixations on mundane objects that externalize the internal fracture. Keep the character physically engaged—interacting with a symbolic object, pacing, or gripping something—while their fractured rationalizations or fragmented dialogue overlap with these actions.',
     ),
     StoryLens(
       id: 'CATHARTIC_INTIMACY',
       name: 'Intimacy',
-      context:
-          'Transitioning from tension into profound emotional and physical vulnerability, raw intimacy, and dissolved boundaries.',
+      context: 'Transitioning from tension into profound emotional and physical vulnerability, raw intimacy, and dissolved boundaries.',
       prompt:
           'Dissolve the boundaries between characters, transitioning from tension into profound emotional and physical vulnerability by prioritizing raw intimacy over rhetorical defense. The outside world ceases to exist, leaving only the immediate, hyper-focused geography of the other person and the profound safety of the connection. Utilize breathless, flowing syntax that mimics the overwhelming sensory flood of the moment. Shift sensory focus entirely from visuals to the exact friction of skin, the displacement of weight, and the synchronization of breath. Push past generic romantic clichés; invent highly idiosyncratic, tactile micro-details that capture the unique physical reality of their specific bond. Strip dialogue of all rhetorical defense, reducing it to raw whispers or profound silence. Choreograph the scene so verbal confessions overlap seamlessly with synchronous physical micro-movements.',
     ),

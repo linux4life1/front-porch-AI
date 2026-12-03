@@ -75,9 +75,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
         _busy = false;
         if (e.code == 'two_factor_required') {
           _needTotp = true;
-          _error = _totp.text.isEmpty
-              ? 'Enter the 6-digit code from your authenticator app.'
-              : 'That code didn’t match — try again.';
+          _error = _totp.text.isEmpty ? 'Enter the 6-digit code from your authenticator app.' : 'That code didn’t match — try again.';
         } else {
           _error = switch (e.code) {
             'email_taken' => 'That address already has a Stoop account.',
@@ -139,10 +137,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
             ),
             if (pending != null) ...[
               const SizedBox(height: 10),
-              Text(
-                'Currently waiting on $pending to confirm.',
-                style: TextStyle(color: stoopAmberText(context), fontSize: 13),
-              ),
+              Text('Currently waiting on $pending to confirm.', style: TextStyle(color: stoopAmberText(context), fontSize: 13)),
             ],
             const SizedBox(height: 14),
             TextField(
@@ -170,10 +165,7 @@ class _ChangeEmailDialogState extends State<_ChangeEmailDialog> {
                 decoration: stoopInput(context, 'Authenticator code'),
               ),
             ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 12.5)),
-            ],
+            if (_error != null) ...[const SizedBox(height: 10), Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 12.5))],
           ],
         ),
       ),

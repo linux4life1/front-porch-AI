@@ -35,11 +35,7 @@ class KoboldChatTemplateRoutes {
           (body['content'] != null && body['content'] is! String)) {
         return JsonResponse.badRequest('preset, name and content must be text.');
       }
-      await backend.saveChatTemplate(
-        preset: body['preset'] as String,
-        name: body['name'] as String?,
-        content: body['content'] as String?,
-      );
+      await backend.saveChatTemplate(preset: body['preset'] as String, name: body['name'] as String?, content: body['content'] as String?);
       return JsonResponse.ok(await backend.localModel());
     } on FormatException catch (error) {
       return JsonResponse.badRequest(error.message);

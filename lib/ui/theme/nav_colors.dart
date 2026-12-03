@@ -16,11 +16,9 @@ class NavColors {
   NavColors._();
 
   static Color stoopOf(BuildContext context) => AppColors.resolve(context, Colors.tealAccent, const Color(0xFF00695C));
-  static Color stoopWashOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.tealAccent.withValues(alpha: 0.08), Colors.teal.withValues(alpha: 0.10));
+  static Color stoopWashOf(BuildContext context) => AppColors.resolve(context, Colors.tealAccent.withValues(alpha: 0.08), Colors.teal.withValues(alpha: 0.10));
 
-  static Color creatorOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.amberAccent, const Color(0xFF92400E));
+  static Color creatorOf(BuildContext context) => AppColors.resolve(context, Colors.amberAccent, const Color(0xFF92400E));
   static final Color creatorWash = Colors.amber.withValues(alpha: 0.08);
 
   static const Color groupChat = Color(0xFF7C3AED);

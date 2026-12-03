@@ -23,11 +23,7 @@ class ObjectiveGenerationSettings {
   bool nsfw = false;
 }
 
-void showGenerateObjectivesDialog(
-  BuildContext context, {
-  required ObjectiveGenerationSettings settings,
-  required Future<void> Function() onGenerate,
-}) {
+void showGenerateObjectivesDialog(BuildContext context, {required ObjectiveGenerationSettings settings, required Future<void> Function() onGenerate}) {
   showDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -47,12 +43,7 @@ void showGenerateObjectivesDialog(
                 ),
               ],
             ),
-            SwitchListTile(
-              title: const Text('Allow NSFW tasks'),
-              value: settings.nsfw,
-              onChanged: (v) => setDlg(() => settings.nsfw = v),
-              dense: true,
-            ),
+            SwitchListTile(title: const Text('Allow NSFW tasks'), value: settings.nsfw, onChanged: (v) => setDlg(() => settings.nsfw = v), dense: true),
           ],
         ),
         actions: [

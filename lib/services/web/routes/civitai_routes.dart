@@ -111,13 +111,7 @@ class CivitaiRoutes {
     final relay = _relay ?? await _ready;
     final CivitaiSearchPlan plan;
     try {
-      plan = await relay.planSearch(
-        accountId: account,
-        query: query['q'] ?? '',
-        adult: adult,
-        lora: lora,
-        baseModel: query['base'] ?? '',
-      );
+      plan = await relay.planSearch(accountId: account, query: query['q'] ?? '', adult: adult, lora: lora, baseModel: query['base'] ?? '');
     } on CivitaiKeyStoreException catch (e) {
       return _keyStoreDown(e);
     }
@@ -128,12 +122,7 @@ class CivitaiRoutes {
     final headers = <String, String>{if (plan.authorization != null) 'Authorization': plan.authorization!};
     final CivitaiSearchPages found;
     try {
-      found = await civitaiSearchPages(
-        first: plan.uri!,
-        headers: headers,
-        includeAdult: adult,
-        cursor: _cursor(query['cursor']),
-      );
+      found = await civitaiSearchPages(first: plan.uri!, headers: headers, includeAdult: adult, cursor: _cursor(query['cursor']));
     } catch (e) {
       debugPrint('civitai search failed: ${e.runtimeType}');
       return _fail(502, 'network', 'CivitAI search failed');
@@ -142,11 +131,7 @@ class CivitaiRoutes {
     final kind = found.kind;
     if (found.rows.isEmpty || kind == CivitaiHttpKind.ok) {
       if (kind == CivitaiHttpKind.needsCredential) {
-        return _fail(
-          401,
-          hadKey ? 'key_refused' : 'key_missing',
-          civitaiSearchNote(kind: kind, hadKey: hadKey, rows: 0),
-        );
+        return _fail(401, hadKey ? 'key_refused' : 'key_missing', civitaiSearchNote(kind: kind, hadKey: hadKey, rows: 0));
       }
       if (kind == CivitaiHttpKind.locked) {
         return _fail(403, 'locked', 'CivitAI refused this search');
@@ -201,11 +186,7 @@ class CivitaiRoutes {
     final kinds = await _typeFoldersFor(backend, root);
     final models = await civitaiSlotNames(root: root, backend: backend, lora: false, typeFolders: kinds);
     final loras = await civitaiSlotNames(root: root, backend: backend, lora: true, typeFolders: kinds);
-    return JsonResponse.ok({
-      'bases': await civitaiInstalledBases(root: root, backend: backend, typeFolders: kinds),
-      'models': models,
-      'loras': loras,
-    });
+    return JsonResponse.ok({'bases': await civitaiInstalledBases(root: root, backend: backend, typeFolders: kinds), 'models': models, 'loras': loras});
   }
 
   Future<shelf.Response> credentialStatus(shelf.Request request) async {
@@ -316,11 +297,7 @@ class CivitaiRoutes {
         await _sweepQuietly(folder);
       }
       final job = await _downloads.start(account, plan);
-      return shelf.Response(
-        202,
-        body: jsonEncode(job.toJson()),
-        headers: const {'Content-Type': 'application/json; charset=utf-8'},
-      );
+      return shelf.Response(202, body: jsonEncode(job.toJson()), headers: const {'Content-Type': 'application/json; charset=utf-8'});
     } on CivitaiKeyStoreException catch (e) {
       return _keyStoreDown(e);
     } on CivitaiDownloadException catch (e) {

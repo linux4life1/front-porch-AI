@@ -50,25 +50,9 @@ class AvatarCreationController extends ChangeNotifier {
     this.existingPortraitPath,
   }) : promptController = TextEditingController(text: initialPrompt),
        _packPromptRules = storage.expressionSettings.expressionPromptRules.copy() {
-    _anchor = AvatarCardAnchor(
-      ensureCardSaved: ensureCardSaved,
-      repository: repository,
-      isDisposed: () => _disposed,
-      notify: notifyListeners,
-      card: card,
-    );
-    _engine = AvatarEngineProbe(
-      storage: storage,
-      imageGen: imageGen,
-      isDisposed: () => _disposed,
-      notify: notifyListeners,
-    );
-    _qcGate = AvatarQcGate(
-      resolveVisionFire: resolveVisionFire,
-      peekVisionSupport: peekVisionSupport,
-      isDisposed: () => _disposed,
-      notify: notifyListeners,
-    );
+    _anchor = AvatarCardAnchor(ensureCardSaved: ensureCardSaved, repository: repository, isDisposed: () => _disposed, notify: notifyListeners, card: card);
+    _engine = AvatarEngineProbe(storage: storage, imageGen: imageGen, isDisposed: () => _disposed, notify: notifyListeners);
+    _qcGate = AvatarQcGate(resolveVisionFire: resolveVisionFire, peekVisionSupport: peekVisionSupport, isDisposed: () => _disposed, notify: notifyListeners);
     _runner = AvatarPackRunner(
       storage: storage,
       imageGen: imageGen,
@@ -147,8 +131,7 @@ class AvatarCreationController extends ChangeNotifier {
   ImageGenBackend get backend => ImageGenBackend.fromKey(storage.imageGenSettings.imageGenBackend);
   bool get engineReady => imageGen.isConfigured;
 
-  bool get packEditModeNow =>
-      (running ? _runner.activePackEditMode : null) ?? ImageReferenceResolver.packEditMode(storage.imageGenSettings);
+  bool get packEditModeNow => (running ? _runner.activePackEditMode : null) ?? ImageReferenceResolver.packEditMode(storage.imageGenSettings);
 
   ImageReferenceCapability get editCapability =>
       ImageReferenceResolver.resolveForBackend(backend: backend, modelName: storage.imageGenSettings.imageGenEditModel);
@@ -187,10 +170,7 @@ class AvatarCreationController extends ChangeNotifier {
 
   bool get promptEditable => !running || stage == AvatarRunStage.portraitReview;
 
-  bool get canRegeneratePortrait =>
-      stage == AvatarRunStage.portraitReview &&
-      source == PortraitSource.generate &&
-      promptController.text.trim().isNotEmpty;
+  bool get canRegeneratePortrait => stage == AvatarRunStage.portraitReview && source == PortraitSource.generate && promptController.text.trim().isNotEmpty;
 
   void setSource(PortraitSource v) {
     if (running || source == v) return;

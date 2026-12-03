@@ -83,9 +83,7 @@ class ImageGenPrompts {
       userInstruction: userInstruction,
     );
 
-    final effectiveBuilder = (llmService != null && llmService.isReady)
-        ? ImagePromptBuilder(llmService: llmService)
-        : _promptBuilder;
+    final effectiveBuilder = (llmService != null && llmService.isReady) ? ImagePromptBuilder(llmService: llmService) : _promptBuilder;
 
     try {
       return await effectiveBuilder.buildPrompt(ctx);

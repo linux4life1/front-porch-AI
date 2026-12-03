@@ -54,8 +54,7 @@ extension LLMProviderLaneApi on LLMProvider {
 
   bool get workerLaneReadyForAutoPing => _parts?.lane.readyForAutoPing ?? true;
 
-  Future<void> waitForWorkerLaneIdle({bool pinSpeech = false}) =>
-      _parts?.lane.waitForIdle(pinSpeech: pinSpeech) ?? Future<void>.value();
+  Future<void> waitForWorkerLaneIdle({bool pinSpeech = false}) => _parts?.lane.waitForIdle(pinSpeech: pinSpeech) ?? Future<void>.value();
 
   void endMouthSpeech() => _parts?.lane.endMouthSpeech();
 

@@ -13,8 +13,7 @@ const String kKoboldContextFloorWords =
     '16,384 or more. Below that is not recommended or supported: '
     'characters remember very little of the chat.';
 
-String? koboldReplyFillsContextWarning({required int context, required int maxOutput}) =>
-    context <= 0 || maxOutput < context
+String? koboldReplyFillsContextWarning({required int context, required int maxOutput}) => context <= 0 || maxOutput < context
     ? null
     : 'Max output tokens (${koboldTokens(maxOutput)}) takes up the whole '
           'context (${koboldTokens(context)} tokens), leaving no room for the '
@@ -28,13 +27,7 @@ const Duration kKoboldContextReloadDelay = Duration(milliseconds: 1500);
 enum KoboldContextOutcome { tooSmall, likeNow, faster, littleSlower, slower, tooBig }
 
 class KoboldContextVerdict {
-  const KoboldContextVerdict({
-    required this.contextSize,
-    required this.outcome,
-    this.verySlow = false,
-    this.outOfMemory = false,
-    this.faster = false,
-  });
+  const KoboldContextVerdict({required this.contextSize, required this.outcome, this.verySlow = false, this.outOfMemory = false, this.faster = false});
 
   final int contextSize;
   final KoboldContextOutcome outcome;
@@ -90,9 +83,7 @@ String? koboldShortModelWarning(int? modelMax) => modelMax == null || modelMax <
     final load = placed(fit.copyWith(contextSize: c));
     final pace = _cost(load, fit, machine) / nowCost;
     final overflow = gpuLayers != null && !machine.unified && load.cardMb > machine.graphicsMb;
-    final outOfMemory = machine.unified
-        ? load.cardMb > machine.graphicsMb
-        : load.ramCacheMb > machine.systemMb || overflow;
+    final outOfMemory = machine.unified ? load.cardMb > machine.graphicsMb : load.ramCacheMb > machine.systemMb || overflow;
     final moreFromSystem = _cost(load, fit, machine, systemOnly: true) > nowSystem;
     final verySlow = (pace > 3 && moreFromSystem) || _shortMb(load, machine) > nowShort + 1024;
     final KoboldContextOutcome outcome;
@@ -111,15 +102,7 @@ String? koboldShortModelWarning(int? modelMax) => modelMax == null || modelMax <
     } else {
       outcome = KoboldContextOutcome.slower;
     }
-    verdicts.add(
-      KoboldContextVerdict(
-        contextSize: c,
-        outcome: outcome,
-        verySlow: verySlow,
-        outOfMemory: outOfMemory,
-        faster: pace < 0.92,
-      ),
-    );
+    verdicts.add(KoboldContextVerdict(contextSize: c, outcome: outcome, verySlow: verySlow, outOfMemory: outOfMemory, faster: pace < 0.92));
     if (c >= kKoboldContextFloor && !outOfMemory && !verySlow && (largestGood == null || c > largestGood)) {
       largestGood = c;
     }
@@ -148,14 +131,9 @@ double _cost(KoboldLoad l, KoboldFit fit, KoboldMachine machine, {bool systemOnl
   return cost <= 0 ? 1 : cost;
 }
 
-int _shortMb(KoboldLoad l, KoboldMachine machine) =>
-    machine.unified ? 0 : (l.ramWeightsMb + l.ramCacheMb - machine.systemMb).clamp(0, 1 << 30);
+int _shortMb(KoboldLoad l, KoboldMachine machine) => machine.unified ? 0 : (l.ramWeightsMb + l.ramCacheMb - machine.systemMb).clamp(0, 1 << 30);
 
-({String title, String text}) koboldContextWords(
-  KoboldContextVerdict v, {
-  required int? largestGood,
-  bool isCurrent = false,
-}) {
+({String title, String text}) koboldContextWords(KoboldContextVerdict v, {required int? largestGood, bool isCurrent = false}) {
   switch (v.outcome) {
     case KoboldContextOutcome.tooSmall:
       return (
@@ -175,10 +153,7 @@ int _shortMb(KoboldLoad l, KoboldMachine machine) =>
     case KoboldContextOutcome.slower:
       return (title: 'Works, slower.', text: 'Replies take noticeably longer than now.');
     case KoboldContextOutcome.tooBig:
-      final why = [
-        if (v.verySlow) 'Replies would be very slow',
-        if (v.outOfMemory) 'the computer may run out of memory',
-      ].join(', and ');
+      final why = [if (v.verySlow) 'Replies would be very slow', if (v.outOfMemory) 'the computer may run out of memory'].join(', and ');
       final most = largestGood == null ? '' : ' The most that works well here is ${koboldTokens(largestGood)}.';
       return (title: 'Too big for this computer.', text: '${why[0].toUpperCase()}${why.substring(1)}.$most');
   }

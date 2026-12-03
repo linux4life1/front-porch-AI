@@ -69,9 +69,7 @@ class StoopBrowseHero extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(9),
                           border: Border.all(color: AppColors.stoopBorderHi),
-                          boxShadow: const [
-                            BoxShadow(color: InkColors.shadowDeep, blurRadius: 24, offset: Offset(0, 8)),
-                          ],
+                          boxShadow: const [BoxShadow(color: InkColors.shadowDeep, blurRadius: 24, offset: Offset(0, 8))],
                         ),
                         child: AspectRatio(
                           aspectRatio: 3 / 4,
@@ -142,16 +140,9 @@ class StoopBrowseHero extends StatelessWidget {
         const SizedBox(height: 12),
         Row(
           children: [
-            StoopAmberButton(
-              label: 'View card',
-              onPressed: onOpen,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            ),
+            StoopAmberButton(label: 'View card', onPressed: onOpen, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9)),
             const SizedBox(width: 14),
-            Text(
-              '▲ ${card.score}   ⬇ ${card.downloadCount}',
-              style: const TextStyle(color: AppColors.stoopCream2, fontSize: 12.5),
-            ),
+            Text('▲ ${card.score}   ⬇ ${card.downloadCount}', style: const TextStyle(color: AppColors.stoopCream2, fontSize: 12.5)),
           ],
         ),
       ],

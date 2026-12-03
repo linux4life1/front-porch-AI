@@ -100,8 +100,7 @@ class BackendSettings with SettingsBase, WorkerBackendFields, KoboldLaunchFields
 
   String Function()? engineFolder;
 
-  String? get kcppsModelPath =>
-      _kcppsModelPathOf(PresetSettings.parseKcppsFile(_activeKcppsPath), engineFolder?.call());
+  String? get kcppsModelPath => _kcppsModelPathOf(PresetSettings.parseKcppsFile(_activeKcppsPath), engineFolder?.call());
 
   String? get kcppsMmprojPath {
     final v = PresetSettings.parseKcppsFile(_activeKcppsPath)?['mmproj'];
@@ -135,11 +134,7 @@ class BackendSettings with SettingsBase, WorkerBackendFields, KoboldLaunchFields
     _remoteApiModels = RemoteModelMemory.decode(prefs?.getString(k('remote_api_models')));
     final beforeKey = _remoteApiKey;
     final beforeVault = _remoteApiKeys.encode();
-    _remoteApiKey = applyLegacySharedRemoteApiKey(
-      vault: _remoteApiKeys,
-      activeUrl: _remoteApiUrl,
-      sharedKey: _remoteApiKey,
-    );
+    _remoteApiKey = applyLegacySharedRemoteApiKey(vault: _remoteApiKeys, activeUrl: _remoteApiUrl, sharedKey: _remoteApiKey);
     if (_remoteApiKey != beforeKey || _remoteApiKeys.encode() != beforeVault) {
       prefs?.setString(k('remote_api_key'), _remoteApiKey);
       prefs?.setString(k('remote_api_keys'), _remoteApiKeys.encode());
@@ -315,11 +310,7 @@ class BackendSettings with SettingsBase, WorkerBackendFields, KoboldLaunchFields
     _activeKcppsPath = value;
     final parsed = PresetSettings.parseKcppsFile(value);
     _kcppsHasModel = _kcppsModelPathOf(parsed) != null;
-    await followPresetContext(
-      hadPreset: hadPreset,
-      hasPreset: value?.trim().isNotEmpty ?? false,
-      presetContext: _contextOf(parsed),
-    );
+    await followPresetContext(hadPreset: hadPreset, hasPreset: value?.trim().isNotEmpty ?? false, presetContext: _contextOf(parsed));
     if (value != null) {
       await prefs?.setString(k('active_kcpps_path'), value);
     } else {

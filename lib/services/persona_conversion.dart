@@ -34,21 +34,16 @@ class PersonaConversion {
 
   static bool hasCharUserMacros(String text) => _macroPattern.hasMatch(text);
 
-  static String swapCharUserMacros(String text) =>
-      text.replaceAllMapped(_macroPattern, (m) => m[1]!.toLowerCase() == 'char' ? '{{user}}' : '{{char}}');
+  static String swapCharUserMacros(String text) => text.replaceAllMapped(_macroPattern, (m) => m[1]!.toLowerCase() == 'char' ? '{{user}}' : '{{char}}');
 
   static String personaTextFromCharacter(CharacterCard card, {required bool swapMacros}) {
     final description = card.description.trim();
     final personality = card.personality.trim();
-    final text = [
-      if (description.isNotEmpty) description,
-      if (personality.isNotEmpty) 'Personality: $personality',
-    ].join('\n\n');
+    final text = [if (description.isNotEmpty) description, if (personality.isNotEmpty) 'Personality: $personality'].join('\n\n');
     return swapMacros ? swapCharUserMacros(text) : text;
   }
 
-  static bool characterHasMacros(CharacterCard card) =>
-      hasCharUserMacros(card.description) || hasCharUserMacros(card.personality);
+  static bool characterHasMacros(CharacterCard card) => hasCharUserMacros(card.description) || hasCharUserMacros(card.personality);
 
   static Future<UserPersona> createPersonaFromCharacter(
     CharacterCard card, {
@@ -104,13 +99,7 @@ class PersonaConversion {
 }
 
 class PersonaCharacterSeed {
-  const PersonaCharacterSeed({
-    required this.name,
-    required this.description,
-    this.personality = '',
-    this.birthday = '',
-    this.portraitPath,
-  });
+  const PersonaCharacterSeed({required this.name, required this.description, this.personality = '', this.birthday = '', this.portraitPath});
 
   final String name;
   final String description;

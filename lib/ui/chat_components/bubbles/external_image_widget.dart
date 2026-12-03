@@ -30,13 +30,7 @@ class ExternalImageWidget extends StatefulWidget {
   final bool? allowed;
   final Future<bool> Function()? onRequestPermission;
 
-  const ExternalImageWidget({
-    super.key,
-    required this.url,
-    required this.altText,
-    required this.allowed,
-    required this.onRequestPermission,
-  });
+  const ExternalImageWidget({super.key, required this.url, required this.altText, required this.allowed, required this.onRequestPermission});
 
   @override
   State<ExternalImageWidget> createState() => _ExternalImageWidgetState();
@@ -81,9 +75,7 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
       if (!await cacheDir.exists()) await cacheDir.create(recursive: true);
       final hash = widget.url.hashCode.toRadixString(16);
       final uri = Uri.tryParse(widget.url);
-      final ext = (uri?.pathSegments.isNotEmpty == true)
-          ? '.${uri!.pathSegments.last.split('.').last.split('?').first}'
-          : '.png';
+      final ext = (uri?.pathSegments.isNotEmpty == true) ? '.${uri!.pathSegments.last.split('.').last.split('?').first}' : '.png';
       final file = File('${cacheDir.path}/$hash$ext');
 
       if (await file.exists()) {
@@ -156,10 +148,7 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
                       Icon(Icons.broken_image, color: StatusColors.dangerOf(context), size: 18),
                       const SizedBox(width: 8),
                       Flexible(
-                        child: Text(
-                          'Failed to load image',
-                          style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12),
-                        ),
+                        child: Text('Failed to load image', style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12)),
                       ),
                     ],
                   ),
@@ -183,10 +172,7 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
               Icon(Icons.broken_image, color: StatusColors.dangerOf(context), size: 18),
               const SizedBox(width: 8),
               Flexible(
-                child: Text(
-                  'Failed to load image',
-                  style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12),
-                ),
+                child: Text('Failed to load image', style: TextStyle(color: StatusColors.dangerOf(context).withValues(alpha: 0.8), fontSize: 12)),
               ),
             ],
           ),
@@ -235,19 +221,9 @@ class _ExternalImageWidgetState extends State<ExternalImageWidget> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 1.5,
-                color: StatusColors.warningOf(context).withValues(alpha: 0.7),
-              ),
-            ),
+            SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.5, color: StatusColors.warningOf(context).withValues(alpha: 0.7))),
             const SizedBox(width: 8),
-            Text(
-              'External image detected...',
-              style: TextStyle(color: StatusColors.warningOf(context).withValues(alpha: 0.8), fontSize: 12),
-            ),
+            Text('External image detected...', style: TextStyle(color: StatusColors.warningOf(context).withValues(alpha: 0.8), fontSize: 12)),
           ],
         ),
       ),

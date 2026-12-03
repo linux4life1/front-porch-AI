@@ -30,8 +30,7 @@ import 'package:front_porch_ai/services/user_persona_service.dart';
 import 'package:front_porch_ai/services/web/web_server_host.dart';
 import 'package:front_porch_ai/services/world_repository.dart';
 
-AppDatabase liveDatabase(BuildContext context) =>
-    AppDatabase.current ?? Provider.of<AppDatabase>(context, listen: false);
+AppDatabase liveDatabase(BuildContext context) => AppDatabase.current ?? Provider.of<AppDatabase>(context, listen: false);
 
 Future<AppDatabase?> reopenAndRebindDatabase(BuildContext context, {bool cleanOrphanedImages = false}) async {
   try {

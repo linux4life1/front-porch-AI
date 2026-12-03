@@ -109,15 +109,9 @@ class ExpressionDraftPane extends StatelessWidget {
               minLines: 2,
               maxLines: 4,
               onChanged: (_) => onDraftEdited(),
-              decoration: const InputDecoration(
-                labelText: 'Image prompt',
-                hintText: 'Describe the character, appearance, and framing',
-              ),
+              decoration: const InputDecoration(labelText: 'Image prompt', hintText: 'Describe the character, appearance, and framing'),
             ),
-            TextButton(
-              onPressed: frozen || crafting || card == null ? null : onWritePrompt,
-              child: Text(crafting ? 'Writing prompt…' : 'Write it for me'),
-            ),
+            TextButton(onPressed: frozen || crafting || card == null ? null : onWritePrompt, child: Text(crafting ? 'Writing prompt…' : 'Write it for me')),
             const Text('Leave blank to prepare an image prompt automatically when starting.'),
           ],
           const SizedBox(height: 12),
@@ -130,15 +124,9 @@ class ExpressionDraftPane extends StatelessWidget {
           Wrap(
             spacing: 8,
             children: [
-              TextButton(
-                onPressed: frozen || loading || card == null ? null : onUsePortrait,
-                child: const Text('Use character portrait'),
-              ),
+              TextButton(onPressed: frozen || loading || card == null ? null : onUsePortrait, child: const Text('Use character portrait')),
               TextButton(onPressed: frozen || loading ? null : onUpload, child: const Text('Upload source')),
-              TextButton(
-                onPressed: frozen || loading || lastStudioImage == null ? null : onUseLast,
-                child: const Text('Use last Studio picture'),
-              ),
+              TextButton(onPressed: frozen || loading || lastStudioImage == null ? null : onUseLast, child: const Text('Use last Studio picture')),
             ],
           ),
           if (frozen)

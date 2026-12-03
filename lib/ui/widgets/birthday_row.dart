@@ -37,10 +37,7 @@ class BirthdayRow extends StatelessWidget {
             Expanded(
               child: Text(
                 parsed == null ? 'No birthday set' : '${parsed.monthDay}, ${parsed.year}',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: parsed == null ? AppColors.textTertiary(context) : AppColors.textPrimary(context),
-                ),
+                style: TextStyle(fontSize: 14, color: parsed == null ? AppColors.textTertiary(context) : AppColors.textPrimary(context)),
               ),
             ),
             TextButton(
@@ -54,11 +51,7 @@ class BirthdayRow extends StatelessWidget {
               ),
           ],
         ),
-        if (reading != null)
-          Text(
-            'Age ${reading.age} on the story date.',
-            style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-          ),
+        if (reading != null) Text('Age ${reading.age} on the story date.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         Text(helper, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
       ],

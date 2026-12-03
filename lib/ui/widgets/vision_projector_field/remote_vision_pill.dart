@@ -59,11 +59,7 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
       _loading = true;
     });
     final resolver = VisionSupportResolver.instance;
-    final support = await (again ? resolver.recheckRemote : resolver.resolveRemote)(
-      apiUrl: widget.apiUrl,
-      apiKey: widget.apiKey,
-      modelName: widget.modelName,
-    );
+    final support = await (again ? resolver.recheckRemote : resolver.resolveRemote)(apiUrl: widget.apiUrl, apiKey: widget.apiKey, modelName: widget.modelName);
     if (!mounted) return;
     setState(() {
       _support = support;
@@ -79,11 +75,7 @@ class _RemoteVisionPillState extends State<RemoteVisionPill> {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: 12,
-            height: 12,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)),
-          ),
+          SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context))),
           const SizedBox(width: 8),
           Text('Checking vision…', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
         ],

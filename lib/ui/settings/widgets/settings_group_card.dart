@@ -22,13 +22,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/app_corners.dart';
 
 class SettingsGroupCard extends StatelessWidget {
-  const SettingsGroupCard({
-    super.key,
-    required this.children,
-    this.padding = const EdgeInsets.all(16),
-    this.margin,
-    this.showDividers = true,
-  });
+  const SettingsGroupCard({super.key, required this.children, this.padding = const EdgeInsets.all(16), this.margin, this.showDividers = true});
 
   final List<Widget> children;
   final EdgeInsetsGeometry padding;
@@ -67,11 +61,7 @@ class SettingsGroupCard extends StatelessWidget {
           padding: padding,
           child: SizedBox(
             width: double.infinity,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: content,
-            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: content),
           ),
         ),
       ),

@@ -35,9 +35,7 @@ import 'package_images.dart';
 import 'transfer_host.dart';
 
 class ChatPackager {
-  ChatPackager(this._session, this._host, {required ChatImporter importer})
-    : _importer = importer,
-      _extras = PackageExtras(_session, _host);
+  ChatPackager(this._session, this._host, {required ChatImporter importer}) : _importer = importer, _extras = PackageExtras(_session, _host);
 
   final ChatSessionState _session;
   final TransferHost _host;
@@ -51,11 +49,7 @@ class ChatPackager {
     final personaName = _host.personas.persona.name.trim();
     final userName = personaName.isEmpty ? 'User' : personaName;
     final charName = _session.activeCharacter?.name ?? _session.activeGroup?.name ?? 'Character';
-    return encodeSillyTavernJsonl(
-      List<ChatMessage>.from(_session.messages),
-      userName: userName,
-      characterName: charName,
-    );
+    return encodeSillyTavernJsonl(List<ChatMessage>.from(_session.messages), userName: userName, characterName: charName);
   }
 
   Future<Uint8List?> exportToFpchat() async {
@@ -113,15 +107,9 @@ class ChatPackager {
 
   List<Map<String, dynamic>> _captureCastForPackage() {
     if (_session.activeGroup != null) {
-      return [
-        for (final c in _session.groupCharacters)
-          encodeFpchatCastMember(id: _host.characterIdFor(c), name: c.name, lite: c.isLite),
-      ];
+      return [for (final c in _session.groupCharacters) encodeFpchatCastMember(id: _host.characterIdFor(c), name: c.name, lite: c.isLite)];
     }
-    return [
-      for (final g in _host.sceneGuests.cards)
-        encodeFpchatCastMember(id: _host.characterIdFor(g), name: g.name, lite: true),
-    ];
+    return [for (final g in _host.sceneGuests.cards) encodeFpchatCastMember(id: _host.characterIdFor(g), name: g.name, lite: true)];
   }
 
   void debugSeedTranscript(List<ChatMessage> msgs) {
@@ -152,11 +140,7 @@ class ChatPackager {
     return packages;
   }
 
-  Future<int> importChatPackagesOnto(
-    CharacterCard card,
-    List<Uint8List> packages, {
-    void Function(int done, int total)? onProgress,
-  }) async {
+  Future<int> importChatPackagesOnto(CharacterCard card, List<Uint8List> packages, {void Function(int done, int total)? onProgress}) async {
     if (packages.isEmpty) return 0;
     final hadChats = (await _host.sessions().loader.getSessionsForId(card.stableGroupId)).isNotEmpty;
     await _host.setActiveCharacter(card);
@@ -173,11 +157,7 @@ class ChatPackager {
     return restored;
   }
 
-  Future<int> copyChatsForEnhance({
-    required CharacterCard from,
-    required CharacterCard to,
-    void Function(int done, int total)? onProgress,
-  }) async {
+  Future<int> copyChatsForEnhance({required CharacterCard from, required CharacterCard to, void Function(int done, int total)? onProgress}) async {
     if (_host.turn().isTurnBusy) throw ChatImportBusy();
     if (from.dbId != null && from.dbId == to.dbId) {
       throw ArgumentError('copyChatsForEnhance needs two different characters');

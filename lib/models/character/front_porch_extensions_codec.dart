@@ -56,10 +56,7 @@ List<int>? _workDays(Map<String, dynamic> realism) {
   return list;
 }
 
-FrontPorchExtensions decodeFrontPorchExtensions(
-  Map<String, dynamic> json, {
-  List<String> alternateGreetings = const [],
-}) {
+FrontPorchExtensions decodeFrontPorchExtensions(Map<String, dynamic> json, {List<String> alternateGreetings = const []}) {
   final raw = json['realism_engine'];
   final realism = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
   return FrontPorchExtensions(
@@ -202,8 +199,7 @@ Map<String, dynamic> encodeFrontPorchExtensions(FrontPorchExtensions e) {
       'chat_font_family': e.chatFontFamily,
 
       'current_task': e.currentTask,
-      if (compactGreetingSeeds(e.greetingSeeds).isNotEmpty)
-        'greeting_seeds': [for (final s in compactGreetingSeeds(e.greetingSeeds)) s?.toJson()],
+      if (compactGreetingSeeds(e.greetingSeeds).isNotEmpty) 'greeting_seeds': [for (final s in compactGreetingSeeds(e.greetingSeeds)) s?.toJson()],
       'tier': ?e.tier,
       'favorite_avatar_id': ?e.favoriteAvatarId,
     },

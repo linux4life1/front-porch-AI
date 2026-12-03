@@ -22,12 +22,7 @@ import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
 class WorldSourcePick {
-  const WorldSourcePick({
-    required this.characterId,
-    this.sessionId = '',
-    this.mode = WorldBuildMode.factsOnly,
-    this.copyCardLore = false,
-  });
+  const WorldSourcePick({required this.characterId, this.sessionId = '', this.mode = WorldBuildMode.factsOnly, this.copyCardLore = false});
 
   final String characterId;
   final String sessionId;
@@ -46,10 +41,7 @@ class WorldSourcePick {
     return WorldSourcePick(
       characterId: characterId,
       sessionId: sessionId,
-      mode: WorldBuildModeX.fromName(
-        raw['mode']?.toString(),
-        fallback: sessionId.isEmpty ? WorldBuildMode.creative : WorldBuildMode.factsOnly,
-      ),
+      mode: WorldBuildModeX.fromName(raw['mode']?.toString(), fallback: sessionId.isEmpty ? WorldBuildMode.creative : WorldBuildMode.factsOnly),
       copyCardLore: raw['copyCardLore'] == true,
     );
   }

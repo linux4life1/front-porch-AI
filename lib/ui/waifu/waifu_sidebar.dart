@@ -154,19 +154,15 @@ class WaifuSidebar extends StatelessWidget {
       case 'chat':
         showDialog<void>(
           context: context,
-          builder: (_) =>
-              ChatSettingsDialog(settings: session.genSettings, onSave: (next) => onGenSettings?.call(next)),
+          builder: (_) => ChatSettingsDialog(settings: session.genSettings, onSave: (next) => onGenSettings?.call(next)),
         );
       case 'model':
         showDialog<void>(context: context, builder: (_) => const ModelSettingsDialog());
       case 'ui':
         showDialog<void>(
           context: context,
-          builder: (_) => UiSettingsDialog(
-            character: session.coworker,
-            themeOverrides: session.themeOverrides,
-            onThemeOverrides: (next) => onThemeOverrides?.call(next),
-          ),
+          builder: (_) =>
+              UiSettingsDialog(character: session.coworker, themeOverrides: session.themeOverrides, onThemeOverrides: (next) => onThemeOverrides?.call(next)),
         );
     }
   }

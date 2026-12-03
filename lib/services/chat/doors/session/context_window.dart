@@ -68,9 +68,7 @@ class ContextWindow {
     if (epoch != _history.epoch || _session.currentSessionId != sessionId) {
       return const ChatFindOutcome(stale: true);
     }
-    final visible = [
-      for (final m in _session.messages) (text: m.isStatusBanner ? '' : m.displayText, sender: m.sender),
-    ];
+    final visible = [for (final m in _session.messages) (text: m.isStatusBanner ? '' : m.displayText, sender: m.sender)];
     final List<ChatFindMatch>? matches;
     try {
       matches = regexMode || spec.wordBounded

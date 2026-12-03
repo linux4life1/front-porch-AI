@@ -63,13 +63,7 @@ class _WaifuProjectCardState extends State<WaifuProjectCard> {
       color: AppColors.surfaceContainerOf(context),
       items: [
         homeCardMenuItem(context, value: 'resume', icon: Icons.play_arrow_rounded, label: 'Resume', iconColor: amber),
-        homeCardMenuItem(
-          context,
-          value: 'new',
-          icon: Icons.add_comment_outlined,
-          label: 'New session',
-          iconColor: amber,
-        ),
+        homeCardMenuItem(context, value: 'new', icon: Icons.add_comment_outlined, label: 'New session', iconColor: amber),
         if (widget.onForget != null)
           homeCardMenuItem(
             context,
@@ -187,9 +181,7 @@ class _WaifuProjectCardState extends State<WaifuProjectCard> {
                     ),
                     Positioned.fill(
                       child: InkWell(
-                        key: widget.isNewest
-                            ? const Key('waifu-resume')
-                            : Key('waifu-project-${widget.project.folderName}'),
+                        key: widget.isNewest ? const Key('waifu-resume') : Key('waifu-project-${widget.project.folderName}'),
                         borderRadius: BorderRadius.circular(22),
                         onTap: widget.opening ? null : widget.onResume,
                         onSecondaryTapUp: (d) => _menu(d.globalPosition),
@@ -203,11 +195,7 @@ class _WaifuProjectCardState extends State<WaifuProjectCard> {
                                       width: 76,
                                       height: 76,
                                       child: Center(
-                                        child: CircularProgressIndicator(
-                                          key: const Key('waifu-opening'),
-                                          semanticsLabel: 'Opening',
-                                          color: amber,
-                                        ),
+                                        child: CircularProgressIndicator(key: const Key('waifu-opening'), semanticsLabel: 'Opening', color: amber),
                                       ),
                                     )
                                   : _face(context, amber),
@@ -217,11 +205,7 @@ class _WaifuProjectCardState extends State<WaifuProjectCard> {
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 16,
-                                  color: AppColors.textPrimary(context),
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: AppColors.textPrimary(context)),
                               ),
                               const SizedBox(height: 8),
                               Container(
@@ -252,12 +236,7 @@ class _WaifuProjectCardState extends State<WaifuProjectCard> {
                                 const SizedBox(height: 6),
                                 Text(
                                   'LATEST',
-                                  style: TextStyle(
-                                    color: chaos,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                    letterSpacing: 1.4,
-                                  ),
+                                  style: TextStyle(color: chaos, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.4),
                                 ),
                               ],
                             ],

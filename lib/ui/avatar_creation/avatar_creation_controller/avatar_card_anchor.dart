@@ -24,13 +24,8 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
 class AvatarCardAnchor {
-  AvatarCardAnchor({
-    required this.ensureCardSaved,
-    required this.repository,
-    required this.isDisposed,
-    required this.notify,
-    CharacterCard? card,
-  }) : _card = card;
+  AvatarCardAnchor({required this.ensureCardSaved, required this.repository, required this.isDisposed, required this.notify, CharacterCard? card})
+    : _card = card;
 
   final Future<CharacterCard?> Function() ensureCardSaved;
   final CharacterRepository repository;

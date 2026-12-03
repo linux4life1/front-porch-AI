@@ -38,12 +38,11 @@ FrontPorchExtensions cloneFrontPorchTier(FrontPorchExtensions? src, {required bo
   return ext;
 }
 
-FrontPorchExtensions? joiningMemberFrontPorch(FrontPorchExtensions? ext) =>
-    ext == null || ext.afterglowEnabled ? ext : ext.copyWith(afterglowEnabled: true);
+FrontPorchExtensions? joiningMemberFrontPorch(FrontPorchExtensions? ext) => ext == null || ext.afterglowEnabled ? ext : ext.copyWith(afterglowEnabled: true);
 
 String? encodeMemberFrontPorch(FrontPorchExtensions? ext) => ext == null ? null : jsonEncode(ext.toJson());
 
-Set<String> presentSceneNames({
-  Iterable<CharacterCard> members = const [],
-  Iterable<CharacterCard> guests = const [],
-}) => {for (final c in members) c.name.trim().toLowerCase(), for (final g in guests) g.name.trim().toLowerCase()};
+Set<String> presentSceneNames({Iterable<CharacterCard> members = const [], Iterable<CharacterCard> guests = const []}) => {
+  for (final c in members) c.name.trim().toLowerCase(),
+  for (final g in guests) g.name.trim().toLowerCase(),
+};

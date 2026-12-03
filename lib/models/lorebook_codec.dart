@@ -133,6 +133,4 @@ Lorebook _decodeRisu(Map<String, dynamic> json) {
 
 int? _asInt(dynamic v) => v is int ? v : (v is num ? v.toInt() : null);
 
-List<String> _strings(dynamic v) => v is List
-    ? v.where((x) => x != null).map((x) => x.toString().trim()).where((s) => s.isNotEmpty).toList()
-    : <String>[];
+List<String> _strings(dynamic v) => v is List ? v.where((x) => x != null).map((x) => x.toString().trim()).where((s) => s.isNotEmpty).toList() : <String>[];

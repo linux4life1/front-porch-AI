@@ -155,11 +155,7 @@ List<Map<String, dynamic>> worldLoreBatchToolSchema() {
         'parameters': {
           'type': 'object',
           'properties': {
-            'entries': {
-              'type': 'array',
-              'description': 'One object per signed card, same names.',
-              'items': _loreEntryItem,
-            },
+            'entries': {'type': 'array', 'description': 'One object per signed card, same names.', 'items': _loreEntryItem},
           },
           'required': ['entries'],
         },

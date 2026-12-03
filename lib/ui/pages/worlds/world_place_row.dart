@@ -70,10 +70,7 @@ class WorldPlaceRow extends StatelessWidget {
       place.description.isEmpty ? 'No description' : place.description,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 12.5,
-        color: place.description.isEmpty ? AppColors.textTertiary(context) : AppColors.textSecondary(context),
-      ),
+      style: TextStyle(fontSize: 12.5, color: place.description.isEmpty ? AppColors.textTertiary(context) : AppColors.textSecondary(context)),
     );
 
     return InkWell(
@@ -212,13 +209,7 @@ class WorldPlaceRow extends StatelessWidget {
         color: active ? AppColors.formAccentOf(context).withValues(alpha: 0.10) : AppColors.surfaceContainerOf(context),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10.5,
-          color: active ? AppColors.formAccentOf(context) : AppColors.textTertiary(context),
-        ),
-      ),
+      child: Text(label, style: TextStyle(fontSize: 10.5, color: active ? AppColors.formAccentOf(context) : AppColors.textTertiary(context))),
     );
   }
 }

@@ -39,10 +39,7 @@ class EditGroupCast {
     chat: chat,
   );
 
-  GroupRosterEditor get editor => GroupRosterEditor(
-    db: liveDatabase(context()),
-    groupsDir: Provider.of<StorageService>(context(), listen: false).groupsDir,
-  );
+  GroupRosterEditor get editor => GroupRosterEditor(db: liveDatabase(context()), groupsDir: Provider.of<StorageService>(context(), listen: false).groupsDir);
 
   void _say(String text) {
     if (!context().mounted) return;

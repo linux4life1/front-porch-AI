@@ -32,15 +32,7 @@ class KoboldPlacement {
 }
 
 class KoboldFitView {
-  const KoboldFitView({
-    required this.load,
-    required this.segments,
-    required this.kind,
-    required this.title,
-    required this.text,
-    this.fix,
-    this.batchHint,
-  });
+  const KoboldFitView({required this.load, required this.segments, required this.kind, required this.title, required this.text, this.fix, this.batchHint});
 
   final KoboldLoad load;
   final List<KoboldBarSegment> segments;
@@ -55,9 +47,7 @@ class KoboldFitView {
   String? get batchHintText {
     final h = batchHint;
     if (h == null || kind == KoboldFitKind.fits) return null;
-    return h.what.endsWith('room')
-        ? 'A batch of ${h.batch} would give ${h.what}.'
-        : 'A batch of ${h.batch} frees ${_gb(h.freedMb)} GB: ${h.what}.';
+    return h.what.endsWith('room') ? 'A batch of ${h.batch} would give ${h.what}.' : 'A batch of ${h.batch} frees ${_gb(h.freedMb)} GB: ${h.what}.';
   }
 }
 
@@ -150,9 +140,7 @@ String _offCardSentence(KoboldLoad l) {
 
 ({int batch, int freedMb, String what})? _freedHint(KoboldFit fit, KoboldLoad load) {
   if (fit.batchSize <= 512) return null;
-  final freed =
-      load.computeMb -
-      fit.copyWith(batchSize: 512).load(gpuLayers: load.gpuLayers, moeCpuBlocks: load.moeCpuBlocks).computeMb;
+  final freed = load.computeMb - fit.copyWith(batchSize: 512).load(gpuLayers: load.gpuLayers, moeCpuBlocks: load.moeCpuBlocks).computeMb;
   if (freed <= 0) return null;
   return (batch: 512, freedMb: freed, what: '${_gb(freed)} GB more room');
 }
@@ -161,9 +149,7 @@ String _offCardSentence(KoboldLoad l) {
   if (fit.batchSize <= 512 || load.allOnCard) return null;
   final small = fit.copyWith(batchSize: 512).mostThatFits(budget);
   final freed = load.computeMb - small.computeMb;
-  final more = small.gpuLayers > load.gpuLayers
-      ? small.gpuLayers - load.gpuLayers
-      : small.expertBlocksOnCard - load.expertBlocksOnCard;
+  final more = small.gpuLayers > load.gpuLayers ? small.gpuLayers - load.gpuLayers : small.expertBlocksOnCard - load.expertBlocksOnCard;
   if (more <= 0 || freed <= 0) return null;
   final what = small.gpuLayers > load.gpuLayers
       ? (more == 1 ? 'one more layer fits' : '$more more layers fit')
@@ -196,39 +182,17 @@ List<KoboldBarSegment> _segments(KoboldFit fit, KoboldLoad l, KoboldPlacement pl
         '$experts · ${_gb(l.expertsMb)} GB '
             '(${l.expertBlocksOnCard} of ${l.expertBlocks} layers)',
       ),
-    KoboldBarSegment(
-      KoboldBarPart.cache,
-      l.cacheMb,
-      _gb(l.cacheMb),
-      'Chat memory, ${fit.contextSize ~/ 1024}k tokens · ${_gb(l.cacheMb)} GB',
-    ),
-    KoboldBarSegment(
-      KoboldBarPart.working,
-      l.computeMb,
-      'Working ${_gb(l.computeMb)}',
-      'Working space for a batch · ${_gb(l.computeMb)} GB',
-    ),
-    KoboldBarSegment(
-      KoboldBarPart.engine,
-      l.overheadMb,
-      _gb(l.overheadMb),
-      'KoboldCpp itself · ${_gb(l.overheadMb)} GB',
-    ),
+    KoboldBarSegment(KoboldBarPart.cache, l.cacheMb, _gb(l.cacheMb), 'Chat memory, ${fit.contextSize ~/ 1024}k tokens · ${_gb(l.cacheMb)} GB'),
+    KoboldBarSegment(KoboldBarPart.working, l.computeMb, 'Working ${_gb(l.computeMb)}', 'Working space for a batch · ${_gb(l.computeMb)} GB'),
+    KoboldBarSegment(KoboldBarPart.engine, l.overheadMb, _gb(l.overheadMb), 'KoboldCpp itself · ${_gb(l.overheadMb)} GB'),
     if (overMb > 0)
       KoboldBarSegment(KoboldBarPart.over, overMb, 'Over by ${_gb(overMb)}', 'Over the free memory · ${_gb(overMb)} GB')
     else
-      KoboldBarSegment(
-        KoboldBarPart.unused,
-        unused,
-        '',
-        'Unused · ${_gb(unused)} GB${_unusedWhy(l, placement, paddingMb)}',
-      ),
+      KoboldBarSegment(KoboldBarPart.unused, unused, '', 'Unused · ${_gb(unused)} GB${_unusedWhy(l, placement, paddingMb)}'),
   ];
 }
 
 String _unusedWhy(KoboldLoad l, KoboldPlacement placement, int paddingMb) {
   if (l.allOnCard || placement.manual) return '';
-  return koboldPaddingIsGreedy(paddingMb)
-      ? ' (too little for another layer)'
-      : ' (KoboldCpp keeps ${_gb(paddingMb)} GB spare)';
+  return koboldPaddingIsGreedy(paddingMb) ? ' (too little for another layer)' : ' (KoboldCpp keeps ${_gb(paddingMb)} GB spare)';
 }

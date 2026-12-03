@@ -35,8 +35,7 @@ class SettingsReasoning {
     return ReasoningSupportResolver.instance.peek(path) == null ? '' : path;
   }
 
-  bool get usesTemplateResolve =>
-      _llm.activeBackend == BackendType.omlx || isLocalRemoteUrl(_storage.backendSettings.remoteApiUrl);
+  bool get usesTemplateResolve => _llm.activeBackend == BackendType.omlx || isLocalRemoteUrl(_storage.backendSettings.remoteApiUrl);
 
   ThinkingSupport? get _localThinkingSupport {
     if (_llm.isLocal) {
@@ -61,17 +60,9 @@ class SettingsReasoning {
   Future<void> resolveTemplate(String name) {
     final key = _storage.backendSettings.remoteApiKey;
     if (_llm.activeBackend == BackendType.omlx) {
-      return ReasoningSupportResolver.instance.resolveOmlx(
-        apiUrl: 'http://localhost:8000/v1',
-        modelName: name,
-        apiKey: key,
-      );
+      return ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: name, apiKey: key);
     }
-    return ReasoningSupportResolver.instance.resolveLmStudio(
-      apiUrl: _storage.backendSettings.remoteApiUrl,
-      modelName: name,
-      apiKey: key,
-    );
+    return ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: _storage.backendSettings.remoteApiUrl, modelName: name, apiKey: key);
   }
 
   Future<void> ensureResolved() async {

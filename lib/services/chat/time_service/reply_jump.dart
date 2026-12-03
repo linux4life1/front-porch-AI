@@ -38,10 +38,7 @@ class ReplyJump {
   static ReplyJump? read(String judged, String recent) {
     final days = _judgedInt(judged, 'days_elapsed');
     if (days > 0 && _daysNamed.hasMatch(recent)) {
-      return ReplyJump._(
-        minutes: days.clamp(1, 365) * kLongSkipMinutes,
-        landsAt: judgedStringField(judged, 'lands_at') ?? '',
-      );
+      return ReplyJump._(minutes: days.clamp(1, 365) * kLongSkipMinutes, landsAt: judgedStringField(judged, 'lands_at') ?? '');
     }
     final minutes = _judgedInt(judged, 'hours_elapsed').clamp(0, 23) * 60;
     if (minutes > StoryClock.maxMinutesPerTurn && _hoursNamed.hasMatch(stripQuotedSpeech(recent))) {

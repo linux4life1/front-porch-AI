@@ -55,8 +55,7 @@ class KoboldPresetSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<StorageService>(
       builder: (context, storage, _) {
-        final isPresetActive =
-            storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
+        final isPresetActive = storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -107,10 +106,7 @@ class KoboldPresetSection extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerOf(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
                       child: hardware.isDetecting
                           ? const Center(child: CircularProgressIndicator())
                           : hardware.hardwareInfo == null
@@ -125,8 +121,7 @@ class KoboldPresetSection extends StatelessWidget {
                                 HardwareInfoRow(label: 'GPU', value: hardware.hardwareInfo!.gpuName),
                                 HardwareInfoRow(
                                   label: 'VRAM',
-                                  value:
-                                      '${hardware.hardwareInfo!.vramMb} MB${hardware.hardwareInfo!.isSharedMemory ? ' (Shared)' : ''}',
+                                  value: '${hardware.hardwareInfo!.vramMb} MB${hardware.hardwareInfo!.isSharedMemory ? ' (Shared)' : ''}',
                                 ),
                               ],
                             ),
@@ -163,18 +158,13 @@ class KoboldPresetSection extends StatelessWidget {
                     ),
                     ValueListenableBuilder<TextEditingValue>(
                       valueListenable: contextSizeController,
-                      builder: (context, value, _) => ContextSizeWarnings(
-                        contextSize: int.tryParse(value.text),
-                        maxOutput: storage.generationSettings.maxLength,
-                      ),
+                      builder: (context, value, _) =>
+                          ContextSizeWarnings(contextSize: int.tryParse(value.text), maxOutput: storage.generationSettings.maxLength),
                     ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
-                        Text(
-                          'KV Quantization:',
-                          style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
-                        ),
+                        Text('KV Quantization:', style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
                         const SizedBox(width: 12),
                         Expanded(
                           child: KvQuantPicker(

@@ -29,12 +29,7 @@ import 'package:front_porch_ai/ui/widgets/hf_model_card.dart';
 import 'package:front_porch_ai/ui/widgets/hf_readme_dialog.dart';
 
 class ModelManagerSearchTab extends StatelessWidget {
-  const ModelManagerSearchTab({
-    super.key,
-    required this.controller,
-    required this.modelManager,
-    required this.availableVram,
-  });
+  const ModelManagerSearchTab({super.key, required this.controller, required this.modelManager, required this.availableVram});
 
   final ModelSearchController controller;
   final ModelManager modelManager;
@@ -72,9 +67,7 @@ class ModelManagerSearchTab extends StatelessWidget {
                         color: AppColors.surfaceContainerOf(context),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: controller.focusNode.hasFocus
-                              ? AppColors.porchAmberOf(context)
-                              : AppColors.borderOf(context).withValues(alpha: 0.4),
+                          color: controller.focusNode.hasFocus ? AppColors.porchAmberOf(context) : AppColors.borderOf(context).withValues(alpha: 0.4),
                         ),
                       ),
                       child: TextField(
@@ -142,10 +135,7 @@ class ModelManagerSearchTab extends StatelessWidget {
                   ),
                 )
               : controller.results.isEmpty
-              ? const ModelManagerEmptyState(
-                  title: 'Search for models',
-                  subtitle: 'Enter a model name or architecture to search HuggingFace',
-                )
+              ? const ModelManagerEmptyState(title: 'Search for models', subtitle: 'Enter a model name or architecture to search HuggingFace')
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: controller.results.length,
@@ -159,8 +149,7 @@ class ModelManagerSearchTab extends StatelessWidget {
                       contextSize: contextSize,
                       onDownload: (file) => _onDownload(context, HfQuant.group([file]).single),
                       onDownloadQuant: (quant) => _onDownload(context, quant),
-                      onShowModelCard: (repoId) =>
-                          showHfReadme(context, repoId: repoId, load: modelManager.fetchModelCard),
+                      onShowModelCard: (repoId) => showHfReadme(context, repoId: repoId, load: modelManager.fetchModelCard),
                       downloadingFiles: downloadingFiles,
                       downloadedFiles: downloadedFiles,
                       progressTicks: modelManager.downloadManager,

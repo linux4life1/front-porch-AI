@@ -53,33 +53,21 @@ class WorldScoutRun {
 
   final int partsCut;
 
-  WorldScoutRun copyWith({
-    List<WorldProposedCard>? cards,
-    List<WorldProposedPlace>? places,
-    bool? revised,
-    List<String>? auditNotes,
-    List<String>? notes,
-  }) => WorldScoutRun(
-    cards: cards ?? this.cards,
-    places: places ?? this.places,
-    failure: failure,
-    parts: parts,
-    partsCut: partsCut,
-    revised: revised ?? this.revised,
-    auditNotes: auditNotes ?? this.auditNotes,
-    notes: notes ?? this.notes,
-  );
+  WorldScoutRun copyWith({List<WorldProposedCard>? cards, List<WorldProposedPlace>? places, bool? revised, List<String>? auditNotes, List<String>? notes}) =>
+      WorldScoutRun(
+        cards: cards ?? this.cards,
+        places: places ?? this.places,
+        failure: failure,
+        parts: parts,
+        partsCut: partsCut,
+        revised: revised ?? this.revised,
+        auditNotes: auditNotes ?? this.auditNotes,
+        notes: notes ?? this.notes,
+      );
 }
 
 class WorldScoutRunner {
-  WorldScoutRunner({
-    required this.llm,
-    required this.budget,
-    this.depth = kWorldWikiDepthDefault,
-    this.moment = '',
-    this.onProgress,
-    this.isAborted,
-  });
+  WorldScoutRunner({required this.llm, required this.budget, this.depth = kWorldWikiDepthDefault, this.moment = '', this.onProgress, this.isAborted});
 
   final LLMService llm;
   final WorldWikiBudget budget;
@@ -104,12 +92,7 @@ class WorldScoutRunner {
 
   bool get keepUnsourced => mode?.allowsUnsourced ?? false;
 
-  Future<WorldScoutRun> run({
-    required List<String> titles,
-    required Map<String, List<String>> tags,
-    required String worldName,
-    required String premise,
-  }) async {
+  Future<WorldScoutRun> run({required List<String> titles, required Map<String, List<String>> tags, required String worldName, required String premise}) async {
     if (titles.isEmpty) return const WorldScoutRun();
     final lines = worldScoutIndexLines(titles, tags);
     final queue = splitWorldScoutIndex(
@@ -131,9 +114,7 @@ class WorldScoutRunner {
     final preAsked = <List<String>, ({LlmToolResponse? resp, Object? error})>{};
     if (concurrency > 1 && queue.length > 1) {
       final first = List<List<String>>.from(queue);
-      onProgress?.call(
-        worldProgressScoutPartsOut(first.length, (first.fold<int>(0, (n, p) => n + p.length) / first.length).round()),
-      );
+      onProgress?.call(worldProgressScoutPartsOut(first.length, (first.fold<int>(0, (n, p) => n + p.length) / first.length).round()));
       final answers = await forEachLimited(first, concurrency, (i, part) async {
         final prompt = scoutPrompt(part, worldName: worldName, premise: premise, index: i + 1, total: first.length);
         try {
@@ -143,12 +124,7 @@ class WorldScoutRunner {
               worldProgressScoutPartDone(
                 i + 1,
                 first.length,
-                parseWorldScoutToolCalls(
-                  resp.calls,
-                  catalog: titles,
-                  max: cardTarget,
-                  keepUnsourced: keepUnsourced,
-                ).length,
+                parseWorldScoutToolCalls(resp.calls, catalog: titles, max: cardTarget, keepUnsourced: keepUnsourced).length,
                 parseWorldScoutPlaces(resp.calls).length,
               ),
             );
@@ -179,13 +155,7 @@ class WorldScoutRunner {
         resp = pre != null ? pre.resp : await _askPart(prompt);
       } catch (e) {
         debugPrint('[World] scout tools miss ($e)');
-        return WorldScoutRun(
-          cards: cards,
-          places: places,
-          failure: cards.isEmpty ? worldScoutTransportCopy(e) : null,
-          parts: asked,
-          partsCut: cut,
-        );
+        return WorldScoutRun(cards: cards, places: places, failure: cards.isEmpty ? worldScoutTransportCopy(e) : null, parts: asked, partsCut: cut);
       }
       final got = resp == null
           ? const <WorldProposedCard>[]
@@ -257,13 +227,7 @@ class WorldScoutRunner {
     if (cards.isEmpty) {
       failure = lengthCuts > 0 ? worldScoutCutCopy(contextTokens: budget.contextTokens, parts: asked) : firstFailure;
     }
-    final first = WorldScoutRun(
-      cards: liftPlaceHubCards(cards, places),
-      places: places,
-      failure: failure,
-      parts: asked,
-      partsCut: cut,
-    );
+    final first = WorldScoutRun(cards: liftPlaceHubCards(cards, places), places: places, failure: failure, parts: asked, partsCut: cut);
     if (cards.isEmpty || (isAborted?.call() ?? false)) return first;
     final tagged = tags.values.any((t) => t.isNotEmpty);
     var run = first;
@@ -331,13 +295,7 @@ class WorldScoutRunner {
     return resp;
   }
 
-  String scoutPrompt(
-    List<String> part, {
-    required String worldName,
-    required String premise,
-    int index = 1,
-    required int total,
-  }) {
+  String scoutPrompt(List<String> part, {required String worldName, required String premise, int index = 1, required int total}) {
     final partNote = total > 1
         ? ' (part $index of $total — the parts are merged after; propose '
               'the cards these titles support)'

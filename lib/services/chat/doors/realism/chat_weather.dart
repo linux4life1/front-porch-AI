@@ -45,12 +45,7 @@ class ChatWeather {
     }
     final seed = _sessionId;
     if (seed == null) return null;
-    return WeatherEngine.weatherFor(
-      sessionSeed: seed,
-      dayCount: _timeService.dayCount,
-      date: _timeService.clock,
-      biomeAtDay: _biomeAtDay,
-    );
+    return WeatherEngine.weatherFor(sessionSeed: seed, dayCount: _timeService.dayCount, date: _timeService.clock, biomeAtDay: _biomeAtDay);
   }
 
   DailyWeather? get upcomingWeather {

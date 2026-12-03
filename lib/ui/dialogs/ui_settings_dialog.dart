@@ -94,9 +94,7 @@ class _UiSettingsDialogState extends State<UiSettingsDialog> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    _characterNotifier.value != null
-                        ? '${_characterNotifier.value!.name} - UI Settings'
-                        : 'UI Settings',
+                    _characterNotifier.value != null ? '${_characterNotifier.value!.name} - UI Settings' : 'UI Settings',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                   ),
                   IconButton(
@@ -257,12 +255,7 @@ class _UiSettingsDialogState extends State<UiSettingsDialog> {
     );
   }
 
-  Color _themeAwareColor({
-    required ChatService chatService,
-    required Color? themeColor,
-    required Color globalColor,
-    required Color? charColor,
-  }) {
+  Color _themeAwareColor({required ChatService chatService, required Color? themeColor, required Color globalColor, required Color? charColor}) {
     final overrides = _themeOf(chatService);
     if (overrides.hasTheme && themeColor != null) return themeColor;
     return charColor ?? globalColor;
@@ -288,13 +281,9 @@ class _UiSettingsDialogState extends State<UiSettingsDialog> {
     }
   }
 
-  Future<void> _updateAvatarLocked(BuildContext context, bool locked) =>
-      _updateCharacterExtension(context, (e) => e.copyWith(avatarLocked: locked));
+  Future<void> _updateAvatarLocked(BuildContext context, bool locked) => _updateCharacterExtension(context, (e) => e.copyWith(avatarLocked: locked));
 
-  Future<void> _updateCharacterExtension(
-    BuildContext context,
-    FrontPorchExtensions Function(FrontPorchExtensions) mutate,
-  ) async {
+  Future<void> _updateCharacterExtension(BuildContext context, FrontPorchExtensions Function(FrontPorchExtensions) mutate) async {
     final character = _characterNotifier.value;
     if (character == null) return;
     final chat = Provider.of<ChatService>(context, listen: false);

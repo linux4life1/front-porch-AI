@@ -40,11 +40,7 @@ class SherpaPiperEngine {
   static Future<bool> ensureVoice(String root, String voiceKey, {void Function(double fraction)? onProgress}) async {
     if (isModelPresent(root, voiceKey)) return true;
     try {
-      await ModelFetch.fetchAndExtractTarBz2(
-        '$_bundleBase/vits-piper-$voiceKey.tar.bz2',
-        modelDir(root, voiceKey),
-        onProgress: onProgress,
-      );
+      await ModelFetch.fetchAndExtractTarBz2('$_bundleBase/vits-piper-$voiceKey.tar.bz2', modelDir(root, voiceKey), onProgress: onProgress);
       return isModelPresent(root, voiceKey);
     } on HttpException catch (e) {
       if (e.message.startsWith('HTTP 404')) {
@@ -60,13 +56,7 @@ class SherpaPiperEngine {
   String? _loadedVoice;
   Future<void> _jobChain = Future.value();
 
-  Future<File> generate({
-    required String root,
-    required String voiceKey,
-    required String text,
-    required double speed,
-    required String outputPath,
-  }) {
+  Future<File> generate({required String root, required String voiceKey, required String text, required double speed, required String outputPath}) {
     final result = _jobChain.then((_) async {
       if (_worker == null || _loadedVoice != voiceKey) {
         shutdown();

@@ -28,11 +28,7 @@ const int needsWearStopsAt = 1;
 
 const int needsRestedLevel = 75;
 
-Map<String, int> restedBars({
-  required Map<String, int> current,
-  required Map<String, int> everyday,
-  required List<String> on,
-}) {
+Map<String, int> restedBars({required Map<String, int> current, required Map<String, int> everyday, required List<String> on}) {
   final next = Map<String, int>.from(current);
   for (final need in const ['energy', 'bladder']) {
     final now = next[need];
@@ -86,12 +82,7 @@ class NeedsWear {
   bool get isEmpty => points.values.every((p) => p == 0);
 }
 
-NeedsWear needsWearForSpan({
-  required int minutes,
-  required BodyPace pace,
-  required Iterable<String> on,
-  Map<String, double> carry = const {},
-}) {
+NeedsWear needsWearForSpan({required int minutes, required BodyPace pace, required Iterable<String> on, Map<String, double> carry = const {}}) {
   final points = <String, int>{};
   final nextCarry = Map<String, double>.from(carry);
   if (minutes <= 0) return NeedsWear(points: points, carry: nextCarry);

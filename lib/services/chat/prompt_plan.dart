@@ -29,27 +29,13 @@ class PromptSection {
 
   String text;
 
-  PromptSection({
-    required this.id,
-    required this.text,
-    this.label = '',
-    this.inSystem = false,
-    this.rendered = true,
-    this.counted = true,
-  });
+  PromptSection({required this.id, required this.text, this.label = '', this.inSystem = false, this.rendered = true, this.counted = true});
 }
 
 class PromptPlan {
   final List<PromptSection> _sections = [];
 
-  PromptSection add({
-    required String id,
-    required String text,
-    String label = '',
-    bool inSystem = false,
-    bool rendered = true,
-    bool counted = true,
-  }) {
+  PromptSection add({required String id, required String text, String label = '', bool inSystem = false, bool rendered = true, bool counted = true}) {
     if (_sections.any((s) => s.id == id)) {
       throw StateError('duplicate prompt section id: $id');
     }

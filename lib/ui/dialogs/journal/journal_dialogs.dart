@@ -49,11 +49,7 @@ Future<bool?> showRetireMemoryDialog(BuildContext context, String content) {
   );
 }
 
-Future<int?> showJournalReceiptsDialog(
-  BuildContext context, {
-  required List<JournalReceiptEntry> entries,
-  required bool canJump,
-}) {
+Future<int?> showJournalReceiptsDialog(BuildContext context, {required List<JournalReceiptEntry> entries, required bool canJump}) {
   return showDialog<int>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -63,10 +59,7 @@ Future<int?> showJournalReceiptsDialog(
       content: SizedBox(
         width: 420,
         child: entries.isEmpty
-            ? Text(
-                'The cited messages are no longer in this chat.',
-                style: TextStyle(fontSize: 12, color: AppColors.textTertiary(ctx)),
-              )
+            ? Text('The cited messages are no longer in this chat.', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(ctx)))
             : SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,11 +69,7 @@ Future<int?> showJournalReceiptsDialog(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Text(
                           'Tap a line to go to it in the chat.',
-                          style: TextStyle(
-                            fontSize: 10.5,
-                            fontStyle: FontStyle.italic,
-                            color: AppColors.textTertiary(ctx),
-                          ),
+                          style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(ctx)),
                         ),
                       ),
                     for (final entry in entries)

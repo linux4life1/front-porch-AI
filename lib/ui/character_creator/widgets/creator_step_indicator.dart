@@ -38,12 +38,7 @@ class CreatorStepIndicator extends StatelessWidget {
       for (var i = 0; i < labels.length; i++)
         SizedBox(
           width: _wide.contains(labels[i]) ? 60 : 52,
-          child: _StepDot(
-            number: i + 1,
-            label: labels[i],
-            current: i == current,
-            done: i != current && (isDone?.call(i) ?? i < current),
-          ),
+          child: _StepDot(number: i + 1, label: labels[i], current: i == current, done: i != current && (isDone?.call(i) ?? i < current)),
         ),
     ],
   );

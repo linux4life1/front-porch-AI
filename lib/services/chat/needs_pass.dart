@@ -63,8 +63,7 @@ class NeedsPass {
 
   bool get _needsActive =>
       _realismEnabled &&
-      (_activeGroup == null && _needsSimEnabled ||
-          _activeGroup != null && _scope.groups.needsOnFor(_scope.groups.currentSpeakerId())) &&
+      (_activeGroup == null && _needsSimEnabled || _activeGroup != null && _scope.groups.needsOnFor(_scope.groups.currentSpeakerId())) &&
       _scope.realismSettings().needsSimDefault;
 
   bool activeFor(String? id) {
@@ -73,9 +72,7 @@ class NeedsPass {
     return realism && _scope.groups.needsOnFor(id) && _scope.realismSettings().needsSimDefault;
   }
 
-  bool get _anyBodyActive => _activeGroup == null
-      ? _needsActive
-      : _groupCharacters.any((c) => !c.isLite && activeFor(_getCharacterIdFromCard(c)));
+  bool get _anyBodyActive => _activeGroup == null ? _needsActive : _groupCharacters.any((c) => !c.isLite && activeFor(_getCharacterIdFromCard(c)));
 
   bool seedNeedsSim(bool? cardChoice) => cardChoice ?? chatRealism();
 
@@ -113,9 +110,7 @@ class NeedsPass {
     if (!_anyBodyActive || !_clockRunning) return;
     if (!_timeService.bodyBeatLivedOwed) return;
     final minutes = _timeService.takeBodyWearMinutes();
-    final beat = _activeGroup == null
-        ? _wear.host(minutes, offScreen: true, lived: true)
-        : _wear.group(minutes, offScreen: true, lived: true);
+    final beat = _activeGroup == null ? _wear.host(minutes, offScreen: true, lived: true) : _wear.group(minutes, offScreen: true, lived: true);
     _pendingRealismMetadata ??= {};
     final pending = _pendingRealismMetadata!;
     pending[kLongSkipMinutesMeta] = minutes;
@@ -149,9 +144,7 @@ class NeedsPass {
       if (slot == null) target.activeMetadata = meta;
     }
     _pendingRealismMetadata ??= {};
-    final wear = Map<String, int>.from(
-      (_pendingRealismMetadata!['needs_time_wear'] as Map?)?.cast<String, int>() ?? const <String, int>{},
-    );
+    final wear = Map<String, int>.from((_pendingRealismMetadata!['needs_time_wear'] as Map?)?.cast<String, int>() ?? const <String, int>{});
     for (final e in beat.speakerTaken.entries) {
       wear[e.key] = (wear[e.key] ?? 0) - e.value;
     }
@@ -180,15 +173,11 @@ class NeedsPass {
     if (!_needsActive || _messages.isEmpty) return;
     var preVec = _coerceNeedsVector(_messages.last.activeMetadata?['needs_pre_turn_vector']);
     if (preVec.isEmpty) {
-      preVec = _coerceNeedsVector(
-        (_messages.last.activeMetadata?['realism_state'] as Map<String, dynamic>?)?['needs']?['vector'],
-      );
+      preVec = _coerceNeedsVector((_messages.last.activeMetadata?['realism_state'] as Map<String, dynamic>?)?['needs']?['vector']);
     }
     if (preVec.isEmpty) return;
     final needsDeltas = _needsSimulation.computeNeedsDeltasWithReasons(preVec);
-    final senderCard = _activeGroup != null
-        ? resolveGroupSpeakerForMessage(_groupCharacters, _messages.last) ?? _activeCharacter
-        : _activeCharacter;
+    final senderCard = _activeGroup != null ? resolveGroupSpeakerForMessage(_groupCharacters, _messages.last) ?? _activeCharacter : _activeCharacter;
     needsDeltas.removeWhere((key, _) => !visibleNeedsFor({key: 1}, senderCard).containsKey(key));
     final wear = _pendingRealismMetadata?['needs_time_wear'];
     final passed = _timeService.bodyTimeLabel;

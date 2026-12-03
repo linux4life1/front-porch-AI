@@ -116,9 +116,7 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
         setState(() {
           _busy = false;
           if (e.code == 'two_factor_required') {
-            _error = _twoFactorRequired
-                ? 'That code didn’t match. Try again.'
-                : 'Enter the 6-digit code from your authenticator app.';
+            _error = _twoFactorRequired ? 'That code didn’t match. Try again.' : 'Enter the 6-digit code from your authenticator app.';
             _twoFactorRequired = true;
           } else {
             _error = _mapError(e.code);
@@ -170,7 +168,9 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
               if (!email.contains('@')) return;
               try {
                 await BackporchApi().forgotPassword(email);
-              } catch (_) { /* no-op */ }
+              } catch (_) {
+                /* no-op */
+              }
               if (ctx.mounted) Navigator.pop(ctx, true);
             },
             child: const Text('Email me a link'),
@@ -238,26 +238,12 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
                 _modeToggle(),
                 const SizedBox(height: 20),
                 _field('Email', _email, hint: 'you@example.com'),
-                if (_isSignup) ...[
-                  const SizedBox(height: 12),
-                  _field('Display name', _displayName, hint: 'How others see you'),
-                ],
+                if (_isSignup) ...[const SizedBox(height: 12), _field('Display name', _displayName, hint: 'How others see you')],
                 const SizedBox(height: 12),
-                _field(
-                  'Password',
-                  _password,
-                  hint: _isSignup ? 'At least 8 characters' : 'Your password',
-                  obscure: true,
-                ),
-                if (_twoFactorRequired && !_isSignup) ...[
-                  const SizedBox(height: 12),
-                  _field('Authenticator code', _totp, hint: '123456'),
-                ],
+                _field('Password', _password, hint: _isSignup ? 'At least 8 characters' : 'Your password', obscure: true),
+                if (_twoFactorRequired && !_isSignup) ...[const SizedBox(height: 12), _field('Authenticator code', _totp, hint: '123456')],
                 if (_isSignup) ...[const SizedBox(height: 12), _dobField()],
-                if (_error != null) ...[
-                  const SizedBox(height: 14),
-                  Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
-                ],
+                if (_error != null) ...[const SizedBox(height: 14), Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
                 const SizedBox(height: 20),
                 StoopAmberButton(
                   label: _isSignup ? 'Create account' : 'Sign in',
@@ -331,17 +317,11 @@ class _RepositoryAuthViewState extends State<RepositoryAuthView> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? stoopAmberSoft(context) : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: selected ? stoopAmberSoft(context) : Colors.transparent, borderRadius: BorderRadius.circular(8)),
           child: Text(
             label,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? stoopAmberText(context) : stoopMute(context),
-              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
-            ),
+            style: TextStyle(color: selected ? stoopAmberText(context) : stoopMute(context), fontWeight: selected ? FontWeight.w600 : FontWeight.normal),
           ),
         ),
       ),

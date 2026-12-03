@@ -157,11 +157,7 @@ class SkinEditRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 2),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: draft.active
-              ? color.withValues(alpha: missingStance ? 0.9 : 0.55)
-              : AppColors.borderOf(context).withValues(alpha: 0.4),
-        ),
+        border: Border.all(color: draft.active ? color.withValues(alpha: missingStance ? 0.9 : 0.55) : AppColors.borderOf(context).withValues(alpha: 0.4)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<WeatherStance?>(
@@ -194,12 +190,7 @@ class SkinEditRow extends StatelessWidget {
                 child: Center(
                   child: Text(
                     stanceLabel(s).toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      letterSpacing: 0.6,
-                      fontWeight: FontWeight.w600,
-                      color: stanceColor(context, s),
-                    ),
+                    style: TextStyle(fontSize: 10.5, letterSpacing: 0.6, fontWeight: FontWeight.w600, color: stanceColor(context, s)),
                   ),
                 ),
               ),

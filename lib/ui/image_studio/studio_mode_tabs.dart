@@ -68,20 +68,10 @@ class StudioModeTabs extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: active ? accent : AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: active ? accent : AppColors.textSecondary(context)),
                 ),
                 const SizedBox(height: 1),
-                Text(
-                  sub,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: active ? accent.withValues(alpha: 0.85) : AppColors.textTertiary(context),
-                  ),
-                ),
+                Text(sub, style: TextStyle(fontSize: 11, color: active ? accent.withValues(alpha: 0.85) : AppColors.textTertiary(context))),
               ],
             ),
           ),

@@ -64,9 +64,7 @@ class GreetingCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: StudioColors.cardOf(context),
         borderRadius: BorderRadius.circular(16),
-        border: writing
-            ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5)
-            : Border.all(color: StudioColors.lineOf(context)),
+        border: writing ? Border.all(color: amber.withValues(alpha: 0.6), width: 1.5) : Border.all(color: StudioColors.lineOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,10 +88,7 @@ class GreetingCard extends StatelessWidget {
             title,
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
           ),
-          if (subtitle != null) ...[
-            const SizedBox(width: 10),
-            Text(subtitle!, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context))),
-          ],
+          if (subtitle != null) ...[const SizedBox(width: 10), Text(subtitle!, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)))],
           if (writing) ...[
             const SizedBox(width: 8),
             Text(
@@ -108,12 +103,7 @@ class GreetingCard extends StatelessWidget {
               icon: Icons.open_in_full,
               tooltip: 'Open $title in the full editor',
               size: 18,
-              onPressed: () => showExpandedEditorDialog(
-                context: context,
-                title: title,
-                controller: box!,
-                hintText: 'Write the greeting...',
-              ),
+              onPressed: () => showExpandedEditorDialog(context: context, title: title, controller: box!, hintText: 'Write the greeting...'),
             ),
           if (onDelete != null && !writing)
             GreetingIconButton(
@@ -159,10 +149,7 @@ class GreetingCard extends StatelessWidget {
     );
     final button = writing
         ? GreetingStopButton(key: const ValueKey('greeting-stop'), onPressed: onStop)
-        : GreetingRegenerateButton(
-            key: ValueKey('greeting-regenerate-$index'),
-            onPressed: locked || box == null ? null : onRegenerate,
-          );
+        : GreetingRegenerateButton(key: ValueKey('greeting-regenerate-$index'), onPressed: locked || box == null ? null : onRegenerate);
     return LayoutBuilder(
       builder: (context, c) {
         if (c.maxWidth < 280 + 10 + 150) {

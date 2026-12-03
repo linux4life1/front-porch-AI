@@ -37,9 +37,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
     final notes = List<String>.from(run.notes);
     final seenCards = {for (final c in cards) c.name.trim().toLowerCase()};
     final seenPlaces = {for (final p in places) p.key};
-    final lineByTitle = {
-      for (final line in worldScoutIndexLines(titles, tags)) worldScoutBareTitle(line.substring(2)).toLowerCase(): line,
-    };
+    final lineByTitle = {for (final line in worldScoutIndexLines(titles, tags)) worldScoutBareTitle(line.substring(2)).toLowerCase(): line};
     for (var round = 1; round <= depth.fillRounds; round++) {
       if (isAborted?.call() ?? false) break;
       if (cards.length >= cardTarget) break;
@@ -55,16 +53,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
       final answers = await forEachLimited(roundGaps, concurrency, (i, gap) async {
         if (isAborted?.call() ?? false) return null;
         onProgress?.call(worldProgressFill(_gapLabel(gap), round, depth.fillRounds, gap.candidates.length));
-        return _askGap(
-          gap,
-          cards: cards,
-          places: places,
-          lineByTitle: lineByTitle,
-          titles: titles,
-          worldName: worldName,
-          premise: premise,
-          room: room,
-        );
+        return _askGap(gap, cards: cards, places: places, lineByTitle: lineByTitle, titles: titles, worldName: worldName, premise: premise, room: room);
       });
       for (var g = 0; g < roundGaps.length; g++) {
         final gap = roundGaps[g];
@@ -83,15 +72,7 @@ extension WorldScoutFillLoop on WorldScoutRunner {
           if (!seenCards.add(c.name.trim().toLowerCase())) continue;
           cards.add(
             gap.place != null && c.place.trim().isEmpty
-                ? WorldProposedCard(
-                    name: c.name,
-                    keys: c.keys,
-                    role: c.role,
-                    sourceTitles: c.sourceTitles,
-                    group: c.group,
-                    kind: c.kind,
-                    place: gap.place!,
-                  )
+                ? WorldProposedCard(name: c.name, keys: c.keys, role: c.role, sourceTitles: c.sourceTitles, group: c.group, kind: c.kind, place: gap.place!)
                 : c,
           );
           got++;
@@ -177,9 +158,6 @@ extension WorldScoutFillLoop on WorldScoutRunner {
       timeout: callTimeout,
     );
     if (resp == null) return null;
-    return (
-      cards: parseWorldScoutToolCalls(resp.calls, catalog: titles, max: room, keepUnsourced: keepUnsourced),
-      places: parseWorldScoutPlaces(resp.calls),
-    );
+    return (cards: parseWorldScoutToolCalls(resp.calls, catalog: titles, max: room, keepUnsourced: keepUnsourced), places: parseWorldScoutPlaces(resp.calls));
   }
 }

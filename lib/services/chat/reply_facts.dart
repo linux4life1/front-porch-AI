@@ -16,13 +16,7 @@ import 'package:front_porch_ai/services/chat/realism_scope.dart';
 import 'package:front_porch_ai/services/chat/reply_facts_eval.dart';
 
 class ReplyFacts {
-  ReplyFacts(
-    this._scope,
-    this._ledger, {
-    required this.afterglowActive,
-    required this.storyDayCount,
-    required this.buildEval,
-  });
+  ReplyFacts(this._scope, this._ledger, {required this.afterglowActive, required this.storyDayCount, required this.buildEval});
 
   final RealismScope _scope;
   final PocketsLedger _ledger;

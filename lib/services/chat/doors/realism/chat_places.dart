@@ -51,16 +51,10 @@ class ChatPlaces {
     }
     final session = _g.session;
     try {
-      final refs = session.activeGroup == null
-          ? (session.activeCharacter?.worldNames ?? const <String>[])
-          : const <String>[];
+      final refs = session.activeGroup == null ? (session.activeCharacter?.worldNames ?? const <String>[]) : const <String>[];
       final loreRefs = session.activeGroup == null ? session.activeCharacter?.loreWorldNames : null;
       if (refs.isNotEmpty || (loreRefs?.isNotEmpty ?? false)) {
-        await _worldRepository.backfillChatWorldsFromCharacter(
-          chatId: sid,
-          characterWorldRefs: refs,
-          characterLoreRefs: loreRefs,
-        );
+        await _worldRepository.backfillChatWorldsFromCharacter(chatId: sid, characterWorldRefs: refs, characterLoreRefs: loreRefs);
       }
       final attached = await _worldRepository.getChatWorldAttachments(sid);
       slots = ChatPlaceSlots(primaryId: attached.primaryId, loreIds: List.unmodifiable(attached.loreIds));
@@ -101,10 +95,7 @@ class ChatPlaces {
       return;
     }
     if (currentPrimary == null) {
-      final partition = partitionLinkedPlaces(
-        worldIds: worldIds,
-        isClimateEnabled: (id) => _worldRepository.climateAuthorFor(id) != null,
-      );
+      final partition = partitionLinkedPlaces(worldIds: worldIds, isClimateEnabled: (id) => _worldRepository.climateAuthorFor(id) != null);
       await setChatPlaceSlots(primaryId: partition.primaryId, loreIds: partition.loreIds);
       return;
     }
@@ -212,11 +203,7 @@ class ChatPlaces {
       return;
     }
     final setting = primaryId == null ? null : _worldRepository.worldById(primaryId!);
-    sceneMoves.mints.pending = ProposedPlace(
-      name: name.trim(),
-      descriptor: descriptor.trim(),
-      settingName: setting?.name ?? '',
-    );
+    sceneMoves.mints.pending = ProposedPlace(name: name.trim(), descriptor: descriptor.trim(), settingName: setting?.name ?? '');
     debugPrint('[Realism:Mint] suggested place pending: $name');
     _g.deps.notify();
   }
@@ -227,11 +214,7 @@ class ChatPlaces {
     if (matches.isEmpty) return null;
     final setting = primaryId == null ? null : _worldRepository.worldById(primaryId!);
     if (setting == null) return matches.first;
-    final reachable = reachablePlaces(
-      setting,
-      _worldRepository.placeWorlds,
-      _worldRepository.worldById,
-    ).map((w) => w.id).toSet();
+    final reachable = reachablePlaces(setting, _worldRepository.placeWorlds, _worldRepository.worldById).map((w) => w.id).toSet();
     return matches.firstWhere((w) => reachable.contains(w.id), orElse: () => matches.first);
   }
 
@@ -260,12 +243,7 @@ class ChatPlaces {
       probe: transport.probe,
       getBackendIdentity: () => transport.backendIdentity,
     );
-    final result = await factory.mint(
-      name: proposal.name,
-      descriptor: proposal.descriptor,
-      setting: setting,
-      sceneGrounding: grounding,
-    );
+    final result = await factory.mint(name: proposal.name, descriptor: proposal.descriptor, setting: setting, sceneGrounding: grounding);
     sceneMoves.mints.resolve();
     if (result.ok && alsoMove && result.world != null) {
       await setChatPlaceSlots(

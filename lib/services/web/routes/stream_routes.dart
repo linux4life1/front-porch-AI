@@ -26,10 +26,7 @@ import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
 class StreamRoutes {
   StreamRoutes(this._deps, Router router) {
-    _wsHandler = webSocketHandler(
-      (WebSocketChannel channel, String? _) => _deps.streamHub!.register(channel),
-      pingInterval: const Duration(seconds: 30),
-    );
+    _wsHandler = webSocketHandler((WebSocketChannel channel, String? _) => _deps.streamHub!.register(channel), pingInterval: const Duration(seconds: 30));
     router.get('/api/ws', _handle);
   }
 

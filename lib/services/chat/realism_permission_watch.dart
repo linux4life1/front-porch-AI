@@ -13,14 +13,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 class RealismPermissionWatch {
-  RealismPermissionWatch({
-    required bool Function() allowed,
-    required this.turnBusy,
-    required this.turn,
-    required this.onChange,
-    Future<void>? ready,
-  }) : _read = allowed,
-       _allowed = allowed() {
+  RealismPermissionWatch({required bool Function() allowed, required this.turnBusy, required this.turn, required this.onChange, Future<void>? ready})
+    : _read = allowed,
+      _allowed = allowed() {
     if (ready != null) unawaited(ready.then((_) => _allowed = _read()));
   }
 

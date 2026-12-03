@@ -79,10 +79,7 @@ class BogeyRolls {
     final rings = BogeyRoll.rollable(owned);
     final bogeys = _g.growthStore.bogeys;
     final name = _nameFor(ownerId);
-    final GrowthRingData? tested = rings.cast<GrowthRingData?>().firstWhere(
-      (r) => r!.bogeyPending != null && r.bogeyDelivered,
-      orElse: () => null,
-    );
+    final GrowthRingData? tested = rings.cast<GrowthRingData?>().firstWhere((r) => r!.bogeyPending != null && r.bogeyDelivered, orElse: () => null);
     for (final r in rings) {
       if (r.bogeyPending != null) await bogeys.clearDelivered(r);
     }
@@ -139,9 +136,7 @@ class BogeyRolls {
     final staging = BogeyRoll.stage(
       gauges: [for (final r in rings) (pressure: r.bogeyPressure, cooldown: r.bogeyCooldown)],
       hooked: [for (var i = 0; i < rings.length; i++) i == invited],
-      stageable: [
-        for (final r in rings) BogeyRoll.mayStageWorn(quiet: BoonsBogies.isQuietOf(r), highStakes: _highStakes),
-      ],
+      stageable: [for (final r in rings) BogeyRoll.mayStageWorn(quiet: BoonsBogies.isQuietOf(r), highStakes: _highStakes)],
       chancePercents: [for (final r in rings) BoonLink.chancePercentOf(r, owned)],
       random: _random,
     );
@@ -161,11 +156,7 @@ class BogeyRolls {
         cooldown: staging.after[index].cooldown,
         advance: staged.advanceCount,
       );
-      await bogeys.recordGauge(
-        staged,
-        pressure: staging.after[index].pressure,
-        cooldown: staging.after[index].cooldown,
-      );
+      await bogeys.recordGauge(staged, pressure: staging.after[index].pressure, cooldown: staging.after[index].cooldown);
     }
     await _g.growthDesk.refreshCache();
     await _d.saveChat();

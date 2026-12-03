@@ -28,12 +28,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 Future<Uint8List?> pickStudioReference(BuildContext context) async {
-  final result = await GuardedPicker.pickFiles(
-    context,
-    category: PickerPrefs.catImage,
-    dialogTitle: 'Select a reference image',
-    type: FileType.image,
-  );
+  final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, dialogTitle: 'Select a reference image', type: FileType.image);
   return result?.firstBytes();
 }
 
@@ -46,10 +41,7 @@ Future<({Uint8List? bytes, String error})> generateStudioImage(
   try {
     final bytes = await service.generateImage(prompt: prompt, isPortrait: isPortrait, referenceImage: referenceImage);
     if (bytes != null) return (bytes: bytes, error: '');
-    return (
-      bytes: null,
-      error: service.statusMessage.isNotEmpty ? service.statusMessage : 'Generation returned no image',
-    );
+    return (bytes: null, error: service.statusMessage.isNotEmpty ? service.statusMessage : 'Generation returned no image');
   } catch (e) {
     return (bytes: null, error: e.toString().replaceFirst(RegExp(r'^Exception:\s*'), ''));
   }
@@ -62,12 +54,9 @@ Future<void> saveStudioImage(BuildContext context, Uint8List bytes, {required Va
   if (context.mounted) {
     onSaving(false);
     if (path != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Image saved to $path'),
-          backgroundColor: AppColors.resolve(context, AppColors.logReady, AppColors.lightBorder),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Image saved to $path'), backgroundColor: AppColors.resolve(context, AppColors.logReady, AppColors.lightBorder)));
     }
   }
 }
@@ -121,12 +110,7 @@ Future<void> saveStudioLook(
   }
 }
 
-Future<void> sendStudioImageToChat(
-  BuildContext context,
-  Future<void> Function(Uint8List bytes, String prompt) send,
-  Uint8List? bytes,
-  String prompt,
-) async {
+Future<void> sendStudioImageToChat(BuildContext context, Future<void> Function(Uint8List bytes, String prompt) send, Uint8List? bytes, String prompt) async {
   if (bytes == null) return;
   await send(bytes, prompt);
   if (context.mounted) {

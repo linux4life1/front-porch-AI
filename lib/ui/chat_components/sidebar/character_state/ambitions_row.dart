@@ -65,11 +65,7 @@ class AmbitionsRow extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         AmbitionService.stageWord(a.progress),
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontStyle: FontStyle.italic,
-                          color: a.progress >= 100 ? amber : AppColors.textTertiary(context),
-                        ),
+                        style: TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: a.progress >= 100 ? amber : AppColors.textTertiary(context)),
                       ),
                     ],
                   ),

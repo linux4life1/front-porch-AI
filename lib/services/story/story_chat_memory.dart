@@ -126,8 +126,7 @@ class StoryChatMemory {
       final owners = <String>{for (final r in _rings) r.ring.characterId};
       for (final owner in owners) {
         final mine = _rings.where((r) => r.ring.characterId == owner);
-        final active = mine.where((r) => !r.ring.retired).toList()
-          ..sort((a, b) => b.ring.strength.compareTo(a.ring.strength));
+        final active = mine.where((r) => !r.ring.retired).toList()..sort((a, b) => b.ring.strength.compareTo(a.ring.strength));
         final faded = mine.where((r) => r.ring.retired).toList();
         final name = _nameOf(owner);
         if (active.isNotEmpty) {
@@ -161,8 +160,7 @@ class StoryChatMemory {
         '${feeling.isEmpty ? '' : ' (feeling $feeling)'}: ${c.content.trim()}';
   }
 
-  String _ringText(GrowthRingData r) =>
-      resolveGrowthMacros(r.content.trim(), charName: names[r.characterId], userName: userName);
+  String _ringText(GrowthRingData r) => resolveGrowthMacros(r.content.trim(), charName: names[r.characterId], userName: userName);
 
   static int? _firstPosition(String? sources) {
     final positions = decodeReceiptIds(sources);

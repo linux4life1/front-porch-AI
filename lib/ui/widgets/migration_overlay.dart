@@ -41,31 +41,16 @@ class MigrationOverlay extends StatelessWidget {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.porchAmberLight, AppColors.porchAmber],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                    gradient: LinearGradient(colors: [AppColors.porchAmberLight, AppColors.porchAmber], begin: Alignment.topLeft, end: Alignment.bottomRight),
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.formAccentOf(context).withValues(alpha: 0.3),
-                        blurRadius: 24,
-                        spreadRadius: 4,
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.3), blurRadius: 24, spreadRadius: 4)],
                   ),
                   child: const Icon(Icons.storage_rounded, size: 40, color: InkColors.onImage),
                 ),
                 const SizedBox(height: 32),
                 Text(
                   'Migrating Your Data',
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: -0.5),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -89,10 +74,7 @@ class MigrationOverlay extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  'Step $current of $total',
-                  style: TextStyle(color: InkColors.mutedTextOf(context, 0.4), fontSize: 12),
-                ),
+                Text('Step $current of $total', style: TextStyle(color: InkColors.mutedTextOf(context, 0.4), fontSize: 12)),
               ],
             ),
           ),

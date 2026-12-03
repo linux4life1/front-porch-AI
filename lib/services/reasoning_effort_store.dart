@@ -31,15 +31,9 @@ void attachReasoningEffortMenuStore(SharedPreferences? prefs) {
     try {
       decoded.forEach((key, value) {
         if (key is! String || value is! Map) return;
-        final efforts =
-            (value['efforts'] as List?)?.map((e) => e.toString()).where(kReasoningEffortRank.containsKey).toSet() ??
-            <String>{};
+        final efforts = (value['efforts'] as List?)?.map((e) => e.toString()).where(kReasoningEffortRank.containsKey).toSet() ?? <String>{};
         if (efforts.isNotEmpty) {
-          rememberReasoningEffortsForModel(
-            key,
-            isGenericProviderEffortSchema(efforts) ? const {'none'} : efforts,
-            persist: false,
-          );
+          rememberReasoningEffortsForModel(key, isGenericProviderEffortSchema(efforts) ? const {'none'} : efforts, persist: false);
         }
         if (value['mandatory'] == true) {
           rememberMandatoryReasoning(key, persist: false);
@@ -51,7 +45,9 @@ void attachReasoningEffortMenuStore(SharedPreferences? prefs) {
     } finally {
       endReasoningEffortCatalogBatch();
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 }
 
 void persistAllReasoningEffortMenus() {
@@ -65,7 +61,9 @@ void persistAllReasoningEffortMenus() {
         all = decoded.map((k, v) => MapEntry(k.toString(), v));
       }
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   for (final e in kLearnedReasoningEffortsByModel.entries) {
     final prev = all[e.key] is Map ? Map<String, dynamic>.from(all[e.key] as Map) : <String, dynamic>{};
     prev['efforts'] = e.value.toList();
@@ -97,7 +95,9 @@ void persistReasoningEffortMenu(String model, {required bool probed}) {
         all = decoded.map((k, v) => MapEntry(k.toString(), v));
       }
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   final efforts = kLearnedReasoningEffortsByModel[model];
   all[model] = {
     if (efforts != null && efforts.isNotEmpty) 'efforts': efforts.toList(),

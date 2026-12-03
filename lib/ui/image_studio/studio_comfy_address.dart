@@ -7,14 +7,7 @@ import 'package:front_porch_ai/services/image/comfy_url_probe.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StudioComfyAddress extends StatefulWidget {
-  const StudioComfyAddress({
-    super.key,
-    required this.url,
-    required this.explicit,
-    required this.onSave,
-    this.offer,
-    this.answers = comfyAnswersAt,
-  });
+  const StudioComfyAddress({super.key, required this.url, required this.explicit, required this.onSave, this.offer, this.answers = comfyAnswersAt});
 
   final String url;
 

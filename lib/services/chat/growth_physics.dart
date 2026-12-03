@@ -72,10 +72,7 @@ class GrowthPhysics {
     activeRings = activeRings.where((r) => r.category != 'bogey').toList(growable: false);
     if (activeRings.length <= kInjectedRings) return activeRings;
     final reserved = activeRings.where((r) => !isEstablished(r)).take(kReservedFreshSlots).toList();
-    final chosen = {
-      ...reserved,
-      ...activeRings.where((r) => !reserved.contains(r)).take(kInjectedRings - reserved.length),
-    };
+    final chosen = {...reserved, ...activeRings.where((r) => !reserved.contains(r)).take(kInjectedRings - reserved.length)};
     return activeRings.where(chosen.contains).toList();
   }
 

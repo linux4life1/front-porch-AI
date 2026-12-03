@@ -27,16 +27,9 @@ import 'package:front_porch_ai/services/web/facade/chat_session_facade.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 class ChatFacade {
-  ChatFacade(
-    this._chat,
-    this._characters,
-    this._personas,
-    this._hub,
-    this._groups, {
-    File? Function(String name)? resolveSavedImage,
-    LLMProvider? llm,
-  }) : _resolveSavedImage = resolveSavedImage,
-       _llm = llm;
+  ChatFacade(this._chat, this._characters, this._personas, this._hub, this._groups, {File? Function(String name)? resolveSavedImage, LLMProvider? llm})
+    : _resolveSavedImage = resolveSavedImage,
+      _llm = llm;
 
   final LLMProvider? _llm;
 
@@ -56,12 +49,7 @@ class ChatFacade {
 
   late final ChatStateSnapshot _snapshot = ChatStateSnapshot(_chat, _characters, _personas, _hub, _llm, _realism);
 
-  late final ChatHistoryActions _history = ChatHistoryActions(
-    _chat,
-    _hub,
-    _notify,
-    resolveSavedImage: _resolveSavedImage,
-  );
+  late final ChatHistoryActions _history = ChatHistoryActions(_chat, _hub, _notify, resolveSavedImage: _resolveSavedImage);
 
   late final ChatPersonas _personaOps = ChatPersonas(_personas, _chat, _notify);
 
@@ -79,8 +67,7 @@ class ChatFacade {
       if (snap != null) 'textPruned': snap.sections.isEmpty,
       'droppedMessages': snap?.droppedMessages ?? _chat.promptDroppedMessages,
       'sections': [
-        for (final e in (snap?.budget ?? _chat.lastPromptBudget).entries)
-          {'label': e.key, 'tokens': e.value, 'text': texts[e.key] ?? ''},
+        for (final e in (snap?.budget ?? _chat.lastPromptBudget).entries) {'label': e.key, 'tokens': e.value, 'text': texts[e.key] ?? ''},
       ],
     };
   }
@@ -122,13 +109,7 @@ class ChatFacade {
       'totalMessages': outcome.totalMessages,
       'matches': [
         for (final m in outcome.matches)
-          {
-            'messageIndex': m.messageIndex,
-            'region': m.region,
-            'occurrence': m.occurrenceInRegion,
-            'start': m.startInRegion,
-            'end': m.endInRegion,
-          },
+          {'messageIndex': m.messageIndex, 'region': m.region, 'occurrence': m.occurrenceInRegion, 'start': m.startInRegion, 'end': m.endInRegion},
       ],
     };
   }
@@ -284,8 +265,7 @@ class ChatFacade {
 
   Future<bool> revertNeedsReprocess(int index) => _history.revertNeedsReprocess(index);
 
-  void swipe(int messageIndex, int direction, {String? critique}) =>
-      _history.swipe(messageIndex, direction, critique: critique);
+  void swipe(int messageIndex, int direction, {String? critique}) => _history.swipe(messageIndex, direction, critique: critique);
 
   void edit(int index, String text) => _history.edit(index, text);
 
@@ -293,13 +273,11 @@ class ChatFacade {
 
   void resolveImageReview(String? prompt) => _history.resolveImageReview(prompt);
 
-  Future<String?> craftStudioPrompt(String subject, String instruction) =>
-      _history.craftStudioPrompt(subject, instruction);
+  Future<String?> craftStudioPrompt(String subject, String instruction) => _history.craftStudioPrompt(subject, instruction);
 
   Future<bool> insertImage(String filename, {String prompt = ''}) => _history.insertImage(filename, prompt: prompt);
 
-  void setAuthorNote(String note, {int? strength, bool? enabled}) =>
-      _history.setAuthorNote(note, strength: strength, enabled: enabled);
+  void setAuthorNote(String note, {int? strength, bool? enabled}) => _history.setAuthorNote(note, strength: strength, enabled: enabled);
 
   Map<String, dynamic> chatLorebookRows() => _history.chatLorebookRows();
 
@@ -317,8 +295,7 @@ class ChatFacade {
     return true;
   }
 
-  Future<bool> setPromptSource({String? source, bool? amendments}) =>
-      _chat.setPromptSource(source: source, amendments: amendments);
+  Future<bool> setPromptSource({String? source, bool? amendments}) => _chat.setPromptSource(source: source, amendments: amendments);
 
   List<Map<String, dynamic>> personas() => _personaOps.personas();
 
@@ -336,8 +313,7 @@ class ChatFacade {
 
   ChatPersonas get personaOps => _personaOps;
 
-  Future<List<Map<String, dynamic>>> sessions({String? characterId, String? groupId}) =>
-      _sessions.list(characterId: characterId, groupId: groupId);
+  Future<List<Map<String, dynamic>>> sessions({String? characterId, String? groupId}) => _sessions.list(characterId: characterId, groupId: groupId);
 
   Future<String?> session({String? action, String? sessionId, bool startReplacement = true}) =>
       _sessions.apply(action: action, sessionId: sessionId, startReplacement: startReplacement);

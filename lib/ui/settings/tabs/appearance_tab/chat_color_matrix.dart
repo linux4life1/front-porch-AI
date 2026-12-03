@@ -63,12 +63,7 @@ class ChatColorMatrix extends StatelessWidget {
                       children: [
                         Text(
                           'USER MESSAGE',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.textSecondary(context)),
                         ),
                         const SizedBox(height: 10),
                         Wrap(
@@ -109,12 +104,7 @@ class ChatColorMatrix extends StatelessWidget {
                       children: [
                         Text(
                           'CHARACTER MESSAGE',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
-                            color: AppColors.textSecondary(context),
-                          ),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: AppColors.textSecondary(context)),
                         ),
                         const SizedBox(height: 10),
                         Wrap(
@@ -214,13 +204,7 @@ class _ColorChip extends StatelessWidget {
 }
 
 class _PairedInkChip extends StatelessWidget {
-  const _PairedInkChip({
-    super.key,
-    required this.label,
-    required this.inkColor,
-    required this.bgColor,
-    required this.onTap,
-  });
+  const _PairedInkChip({super.key, required this.label, required this.inkColor, required this.bgColor, required this.onTap});
 
   final String label;
   final Color inkColor;
@@ -275,14 +259,7 @@ class _PairedInkChip extends StatelessWidget {
 }
 
 class _RoleTextChip extends StatelessWidget {
-  const _RoleTextChip({
-    super.key,
-    required this.label,
-    required this.sample,
-    required this.color,
-    required this.onTap,
-    this.isItalic = false,
-  });
+  const _RoleTextChip({super.key, required this.label, required this.sample, required this.color, required this.onTap, this.isItalic = false});
 
   final String label;
   final String sample;
@@ -314,12 +291,7 @@ class _RoleTextChip extends StatelessWidget {
               children: [
                 Text(
                   sample,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    fontStyle: isItalic ? FontStyle.italic : FontStyle.normal,
-                    color: color,
-                  ),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, fontStyle: isItalic ? FontStyle.italic : FontStyle.normal, color: color),
                 ),
                 const SizedBox(width: 6),
                 Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),

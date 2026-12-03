@@ -27,8 +27,7 @@ import 'package:front_porch_ai/services/story_narration_service.dart';
 import 'package:front_porch_ai/services/web/streaming/stream_hub.dart';
 
 class StoryExportFacade {
-  StoryExportFacade(this._repo, this._tts, this._storage, this._hub)
-    : _audiobookService = AudiobookGeneratorService(_tts, _storage) {
+  StoryExportFacade(this._repo, this._tts, this._storage, this._hub) : _audiobookService = AudiobookGeneratorService(_tts, _storage) {
     _audiobookService.addListener(_onAudiobookProgress);
   }
 
@@ -147,7 +146,9 @@ class StoryExportFacade {
     if (old != null && old.existsSync() && _isUnderSystemTemp(old)) {
       try {
         await old.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

@@ -98,106 +98,22 @@ abstract final class CreatorOptions {
   static const backstoryTones = ['Tragic', 'Heroic', 'Comedic', 'Dark/Gritty', 'Wholesome', 'Mysterious', 'Redemptive'];
   static const backstoryEras = ['Ancient', 'Medieval', 'Victorian', 'Modern', 'Futuristic', 'Timeless/Fantasy'];
 
-  static const guidedBuildSuggestions = [
-    'Petite',
-    'Slim',
-    'Athletic',
-    'Curvy',
-    'Muscular',
-    'Plus-size',
-    'Tall & Lanky',
-  ];
+  static const guidedBuildSuggestions = ['Petite', 'Slim', 'Athletic', 'Curvy', 'Muscular', 'Plus-size', 'Tall & Lanky'];
   static const guidedHairSuggestions = ['Short', 'Long', 'Flowing', 'Braided', 'Wild', 'Shaved', 'Pixie'];
-  static const guidedFeatureSuggestions = [
-    'Glasses',
-    'Scars',
-    'Tattoos',
-    'Horns',
-    'Wings',
-    'Fangs',
-    'Cat Ears',
-    'Freckles',
-  ];
+  static const guidedFeatureSuggestions = ['Glasses', 'Scars', 'Tattoos', 'Horns', 'Wings', 'Fangs', 'Cat Ears', 'Freckles'];
   static const guidedRaceSuggestions = ['Human', 'Elf', 'Demon', 'Vampire', 'Beastkin', 'Android', 'Angel', 'Fae'];
-  static const guidedPersonalitySuggestions = [
-    'Sarcastic',
-    'Gentle',
-    'Intense',
-    'Playful',
-    'Cold',
-    'Chaotic',
-    'Nurturing',
-    'Mysterious',
-  ];
-  static const guidedSpeechSuggestions = [
-    'Formal',
-    'Casual',
-    'Poetic',
-    'Blunt',
-    'Soft-spoken',
-    'Loud',
-    'Sarcastic',
-    'Flirty',
-  ];
-  static const guidedOriginSuggestions = [
-    'Orphan',
-    'Nobility',
-    'Self-made',
-    'Military',
-    'Criminal past',
-    'Mysterious origins',
-    'Small-town',
-    'Royalty',
-  ];
-  static const guidedSettingSuggestions = [
-    'Modern',
-    'Medieval',
-    'Futuristic',
-    'Victorian',
-    'Ancient',
-    'Post-apocalyptic',
-    'Urban fantasy',
-  ];
-  static const guidedToneSuggestions = [
-    'Dark',
-    'Wholesome',
-    'Tragic',
-    'Comedic',
-    'Mysterious',
-    'Heroic',
-    'Bittersweet',
-  ];
-  static const guidedRelSuggestions = [
-    'Strangers',
-    'Childhood friends',
-    'Rivals',
-    'Roommates',
-    'Love interest',
-    'Mentor/Student',
-    'Exes',
-    'Online friends',
-  ];
+  static const guidedPersonalitySuggestions = ['Sarcastic', 'Gentle', 'Intense', 'Playful', 'Cold', 'Chaotic', 'Nurturing', 'Mysterious'];
+  static const guidedSpeechSuggestions = ['Formal', 'Casual', 'Poetic', 'Blunt', 'Soft-spoken', 'Loud', 'Sarcastic', 'Flirty'];
+  static const guidedOriginSuggestions = ['Orphan', 'Nobility', 'Self-made', 'Military', 'Criminal past', 'Mysterious origins', 'Small-town', 'Royalty'];
+  static const guidedSettingSuggestions = ['Modern', 'Medieval', 'Futuristic', 'Victorian', 'Ancient', 'Post-apocalyptic', 'Urban fantasy'];
+  static const guidedToneSuggestions = ['Dark', 'Wholesome', 'Tragic', 'Comedic', 'Mysterious', 'Heroic', 'Bittersweet'];
+  static const guidedRelSuggestions = ['Strangers', 'Childhood friends', 'Rivals', 'Roommates', 'Love interest', 'Mentor/Student', 'Exes', 'Online friends'];
 
   static const guidedNsfwBodySuggestions = ['Flat', 'Small', 'Medium', 'Large', 'Huge'];
   static const guidedNsfwExpSuggestions = ['Innocent', 'Virgin', 'Curious', 'Experienced', 'Insatiable'];
   static const guidedNsfwDomSuggestions = ['Submissive', 'Switch', 'Dominant'];
-  static const guidedNsfwKinkSuggestions = [
-    'Praise',
-    'Teasing',
-    'Biting',
-    'Bondage',
-    'Exhibitionism',
-    'Jealousy',
-    'Breeding',
-  ];
-  static const guidedNsfwClothingSuggestions = [
-    'Revealing',
-    'Lingerie',
-    'Uniform',
-    'Leather',
-    'Elegant',
-    'Barely There',
-  ];
+  static const guidedNsfwKinkSuggestions = ['Praise', 'Teasing', 'Biting', 'Bondage', 'Exhibitionism', 'Jealousy', 'Breeding'];
+  static const guidedNsfwClothingSuggestions = ['Revealing', 'Lingerie', 'Uniform', 'Leather', 'Elegant', 'Barely There'];
 
   static const guidedVisionPlaceholders = [
     'A tall dancer with flowing black hair was moving through a nightclub when they locked eyes with {{user}}...',

@@ -182,8 +182,7 @@ Future<Map<String, dynamic>> koboldLaunchMap({
     hardware: hardware,
     awaitHardware: awaitHardware,
   );
-  final knobs =
-      trial ?? await koboldMeasuredKnobs(storage, model: modelPath, card: machine?.gpuName ?? '', backend: gpu.label);
+  final knobs = trial ?? await koboldMeasuredKnobs(storage, model: modelPath, card: machine?.gpuName ?? '', backend: gpu.label);
   final bool? mmq;
   if (machine == null || gpu.backend != KoboldGpuBackend.cuda) {
     b.pauseMmqLearning();
@@ -220,11 +219,7 @@ Future<Map<String, dynamic>> koboldLaunchMap({
       rocmFlashAttentionFailed: b.rocmFlashAttentionFailed,
       flashAttentionRiskAccepted: b.gemma4VulkanFlashAttention,
     ),
-    model: KoboldModelFacts(
-      isMoe: info?.isMoe ?? false,
-      expertsShareGpuMemory: gpu.unified,
-      architecture: info?.architecture,
-    ),
+    model: KoboldModelFacts(isMoe: info?.isMoe ?? false, expertsShareGpuMemory: gpu.unified, architecture: info?.architecture),
   );
   if (config.flashAttention && koboldFlashAttentionRisky(backend: gpu.backend, architecture: info?.architecture)) {
     onNote?.call('Flash attention is on. $kKoboldFlashAttentionCrashWarning');
@@ -241,9 +236,7 @@ Future<Map<String, dynamic>> koboldLaunchMap({
     keeper: !b.keeperFailedFor(engineVersion, p.basename(modelPath)),
     onNote: onNote,
   );
-  return kcppsMap(
-    KoboldBinaryVersion.splitsBatch(engineVersion) ? tuned.copyWith(logicalBatchSize: kKoboldLogicalBatch) : tuned,
-  );
+  return kcppsMap(KoboldBinaryVersion.splitsBatch(engineVersion) ? tuned.copyWith(logicalBatchSize: kKoboldLogicalBatch) : tuned);
 }
 
 Future<KoboldLaunchConfig> _tunedForMachine(
@@ -299,21 +292,9 @@ Future<({KoboldBackendChoice gpu, HardwareInfo? machine})> _backendFor({
   final vulkan = useVulkan ? true : b.useVulkan;
   final rocm = useRocm ? true : b.useRocm;
   final metal = useMetal ? true : b.useMetal;
-  final automatic = GpuBackendResolver.isAutomatic(
-    userCublas: cublas,
-    userVulkan: vulkan,
-    userRocm: rocm,
-    userMetal: metal,
-  );
+  final automatic = GpuBackendResolver.isAutomatic(userCublas: cublas, userVulkan: vulkan, userRocm: rocm, userMetal: metal);
   final machine = hardware ?? (automatic ? await awaitHardware?.call() : null);
-  final gpu = koboldBackendFor(
-    hardware: machine,
-    cublas: cublas,
-    vulkan: vulkan,
-    rocm: rocm,
-    metal: metal,
-    gpuId: b.gpuId,
-  );
+  final gpu = koboldBackendFor(hardware: machine, cublas: cublas, vulkan: vulkan, rocm: rocm, metal: metal, gpuId: b.gpuId);
   return (gpu: gpu, machine: machine);
 }
 

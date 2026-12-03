@@ -23,13 +23,7 @@ class ComfyTemplateEntry {
   final bool openSource;
   final String source; // default | userdata | bundled
 
-  const ComfyTemplateEntry({
-    required this.name,
-    required this.title,
-    this.tags = const [],
-    this.openSource = true,
-    this.source = 'default',
-  });
+  const ComfyTemplateEntry({required this.name, required this.title, this.tags = const [], this.openSource = true, this.source = 'default'});
 
   String get pickerId => 'comfy:$source:$name';
 

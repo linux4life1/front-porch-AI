@@ -24,11 +24,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import 'windows_sherpa_onnx_runtime.dart';
 
-const _sherpaCApiLib = {
-  'macos': 'libsherpa-onnx-c-api.dylib',
-  'linux': 'libsherpa-onnx-c-api.so',
-  'windows': 'sherpa-onnx-c-api.dll',
-};
+const _sherpaCApiLib = {'macos': 'libsherpa-onnx-c-api.dylib', 'linux': 'libsherpa-onnx-c-api.so', 'windows': 'sherpa-onnx-c-api.dll'};
 
 String? sherpaNativeLibDir() {
   final env = Platform.environment['FP_SHERPA_LIB'];

@@ -62,11 +62,9 @@ class CastRosterChip extends StatelessWidget {
     this.queued = false,
   });
 
-  Widget _initial() =>
-      Text(name.isNotEmpty ? name[0] : '?', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold));
+  Widget _initial() => Text(name.isNotEmpty ? name[0] : '?', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold));
 
-  bool get hasPresenceWord =>
-      presence == PresenceWhere.withYou || presence == PresenceWhere.away || presence == PresenceWhere.atWork;
+  bool get hasPresenceWord => presence == PresenceWhere.withYou || presence == PresenceWhere.away || presence == PresenceWhere.atWork;
 
   Widget _presenceWord(BuildContext context) {
     final (label, tone) = switch (presence) {
@@ -111,12 +109,7 @@ class CastRosterChip extends StatelessWidget {
               const SizedBox(width: 2),
               Text(
                 queued ? 'NEXT' : 'Next',
-                style: TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: queued ? 0.2 : 0,
-                  color: enabled ? fg : fg.withValues(alpha: 0.5),
-                ),
+                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: queued ? 0.2 : 0, color: enabled ? fg : fg.withValues(alpha: 0.5)),
               ),
             ],
           ),
@@ -172,10 +165,7 @@ class CastRosterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onSecondaryTapUp: (d) => _showMenu(context, d.globalPosition),
-      onLongPress: () => _showMenu(
-        context,
-        (context.findRenderObject() as RenderBox?)?.localToGlobal(const Offset(0, 40)) ?? Offset.zero,
-      ),
+      onLongPress: () => _showMenu(context, (context.findRenderObject() as RenderBox?)?.localToGlobal(const Offset(0, 40)) ?? Offset.zero),
       child: InkWell(
         onTap: onFocus,
         child: SizedBox(
@@ -195,13 +185,7 @@ class CastRosterChip extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         boxShadow: queued
-                            ? [
-                                BoxShadow(
-                                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.9),
-                                  spreadRadius: 2,
-                                  blurRadius: 0,
-                                ),
-                              ]
+                            ? [BoxShadow(color: AppColors.porchAmberOf(context).withValues(alpha: 0.9), spreadRadius: 2, blurRadius: 0)]
                             : const [],
                       ),
                       child: CircleAvatar(
@@ -231,10 +215,7 @@ class CastRosterChip extends StatelessWidget {
                           message: '$name rolls with Chaos Mode',
                           child: Container(
                             padding: const EdgeInsets.all(1.5),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.chaosAccentOf(context).withValues(alpha: 0.9),
-                            ),
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.chaosAccentOf(context).withValues(alpha: 0.9)),
                             child: const Icon(
                               Icons.casino,
                               size: 9,
@@ -253,10 +234,7 @@ class CastRosterChip extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 9,
-                  color: isFocused ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 9, color: isFocused ? AppColors.textPrimary(context) : AppColors.textTertiary(context)),
               ),
               if (hasPresenceWord) _presenceWord(context),
               if (isLite && onPromote != null)

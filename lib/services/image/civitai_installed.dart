@@ -24,12 +24,7 @@ List<String> civitaiScanFolders({required String backend, required bool lora}) {
   }
 }
 
-Future<List<String>> civitaiSlotNames({
-  required String root,
-  required String backend,
-  required bool lora,
-  Map<String, String> typeFolders = const {},
-}) async {
+Future<List<String>> civitaiSlotNames({required String root, required String backend, required bool lora, Map<String, String> typeFolders = const {}}) async {
   if (root.trim().isEmpty || !p.isAbsolute(root)) return const [];
   final found = <String>{};
   for (final folder in civitaiScanFolders(backend: backend, lora: lora)) {
@@ -63,12 +58,7 @@ class CivitaiDiskLists {
   final List<String> gguf;
   final List<String> loras;
 
-  const CivitaiDiskLists({
-    this.checkpoints = const [],
-    this.diffusion = const [],
-    this.gguf = const [],
-    this.loras = const [],
-  });
+  const CivitaiDiskLists({this.checkpoints = const [], this.diffusion = const [], this.gguf = const [], this.loras = const []});
 }
 
 Future<CivitaiDiskLists> mergeCivitaiDisk({
@@ -114,11 +104,7 @@ Future<CivitaiDiskLists> mergeCivitaiDisk({
   return CivitaiDiskLists(checkpoints: checkpoints, diffusion: plus(diffusion), gguf: gguf, loras: loras);
 }
 
-Future<List<String>> civitaiInstalledBases({
-  required String root,
-  required String backend,
-  Map<String, String> typeFolders = const {},
-}) async {
+Future<List<String>> civitaiInstalledBases({required String root, required String backend, Map<String, String> typeFolders = const {}}) async {
   final models = await civitaiSlotNames(root: root, backend: backend, lora: false, typeFolders: typeFolders);
   final bases = civitaiBasesForFiles(models).toList()..sort();
   return bases;

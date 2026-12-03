@@ -30,12 +30,7 @@ double contrastRatio(Color a, Color b) {
   return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
 }
 
-Color userBubbleDialogueColor({
-  required Color dialogue,
-  required Color bubble,
-  required Color userText,
-  required bool userChoseDialogue,
-}) {
+Color userBubbleDialogueColor({required Color dialogue, required Color bubble, required Color userText, required bool userChoseDialogue}) {
   if (userChoseDialogue) return dialogue;
   if (contrastRatio(dialogue, bubble) >= kMinUserDialogueContrast) {
     return dialogue;

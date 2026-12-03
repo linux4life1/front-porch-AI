@@ -89,12 +89,8 @@ extension RealismCoreWiring on RealismGraph {
     );
   }
 
-  StoryClockScope buildClockScope() => StoryClockScope(
-    session: session,
-    history: _doors.sessions().history,
-    time: () => time,
-    clockRunning: () => controls.clockRunning,
-  );
+  StoryClockScope buildClockScope() =>
+      StoryClockScope(session: session, history: _doors.sessions().history, time: () => time, clockRunning: () => controls.clockRunning);
 
   StoryClockWriter buildClockWriter() => StoryClockWriter(
     clockScope,
@@ -148,8 +144,7 @@ extension RealismCoreWiring on RealismGraph {
     chatBb: () => controls.bbChatSwitch,
   );
 
-  WorkFields workFieldsFor(CharacterCard card) =>
-      workFieldsForMember(card, deps.services.characters()?.characters ?? const <CharacterCard>[]);
+  WorkFields workFieldsFor(CharacterCard card) => workFieldsForMember(card, deps.services.characters()?.characters ?? const <CharacterCard>[]);
 
   RealismScope buildScope() => RealismScope.of(
     session: session,
@@ -179,17 +174,13 @@ extension RealismCoreWiring on RealismGraph {
     notify: notifyListeners,
   );
 
-  NeedsPass buildNeedsPass() =>
-      NeedsPass(scope, loadIntoScalars: (id) => dance.loadIntoScalars(id), chatRealism: () => _realismChatSwitch);
+  NeedsPass buildNeedsPass() => NeedsPass(scope, loadIntoScalars: (id) => dance.loadIntoScalars(id), chatRealism: () => _realismChatSwitch);
 
-  NeedsRewinds buildNeedsRewinds() =>
-      NeedsRewinds(scope, restoreRefractoryAfterBeat: (msg, id) => afterglow.restoreAfterBeat(msg, id));
+  NeedsRewinds buildNeedsRewinds() => NeedsRewinds(scope, restoreRefractoryAfterBeat: (msg, id) => afterglow.restoreAfterBeat(msg, id));
 
-  StandingMood buildStandingMood() =>
-      StandingMood(scope, weather: () => weather.currentWeather, needsActive: () => needsPass.active);
+  StandingMood buildStandingMood() => StandingMood(scope, weather: () => weather.currentWeather, needsActive: () => needsPass.active);
 
-  MoodRegisters buildMood() =>
-      MoodRegisters(scope, isTurnBusy: () => _doors.turn().isTurnBusy || _doors.objectives().inObjectiveTurn);
+  MoodRegisters buildMood() => MoodRegisters(scope, isTurnBusy: () => _doors.turn().isTurnBusy || _doors.objectives().inObjectiveTurn);
 
   RealismSnapshot buildSnapshot() => RealismSnapshot(
     scope,

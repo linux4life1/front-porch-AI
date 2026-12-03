@@ -26,13 +26,7 @@ class CalendarAnchorControls extends StatelessWidget {
   final VoidCallback onPickStartDate;
   final VoidCallback onPickCurrentDateTime;
 
-  const CalendarAnchorControls({
-    super.key,
-    required this.startDate,
-    required this.canEdit,
-    required this.onPickStartDate,
-    required this.onPickCurrentDateTime,
-  });
+  const CalendarAnchorControls({super.key, required this.startDate, required this.canEdit, required this.onPickStartDate, required this.onPickCurrentDateTime});
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +40,7 @@ class CalendarAnchorControls extends StatelessWidget {
             label: Text(
               'Story begins $startLabel',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context)),
             ),
           ),
         ),
@@ -60,10 +51,7 @@ class CalendarAnchorControls extends StatelessWidget {
             label: Text(
               'Set date & time',
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, color: canEdit ? AppColors.textSecondary(context) : AppColors.textTertiary(context)),
             ),
           ),
         ),

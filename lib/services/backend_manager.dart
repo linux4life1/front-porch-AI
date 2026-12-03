@@ -55,8 +55,7 @@ class BackendManager extends ChangeNotifier {
 
   bool get _useRocm => _onLinux && _storageService.backendSettings.useRocm == true;
 
-  GpuBackend get _neededBackend =>
-      neededEngineBackend(_storageService.backendSettings, hasCuda: _hasCuda, onMac: _onMac);
+  GpuBackend get _neededBackend => neededEngineBackend(_storageService.backendSettings, hasCuda: _hasCuda, onMac: _onMac);
 
   bool get isDownloading => _isDownloading;
   double get downloadProgress => _downloadProgress;
@@ -175,13 +174,8 @@ class BackendManager extends ChangeNotifier {
     }
   }
 
-  Future<File?> _findEngine() => findEngineFile(
-    binDir: _storageService.binDir.path,
-    wanted: _getExecutableName(),
-    onLinux: _onLinux,
-    backend: _neededBackend,
-    avx2: _hasAvx2,
-  );
+  Future<File?> _findEngine() =>
+      findEngineFile(binDir: _storageService.binDir.path, wanted: _getExecutableName(), onLinux: _onLinux, backend: _neededBackend, avx2: _hasAvx2);
 
   Future<String?> engineForStart() async {
     if (_storageService.rootPath == null) return backendPath;
@@ -298,21 +292,9 @@ class BackendManager extends ChangeNotifier {
     }
   }
 
-  String _getExecutableName() => koboldExecutableName(
-    onLinux: _onLinux,
-    hasAvx2: _hasAvx2,
-    useRocm: _useRocm,
-    hasCuda: _hasCuda,
-    intelCpu: _intelCpu,
-  );
+  String _getExecutableName() => koboldExecutableName(onLinux: _onLinux, hasAvx2: _hasAvx2, useRocm: _useRocm, hasCuda: _hasCuda, intelCpu: _intelCpu);
 
-  String _getDownloadUrl() => koboldDownloadUrl(
-    onLinux: _onLinux,
-    hasAvx2: _hasAvx2,
-    useRocm: _useRocm,
-    hasCuda: _hasCuda,
-    intelCpu: _intelCpu,
-  );
+  String _getDownloadUrl() => koboldDownloadUrl(onLinux: _onLinux, hasAvx2: _hasAvx2, useRocm: _useRocm, hasCuda: _hasCuda, intelCpu: _intelCpu);
 
   Future<void> get engineChecked => _engineChecked.future;
 
@@ -329,8 +311,7 @@ class BackendManager extends ChangeNotifier {
     return waitWhileBusy(this, () => _release.checking);
   }
 
-  Future<({DateTime? until, String? version})> readUpdateSnooze() =>
-      readKoboldUpdateSnooze(_storageService.backendSettings.k);
+  Future<({DateTime? until, String? version})> readUpdateSnooze() => readKoboldUpdateSnooze(_storageService.backendSettings.k);
 
   Future<void> snoozeUpdate(String remoteVersion, {DateTime? now}) =>
       writeKoboldUpdateSnooze(_storageService.backendSettings.k, remoteVersion, now ?? DateTime.now());

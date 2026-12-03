@@ -60,15 +60,10 @@ class RealismRestores {
           'dayCount': (data['dayCount'] as num?)?.toInt() ?? 1,
         };
       }
-    } catch (_) { /* no-op */ }
-    return {
-      'affection': 50,
-      'trust': 50,
-      'emotion': 'neutral',
-      'emotionIntensity': 'moderate',
-      'timeOfDay': 'morning',
-      'dayCount': 1,
-    };
+    } catch (_) {
+      /* no-op */
+    }
+    return {'affection': 50, 'trust': 50, 'emotion': 'neutral', 'emotionIntensity': 'moderate', 'timeOfDay': 'morning', 'dayCount': 1};
   }
 
   void keepingLiveSpeaker(void Function() body) {
@@ -156,11 +151,7 @@ class RealismRestores {
       registers.pending ??= {};
       registers.pending!['_afk_needs_vector'] = Map<String, int>.from(_needsSimulation.vector);
     }
-    _g.needsImpact.beatNote = needsBeatNote(
-      _timeService.needsSpanLabel,
-      longSkip: _timeService.bodyBeatLongSkip,
-      rested: _timeService.bodyBeatSlept,
-    );
+    _g.needsImpact.beatNote = needsBeatNote(_timeService.needsSpanLabel, longSkip: _timeService.bodyBeatLongSkip, rested: _timeService.bodyBeatSlept);
     await _g.needsImpact.evaluateAndApply(responseText, isAfk: wasAfk);
     if (wasAfk) {
       _needsSimulation.clearLastSceneReason();

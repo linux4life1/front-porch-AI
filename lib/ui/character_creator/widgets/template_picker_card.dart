@@ -48,12 +48,7 @@ class TemplatePickerCard extends StatelessWidget {
           onDelete: () => confirmDeleteTemplate(context, state, t),
         ),
       for (final t in kBuiltInTemplates.take(2))
-        TemplateTile(
-          key: ValueKey('template-tile-${t.slug}'),
-          template: t,
-          selected: picked(t),
-          onLoad: () => loadTemplate(context, state, t),
-        ),
+        TemplateTile(key: ValueKey('template-tile-${t.slug}'), template: t, selected: picked(t), onLoad: () => loadTemplate(context, state, t)),
       AllBuiltInsTile(onTap: () => showBuiltInTemplatesDialog(context, state)),
     ];
     return Container(

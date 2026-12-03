@@ -27,9 +27,8 @@ class AppDirectories {
 
   Directory get binDir => Directory(rootPath != null ? path.join(rootPath!, 'koboldcpp_bin') : '');
 
-  Directory get modelsDir => customModelsPath != null && customModelsPath!.isNotEmpty
-      ? Directory(customModelsPath!)
-      : Directory(path.join(rootPath ?? '', 'models'));
+  Directory get modelsDir =>
+      customModelsPath != null && customModelsPath!.isNotEmpty ? Directory(customModelsPath!) : Directory(path.join(rootPath ?? '', 'models'));
 
   Directory get chatsDir => Directory(path.join(rootPath ?? '', 'chats'));
 
@@ -62,6 +61,5 @@ class AppDirectories {
     return Directory(path.join(charactersDir.path, safeName));
   }
 
-  Directory characterAvatarDir(String characterName) =>
-      Directory(path.join(characterBaseDir(characterName).path, 'avatars'));
+  Directory characterAvatarDir(String characterName) => Directory(path.join(characterBaseDir(characterName).path, 'avatars'));
 }

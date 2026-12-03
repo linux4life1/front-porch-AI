@@ -187,8 +187,7 @@ class SceneTokens {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(daypart, condition, temp, haze, dark, layers.length, level, seed, effects, sky, base, overlay);
+  int get hashCode => Object.hash(daypart, condition, temp, haze, dark, layers.length, level, seed, effects, sky, base, overlay);
 }
 
 class SceneSim {

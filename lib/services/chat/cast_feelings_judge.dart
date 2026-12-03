@@ -71,25 +71,15 @@ class CastFeelingsJudge {
     return out;
   }
 
-  Future<Map<String, int>?> judge({
-    required String speakerName,
-    required List<String> otherNames,
-    required String reply,
-    String recentExchange = '',
-  }) async {
+  Future<Map<String, int>?> judge({required String speakerName, required List<String> otherNames, required String reply, String recentExchange = ''}) async {
     if (reply.trim().isEmpty || otherNames.isEmpty) return const {};
     try {
       return parse(
         await fire(
           debugLabel: 'cast_feelings',
           tools: kCastFeelingsEvalTools,
-          buildPrompt: ({required bool toolsMode}) => buildPrompt(
-            speakerName: speakerName,
-            otherNames: otherNames,
-            reply: reply,
-            recentExchange: recentExchange,
-            toolsMode: toolsMode,
-          ),
+          buildPrompt: ({required bool toolsMode}) =>
+              buildPrompt(speakerName: speakerName, otherNames: otherNames, reply: reply, recentExchange: recentExchange, toolsMode: toolsMode),
         ),
         otherNames,
       );

@@ -31,26 +31,14 @@ const double kChanceSettleSeconds = 0.55;
 const double kChanceOvershoot = 0.045;
 
 class ChanceSpinPlan {
-  const ChanceSpinPlan({
-    required this.seed,
-    required this.slot,
-    required this.turns,
-    required this.within,
-    required this.total,
-  });
+  const ChanceSpinPlan({required this.seed, required this.slot, required this.turns, required this.within, required this.total});
 
   factory ChanceSpinPlan.draw({required int seed, required int slot}) {
     final rng = Mulberry32(seed);
     final turns = 4 + (rng.next() * 3).floor();
     final within = 0.25 + rng.next() * 0.5;
     final landIn = slot * kChanceSlotAngle + kChanceSlotAngle * within;
-    return ChanceSpinPlan(
-      seed: seed,
-      slot: slot,
-      turns: turns,
-      within: within,
-      total: turns * 2 * pi + (2 * pi - landIn),
-    );
+    return ChanceSpinPlan(seed: seed, slot: slot, turns: turns, within: within, total: turns * 2 * pi + (2 * pi - landIn));
   }
 
   final int seed;

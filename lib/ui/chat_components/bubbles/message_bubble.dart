@@ -148,21 +148,13 @@ class _MessageBubbleState extends State<MessageBubble> {
     final boundToChat = widget.chatService != null;
 
     if (isChanceTimeNarration) {
-      return MessageNarrationBanner(
-        emoji: '🎰',
-        text: message.text.replaceAll('[🎰 CHANCE TIME! ', '').replaceAll(']', ''),
-        onDelete: _confirmDelete,
-      );
+      return MessageNarrationBanner(emoji: '🎰', text: message.text.replaceAll('[🎰 CHANCE TIME! ', '').replaceAll(']', ''), onDelete: _confirmDelete);
     }
     if (message.isDirectorNarration) {
       return MessageNarrationBanner(emoji: '📜', text: message.text, onDelete: _confirmDelete);
     }
     if (message.activeMetadata?['is_dream'] == true) {
-      return MessageNarrationBanner(
-        emoji: '🌙',
-        text: '${message.sender} dreamt: ${message.text}',
-        onDelete: _confirmDelete,
-      );
+      return MessageNarrationBanner(emoji: '🌙', text: '${message.sender} dreamt: ${message.text}', onDelete: _confirmDelete);
     }
 
     final mirrored = message.isUser && !isDirectorNote && (storage?.realismSettings.userMessagesOnRight ?? false);
@@ -174,12 +166,7 @@ class _MessageBubbleState extends State<MessageBubble> {
         mainAxisAlignment: isDirectorNote ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
           if (!isDirectorNote) ...[
-            MessageBubbleAvatar(
-              message: message,
-              index: index,
-              characterImage: characterImage,
-              chatService: widget.chatService,
-            ),
+            MessageBubbleAvatar(message: message, index: index, characterImage: characterImage, chatService: widget.chatService),
             const SizedBox(width: 12),
           ],
 
@@ -190,33 +177,19 @@ class _MessageBubbleState extends State<MessageBubble> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: isDirectorNote
-                        ? ChatColors.directorOf(
-                            context,
-                          ).withValues(alpha: (AppColors.isLight(context) ? 0.12 : 0.1) * bubbleOpacity)
+                        ? ChatColors.directorOf(context).withValues(alpha: (AppColors.isLight(context) ? 0.12 : 0.1) * bubbleOpacity)
                         : message.isUser
                         ? (storage?.uiSettings
-                                  .getUserBubbleColor(
-                                    character,
-                                    themePreset: theme.preset,
-                                    themeOverrides: theme.overrides,
-                                  )
+                                  .getUserBubbleColor(character, themePreset: theme.preset, themeOverrides: theme.overrides)
                                   .withValues(alpha: bubbleOpacity) ??
                               AppColors.porchAmberOf(context).withValues(alpha: 0.2))
                         : (storage?.uiSettings
-                                  .getAiBubbleColor(
-                                    character,
-                                    themePreset: theme.preset,
-                                    themeOverrides: theme.overrides,
-                                  )
+                                  .getAiBubbleColor(character, themePreset: theme.preset, themeOverrides: theme.overrides)
                                   .withValues(alpha: bubbleOpacity) ??
                               AppColors.cardOf(context)),
                     borderRadius: theme.borderRadius,
                     border: isDirectorNote
-                        ? Border.all(
-                            color: ChatColors.directorOf(
-                              context,
-                            ).withValues(alpha: AppColors.isLight(context) ? 0.35 : 0.3),
-                          )
+                        ? Border.all(color: ChatColors.directorOf(context).withValues(alpha: AppColors.isLight(context) ? 0.35 : 0.3))
                         : moodFrame?.border,
                     boxShadow: moodFrame?.shadow,
                   ),
@@ -232,14 +205,8 @@ class _MessageBubbleState extends State<MessageBubble> {
                         theme: theme,
                         storage: storage,
                         isDirectorNote: isDirectorNote,
-                        onInspectPrompt: () =>
-                            showMessageReplyContext(context, chat: widget.chatService, message: message),
-                        onOtherWords: () => showMessageTokenAlternatives(
-                          context,
-                          chat: widget.chatService,
-                          message: message,
-                          index: index,
-                        ),
+                        onInspectPrompt: () => showMessageReplyContext(context, chat: widget.chatService, message: message),
+                        onOtherWords: () => showMessageTokenAlternatives(context, chat: widget.chatService, message: message, index: index),
                         onEdit: () => editMessageViaDialog(context, message: message, index: index),
                         onFork: () => confirmForkMessage(context, index),
                         onDelete: _confirmDelete,
@@ -253,17 +220,10 @@ class _MessageBubbleState extends State<MessageBubble> {
                         onReprocess: () => showReprocessNeedsDialog(context, index),
                         hasStorage: hasStorage,
                       ),
-                      if (boundToChat && index == 0 && !message.isUser)
-                        GreetingSwipeRow(index: index, openVariantPicker: _openVariantPicker),
-                      if (boundToChat &&
-                          !message.isUser &&
-                          message.sender != 'System' &&
-                          message.activeMetadata?['is_generated_image'] != true)
+                      if (boundToChat && index == 0 && !message.isUser) GreetingSwipeRow(index: index, openVariantPicker: _openVariantPicker),
+                      if (boundToChat && !message.isUser && message.sender != 'System' && message.activeMetadata?['is_generated_image'] != true)
                         MessageActionRow(message: message, index: index, openVariantPicker: _openVariantPicker),
-                      if (boundToChat &&
-                          !message.isUser &&
-                          message.sender != 'System' &&
-                          message.activeMetadata?['is_generated_image'] != true)
+                      if (boundToChat && !message.isUser && message.sender != 'System' && message.activeMetadata?['is_generated_image'] != true)
                         SuggestActionsColumn(index: index, theme: theme),
                     ],
                   ),

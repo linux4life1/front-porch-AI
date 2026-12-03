@@ -63,10 +63,7 @@ class ImportDestinationStep extends StatelessWidget {
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
           ),
           const SizedBox(height: 4),
-          Text(
-            'A book has one home — attaching never copies.',
-            style: TextStyle(fontSize: 12.5, color: AppColors.textTertiary(context)),
-          ),
+          Text('A book has one home — attaching never copies.', style: TextStyle(fontSize: 12.5, color: AppColors.textTertiary(context))),
           const SizedBox(height: 14),
           _option(
             context,
@@ -96,10 +93,7 @@ class ImportDestinationStep extends StatelessWidget {
             config: allCharacters.isEmpty
                 ? Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'No characters in your library yet.',
-                      style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
-                    ),
+                    child: Text('No characters in your library yet.', style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context))),
                   )
                 : Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -174,11 +168,7 @@ class ImportDestinationStep extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  isSel ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                  size: 18,
-                  color: isSel ? amber : AppColors.iconSecondary(context),
-                ),
+                Icon(isSel ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 18, color: isSel ? amber : AppColors.iconSecondary(context)),
                 const SizedBox(width: 10),
                 Icon(icon, size: 18, color: AppColors.iconSecondary(context)),
                 const SizedBox(width: 8),

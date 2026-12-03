@@ -33,8 +33,7 @@ class GrowthRingWriter {
 
   final String Function(String characterId, String text) _resolve;
 
-  GrowthRingWriter({required this.getDb, required String Function(String characterId, String text) resolve})
-    : _resolve = resolve;
+  GrowthRingWriter({required this.getDb, required String Function(String characterId, String text) resolve}) : _resolve = resolve;
 
   late final GrowthBbWriter _bb = GrowthBbWriter(getDb: getDb, resolve: _resolve);
 
@@ -85,19 +84,11 @@ class GrowthRingWriter {
     );
   }
 
-  Future<void> reinforceBoon(
-    GrowthRingData ring, {
-    required int advanceCount,
-    required String metadata,
-    List<int> sourcePositions = const [],
-  }) => _bb.reinforceBoon(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
+  Future<void> reinforceBoon(GrowthRingData ring, {required int advanceCount, required String metadata, List<int> sourcePositions = const []}) =>
+      _bb.reinforceBoon(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
 
-  Future<void> reinforceBogey(
-    GrowthRingData ring, {
-    required int advanceCount,
-    required String metadata,
-    List<int> sourcePositions = const [],
-  }) => _bb.reinforceBogey(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
+  Future<void> reinforceBogey(GrowthRingData ring, {required int advanceCount, required String metadata, List<int> sourcePositions = const []}) =>
+      _bb.reinforceBogey(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
 
   Future<void> restoreUndo(GrowthRingData ring, BbUndo undo) => _bb.restoreUndo(ring, undo);
 
@@ -144,9 +135,7 @@ class GrowthRingWriter {
       ring.id,
       GrowthRingsCompanion(
         retired: const Value(false),
-        strength: Value(
-          ring.strength < GrowthPhysics.kNewRingStrength ? GrowthPhysics.kNewRingStrength : ring.strength,
-        ),
+        strength: Value(ring.strength < GrowthPhysics.kNewRingStrength ? GrowthPhysics.kNewRingStrength : ring.strength),
         updatedAt: Value(DateTime.now()),
       ),
     );
@@ -197,16 +186,10 @@ class GrowthRingWriter {
       persMap.remove(characterId);
       scenMap.remove(characterId);
       await db.patchSession(
-        SessionsCompanion(
-          id: Value(sessionId),
-          groupEvolvedPersonalities: Value(jsonEncode(persMap)),
-          groupEvolvedScenarios: Value(jsonEncode(scenMap)),
-        ),
+        SessionsCompanion(id: Value(sessionId), groupEvolvedPersonalities: Value(jsonEncode(persMap)), groupEvolvedScenarios: Value(jsonEncode(scenMap))),
       );
     } else {
-      await db.patchSession(
-        SessionsCompanion(id: Value(sessionId), evolvedPersonality: const Value(''), evolvedScenario: const Value('')),
-      );
+      await db.patchSession(SessionsCompanion(id: Value(sessionId), evolvedPersonality: const Value(''), evolvedScenario: const Value('')));
     }
     return true;
   }
@@ -222,7 +205,9 @@ class GrowthRingWriter {
           if (positions.whereType<num>().any((p) => p.toInt() >= cursor)) {
             continue;
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       await db.insertGrowthRing(
         GrowthRingsCompanion(
@@ -249,10 +234,8 @@ class GrowthRingWriter {
     await db.setGrowthCursor(toSessionId, cursor);
     try {
       final parent = await db.getSessionById(fromSessionId);
-      final parentGroupBlobs =
-          parent != null && parent.groupEvolvedPersonalities.isNotEmpty && parent.groupEvolvedPersonalities != '{}';
-      if (parent != null &&
-          (parent.evolvedPersonality.isNotEmpty || parent.evolvedScenario.isNotEmpty || parentGroupBlobs)) {
+      final parentGroupBlobs = parent != null && parent.groupEvolvedPersonalities.isNotEmpty && parent.groupEvolvedPersonalities != '{}';
+      if (parent != null && (parent.evolvedPersonality.isNotEmpty || parent.evolvedScenario.isNotEmpty || parentGroupBlobs)) {
         await db.patchSession(
           SessionsCompanion(
             id: Value(toSessionId),
@@ -263,7 +246,9 @@ class GrowthRingWriter {
           ),
         );
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> carryOwnerGrowth({
@@ -320,18 +305,14 @@ class GrowthRingWriter {
         if (pers.isNotEmpty) persMap[toCharId] = pers;
         if (scen.isNotEmpty) scenMap[toCharId] = scen;
         await db.patchSession(
-          SessionsCompanion(
-            id: Value(toSessionId),
-            groupEvolvedPersonalities: Value(jsonEncode(persMap)),
-            groupEvolvedScenarios: Value(jsonEncode(scenMap)),
-          ),
+          SessionsCompanion(id: Value(toSessionId), groupEvolvedPersonalities: Value(jsonEncode(persMap)), groupEvolvedScenarios: Value(jsonEncode(scenMap))),
         );
       } else {
-        await db.patchSession(
-          SessionsCompanion(id: Value(toSessionId), evolvedPersonality: Value(pers), evolvedScenario: Value(scen)),
-        );
+        await db.patchSession(SessionsCompanion(id: Value(toSessionId), evolvedPersonality: Value(pers), evolvedScenario: Value(scen)));
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> _retire(AppDatabase db, String id) =>

@@ -21,13 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class CreatorLorebookEntryCard extends StatelessWidget {
-  const CreatorLorebookEntryCard({
-    super.key,
-    required this.entry,
-    required this.onEnabledChanged,
-    required this.onEdit,
-    required this.onDelete,
-  });
+  const CreatorLorebookEntryCard({super.key, required this.entry, required this.onEnabledChanged, required this.onEdit, required this.onDelete});
 
   final LorebookEntry entry;
   final ValueChanged<bool> onEnabledChanged;
@@ -79,10 +73,7 @@ class CreatorLorebookEntryCard extends StatelessWidget {
               if (entry.constant)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Always Active',
                     style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 9, fontWeight: FontWeight.w600),
@@ -91,10 +82,7 @@ class CreatorLorebookEntryCard extends StatelessWidget {
               if (!entry.constant)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.formAccentOf(context).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Depth ${entry.stickyDepth}',
                     style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 9, fontWeight: FontWeight.w600),
@@ -138,10 +126,7 @@ class CreatorLorebookEntryCard extends StatelessWidget {
                   .map(
                     (k) => Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: AppColors.hairlineOf(context, 0.05),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.hairlineOf(context, 0.05), borderRadius: BorderRadius.circular(4)),
                       child: Text(k.trim(), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 10)),
                     ),
                   )

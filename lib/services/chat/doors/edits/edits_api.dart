@@ -20,137 +20,75 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/chat_service.dart';
 
-export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart'
-    show FeelingsRescore;
+export 'package:front_porch_ai/services/chat/doors/edits/reprocessor.dart' show FeelingsRescore;
 
 extension ChatServiceMessageOps on ChatService {
-  Future<void> swipeMessage(
-    int messageIndex,
-    int direction, {
-    String? critique,
-  }) => editsDoor.swipes.swipeMessage(
-    messageIndex,
-    direction,
-    critique: critique,
-  );
+  Future<void> swipeMessage(int messageIndex, int direction, {String? critique}) => editsDoor.swipes.swipeMessage(messageIndex, direction, critique: critique);
 
-  Future<void> reloadCurrentSession() =>
-      editsDoor.editor.reloadCurrentSession();
+  Future<void> reloadCurrentSession() => editsDoor.editor.reloadCurrentSession();
 
   void clearChat() => editsDoor.editor.clearChat();
 
-  Future<void> deleteSession(
-    String sessionId, {
-    bool startReplacement = true,
-  }) => editsDoor.editor.deleteSession(
-    sessionId,
-    startReplacement: startReplacement,
-  );
+  Future<void> deleteSession(String sessionId, {bool startReplacement = true}) => editsDoor.editor.deleteSession(sessionId, startReplacement: startReplacement);
 
-  Future<void> deleteMessage(int index) =>
-      editsDoor.editor.deleteMessage(index);
+  Future<void> deleteMessage(int index) => editsDoor.editor.deleteMessage(index);
 }
 
 extension ChatServiceReprocess on ChatService {
-  Future<void> regenerateMainCharacter({
-    String? critique,
-    String? webQuery,
-    String? wikiQuery,
-  }) => editsDoor.regen.regenerateMainCharacter(
-    critique: critique,
-    webQuery: webQuery,
-    wikiQuery: wikiQuery,
-  );
+  Future<void> regenerateMainCharacter({String? critique, String? webQuery, String? wikiQuery}) =>
+      editsDoor.regen.regenerateMainCharacter(critique: critique, webQuery: webQuery, wikiQuery: wikiQuery);
 
-  Future<void> regenerateLastMessage({
-    String? critique,
-    String? webQuery,
-    String? wikiQuery,
-  }) => editsDoor.regen.regenerateLastMessage(
-    critique: critique,
-    webQuery: webQuery,
-    wikiQuery: wikiQuery,
-  );
+  Future<void> regenerateLastMessage({String? critique, String? webQuery, String? wikiQuery}) =>
+      editsDoor.regen.regenerateLastMessage(critique: critique, webQuery: webQuery, wikiQuery: wikiQuery);
 }
 
 extension ChatServiceNeedsReprocessTarget on ChatService {
-  ({String speaker, List<String> enabled, CharacterCard? card})?
-  reprocessNeedsTargetFor(int index) =>
+  ({String speaker, List<String> enabled, CharacterCard? card})? reprocessNeedsTargetFor(int index) =>
       editsDoor.reprocess.targets.reprocessNeedsTargetFor(index);
 
-  String? reprocessFeelingsTargetFor(int index) =>
-      editsDoor.reprocess.targets.reprocessFeelingsTargetFor(index);
+  String? reprocessFeelingsTargetFor(int index) => editsDoor.reprocess.targets.reprocessFeelingsTargetFor(index);
 }
 
 extension ChatServiceFeelingsRescore on ChatService {
-  Future<FeelingsRescore> reprocessFeelings(int index) =>
-      editsDoor.reprocess.reprocessFeelings(index);
+  Future<FeelingsRescore> reprocessFeelings(int index) => editsDoor.reprocess.reprocessFeelings(index);
 }
 
 extension ChatServiceNeedsReprocess on ChatService {
-  Future<bool> manualReprocessNeeds(
-    int index,
-    String critique, {
-    Set<String> onlyNeeds = const <String>{},
-  }) => editsDoor.reprocess.manualReprocessNeeds(
-    index,
-    critique,
-    onlyNeeds: onlyNeeds,
-  );
+  Future<bool> manualReprocessNeeds(int index, String critique, {Set<String> onlyNeeds = const <String>{}}) =>
+      editsDoor.reprocess.manualReprocessNeeds(index, critique, onlyNeeds: onlyNeeds);
 
-  Future<bool> revertNeedsReprocess(int index) =>
-      editsDoor.reprocess.revertNeedsReprocess(index);
+  Future<bool> revertNeedsReprocess(int index) => editsDoor.reprocess.revertNeedsReprocess(index);
 }
 
 extension ChatServiceVariants on ChatService {
   List<String> get openingAllGreetings => editsDoor.swipes.openingAllGreetings;
 
-  bool isSelectableGreeting(int messageIndex) =>
-      editsDoor.swipes.isSelectableGreeting(messageIndex);
+  bool isSelectableGreeting(int messageIndex) => editsDoor.swipes.isSelectableGreeting(messageIndex);
 
-  List<VariantOption> variantsForMessage(int messageIndex) =>
-      editsDoor.swipes.variantsForMessage(messageIndex);
+  List<VariantOption> variantsForMessage(int messageIndex) => editsDoor.swipes.variantsForMessage(messageIndex);
 
-  Map<String, dynamic> variantPickerPayload(int messageIndex) =>
-      editsDoor.swipes.variantPickerPayload(messageIndex);
+  Map<String, dynamic> variantPickerPayload(int messageIndex) => editsDoor.swipes.variantPickerPayload(messageIndex);
 
-  Future<void> selectGreeting(int index) =>
-      editsDoor.swipes.selectGreeting(index);
+  Future<void> selectGreeting(int index) => editsDoor.swipes.selectGreeting(index);
 
-  Future<void> selectSwipe(int messageIndex, int swipeIndex) =>
-      editsDoor.swipes.selectSwipe(messageIndex, swipeIndex);
+  Future<void> selectSwipe(int messageIndex, int swipeIndex) => editsDoor.swipes.selectSwipe(messageIndex, swipeIndex);
 
-  Future<void> selectVariant(int messageIndex, int variantIndex) =>
-      editsDoor.swipes.selectVariant(messageIndex, variantIndex);
+  Future<void> selectVariant(int messageIndex, int variantIndex) => editsDoor.swipes.selectVariant(messageIndex, variantIndex);
 }
 
 extension ChatServiceTokenAlts on ChatService {
-  List<TokenAlternative> tokenAlternativesAt(int index) =>
-      editsDoor.tokenAlts.tokenAlternativesAt(index);
+  List<TokenAlternative> tokenAlternativesAt(int index) => editsDoor.tokenAlts.tokenAlternativesAt(index);
 
-  String? tokenAltsPickRefusal(int index) =>
-      editsDoor.tokenAlts.tokenAltsPickRefusal(index);
+  String? tokenAltsPickRefusal(int index) => editsDoor.tokenAlts.tokenAltsPickRefusal(index);
 
-  Future<bool> rewriteFromAlternative(
-    int index,
-    TokenAlternative at,
-    String pick,
-  ) => editsDoor.tokenAlts.rewriteFromAlternative(index, at, pick);
+  Future<bool> rewriteFromAlternative(int index, TokenAlternative at, String pick) => editsDoor.tokenAlts.rewriteFromAlternative(index, at, pick);
 
-  Map<String, dynamic> tokenAlternativesJson(int index) =>
-      editsDoor.tokenAlts.tokenAlternativesJson(index);
+  Map<String, dynamic> tokenAlternativesJson(int index) => editsDoor.tokenAlts.tokenAlternativesJson(index);
 
-  ({TokenAlternative? at, String? refusal}) tokenAltPick(
-    int index,
-    int place,
-    String word,
-  ) => editsDoor.tokenAlts.tokenAltPick(index, place, word);
+  ({TokenAlternative? at, String? refusal}) tokenAltPick(int index, int place, String word) => editsDoor.tokenAlts.tokenAltPick(index, place, word);
 }
 
 extension ChatServiceImpersonate on ChatService {
-  Future<void> impersonateUser({
-    String prefix = '',
-    required Function(String accumulated) onToken,
-  }) =>
+  Future<void> impersonateUser({String prefix = '', required Function(String accumulated) onToken}) =>
       editsDoor.impersonator.impersonateUser(prefix: prefix, onToken: onToken);
 }

@@ -22,12 +22,7 @@ import 'package:front_porch_ai/services/web/auth/auth_service.dart';
 import 'package:front_porch_ai/services/web/util/client_ip.dart';
 import 'package:front_porch_ai/services/web/util/json_response.dart';
 
-bool _credentialWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentUrl,
-  required String urlKey,
-  required String keyKey,
-}) {
+bool _credentialWriteNeedsStepUp(Map<String, dynamic> body, {required String currentUrl, required String urlKey, required String keyKey}) {
   if (body.containsKey(urlKey) && body[urlKey].toString() != currentUrl) {
     return true;
   }
@@ -40,25 +35,14 @@ bool remoteCredentialWriteNeedsStepUp(Map<String, dynamic> body, {required Strin
 }
 
 bool workerCredentialWriteNeedsStepUp(Map<String, dynamic> body, {required String currentWorkerRemoteApiUrl}) {
-  return _credentialWriteNeedsStepUp(
-    body,
-    currentUrl: currentWorkerRemoteApiUrl,
-    urlKey: 'workerRemoteApiUrl',
-    keyKey: 'workerApiKey',
-  );
+  return _credentialWriteNeedsStepUp(body, currentUrl: currentWorkerRemoteApiUrl, urlKey: 'workerRemoteApiUrl', keyKey: 'workerApiKey');
 }
 
-bool workerPathWriteNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentWorkerModelPath,
-  required String currentWorkerKcppsPath,
-}) {
-  if (body.containsKey('workerKoboldModelPath') &&
-      (body['workerKoboldModelPath']?.toString() ?? '') != currentWorkerModelPath) {
+bool workerPathWriteNeedsStepUp(Map<String, dynamic> body, {required String currentWorkerModelPath, required String currentWorkerKcppsPath}) {
+  if (body.containsKey('workerKoboldModelPath') && (body['workerKoboldModelPath']?.toString() ?? '') != currentWorkerModelPath) {
     return true;
   }
-  if (body.containsKey('workerKoboldKcppsPath') &&
-      (body['workerKoboldKcppsPath']?.toString() ?? '') != currentWorkerKcppsPath) {
+  if (body.containsKey('workerKoboldKcppsPath') && (body['workerKoboldKcppsPath']?.toString() ?? '') != currentWorkerKcppsPath) {
     return true;
   }
   return false;
@@ -102,11 +86,7 @@ bool imageConfigWriteNeedsStepUp(
   return false;
 }
 
-bool remoteCredentialPreviewNeedsStepUp(
-  Map<String, dynamic> body, {
-  required String currentRemoteApiUrl,
-  required String currentRemoteApiKey,
-}) {
+bool remoteCredentialPreviewNeedsStepUp(Map<String, dynamic> body, {required String currentRemoteApiUrl, required String currentRemoteApiKey}) {
   final previewUrl = body['apiUrl']?.toString();
   if (previewUrl != null && previewUrl.trim().isNotEmpty && previewUrl.trim() != currentRemoteApiUrl.trim()) {
     return true;
@@ -118,11 +98,7 @@ bool remoteCredentialPreviewNeedsStepUp(
   return false;
 }
 
-Future<shelf.Response?> denyUnlessSteppedUp({
-  required AuthService auth,
-  required Map<String, dynamic> body,
-  required shelf.Request request,
-}) async {
+Future<shelf.Response?> denyUnlessSteppedUp({required AuthService auth, required Map<String, dynamic> body, required shelf.Request request}) async {
   final status = await auth.verifyStepUp(
     currentPassword: body['currentPassword']?.toString() ?? '',
     totpCode: body['totpCode']?.toString(),

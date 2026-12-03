@@ -31,12 +31,7 @@ final Map<String, Map<String, dynamic>> kDesireToolFields = {
   ),
 };
 
-Map<String, dynamic> _tool(
-  String name,
-  String description,
-  Map<String, Map<String, dynamic>> fields,
-  List<String> required,
-) => {
+Map<String, dynamic> _tool(String name, String description, Map<String, Map<String, dynamic>> fields, List<String> required) => {
   'type': 'function',
   'function': {
     'name': name,
@@ -60,11 +55,7 @@ final Map<String, Map<String, dynamic>> kClimaxFields = {
 };
 
 final List<Map<String, dynamic>> kClimaxEvalTools = [
-  _tool(kClimaxToolName, 'Report whether the character reached climax.', kClimaxFields, const [
-    'is_climax',
-    'refractory_turns',
-    'user_climaxed',
-  ]),
+  _tool(kClimaxToolName, 'Report whether the character reached climax.', kClimaxFields, const ['is_climax', 'refractory_turns', 'user_climaxed']),
 ];
 
 final Map<String, Map<String, dynamic>> kReplyFactsFields = {
@@ -73,11 +64,7 @@ final Map<String, Map<String, dynamic>> kReplyFactsFields = {
   'posture': _strField('Current physical position and location (brief phrase), or "none".'),
 };
 
-List<Map<String, dynamic>> kReplyFactsToolsFor({
-  required bool askClimax,
-  required bool askPockets,
-  required bool askPosture,
-}) => [
+List<Map<String, dynamic>> kReplyFactsToolsFor({required bool askClimax, required bool askPockets, required bool askPosture}) => [
   _tool(
     kReplyFactsToolName,
     'Report the scene facts this reply changed (climax / inventory / '

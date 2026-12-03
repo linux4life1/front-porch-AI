@@ -58,10 +58,7 @@ Future<void> showStoopDetail(BuildContext context, String cardId) {
       );
     },
     transitionBuilder: (_, anim, _, child) => SlideTransition(
-      position: Tween(
-        begin: const Offset(1, 0),
-        end: Offset.zero,
-      ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+      position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
       child: child,
     ),
   );
@@ -188,13 +185,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
       if (groupImporter != null) {
         final result = await groupImporter.importCard(GroupCard.fromJson(cardJson));
         messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              result.created
-                  ? '“${result.groupName}” added to your groups.'
-                  : 'Couldn’t add that group — it had no usable members.',
-            ),
-          ),
+          SnackBar(content: Text(result.created ? '“${result.groupName}” added to your groups.' : 'Couldn’t add that group — it had no usable members.')),
         );
         return;
       }
@@ -217,9 +208,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
       await repo.importCharacter(File(pngPath));
       messenger.showSnackBar(SnackBar(content: Text('“${d.name}” added to your library.')));
     } catch (_) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(d.isWorld ? 'Couldn’t download that place.' : 'Couldn’t download that character.')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(d.isWorld ? 'Couldn’t download that place.' : 'Couldn’t download that character.')));
     } finally {
       await tmp?.delete(recursive: true).catchError((_) => tmp!);
       if (mounted) setState(() => _downloading = false);
@@ -229,10 +218,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
   Future<void> _report() async {
     if (!stoopCanReport(context.read<AuthState>().user)) return;
     final messenger = ScaffoldMessenger.of(context);
-    final result = await showDialog<({String category, String reason})>(
-      context: context,
-      builder: (_) => const StoopReportDialog(),
-    );
+    final result = await showDialog<({String category, String reason})>(context: context, builder: (_) => const StoopReportDialog());
     if (result == null) return;
     try {
       await _api.reportCharacter(_token, widget.cardId, category: result.category, reason: result.reason);
@@ -280,13 +266,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 36),
           sliver: SliverList(
             delegate: SliverChildListDelegate([
-              StoopDetailActions(
-                score: _score,
-                myVote: _myVote,
-                downloading: _downloading,
-                onVote: _vote,
-                onDownload: _download,
-              ),
+              StoopDetailActions(score: _score, myVote: _myVote, downloading: _downloading, onVote: _vote, onDownload: _download),
               const SizedBox(height: 10),
               _reportButton(),
               const SizedBox(height: 16),
@@ -314,12 +294,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
                 commentsEnabled: d.commentsEnabled,
                 commentsLocked: d.commentsLocked,
                 persistFlags: ({commentsEnabled, commentsLocked}) {
-                  return _api.patchCardComments(
-                    _token,
-                    d.id,
-                    commentsEnabled: commentsEnabled,
-                    commentsLocked: commentsLocked,
-                  );
+                  return _api.patchCardComments(_token, d.id, commentsEnabled: commentsEnabled, commentsLocked: commentsLocked);
                 },
               ),
             ]),
@@ -339,10 +314,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
   List<String> _greetings(StoopCardDetail d) {
     final first = _s(d, 'first_mes');
     final raw = d.card['alternate_greetings'];
-    final alts = (raw is List ? raw : const [])
-        .map((e) => stoopResolveMacros(e.toString(), d.name))
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final alts = (raw is List ? raw : const []).map((e) => stoopResolveMacros(e.toString(), d.name)).where((s) => s.isNotEmpty).toList();
     return [if (first.isNotEmpty) first, ...alts];
   }
 
@@ -367,11 +339,7 @@ class _StoopDetailPanelState extends State<_StoopDetailPanel> {
             ],
           ),
         ),
-        StoopDetailMemberCarousel(
-          members: members,
-          index: _memberIndex,
-          onIndexChanged: (i) => setState(() => _memberIndex = i),
-        ),
+        StoopDetailMemberCarousel(members: members, index: _memberIndex, onIndexChanged: (i) => setState(() => _memberIndex = i)),
       ],
     ];
   }

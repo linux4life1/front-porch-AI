@@ -5,11 +5,7 @@ import 'dart:typed_data';
 
 import 'package:front_porch_ai/services/services.dart';
 
-Future<Uint8List?> packCurrentPortraitImage(
-  CharacterRepository repository,
-  StorageService storage,
-  String characterDbId,
-) async {
+Future<Uint8List?> packCurrentPortraitImage(CharacterRepository repository, StorageService storage, String characterDbId) async {
   final card = await repository.getCharacterCardById(characterDbId);
   final path = card?.imagePath;
   if (path == null || path.isEmpty) return null;
@@ -17,12 +13,7 @@ Future<Uint8List?> packCurrentPortraitImage(
   return await file.exists() ? file.readAsBytes() : null;
 }
 
-Future<Uint8List?> packBaseImage(
-  CharacterRepository repository,
-  StorageService storage,
-  String characterDbId,
-  String characterName,
-) async {
+Future<Uint8List?> packBaseImage(CharacterRepository repository, StorageService storage, String characterDbId, String characterName) async {
   final portrait = await packCurrentPortraitImage(repository, storage, characterDbId);
   if (portrait != null) return portrait;
 

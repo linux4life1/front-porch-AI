@@ -32,14 +32,7 @@ abstract final class StudioBiblePrompts {
       'You are an author laying the foundation for a new story: its world, '
       'its tone, and its people, as they stand BEFORE the plot begins.';
 
-  static String foundation(
-    StoryProject p, {
-    String cards = '',
-    String canon = '',
-    String world = '',
-    String? previous,
-    String? feedback,
-  }) {
+  static String foundation(StoryProject p, {String cards = '', String canon = '', String world = '', String? previous, String? feedback}) {
     final rules = [
       if (world.isNotEmpty) ...StoryWorldContext.foundationRules,
       'Describe the ordinary world in equilibrium: place, era, rules, and the '

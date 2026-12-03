@@ -60,9 +60,8 @@ class WorldDialogWording {
   String get nameHint => isPlace ? 'Enter a name for this place' : 'Enter a name for this world';
 
   String get descriptionLabel => isPlace ? 'Description' : 'Description (place prose)';
-  String get descriptionHint => isPlace
-      ? 'What it feels like to stand here — reaches the story when enabled'
-      : 'What it feels like to be here — reaches the story when enabled';
+  String get descriptionHint =>
+      isPlace ? 'What it feels like to stand here — reaches the story when enabled' : 'What it feels like to be here — reaches the story when enabled';
 
   String get saveLabel {
     if (!isCreate) return 'Save Changes';
@@ -103,9 +102,8 @@ class WorldDialogWording {
 
   String get inheritWeatherOffBody => 'No weather: $weatherOffRootName has weather off.';
 
-  String ownWeatherOffTag({required bool ownsClimate}) => ownsClimate
-      ? "Paused while $weatherOffRootName's weather is off"
-      : "No effect while $weatherOffRootName's weather is off";
+  String ownWeatherOffTag({required bool ownsClimate}) =>
+      ownsClimate ? "Paused while $weatherOffRootName's weather is off" : "No effect while $weatherOffRootName's weather is off";
 
   String get climateSwitchSubtitle =>
       'Off = no weather, atmosphere or gravity anywhere in this world, '
@@ -129,6 +127,5 @@ class WorldDialogWording {
         'back on and $back back as before.';
   }
 
-  static String _joinNames(List<String> names) =>
-      names.length <= 1 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+  static String _joinNames(List<String> names) => names.length <= 1 ? names.join() : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
 }

@@ -101,13 +101,7 @@ void runHomeCharacterMenuAction(
   }
 }
 
-void runHomeGroupMenuAction(
-  BuildContext context,
-  String action,
-  GroupChat group, {
-  required HomeChatOpener chats,
-  required String? activeFolderId,
-}) {
+void runHomeGroupMenuAction(BuildContext context, String action, GroupChat group, {required HomeChatOpener chats, required String? activeFolderId}) {
   switch (action) {
     case 'new_chat':
       chats.startNewChatWith(group: group);
@@ -133,9 +127,7 @@ void runHomeGroupMenuAction(
         context,
         folderService,
         title: 'Move "${group.name}" to folder',
-        onMove: (folderId) => folderId == null
-            ? folderService.removeGroupFromFolder(null, group.id)
-            : folderService.addGroupToFolder(folderId, group.id),
+        onMove: (folderId) => folderId == null ? folderService.removeGroupFromFolder(null, group.id) : folderService.addGroupToFolder(folderId, group.id),
       );
       break;
     case 'remove_folder':

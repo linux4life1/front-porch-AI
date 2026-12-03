@@ -107,10 +107,7 @@ class _SaveAsTemplateButton extends StatelessWidget {
         key: const ValueKey('template-save-button'),
         onPressed: () => showSaveTemplateDialog(context, state),
         icon: const Icon(Icons.bookmark_border, size: 18),
-        label: const Text(
-          'Save as template',
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0),
-        ),
+        label: const Text('Save as template', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0)),
         style: OutlinedButton.styleFrom(
           foregroundColor: amber,
           side: BorderSide(color: amber, width: 1.5),

@@ -20,13 +20,7 @@ import 'studio_desk_listing.dart';
 import 'studio_desk_readiness.dart';
 
 class StudioDeskActions {
-  StudioDeskActions(
-    this._host, {
-    required this.catalog,
-    required this.readiness,
-    required this.openSheet,
-    required this.openFullscreen,
-  });
+  StudioDeskActions(this._host, {required this.catalog, required this.readiness, required this.openSheet, required this.openFullscreen});
 
   final StudioDeskHost _host;
   final StudioDeskCatalog catalog;
@@ -45,16 +39,13 @@ class StudioDeskActions {
     if (!_configurationLocked) action();
   }
 
-  String workflowId(ImageGenSettings settings) =>
-      _editing ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId;
+  String workflowId(ImageGenSettings settings) => _editing ? settings.comfyEditWorkflowId : settings.comfyCreateWorkflowId;
 
   List<ComfyModelSlot> get _slots => readiness.report?.readiness.slots ?? const [];
 
   Future<void> _setChoice(ImageGenSettings settings, String workflowId, String token, String file) {
     if (_configurationLocked) return Future.value();
-    return _editing
-        ? settings.setComfyEditModelChoice(workflowId, token, file)
-        : settings.setComfyCreateModelChoice(workflowId, token, file);
+    return _editing ? settings.setComfyEditModelChoice(workflowId, token, file) : settings.setComfyCreateModelChoice(workflowId, token, file);
   }
 
   Future<void> _setWorkflow(ImageGenSettings settings, String workflowId) {
@@ -97,13 +88,9 @@ class StudioDeskActions {
       final current = workflowId(settings);
       final keep = deskKeepsWorkflow(current);
       final family = ImageModelFamily.detectFromName(file);
-      final id = keep || (family == ModelFamily.unknown && !isGgufFile(file))
-          ? current
-          : workflowForModel(edit: _editing, file: file);
+      final id = keep || (family == ModelFamily.unknown && !isGgufFile(file)) ? current : workflowForModel(edit: _editing, file: file);
       if (id != current) await _setWorkflow(settings, id);
-      final token = keep
-          ? deskPrimaryToken(workflowId: id, file: file, slots: _slots)
-          : deskComfyToken(workflowId: id, file: file);
+      final token = keep ? deskPrimaryToken(workflowId: id, file: file, slots: _slots) : deskComfyToken(workflowId: id, file: file);
       await _setChoice(settings, id, token, file);
       await readiness.checkAndFill();
       return;
@@ -173,8 +160,7 @@ class StudioDeskActions {
         actions: [
           Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
           Builder(
-            builder: (ctx) =>
-                warmDialogConfirm(ctx, label: 'Use existing support', onPressed: () => Navigator.of(ctx).pop(true)),
+            builder: (ctx) => warmDialogConfirm(ctx, label: 'Use existing support', onPressed: () => Navigator.of(ctx).pop(true)),
           ),
         ],
       );
@@ -204,9 +190,7 @@ class StudioDeskActions {
     final kept = pngWorkflowText({'prompt': raw});
     if (kept == null) {
       if (!_host.mounted) return;
-      ScaffoldMessenger.maybeOf(
-        _host.context,
-      )?.showSnackBar(const SnackBar(content: Text('That file isn’t a ComfyUI graph.')));
+      ScaffoldMessenger.maybeOf(_host.context)?.showSnackBar(const SnackBar(content: Text('That file isn’t a ComfyUI graph.')));
       return;
     }
     final edit = forEdit ?? _editing;
@@ -277,10 +261,7 @@ class StudioDeskActions {
     if (_configurationLocked) return;
     final chosen = isGgufFile(file) && id == 'sd' ? workflowForModel(edit: _editing, file: file) : id;
     await _setWorkflow(settings, chosen);
-    if (file.isNotEmpty &&
-        settings.imageGenBackend == 'comfyui' &&
-        !deskKeepsWorkflow(chosen) &&
-        workflowForModel(edit: _editing, file: file) == chosen) {
+    if (file.isNotEmpty && settings.imageGenBackend == 'comfyui' && !deskKeepsWorkflow(chosen) && workflowForModel(edit: _editing, file: file) == chosen) {
       await _setChoice(settings, chosen, deskComfyToken(workflowId: chosen, file: file), file);
     }
     await readiness.checkAndFill();
@@ -350,12 +331,7 @@ class StudioDeskActions {
       loras: catalog.loras,
     );
     if (!_host.mounted) return;
-    catalog.showInstalledFiles(
-      checkpoints: onDisk.checkpoints,
-      unet: onDisk.diffusion,
-      gguf: onDisk.gguf,
-      loras: onDisk.loras,
-    );
+    catalog.showInstalledFiles(checkpoints: onDisk.checkpoints, unet: onDisk.diffusion, gguf: onDisk.gguf, loras: onDisk.loras);
     var choice = installedDeskChoice(
       backend: settings.imageGenBackend,
       workflowId: id,

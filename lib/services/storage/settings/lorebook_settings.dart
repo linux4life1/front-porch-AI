@@ -63,7 +63,9 @@ class LorebookSettings with SettingsBase {
         (jsonDecode(rawVars) as Map).forEach((key, v) {
           _globalMacroVars[key.toString()] = v.toString();
         });
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

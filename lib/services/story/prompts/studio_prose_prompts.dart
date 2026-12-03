@@ -40,8 +40,7 @@ abstract final class StudioProsePrompts {
         if (s.objective.isNotEmpty) 'Objective: ${s.objective}',
         'What happens: ${s.description}',
         if (s.valueFrom.isNotEmpty || s.valueTo.isNotEmpty) 'Value shift: ${s.valueFrom} → ${s.valueTo}',
-        if (s.commitments.isNotEmpty && s.commitments.toLowerCase() != 'none')
-          'Plot commitments (deliver these exactly): ${s.commitments}',
+        if (s.commitments.isNotEmpty && s.commitments.toLowerCase() != 'none') 'Plot commitments (deliver these exactly): ${s.commitments}',
         if (s.entry.isNotEmpty) 'Opens: ${s.entry}',
         if (s.exit.isNotEmpty) 'Closes: ${s.exit}',
       ].join('\n'),
@@ -63,15 +62,7 @@ abstract final class StudioProsePrompts {
 
   static const beatsRole = 'You are an author choreographing one scene of your novel into beats.';
 
-  static String beats(
-    StoryProject p,
-    int act,
-    int index, {
-    String previousTail = '',
-    String settingNow = '',
-    String? previous,
-    String? feedback,
-  }) {
+  static String beats(StoryProject p, int act, int index, {String previousTail = '', String settingNow = '', String? previous, String? feedback}) {
     final scene = p.scenes[act]![index];
     final pacing = StoryPacing.forTarget(p.targetWords);
     final lens = StoryLenses.resolve(p, scene.lens);
@@ -120,11 +111,7 @@ abstract final class StudioProsePrompts {
       StudioContext.block('previous_scene_ending', previousTail),
       sceneBlueprint(p, act, index),
       StudioContext.block('setting_now', settingNow),
-      if (next != null)
-        StudioContext.block(
-          'next_scene_opening',
-          '${next.title}: ${next.entry.isEmpty ? next.description : next.entry}',
-        ),
+      if (next != null) StudioContext.block('next_scene_opening', '${next.title}: ${next.entry.isEmpty ? next.description : next.entry}'),
       StudioContext.retry(previous, feedback),
       StudioContext.tagsOnly,
       '''<response>
@@ -306,22 +293,12 @@ PASS when the beats are sound; note small suggestions without failing. FAIL only
       'You are a copy editor checking one freshly written passage for '
       'continuity and fidelity to its plan.';
 
-  static String continuityReview(
-    StoryProject p,
-    int act,
-    int index,
-    int beat, {
-    required String previousProse,
-    required String prose,
-    String settingNow = '',
-  }) {
+  static String continuityReview(StoryProject p, int act, int index, int beat, {required String previousProse, required String prose, String settingNow = ''}) {
     final scene = p.scenes[act]![index];
     final current = (p.beats['$act-$index'] ?? const <StoryBeat>[])[beat];
     return StudioContext.join([
       continuityRole,
-      StudioContext.block(
-        'review_criteria',
-        '''
+      StudioContext.block('review_criteria', '''
 FAIL for any of these, quoting the offending words:
 1. The beat's ANCHOR or a plot commitment is missing, softened or changed.
 2. Continuity with <previous_prose> or <continuity_ledger> is broken: someone is somewhere they could not be, holds something they put down, has lost an injury, or the time of day jumped.
@@ -330,8 +307,7 @@ FAIL for any of these, quoting the offending words:
 5. The same static posture or gesture from the previous passage is simply repeated.
 6. Screenplay language (camera, cut to), or three or more sentences of under four words in a row.
 
-Do NOT fail for taste: word choice, rhythm you would have done differently, or a filter word here and there. PASS when none of the six applies.''',
-      ),
+Do NOT fail for taste: word choice, rhythm you would have done differently, or a filter word here and there. PASS when none of the six applies.'''),
       StudioContext.block('characters_present', scene.castNames.join(', ')),
       StudioContext.block('point_of_view', '${p.pov}${scene.pov.isEmpty ? '' : ', through ${scene.pov}'}'),
       StudioContext.continuity(p, act, index, cast: scene.castNames),
@@ -371,19 +347,18 @@ Do NOT fail for taste: word choice, rhythm you would have done differently, or a
   </edit>
 </edits>''';
 
-  static String fix({required String prose, required String problems, String previousProse = ''}) =>
-      StudioContext.join([
-        fixRole,
-        StudioContext.block('edit_rules', '''
+  static String fix({required String prose, required String problems, String previousProse = ''}) => StudioContext.join([
+    fixRole,
+    StudioContext.block('edit_rules', '''
 - Change only what the problems require. Do not rewrite the passage or polish anything else.
 - Quote <find> exactly as written, punctuation and quote marks included.
 - Keep the tense and voice of the surrounding text.
 - One edit per problem where possible.'''),
-        StudioContext.block('previous_prose', previousProse),
-        StudioContext.block('passage', prose),
-        StudioContext.block('problems', problems),
-        _editFormat,
-      ]);
+    StudioContext.block('previous_prose', previousProse),
+    StudioContext.block('passage', prose),
+    StudioContext.block('problems', problems),
+    _editFormat,
+  ]);
 
   static const bannedFixRole =
       'You are a surgical editor. Replace the worn-out phrases in the '

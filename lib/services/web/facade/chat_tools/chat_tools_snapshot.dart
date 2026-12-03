@@ -53,13 +53,9 @@ class ChatToolsSnapshot {
     final ringsOwnerId = switchOwner != null
         ? _chat.characterIdFor(switchOwner)
         : (_chat.activeCharacter == null ? '' : _chat.characterIdFor(_chat.activeCharacter!));
-    final afterglowRuns = _chat.isGroupMode
-        ? ownerMember != null && _chat.afterglowRunsFor(ownerMember)
-        : nsfw.nsfwCooldownEnabled;
+    final afterglowRuns = _chat.isGroupMode ? ownerMember != null && _chat.afterglowRunsFor(ownerMember) : nsfw.nsfwCooldownEnabled;
     final memberArousal = ownerMember == null || !afterglowRuns ? 0 : _chat.getArousalForGroupCharacter(ownerMember);
-    final memberRefractory = ownerMember == null || !afterglowRuns
-        ? null
-        : _chat.getRefractoryForGroupCharacter(ownerMember);
+    final memberRefractory = ownerMember == null || !afterglowRuns ? null : _chat.getRefractoryForGroupCharacter(ownerMember);
     final shownArousal = !afterglowRuns
         ? 0
         : _chat.isGroupMode
@@ -79,14 +75,10 @@ class ChatToolsSnapshot {
       'boonsBogiesAllowed': bbAllowed,
       'memberId': switchOwner == null ? null : groupMemberStoreId(switchOwner),
       'needsAllowed': rs.needsSimDefault,
-      'pocketsSwitch': focusedCard == null || _ctx.isGuestFocus(focused)
-          ? null
-          : _chat.pocketsSwitchFor(_chat.characterIdFor(focusedCard)),
+      'pocketsSwitch': focusedCard == null || _ctx.isGuestFocus(focused) ? null : _chat.pocketsSwitchFor(_chat.characterIdFor(focusedCard)),
       'pocketsAllowed': rs.pocketsEnabled,
       'pocketsName': focusedCard == null || _ctx.isGuestFocus(focused) ? null : focusedCard.name,
-      'pocketsMemberId': focusedCard == null || !_chat.isGroupMode || _ctx.isGuestFocus(focused)
-          ? null
-          : groupMemberStoreId(focusedCard),
+      'pocketsMemberId': focusedCard == null || !_chat.isGroupMode || _ctx.isGuestFocus(focused) ? null : groupMemberStoreId(focusedCard),
       'realismOneShotEval': rs.realismOneShotEval,
       'realismOneShotMode': rs.oneShotMode.name,
       'focusedId': focused?.id,
@@ -109,12 +101,7 @@ class ChatToolsSnapshot {
         'bogeyRollsEnabled': mem.bogeyRollsEnabled,
         'milestonePopupsEnabled': mem.milestonePopupsEnabled,
       },
-      'summary': {
-        'text': _chat.summary,
-        'paused': _chat.summaryPaused,
-        'isGenerating': _chat.isSummaryGenerating,
-        'lastIndex': _chat.summaryLastIndex,
-      },
+      'summary': {'text': _chat.summary, 'paused': _chat.summaryPaused, 'isGenerating': _chat.isSummaryGenerating, 'lastIndex': _chat.summaryLastIndex},
       'chaos': chaosBlock(_chat, chaos, switchOwner: switchOwner, switchId: switchId),
       'nsfw': {
         'cooldownEnabled': afterglowRuns,
@@ -123,11 +110,7 @@ class ChatToolsSnapshot {
         if (_chat.isGroupMode)
           'members': [
             for (final c in _chat.groupCharacters)
-              {
-                'id': groupMemberStoreId(c),
-                'name': c.name,
-                'afterglow': _chat.afterglowSwitchFor(_chat.characterIdFor(c)),
-              },
+              {'id': groupMemberStoreId(c), 'name': c.name, 'afterglow': _chat.afterglowSwitchFor(_chat.characterIdFor(c))},
           ],
         'refractoryMinutesRemaining': !afterglowRuns
             ? 0
@@ -150,18 +133,10 @@ class ChatToolsSnapshot {
               final steps = AmbitionService.activeStepsFrom(_chat.getObjectivesForGroupCharacter(focusedCard));
               return [
                 for (final a in _chat.ambitionsFor(focusedCard))
-                  {
-                    'text': a.text,
-                    'progress': a.progress,
-                    'stage': AmbitionService.stageWord(a.progress),
-                    'step': steps[a.text],
-                  },
+                  {'text': a.text, 'progress': a.progress, 'stage': AmbitionService.stageWord(a.progress), 'step': steps[a.text]},
               ];
             }(),
-      'pockets':
-          focusedCard == null ||
-              !_chat.pocketsEnabledFor(_chat.characterIdFor(focusedCard)) ||
-              _ctx.isGuestFocus(focused)
+      'pockets': focusedCard == null || !_chat.pocketsEnabledFor(_chat.characterIdFor(focusedCard)) || _ctx.isGuestFocus(focused)
           ? null
           : (_chat.pocketsFor(_chat.characterIdFor(focusedCard)) ?? Pockets()).toJsonOn(_chat.storyDayCount),
       'time': {
@@ -219,10 +194,7 @@ class ChatToolsSnapshot {
   }
 
   Map<String, dynamic>? _groupDynamicsBlock(ChatParticipant? owner) {
-    if (!_chat.isGroupMode ||
-        owner == null ||
-        owner.isLite ||
-        !_chat.realismEnabledFor(_chat.characterIdFor(owner.card))) {
+    if (!_chat.isGroupMode || owner == null || owner.isLite || !_chat.realismEnabledFor(_chat.characterIdFor(owner.card))) {
       return null;
     }
     final dynamics = GroupDynamics.of(
@@ -235,20 +207,14 @@ class ChatToolsSnapshot {
       'member': owner.name,
       'tracked': dynamics.tracked,
       'feelings': [
-        for (final f in dynamics.feelings)
-          {'id': f.memberId, 'name': f.name, 'score': f.score, 'tier': f.tierName, 'percent': f.progress},
+        for (final f in dynamics.feelings) {'id': f.memberId, 'name': f.name, 'score': f.score, 'tier': f.tierName, 'percent': f.progress},
       ],
     };
   }
 
   Map<String, dynamic> _objectivesBlock(CharacterCard? card) {
     if (card == null) {
-      return {
-        'primary': null,
-        'secondary': const [],
-        'isChecking': _chat.isCheckingCompletion,
-        'enabled': _chat.objectivesActive,
-      };
+      return {'primary': null, 'secondary': const [], 'isChecking': _chat.isCheckingCompletion, 'enabled': _chat.objectivesActive};
     }
     Objective? primary;
     final secondary = <Objective>[];

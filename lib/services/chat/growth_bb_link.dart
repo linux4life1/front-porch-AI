@@ -74,8 +74,7 @@ abstract final class BoonLink {
     return boon == null ? 100 : chancePercentFor(BoonsBogies.tierOf(boon));
   }
 
-  static int copeStepsFor(GrowthRingData bogey, Iterable<GrowthRingData> ownerRings) =>
-      masterLinked(bogey, ownerRings) ? kMasterCopeSteps : 1;
+  static int copeStepsFor(GrowthRingData bogey, Iterable<GrowthRingData> ownerRings) => masterLinked(bogey, ownerRings) ? kMasterCopeSteps : 1;
 
   static bool masterLinked(GrowthRingData bogey, Iterable<GrowthRingData> ownerRings) {
     final boon = linkedBoonOf(bogey, ownerRings);

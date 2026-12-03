@@ -161,11 +161,7 @@ class WorldRepository extends ChangeNotifier {
       world.parentWorldId = null;
     } else {
       final rows = await _db.getAllWorlds();
-      final rejection = parentRejection(
-        worldId: world.id,
-        parentId: world.parentWorldId,
-        parents: {for (final r in rows) r.id: r.parentWorldId},
-      );
+      final rejection = parentRejection(worldId: world.id, parentId: world.parentWorldId, parents: {for (final r in rows) r.id: r.parentWorldId});
       if (rejection != null) throw StateError(rejection);
     }
     final existing = await _db.getWorldById(world.id);
@@ -279,9 +275,7 @@ class WorldRepository extends ChangeNotifier {
 
   Future<void> exportWorld(model.World world, String outputPath) async {
     final file = File(outputPath);
-    await file.writeAsString(
-      jsonEncode(encodeStWorldInfo(world.lorebook, name: world.name, description: world.description)),
-    );
+    await file.writeAsString(jsonEncode(encodeStWorldInfo(world.lorebook, name: world.name, description: world.description)));
   }
 
   void notify() => notifyListeners();
@@ -313,41 +307,21 @@ class WorldRepository extends ChangeNotifier {
 
   Future<void> markChatWorldsDecided(String chatId) => _attachments.markDecided(chatId);
 
-  Future<bool> backfillChatWorldsFromCharacter({
-    required String chatId,
-    required List<String> characterWorldRefs,
-    List<String>? characterLoreRefs,
-  }) => _attachments.backfillFromCharacter(
-    chatId: chatId,
-    characterWorldRefs: characterWorldRefs,
-    characterLoreRefs: characterLoreRefs,
-  );
+  Future<bool> backfillChatWorldsFromCharacter({required String chatId, required List<String> characterWorldRefs, List<String>? characterLoreRefs}) =>
+      _attachments.backfillFromCharacter(chatId: chatId, characterWorldRefs: characterWorldRefs, characterLoreRefs: characterLoreRefs);
 
-  Future<List<String>> applyAddedCharacterWorldsToChats({
-    required String characterId,
-    required List<String> addedRefs,
-    List<String>? addedLoreRefs,
-  }) => _attachments.applyAddedCharacterWorlds(
-    characterId: characterId,
-    addedRefs: addedRefs,
-    addedLoreRefs: addedLoreRefs,
-  );
+  Future<List<String>> applyAddedCharacterWorldsToChats({required String characterId, required List<String> addedRefs, List<String>? addedLoreRefs}) =>
+      _attachments.applyAddedCharacterWorlds(characterId: characterId, addedRefs: addedRefs, addedLoreRefs: addedLoreRefs);
 
-  Future<void> applyTemplateWorldsToChat(
-    String chatId,
-    List<String> templateWorldIds, {
-    bool startAtStar = true,
-    List<String>? loreRefs,
-  }) => _attachments.applyTemplate(chatId, templateWorldIds, startAtStar: startAtStar, loreRefs: loreRefs);
+  Future<void> applyTemplateWorldsToChat(String chatId, List<String> templateWorldIds, {bool startAtStar = true, List<String>? loreRefs}) =>
+      _attachments.applyTemplate(chatId, templateWorldIds, startAtStar: startAtStar, loreRefs: loreRefs);
 
   Future<void> setChatBiome({required String chatId, required int dayCount, required Biome biome}) =>
       _attachments.setBiome(chatId: chatId, dayCount: dayCount, biome: biome);
 
-  Future<void> copyChatBiomeSpans(String fromChatId, String toChatId) =>
-      _attachments.copyBiomeSpans(fromChatId, toChatId);
+  Future<void> copyChatBiomeSpans(String fromChatId, String toChatId) => _attachments.copyBiomeSpans(fromChatId, toChatId);
 
-  Future<List<({int effectiveFromDay, String biomeJson})>> getChatBiomeSpanRows(String chatId) =>
-      _attachments.biomeSpanRows(chatId);
+  Future<List<({int effectiveFromDay, String biomeJson})>> getChatBiomeSpanRows(String chatId) => _attachments.biomeSpanRows(chatId);
 
   Future<Biome> biomeAt({required String chatId, required int day, Biome? worldDefault}) =>
       _attachments.biomeAt(chatId: chatId, day: day, worldDefault: worldDefault);

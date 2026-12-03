@@ -23,11 +23,7 @@ final _htmlCommentRe = RegExp(r'<!--.*?-->', dotAll: true);
 String variantDisplayText(String text) {
   final noThink = stripThinkTags(text);
   final noComments = noThink.replaceAll(_htmlCommentRe, '\n');
-  final cleaned = noComments
-      .replaceAll(RegExp(r'[ \t]+'), ' ')
-      .replaceAll(RegExp(r' *\n *'), '\n')
-      .replaceAll(RegExp(r'\n{3,}'), '\n\n')
-      .trim();
+  final cleaned = noComments.replaceAll(RegExp(r'[ \t]+'), ' ').replaceAll(RegExp(r' *\n *'), '\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
   if (cleaned.isEmpty) {
     return noThink.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
@@ -51,8 +47,7 @@ String variantKindLabel(VariantKind kind) => switch (kind) {
   VariantKind.regen => 'Regen',
 };
 
-String variantRowLabel(VariantKind kind, int index) =>
-    kind == VariantKind.regen && index == 0 ? 'Original' : variantKindLabel(kind);
+String variantRowLabel(VariantKind kind, int index) => kind == VariantKind.regen && index == 0 ? 'Original' : variantKindLabel(kind);
 
 class VariantOption {
   final int index;
@@ -106,16 +101,9 @@ VariantOption _option(String raw, int index, {required bool isCurrent, required 
   );
 }
 
-bool shouldReadRoomForGreeting(int index, {bool hasAuthoredSeed = false, bool firstMesEmpty = false}) =>
-    (index > 0 || firstMesEmpty) && !hasAuthoredSeed;
+bool shouldReadRoomForGreeting(int index, {bool hasAuthoredSeed = false, bool firstMesEmpty = false}) => (index > 0 || firstMesEmpty) && !hasAuthoredSeed;
 
-bool usesGreetingPicker({
-  required int messageIndex,
-  required bool isUser,
-  required int greetCount,
-  required int swipeCount,
-  bool userHasReplied = false,
-}) {
+bool usesGreetingPicker({required int messageIndex, required bool isUser, required int greetCount, required int swipeCount, bool userHasReplied = false}) {
   if (userHasReplied) return false;
   if (messageIndex != 0 || isUser) return false;
   if (swipeCount > 1) return false;

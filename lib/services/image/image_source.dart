@@ -63,7 +63,6 @@ class ImageSource {
 
 const Symbol _zoneKey = #fpai_image_source;
 
-Future<T> withImageSource<T>(ImageSource source, Future<T> Function() body) =>
-    runZoned(body, zoneValues: {_zoneKey: source});
+Future<T> withImageSource<T>(ImageSource source, Future<T> Function() body) => runZoned(body, zoneValues: {_zoneKey: source});
 
 ImageSource? get currentImageSource => Zone.current[_zoneKey] as ImageSource?;

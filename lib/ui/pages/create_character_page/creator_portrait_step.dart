@@ -45,11 +45,7 @@ class CreatorPortraitStep extends StatelessWidget {
   final VoidCallback onDone;
 
   String _portraitPromptSeed(String name) {
-    var seed = description
-        .replaceAll('{{char}}', name)
-        .replaceAll('{{user}}', '')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+    var seed = description.replaceAll('{{char}}', name).replaceAll('{{user}}', '').replaceAll(RegExp(r'\s+'), ' ').trim();
     if (seed.length > 400) seed = seed.substring(0, 400);
     if (seed.isEmpty) seed = 'character portrait of $name';
     return seed;

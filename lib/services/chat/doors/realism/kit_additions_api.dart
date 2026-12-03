@@ -24,17 +24,10 @@ import 'package:front_porch_ai/services/chat_service.dart';
 
 extension ChatServiceKitAdditions on ChatService {
   Future<int> addNewKitEntriesToChats(CharacterCard card, List<TraitKitEntry> before, {String? groupMemberId}) =>
-      groupMemberId == null
-      ? realism.kitAdditions.forLibraryCard(card, before)
-      : realism.kitAdditions.forGroupMember(groupMemberId, card, before);
+      groupMemberId == null ? realism.kitAdditions.forLibraryCard(card, before) : realism.kitAdditions.forGroupMember(groupMemberId, card, before);
 }
 
-Future<void> spreadNewKitEntries(
-  ChatService? chat,
-  CharacterCard card,
-  List<TraitKitEntry> before, {
-  String? groupMemberId,
-}) async {
+Future<void> spreadNewKitEntries(ChatService? chat, CharacterCard card, List<TraitKitEntry> before, {String? groupMemberId}) async {
   final now = card.frontPorchExtensions?.traitKit ?? const <TraitKitEntry>[];
   if (chat == null || GrowthKitSeed.added(before, now).isEmpty) return;
   try {

@@ -27,9 +27,7 @@ import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/web/web_server_deps.dart';
 
 class WebBackendRoutes {
-  WebBackendRoutes(this._deps, Router router, {BackendFacade? backend, ImageFacade? image})
-    : _backend = backend,
-      _image = image {
+  WebBackendRoutes(this._deps, Router router, {BackendFacade? backend, ImageFacade? image}) : _backend = backend, _image = image {
     if (backend != null) {
       router.get('/api/backend/status', _status);
       router.post('/api/backend/restart', _restart);
@@ -266,11 +264,7 @@ class WebBackendRoutes {
     }
     final denied = await _denyUnstoredPreview(body, r);
     if (denied != null) return denied;
-    final menu = await _backend!.reasoningMenu(
-      model: model,
-      apiUrl: body['apiUrl']?.toString(),
-      apiKey: body['apiKey']?.toString(),
-    );
+    final menu = await _backend!.reasoningMenu(model: model, apiUrl: body['apiUrl']?.toString(), apiKey: body['apiKey']?.toString());
     return JsonResponse.ok(menu);
   }
 
@@ -278,20 +272,13 @@ class WebBackendRoutes {
     final body = await _json(r);
     final denied = await _denyUnstoredPreview(body, r);
     if (denied != null) return denied;
-    final message = await _backend!.testRemoteConnection(
-      apiUrl: body['apiUrl']?.toString(),
-      apiKey: body['apiKey']?.toString(),
-    );
+    final message = await _backend!.testRemoteConnection(apiUrl: body['apiUrl']?.toString(), apiKey: body['apiKey']?.toString());
     return JsonResponse.ok({'ok': message.toLowerCase().contains('success'), 'message': message});
   }
 
   Future<shelf.Response?> _denyUnstoredPreview(Map<String, dynamic> body, shelf.Request request) {
     final stored = _deps.storage.backendSettings;
-    if (!remoteCredentialPreviewNeedsStepUp(
-      body,
-      currentRemoteApiUrl: stored.remoteApiUrl,
-      currentRemoteApiKey: stored.remoteApiKey,
-    )) {
+    if (!remoteCredentialPreviewNeedsStepUp(body, currentRemoteApiUrl: stored.remoteApiUrl, currentRemoteApiKey: stored.remoteApiKey)) {
       return Future<shelf.Response?>.value(null);
     }
     return denyUnlessSteppedUp(auth: _deps.auth, body: body, request: request);
@@ -348,13 +335,10 @@ class WebBackendRoutes {
 
   Future<shelf.Response> _imageComfyCatalog(shelf.Request r) async {
     final q = r.url.queryParameters;
-    return JsonResponse.ok(
-      await _image!.comfyCatalog(edit: q['mode'] == 'edit', token: q['token'] ?? '', loraFacts: q['lora'] == '1'),
-    );
+    return JsonResponse.ok(await _image!.comfyCatalog(edit: q['mode'] == 'edit', token: q['token'] ?? '', loraFacts: q['lora'] == '1'));
   }
 
-  Future<shelf.Response> _imageLocalCatalog(shelf.Request r) async =>
-      JsonResponse.ok(await _image!.localCatalog(model: r.url.queryParameters['model'] ?? ''));
+  Future<shelf.Response> _imageLocalCatalog(shelf.Request r) async => JsonResponse.ok(await _image!.localCatalog(model: r.url.queryParameters['model'] ?? ''));
 
   Future<shelf.Response> _imageStudioReady(shelf.Request r) async {
     final edit = r.url.queryParameters['mode'] == 'edit';
@@ -364,11 +348,7 @@ class WebBackendRoutes {
   Future<shelf.Response> _imageInstalled(shelf.Request r) async {
     final body = await _json(r);
     return JsonResponse.ok(
-      await _image!.installedChoice(
-        workflowId: body['workflowId']?.toString() ?? '',
-        file: body['filename']?.toString() ?? '',
-        lora: body['lora'] == true,
-      ),
+      await _image!.installedChoice(workflowId: body['workflowId']?.toString() ?? '', file: body['filename']?.toString() ?? '', lora: body['lora'] == true),
     );
   }
 
@@ -388,10 +368,7 @@ class WebBackendRoutes {
   Future<shelf.Response> _imageSaved(shelf.Request r, String name) async {
     final file = _image!.savedImageFile(name);
     if (file == null) return JsonResponse.error(404, 'Image not found');
-    return shelf.Response.ok(
-      file.openRead(),
-      headers: {'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400'},
-    );
+    return shelf.Response.ok(file.openRead(), headers: {'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=86400'});
   }
 
   Future<Map<String, dynamic>> _json(shelf.Request request) async {

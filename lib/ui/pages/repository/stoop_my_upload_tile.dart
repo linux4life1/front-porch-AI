@@ -229,10 +229,7 @@ class StoopMyUploadTile extends StatelessWidget {
                       onTap: () => _showModNote(context),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.stoopEmber.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
+                        decoration: BoxDecoration(color: AppColors.stoopEmber.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(999)),
                         child: const Text(
                           '⚠ Moderator note',
                           textAlign: TextAlign.center,
@@ -271,13 +268,7 @@ class StoopMyUploadTile extends StatelessWidget {
                         stoopCream2(context),
                         () => c.type == 'GROUP' ? _startGroupUpdate(context) : _startUpdate(context),
                       ),
-                    _iconAction(
-                      context,
-                      Icons.delete_outline_rounded,
-                      'Delete from The Stoop',
-                      stoopEmberText(context),
-                      () => _confirmDelete(context),
-                    ),
+                    _iconAction(context, Icons.delete_outline_rounded, 'Delete from The Stoop', stoopEmberText(context), () => _confirmDelete(context)),
                   ],
                 ),
               ],

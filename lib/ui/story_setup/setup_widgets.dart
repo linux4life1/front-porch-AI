@@ -27,13 +27,7 @@ class SetupChipRow extends StatelessWidget {
   final bool multi;
   final void Function(String value, bool on) onToggle;
 
-  const SetupChipRow({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.onToggle,
-    this.multi = false,
-  });
+  const SetupChipRow({super.key, required this.options, required this.selected, required this.onToggle, this.multi = false});
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -41,12 +35,7 @@ class SetupChipRow extends StatelessWidget {
     runSpacing: 6,
     children: [
       for (final e in options.entries)
-        StoryChip(
-          e.value,
-          key: ValueKey('story-pick-${e.key}'),
-          selected: selected.contains(e.key),
-          onTap: () => onToggle(e.key, !selected.contains(e.key)),
-        ),
+        StoryChip(e.value, key: ValueKey('story-pick-${e.key}'), selected: selected.contains(e.key), onTap: () => onToggle(e.key, !selected.contains(e.key))),
     ],
   );
 }
@@ -65,10 +54,7 @@ class SetupField extends StatelessWidget {
       Row(
         children: [
           StoryKeyLabel(label),
-          if (hint != null) ...[
-            const SizedBox(width: 6),
-            Text(hint!, style: StudioType.ui(context, size: 11, color: StudioColors.faintOf(context))),
-          ],
+          if (hint != null) ...[const SizedBox(width: 6), Text(hint!, style: StudioType.ui(context, size: 11, color: StudioColors.faintOf(context)))],
         ],
       ),
       const SizedBox(height: 6),
@@ -83,6 +69,5 @@ class SetupNote extends StatelessWidget {
   const SetupNote(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)));
+  Widget build(BuildContext context) => Text(text, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)));
 }

@@ -38,9 +38,7 @@ class BackporchTransport {
   Future<Map<String, dynamic>> get(String path, String token) async {
     final client = http.Client();
     try {
-      final res = await client
-          .get(Uri.parse('$baseUrl$path'), headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 30));
+      final res = await client.get(Uri.parse('$baseUrl$path'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 30));
       return parse(res);
     } finally {
       client.close();
@@ -66,9 +64,7 @@ class BackporchTransport {
   Future<Map<String, dynamic>> delete(String path, String token) async {
     final client = http.Client();
     try {
-      final res = await client
-          .delete(Uri.parse('$baseUrl$path'), headers: {'Authorization': 'Bearer $token'})
-          .timeout(const Duration(seconds: 30));
+      final res = await client.delete(Uri.parse('$baseUrl$path'), headers: {'Authorization': 'Bearer $token'}).timeout(const Duration(seconds: 30));
       return parse(res);
     } finally {
       client.close();
@@ -81,7 +77,9 @@ class BackporchTransport {
       try {
         final decoded = jsonDecode(res.body);
         if (decoded is Map<String, dynamic>) json = decoded;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (res.statusCode >= 200 && res.statusCode < 300) return json;
     throw BackporchApiException(

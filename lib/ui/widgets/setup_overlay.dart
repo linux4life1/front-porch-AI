@@ -57,9 +57,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
             color: InkColors.panelOf(context),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.formAccentOf(context).withValues(alpha: 0.3)),
-            boxShadow: [
-              BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), blurRadius: 20, spreadRadius: 5),
-            ],
+            boxShadow: [BoxShadow(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), blurRadius: 20, spreadRadius: 5)],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -68,9 +66,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
               const SizedBox(height: 24),
               Text(
                 isChoice ? 'How will you run your AI?' : 'Starting Front Porch AI',
-                style: Theme.of(
-                  context,
-                ).textTheme.headlineSmall?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
               _buildStepContent(setupService, context),
@@ -184,24 +180,14 @@ class _SetupOverlayState extends State<SetupOverlay> {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: highlighted
-              ? AppColors.formAccentOf(context).withValues(alpha: 0.12)
-              : AppColors.hairlineOf(context, 0.04),
+          color: highlighted ? AppColors.formAccentOf(context).withValues(alpha: 0.12) : AppColors.hairlineOf(context, 0.04),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: highlighted
-                ? AppColors.formAccentOf(context).withValues(alpha: 0.6)
-                : InkColors.fieldEdgeOf(context),
-          ),
+          border: Border.all(color: highlighted ? AppColors.formAccentOf(context).withValues(alpha: 0.6) : InkColors.fieldEdgeOf(context)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              icon,
-              color: highlighted ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
-              size: 22,
-            ),
+            Icon(icon, color: highlighted ? AppColors.formAccentOf(context) : AppColors.textSecondary(context), size: 22),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -212,10 +198,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
                     style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 14),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 12.5, height: 1.35),
-                  ),
+                  Text(subtitle, style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 12.5, height: 1.35)),
                 ],
               ),
             ),
@@ -229,12 +212,7 @@ class _SetupOverlayState extends State<SetupOverlay> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (spinning)
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
-          ),
+        if (spinning) SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
         if (spinning) const SizedBox(width: 12),
         Text(text, style: TextStyle(color: AppColors.textPrimary(context))),
       ],

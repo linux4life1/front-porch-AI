@@ -142,10 +142,7 @@ abstract final class StoryTools {
           'threads': _list('thread', _str('A thread id.')),
           'knots': _list('knot', {
             'type': 'object',
-            'properties': {
-              'description': _str('The convergence.'),
-              'interaction': _str('Who meets whom and why it matters.'),
-            },
+            'properties': {'description': _str('The convergence.'), 'interaction': _str('Who meets whom and why it matters.')},
           }),
           'thread_statuses_at_end': _str('Each thread\'s state at the break.'),
         },
@@ -210,11 +207,7 @@ abstract final class StoryTools {
       }),
       'cast_updates': _list('update', {
         'type': 'object',
-        'properties': {
-          'name': _str('Who.'),
-          'story_events': _str('What happened to them.'),
-          'goals': _str('What they want now.'),
-        },
+        'properties': {'name': _str('Who.'), 'story_events': _str('What happened to them.'), 'goals': _str('What they want now.')},
       }),
       'new_characters': _list('character', _namedCharacter),
       'lore_updates': _list('entry', {
@@ -249,10 +242,7 @@ abstract final class StoryTools {
           'summary': _str('One line a person can tick.'),
           'details': {
             'type': 'object',
-            'properties': {
-              'instructions': _str('Exactly what to change.'),
-              'place': _str('For a scene: a place name from <places>.'),
-            },
+            'properties': {'instructions': _str('Exactly what to change.'), 'place': _str('For a scene: a place name from <places>.')},
           },
         },
         'required': ['action_type', 'summary'],
@@ -297,12 +287,7 @@ abstract final class StoryTools {
           final tag = itemTag ?? _singular(key);
           if (item is Map) {
             b.write('$pad  <$tag>\n');
-            _write(
-              b,
-              item.cast<String, dynamic>(),
-              (itemSchema?['properties'] as Map?)?.cast<String, dynamic>() ?? const {},
-              depth + 2,
-            );
+            _write(b, item.cast<String, dynamic>(), (itemSchema?['properties'] as Map?)?.cast<String, dynamic>() ?? const {}, depth + 2);
             b.write('$pad  </$tag>\n');
           } else {
             b.write('$pad  <$tag>${_escape(item)}</$tag>\n');
@@ -311,12 +296,7 @@ abstract final class StoryTools {
         b.write('$pad</$key>\n');
       } else if (value is Map) {
         b.write('$pad<$key>\n');
-        _write(
-          b,
-          value.cast<String, dynamic>(),
-          (prop is Map ? prop['properties'] as Map? : null)?.cast<String, dynamic>() ?? const {},
-          depth + 1,
-        );
+        _write(b, value.cast<String, dynamic>(), (prop is Map ? prop['properties'] as Map? : null)?.cast<String, dynamic>() ?? const {}, depth + 1);
         b.write('$pad</$key>\n');
       } else {
         b.write('$pad<$key>${_escape(value)}</$key>\n');
@@ -338,11 +318,7 @@ abstract final class StoryTools {
 
   static Map<String, dynamic> _enum(List<String> values) => {'type': 'string', 'enum': values};
 
-  static Map<String, dynamic> _list(String itemTag, Map<String, dynamic> items) => {
-    'type': 'array',
-    'items': items,
-    'x-item': itemTag,
-  };
+  static Map<String, dynamic> _list(String itemTag, Map<String, dynamic> items) => {'type': 'array', 'items': items, 'x-item': itemTag};
 
   static const Map<String, dynamic> _namedCharacter = {
     'type': 'object',
@@ -361,10 +337,5 @@ class StoryToolSpec {
   final Map<String, dynamic> properties;
   final List<String> required;
 
-  const StoryToolSpec({
-    required this.name,
-    required this.description,
-    required this.properties,
-    required this.required,
-  });
+  const StoryToolSpec({required this.name, required this.description, required this.properties, required this.required});
 }

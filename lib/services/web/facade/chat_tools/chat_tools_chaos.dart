@@ -21,12 +21,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/utils/character_id.dart';
 
-Map<String, dynamic> chaosBlock(
-  ChatService chat,
-  ChaosModeService chaos, {
-  CharacterCard? switchOwner,
-  String? switchId,
-}) {
+Map<String, dynamic> chaosBlock(ChatService chat, ChaosModeService chaos, {CharacterCard? switchOwner, String? switchId}) {
   final group = switchOwner != null && switchId != null;
   return {
     'enabled': group ? chat.chaosSwitchFor(switchId) : chaos.chaosModeEnabled,

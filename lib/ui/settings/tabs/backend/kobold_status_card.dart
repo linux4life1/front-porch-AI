@@ -225,13 +225,7 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
             Text(
               kobold.modelLoadingStatus,
               key: const ValueKey('local-model-stopped-why'),
-              style: keText(
-                context,
-                size: 14,
-                height: 1.45,
-                color: AppColors.porchHoneyOf(context),
-                weight: FontWeight.w600,
-              ),
+              style: keText(context, size: 14, height: 1.45, color: AppColors.porchHoneyOf(context), weight: FontWeight.w600),
             ),
           ],
           const SizedBox(height: 16),
@@ -345,20 +339,14 @@ class _KoboldStatusCardState extends State<KoboldStatusCard> {
         },
         onApply: (c) => _apply(c, kobold),
       ),
-      if (test != null) ...[
-        const SizedBox(height: 16),
-        KoboldSpeedTestButton(test: test, model: _model ?? '', phase: kobold.phase),
-      ],
+      if (test != null) ...[const SizedBox(height: 16), KoboldSpeedTestButton(test: test, model: _model ?? '', phase: kobold.phase)],
     ];
   }
 
   Widget _line(BuildContext context, String text) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: KeMark(AppColors.porchAmberOf(context), round: true, size: 8),
-      ),
+      Padding(padding: const EdgeInsets.only(top: 6), child: KeMark(AppColors.porchAmberOf(context), round: true, size: 8)),
       const SizedBox(width: 10),
       Expanded(child: Text(text, style: keText(context, size: 14, height: 1.45))),
     ],

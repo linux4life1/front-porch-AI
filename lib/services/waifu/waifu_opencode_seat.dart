@@ -28,12 +28,7 @@ import 'package:front_porch_ai/services/waifu/waifu_todos.dart';
 import 'package:front_porch_ai/services/waifu/waifu_tools_mcp.dart';
 
 class WaifuSeatSignature {
-  const WaifuSeatSignature({
-    required this.backend,
-    required this.pathMode,
-    required this.mcpOptIn,
-    required this.persona,
-  });
+  const WaifuSeatSignature({required this.backend, required this.pathMode, required this.mcpOptIn, required this.persona});
 
   final OpenCodePorchBackend backend;
   final WaifuPathMode pathMode;
@@ -41,10 +36,7 @@ class WaifuSeatSignature {
   final String persona;
 
   bool sameAs(WaifuSeatSignature other) =>
-      openCodeBackendSame(backend, other.backend) &&
-      pathMode == other.pathMode &&
-      mcpOptIn == other.mcpOptIn &&
-      persona == other.persona;
+      openCodeBackendSame(backend, other.backend) && pathMode == other.pathMode && mcpOptIn == other.mcpOptIn && persona == other.persona;
 }
 
 class WaifuOpenCodeSeat {

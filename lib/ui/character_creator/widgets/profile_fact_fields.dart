@@ -25,25 +25,15 @@ import 'package:front_porch_ai/ui/widgets/synced_text_field.dart';
 Widget factLabelled(String label, Widget child) =>
     Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 6, children: [CreatorInputLabel(label), child]);
 
-Widget factField(
-  BuildContext context, {
-  Key? key,
-  required String value,
-  required ValueChanged<String> onChanged,
-  String? hint,
-  bool readOnly = false,
-}) => SyncedTextField(
-  key: key,
-  value: value,
-  onChanged: onChanged,
-  readOnly: readOnly,
-  style: TextStyle(fontSize: 14, color: StudioColors.inkOf(context)),
-  decoration: InputDecoration(
-    isDense: true,
-    hintText: hint,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-  ),
-);
+Widget factField(BuildContext context, {Key? key, required String value, required ValueChanged<String> onChanged, String? hint, bool readOnly = false}) =>
+    SyncedTextField(
+      key: key,
+      value: value,
+      onChanged: onChanged,
+      readOnly: readOnly,
+      style: TextStyle(fontSize: 14, color: StudioColors.inkOf(context)),
+      decoration: InputDecoration(isDense: true, hintText: hint, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11)),
+    );
 
 Widget factReadOnly(BuildContext context, String value) => Container(
   height: 40,

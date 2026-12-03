@@ -106,14 +106,7 @@ class WebStoryRoutes {
       return JsonResponse.badRequest('stage is required');
     }
     int? asInt(String k) => body[k] is int ? body[k] as int : null;
-    final ok = await _facade.runStage(
-      id,
-      stage,
-      actIndex: asInt('actIndex'),
-      sceneIndex: asInt('sceneIndex'),
-      beatIndex: asInt('beatIndex'),
-      args: body,
-    );
+    final ok = await _facade.runStage(id, stage, actIndex: asInt('actIndex'), sceneIndex: asInt('sceneIndex'), beatIndex: asInt('beatIndex'), args: body);
     if (!ok) {
       return JsonResponse.error(404, 'Unknown story, stage, or missing indices');
     }
@@ -127,8 +120,7 @@ class WebStoryRoutes {
     return JsonResponse.ok({'format': format, 'text': text});
   }
 
-  Future<shelf.Response> _chatPreview(shelf.Request r, String id) async =>
-      JsonResponse.ok({'messages': await _facade.chatPreview(id)});
+  Future<shelf.Response> _chatPreview(shelf.Request r, String id) async => JsonResponse.ok({'messages': await _facade.chatPreview(id)});
 
   Future<Map<String, dynamic>> _json(shelf.Request request) async {
     try {

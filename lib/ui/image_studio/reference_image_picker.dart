@@ -32,14 +32,7 @@ class ReferenceImagePicker extends StatelessWidget {
 
   final VoidCallback? onUseLast;
 
-  const ReferenceImagePicker({
-    super.key,
-    required this.referenceBytes,
-    required this.isBusy,
-    required this.onPick,
-    required this.onClear,
-    this.onUseLast,
-  });
+  const ReferenceImagePicker({super.key, required this.referenceBytes, required this.isBusy, required this.onPick, required this.onClear, this.onUseLast});
 
   static ButtonStyle _compact(BuildContext context) => TextButton.styleFrom(
     foregroundColor: AppColors.formAccentOf(context),
@@ -142,11 +135,7 @@ class ReferenceImagePicker extends StatelessWidget {
                             label: const Text('Replace'),
                             style: _compact(context),
                           ),
-                          TextButton(
-                            onPressed: isBusy ? null : onUseLast,
-                            style: _compact(context),
-                            child: const Text('Use the last picture I made'),
-                          ),
+                          TextButton(onPressed: isBusy ? null : onUseLast, style: _compact(context), child: const Text('Use the last picture I made')),
                         ],
                       ),
                     ],
@@ -188,10 +177,7 @@ class _DenoiseSlider extends StatelessWidget {
           activeColor: AppColors.formAccentOf(context),
           onChanged: isBusy ? null : (v) => context.read<StorageService>().imageGenSettings.setImageGenDenoise(v),
         ),
-        Text(
-          'Left keeps it close to your photo; right lets the prompt take over.',
-          style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10),
-        ),
+        Text('Left keeps it close to your photo; right lets the prompt take over.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10)),
       ],
     );
   }

@@ -43,8 +43,7 @@ FrontPorchExtensions frontPorchFromFields(Map<String, dynamic> fields, {FrontPor
   List<TraitKitEntry> asTraitKit(String key, List<TraitKitEntry> fallback) =>
       fields.containsKey(key) ? TraitKitEntry.parse(fields[key]) : List<TraitKitEntry>.from(fallback);
 
-  String asStr(String key, String fallback) =>
-      fields.containsKey(key) && fields[key] != null ? fields[key].toString() : fallback;
+  String asStr(String key, String fallback) => fields.containsKey(key) && fields[key] != null ? fields[key].toString() : fallback;
 
   List<int>? asWorkDays(String key, List<int>? fallback) {
     if (!fields.containsKey(key) || fields[key] == null) return fallback;

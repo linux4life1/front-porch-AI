@@ -14,13 +14,7 @@ import 'kobold_mmq_timing.dart';
 enum KoboldKnob { batch, mmq, mmap, mlock, flashAttention }
 
 class KoboldKnobs {
-  const KoboldKnobs({
-    required this.batch,
-    required this.mmq,
-    required this.mmap,
-    required this.mlock,
-    required this.flashAttention,
-  });
+  const KoboldKnobs({required this.batch, required this.mmq, required this.mmap, required this.mlock, required this.flashAttention});
 
   final int batch;
   final bool mmq;
@@ -46,12 +40,7 @@ class KoboldKnobs {
 
   @override
   bool operator ==(Object other) =>
-      other is KoboldKnobs &&
-      other.batch == batch &&
-      other.mmq == mmq &&
-      other.mmap == mmap &&
-      other.mlock == mlock &&
-      other.flashAttention == flashAttention;
+      other is KoboldKnobs && other.batch == batch && other.mmq == mmq && other.mmap == mmap && other.mlock == mlock && other.flashAttention == flashAttention;
 
   @override
   int get hashCode => Object.hash(batch, mmq, mmap, mlock, flashAttention);
@@ -63,13 +52,7 @@ class KoboldKnobs {
 }
 
 class KoboldSpeedFacts {
-  const KoboldSpeedFacts({
-    required this.batches,
-    required this.mmq,
-    required this.mlock,
-    required this.flashAttention,
-    this.mmap = true,
-  });
+  const KoboldSpeedFacts({required this.batches, required this.mmq, required this.mlock, required this.flashAttention, this.mmap = true});
 
   final List<int> batches;
 
@@ -123,11 +106,7 @@ class KoboldSpeedRun {
   int _value = 0;
   final List<({KoboldKnobs knobs, double seconds})> _thisKnob = [];
 
-  int get total =>
-      1 +
-      [
-        for (final (knob, values) in _steps) values.where((v) => v != start.valueOf(knob)).length,
-      ].fold(0, (a, b) => a + b);
+  int get total => 1 + [for (final (knob, values) in _steps) values.where((v) => v != start.valueOf(knob)).length].fold(0, (a, b) => a + b);
 
   KoboldKnobs? next() {
     if (tried.isEmpty) return start;
@@ -192,8 +171,7 @@ Duration koboldGuessTiming(KoboldSpeed? last) {
   return Duration(milliseconds: (seconds * 1000).round());
 }
 
-Duration koboldSpeedLeft({required int left, required Duration perStep, required Duration load}) =>
-    perStep * left + load;
+Duration koboldSpeedLeft({required int left, required Duration perStep, required Duration load}) => perStep * left + load;
 
 String koboldAboutWords(Duration d) {
   final seconds = d.inSeconds;

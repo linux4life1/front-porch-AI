@@ -20,12 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-Future<bool> showTypeDeleteDialog(
-  BuildContext context, {
-  required String title,
-  required String message,
-  String keyword = 'DELETE',
-}) async {
+Future<bool> showTypeDeleteDialog(BuildContext context, {required String title, required String message, String keyword = 'DELETE'}) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => _TypeDeleteDialog(title: title, message: message, keyword: keyword),

@@ -211,12 +211,8 @@ String buildRagMemoriesBlock({
   int? today,
 }) {
   if (memories.isEmpty) return '';
-  String lineFor(RetrievedMemory m) => formatRagLine(
-    reachingForQuote ? m.content : rememberedAttributedLine(m.content),
-    day: days[m],
-    otherChat: m.sessionId != currentSessionId,
-    today: today,
-  );
+  String lineFor(RetrievedMemory m) =>
+      formatRagLine(reachingForQuote ? m.content : rememberedAttributedLine(m.content), day: days[m], otherChat: m.sessionId != currentSessionId, today: today);
   final header = reachingForQuote ? kRagQuoteHeader : kRagRememberedHeader;
   return '\n$header'
       '${chronologicalRagOrder(memories, currentSessionId).map(lineFor).join('\n')}]\n';

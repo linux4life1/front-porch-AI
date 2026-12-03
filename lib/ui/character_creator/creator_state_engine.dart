@@ -33,11 +33,7 @@ import 'package:front_porch_ai/ui/character_creator/creator_state_engine.review.
 import 'package:front_porch_ai/ui/character_creator/creator_state_engine.tools.dart';
 
 extension CreatorEngine on CreatorState {
-  Future<void> generateFromMode({
-    required LLMProvider llmProvider,
-    required StorageService storage,
-    required UserPersonaService personaService,
-  }) {
+  Future<void> generateFromMode({required LLMProvider llmProvider, required StorageService storage, required UserPersonaService personaService}) {
     final modes = CreatorModeAssemblers(this);
     switch (creatorMode) {
       case CreatorMode.quick:
@@ -49,22 +45,17 @@ extension CreatorEngine on CreatorState {
     }
   }
 
-  Future<void> continueGeneration({required LLMProvider llmProvider}) =>
-      CreatorGenerationCore(this).continueGeneration(llmProvider);
+  Future<void> continueGeneration({required LLMProvider llmProvider}) => CreatorGenerationCore(this).continueGeneration(llmProvider);
 
-  Future<void> rewriteProfile({required LLMProvider llmProvider}) =>
-      CreatorProfileWriter(this).rewriteProfile(llmProvider: llmProvider);
+  Future<void> rewriteProfile({required LLMProvider llmProvider}) => CreatorProfileWriter(this).rewriteProfile(llmProvider: llmProvider);
 
   void stopProfile() => CreatorProfileWriter(this).stopProfile();
 
-  Future<void> rereadFacts({required LLMProvider llmProvider}) =>
-      CreatorProfileWriter(this).rereadFacts(llmProvider: llmProvider);
+  Future<void> rereadFacts({required LLMProvider llmProvider}) => CreatorProfileWriter(this).rereadFacts(llmProvider: llmProvider);
 
-  Future<void> regenerateExampleDialogue({required LLMProvider llmProvider}) =>
-      CreatorReviewRewriter(this).regenerateExampleDialogue(llmProvider: llmProvider);
+  Future<void> regenerateExampleDialogue({required LLMProvider llmProvider}) => CreatorReviewRewriter(this).regenerateExampleDialogue(llmProvider: llmProvider);
 
-  Future<void> rewriteLorebook({required LLMProvider llmProvider}) =>
-      CreatorReviewRewriter(this).rewriteLorebook(llmProvider: llmProvider);
+  Future<void> rewriteLorebook({required LLMProvider llmProvider}) => CreatorReviewRewriter(this).rewriteLorebook(llmProvider: llmProvider);
 
   void stopReviewRewrite(ReviewRewrite kind) => CreatorReviewRewriter(this).stop(kind);
 
@@ -80,20 +71,17 @@ extension CreatorEngine on CreatorState {
   Future<void> regenerateGreeting({required LLMProvider llmProvider, required int index}) =>
       CreatorGreetingWriter(this).regenerateGreeting(llmProvider: llmProvider, index: index);
 
-  Future<void> addGreeting({required LLMProvider llmProvider}) =>
-      CreatorGreetingWriter(this).addGreeting(llmProvider: llmProvider);
+  Future<void> addGreeting({required LLMProvider llmProvider}) => CreatorGreetingWriter(this).addGreeting(llmProvider: llmProvider);
 
   void deleteAlternate(int index) => CreatorGreetingWriter(this).deleteAlternate(index);
 
   void stopGreeting() => CreatorGreetingWriter(this).stopGreeting();
 
-  Future<void> rereadOutfit({required LLMProvider llmProvider}) =>
-      CreatorGreetingWriter(this).rereadOutfit(llmProvider: llmProvider);
+  Future<void> rereadOutfit({required LLMProvider llmProvider}) => CreatorGreetingWriter(this).rereadOutfit(llmProvider: llmProvider);
 
   void keepOutfit() => CreatorGreetingWriter(this).keepOutfit();
 
-  Future<void> rewriteAllGreetings({required LLMProvider llmProvider}) =>
-      CreatorGreetingWriter(this).rewriteAll(llmProvider: llmProvider);
+  Future<void> rewriteAllGreetings({required LLMProvider llmProvider}) => CreatorGreetingWriter(this).rewriteAll(llmProvider: llmProvider);
 
   void keepGreetings() => CreatorGreetingWriter(this).keepGreetings();
 

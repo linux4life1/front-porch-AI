@@ -39,8 +39,7 @@ Future<City96Judgement> city96Judge(File loader, {ComfyProcessProbe probe = cons
     (folder.parent.path, true, 'custom_nodes folder'),
     (folder.path, true, 'ComfyUI-GGUF folder'),
     (loader.path, false, 'loader'),
-    if (await FileSystemEntity.type('${loader.path}.bak', followLinks: false) != FileSystemEntityType.notFound)
-      ('${loader.path}.bak', false, 'loader backup'),
+    if (await FileSystemEntity.type('${loader.path}.bak', followLinks: false) != FileSystemEntityType.notFound) ('${loader.path}.bak', false, 'loader backup'),
   ];
   var others = false;
   for (final (path, isFolder, what) in checks) {
@@ -99,12 +98,7 @@ Future<void> writeCity96Loader(
   final judged = await city96Judge(loader, probe: probe);
   if (judged.refusal != null) throw City96WriteRefused(judged.refusal!);
   if (Platform.isWindows) {
-    return writeCity96LoaderWindows(
-      loader,
-      patched,
-      afterCreate: afterCreate,
-      beforeRename: (temp) async => beforeRename?.call(File(temp)),
-    );
+    return writeCity96LoaderWindows(loader, patched, afterCreate: afterCreate, beforeRename: (temp) async => beforeRename?.call(File(temp)));
   }
   final bak = File('${loader.path}.bak');
   var madeBackup = false;
@@ -116,7 +110,9 @@ Future<void> writeCity96Loader(
     try {
       writeNewFileExclusive(bak.path, original, mode: mode, afterCreate: afterCreate);
       madeBackup = true;
-    } on PathExistsException { /* no-op */ }
+    } on PathExistsException {
+      /* no-op */
+    }
     writeNewFileExclusive(temp.path, utf8.encode(patched), mode: mode, afterCreate: afterCreate);
     for (final made in [temp, if (madeBackup) bak]) {
       if (await FileSystemEntity.isLink(made.path)) {

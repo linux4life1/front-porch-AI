@@ -27,32 +27,16 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 import 'acceleration_section.dart';
 
-List<Widget> launchEngineRows(
-  BuildContext context, {
-  required StorageService storage,
-  required Color accent,
-  required VoidCallback onRocmChanged,
-}) {
+List<Widget> launchEngineRows(BuildContext context, {required StorageService storage, required Color accent, required VoidCallback onRocmChanged}) {
   final b = storage.backendSettings;
   final hardware = Provider.of<HardwareService>(context);
   final vulkan =
       hardware.hardwareInfo != null &&
-      koboldBackendFor(
-            hardware: hardware.hardwareInfo,
-            cublas: b.useCublas,
-            vulkan: b.useVulkan,
-            rocm: b.useRocm,
-            metal: b.useMetal,
-            gpuId: b.gpuId,
-          ).backend ==
+      koboldBackendFor(hardware: hardware.hardwareInfo, cublas: b.useCublas, vulkan: b.useVulkan, rocm: b.useRocm, metal: b.useMetal, gpuId: b.gpuId).backend ==
           KoboldGpuBackend.vulkan;
   return [
     if (storage.backendSettings.presetOwnsContext) ...[
-      LaunchOptionsNotice(
-        key: const ValueKey('preset-owns-launch-options'),
-        text: kPresetOwnsLaunchOptions,
-        accent: accent,
-      ),
+      LaunchOptionsNotice(key: const ValueKey('preset-owns-launch-options'), text: kPresetOwnsLaunchOptions, accent: accent),
       const SizedBox(height: 12),
     ],
     AccelerationSection(hardwareService: hardware, onRocmChanged: onRocmChanged),
@@ -135,10 +119,7 @@ Widget _launchToggle(
                     const SizedBox(width: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                       child: Text(
                         'RECOMMENDED',
                         style: TextStyle(fontSize: 9, color: accent, fontWeight: FontWeight.bold),

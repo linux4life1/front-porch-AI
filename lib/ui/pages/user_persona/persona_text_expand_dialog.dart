@@ -42,11 +42,7 @@ void showPersonaTextExpandDialog(BuildContext context, TextEditingController con
                 children: [
                   Text(
                     'Edit Persona Text',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary(dialogContext),
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(dialogContext)),
                   ),
                   const Spacer(),
                   IconButton(

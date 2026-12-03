@@ -68,11 +68,7 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
     if (_busy) return;
     _busy = true;
     try {
-      final name = await askGenPresetName(
-        context,
-        taken: handles.presets.presets.keys,
-        title: 'Save this chat’s values as a preset',
-      );
+      final name = await askGenPresetName(context, taken: handles.presets.presets.keys, title: 'Save this chat’s values as a preset');
       if (name == null) return;
       final values = chatOwnSamplers(widget.gen).over(GenPresetActions(widget.storage).live);
       await handles.presets.savePreset(name, values);
@@ -96,8 +92,7 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
     final model = handles.follower.model;
     final linked = model.isEmpty ? null : handles.presets.linkedPreset(model.key);
     final badge = switch (loaded) {
-      final name? =>
-        presets[name]!.matchedBy(own.over(GenPresetActions(widget.storage).live)) ? name : '$name (edited)',
+      final name? => presets[name]!.matchedBy(own.over(GenPresetActions(widget.storage).live)) ? name : '$name (edited)',
       null => own.isEmpty ? 'Following the model' : 'This chat’s own values',
     };
     final accent = AppColors.formAccentOf(context);
@@ -130,10 +125,7 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
           items: [
             DropdownMenuItem<String>(
               value: _follow,
-              child: Text(
-                linked == null ? 'Follow the model' : 'Follow the model: “$linked”',
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(linked == null ? 'Follow the model' : 'Follow the model: “$linked”', overflow: TextOverflow.ellipsis),
             ),
             for (final name in presets.keys)
               DropdownMenuItem<String>(
@@ -151,10 +143,7 @@ class _ChatGenPresetRowState extends State<ChatGenPresetRow> {
         ),
         Align(
           alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => _saveAsPreset(handles),
-            child: const Text('Save this chat’s values as a preset…'),
-          ),
+          child: TextButton(onPressed: () => _saveAsPreset(handles), child: const Text('Save this chat’s values as a preset…')),
         ),
       ],
     );

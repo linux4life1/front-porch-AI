@@ -63,15 +63,9 @@ extension ChatServiceEnhanceChats on ChatService {
 
   Future<List<Uint8List>> exportChatPackagesOf(CharacterCard card) => chatPackager.exportChatPackagesOf(card);
 
-  Future<int> importChatPackagesOnto(
-    CharacterCard card,
-    List<Uint8List> packages, {
-    void Function(int done, int total)? onProgress,
-  }) => chatPackager.importChatPackagesOnto(card, packages, onProgress: onProgress);
+  Future<int> importChatPackagesOnto(CharacterCard card, List<Uint8List> packages, {void Function(int done, int total)? onProgress}) =>
+      chatPackager.importChatPackagesOnto(card, packages, onProgress: onProgress);
 
-  Future<int> copyChatsForEnhance({
-    required CharacterCard from,
-    required CharacterCard to,
-    void Function(int done, int total)? onProgress,
-  }) => chatPackager.copyChatsForEnhance(from: from, to: to, onProgress: onProgress);
+  Future<int> copyChatsForEnhance({required CharacterCard from, required CharacterCard to, void Function(int done, int total)? onProgress}) =>
+      chatPackager.copyChatsForEnhance(from: from, to: to, onProgress: onProgress);
 }

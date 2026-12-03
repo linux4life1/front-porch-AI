@@ -110,9 +110,7 @@ class ChatToolsSwitches {
     if (fields is! Map) return false;
     for (final c in _chat.groupCharacters) {
       if (groupMemberStoreId(c) != id) continue;
-      c.frontPorchExtensions = (c.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-        recovery: RecoveryProfile.fromFields(fields),
-      );
+      c.frontPorchExtensions = (c.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(recovery: RecoveryProfile.fromFields(fields));
       await _chat.persistGroupMemberExtensions(memberId: id);
       _notify();
       return true;

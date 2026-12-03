@@ -42,10 +42,7 @@ class GuidedOutputSettings extends StatelessWidget {
       children: [
         _inputLabel(context, '{{user}} Persona for Greetings'),
         const SizedBox(height: 4),
-        Text(
-          'Select a persona to tailor greetings, or "None" for public cards.',
-          style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
-        ),
+        Text('Select a persona to tailor greetings, or "None" for public cards.', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11)),
         const SizedBox(height: 8),
         PersonaSelectorDropdown(
           selectedPersonaId: state.selectedPersonaId,

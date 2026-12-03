@@ -47,11 +47,7 @@ class StoryShelfCard extends StatelessWidget {
               alignment: Alignment.bottomLeft,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(7),
-                gradient: const LinearGradient(
-                  begin: Alignment(-0.6, -1),
-                  end: Alignment(0.6, 1),
-                  colors: [StudioColors.coverStart, StudioColors.coverEnd],
-                ),
+                gradient: const LinearGradient(begin: Alignment(-0.6, -1), end: Alignment(0.6, 1), colors: [StudioColors.coverStart, StudioColors.coverEnd]),
               ),
               child: Text(
                 p.title,
@@ -109,10 +105,7 @@ class StoryShelfCard extends StatelessWidget {
                 style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
               ),
             ),
-            Text(
-              formatRelativeTime(p.updatedAt),
-              style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
-            ),
+            Text(formatRelativeTime(p.updatedAt), style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
           ],
         ),
       ],

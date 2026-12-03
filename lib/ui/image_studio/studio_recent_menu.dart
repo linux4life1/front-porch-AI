@@ -62,11 +62,7 @@ class StudioRecentMenu extends StatelessWidget {
         final path = store?.folderPath;
         if (path != null) await _openFolder(path);
       case _More.folder:
-        final picked = await GuardedPicker.getDirectoryPath(
-          context,
-          category: PickerPrefs.catDirectory,
-          dialogTitle: 'Choose a folder for Recent pictures',
-        );
+        final picked = await GuardedPicker.getDirectoryPath(context, category: PickerPrefs.catDirectory, dialogTitle: 'Choose a folder for Recent pictures');
         if (picked == null) return;
         await storage.imageGenSettings.setStudioRecentFolder(picked);
         store?.folderChanged();
@@ -125,9 +121,7 @@ class StudioRecentMenu extends StatelessWidget {
           tooltip: 'How many Recent pictures to keep',
           initialValue: limit,
           onSelected: (v) => _setLimit(context, v),
-          itemBuilder: (_) => [
-            for (final choice in kStudioRecentChoices) PopupMenuItem(value: choice, child: Text(_choiceDetail(choice))),
-          ],
+          itemBuilder: (_) => [for (final choice in kStudioRecentChoices) PopupMenuItem(value: choice, child: Text(_choiceDetail(choice)))],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text('${studioRecentChoiceLabel(limit)} ▾', style: style),
@@ -141,11 +135,7 @@ class StudioRecentMenu extends StatelessWidget {
             const PopupMenuItem(value: _More.open, child: Text('Open folder')),
             const PopupMenuItem(value: _More.folder, child: Text('Choose folder…')),
             if (custom) const PopupMenuItem(value: _More.appFolder, child: Text('Use the app’s folder')),
-            PopupMenuItem(
-              value: _More.clear,
-              enabled: entries.any((e) => !e.kept),
-              child: const Text('Clear unstarred…'),
-            ),
+            PopupMenuItem(value: _More.clear, enabled: entries.any((e) => !e.kept), child: const Text('Clear unstarred…')),
           ],
         ),
       ],

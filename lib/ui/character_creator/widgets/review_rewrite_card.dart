@@ -53,13 +53,7 @@ class ReviewRewriteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final field = GreetingSteerField(
-      key: ValueKey('$id-steer'),
-      controller: steer,
-      enabled: !writing,
-      hint: hint,
-      grows: grows,
-    );
+    final field = GreetingSteerField(key: ValueKey('$id-steer'), controller: steer, enabled: !writing, hint: hint, grows: grows);
     final button = writing
         ? GreetingStopButton(key: ValueKey('$id-stop'), onPressed: onStop)
         : GreetingRegenerateButton(key: ValueKey('$id-run'), label: action, onPressed: locked ? null : onRun);
@@ -91,14 +85,7 @@ class ReviewRewriteRow extends StatelessWidget {
 }
 
 class ReviewLoreRow extends StatelessWidget {
-  const ReviewLoreRow({
-    super.key,
-    required this.entry,
-    required this.editedByHand,
-    required this.onEdit,
-    this.kept,
-    this.onToggle,
-  });
+  const ReviewLoreRow({super.key, required this.entry, required this.editedByHand, required this.onEdit, this.kept, this.onToggle});
 
   final LorebookEntry entry;
   final bool editedByHand;

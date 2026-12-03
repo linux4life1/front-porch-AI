@@ -58,10 +58,7 @@ class WorldPlaceCard extends StatelessWidget {
     final accent = AppColors.formAccentOf(context);
     final worldColor = WorldColors.getColorForWorld(world.name);
     final climate = world.biomeId;
-    final climateLabel =
-        (world.climateEnabled && hasWeatherToInherit && climate != null && climate.isNotEmpty && climate != 'temperate')
-        ? climate
-        : null;
+    final climateLabel = (world.climateEnabled && hasWeatherToInherit && climate != null && climate.isNotEmpty && climate != 'temperate') ? climate : null;
     final weatherTag = placeWeatherTag(world, isPlace: parent != null, hasWeatherToInherit: hasWeatherToInherit);
 
     return Card(
@@ -174,9 +171,7 @@ class WorldPlaceCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.35,
-                        color: world.description.isEmpty
-                            ? AppColors.textTertiary(context)
-                            : AppColors.textSecondary(context),
+                        color: world.description.isEmpty ? AppColors.textTertiary(context) : AppColors.textSecondary(context),
                       ),
                     ),
                     const Spacer(),
@@ -220,19 +215,14 @@ class WorldPlaceCard extends StatelessWidget {
                             ),
                           ),
                         ],
-                        if (weatherTag != null)
-                          _tag(context, weatherTag, muted: !world.climateEnabled || !hasWeatherToInherit),
+                        if (weatherTag != null) _tag(context, weatherTag, muted: !world.climateEnabled || !hasWeatherToInherit),
                         if (insideName != null) _tag(context, 'inside $insideName', muted: true),
                         if (world.isModelMade) _tag(context, 'model-made'),
                         if (world.sourceCharacterName != null) _tag(context, 'from ${world.sourceCharacterName}'),
-                        if (placeCount > 0 && placesToggle == null)
-                          _tag(context, '$placeCount place${placeCount == 1 ? '' : 's'} inside'),
+                        if (placeCount > 0 && placesToggle == null) _tag(context, '$placeCount place${placeCount == 1 ? '' : 's'} inside'),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceContainerOf(context),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
                           child: Text(
                             '${world.lorebook.entries.length} '
                             '${world.lorebook.entries.length == 1 ? 'entry' : 'entries'}',
@@ -257,19 +247,9 @@ class WorldPlaceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: muted ? AppColors.surfaceContainerOf(context) : AppColors.formAccentOf(context).withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: muted
-              ? AppColors.borderOf(context).withValues(alpha: 0.5)
-              : AppColors.formAccentOf(context).withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: muted ? AppColors.borderOf(context).withValues(alpha: 0.5) : AppColors.formAccentOf(context).withValues(alpha: 0.3)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 10,
-          color: muted ? AppColors.textTertiary(context) : AppColors.formAccentOf(context),
-        ),
-      ),
+      child: Text(label, style: TextStyle(fontSize: 10, color: muted ? AppColors.textTertiary(context) : AppColors.formAccentOf(context))),
     );
   }
 }
@@ -299,13 +279,7 @@ class _CoverBackgroundState extends State<_CoverBackground> {
     }
     final bytes = _coverBytes;
     if (bytes != null) {
-      return Image.memory(
-        bytes,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        cacheWidth: 512,
-        errorBuilder: (_, _, _) => _gradientFallback(),
-      );
+      return Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 512, errorBuilder: (_, _, _) => _gradientFallback());
     }
     final path = world.avatarPath;
     if (path != null && path.isNotEmpty) {

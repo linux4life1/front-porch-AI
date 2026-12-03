@@ -87,8 +87,7 @@ class StoryClock {
     return days < 1 ? 1 : days;
   }
 
-  static int morningDayCountFor(DateTime clock, DateTime startDate) =>
-      dayCountFor(clock.hour < 8 ? clock.subtract(const Duration(days: 1)) : clock, startDate);
+  static int morningDayCountFor(DateTime clock, DateTime startDate) => dayCountFor(clock.hour < 8 ? clock.subtract(const Duration(days: 1)) : clock, startDate);
 
   static DateTime snapToNextPeriod(DateTime clock) {
     final date = dateOnly(clock);
@@ -139,8 +138,7 @@ class StoryClock {
     return (clock: representativeTime(current, timeOfDay), startDate: current.subtract(Duration(days: safeDay - 1)));
   }
 
-  static String serializeClock(DateTime clock) =>
-      DateTime.utc(clock.year, clock.month, clock.day, clock.hour, clock.minute).toIso8601String();
+  static String serializeClock(DateTime clock) => DateTime.utc(clock.year, clock.month, clock.day, clock.hour, clock.minute).toIso8601String();
 
   static String serializeDate(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-'
@@ -193,8 +191,7 @@ class StoryClock {
     return clock.year == realYear ? base : '$base, ${clock.year}';
   }
 
-  static int yearAnchorFor(DateTime clock, DateTime startDate, {required int realYear}) =>
-      (startDate.year - realYear).abs() <= 1 ? clock.year : realYear;
+  static int yearAnchorFor(DateTime clock, DateTime startDate, {required int realYear}) => (startDate.year - realYear).abs() <= 1 ? clock.year : realYear;
 
   static String formatShortDate(DateTime clock) =>
       '${weekdayName(clock).substring(0, 3)}, '
@@ -214,8 +211,7 @@ class StoryClock {
     return '$h12:$mm ${phrases[periodForHour(clock.hour)]}';
   }
 
-  static String periodLabel(String period) =>
-      period.split('_').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');
+  static String periodLabel(String period) => period.split('_').map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1)).join(' ');
 
   static bool isRunning({required bool passageOfTimeEnabled}) => passageOfTimeEnabled;
 

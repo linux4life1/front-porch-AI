@@ -36,8 +36,7 @@ extension WorkerBackendStorage on StorageService {
   String? get workerKoboldKcppsPath => backendSettings.workerKoboldKcppsPath;
   Future<void> setWorkerKoboldKcppsPath(String? v) => backendSettings.setWorkerKoboldKcppsPath(v);
 
-  String resolvedWorkerKoboldModelPath() =>
-      resolvedKoboldWorkerModelPath(workerPath: workerKoboldModelPath, mouthPath: backendSettings.lastUsedModelPath);
+  String resolvedWorkerKoboldModelPath() => resolvedKoboldWorkerModelPath(workerPath: workerKoboldModelPath, mouthPath: backendSettings.lastUsedModelPath);
 
   String resolvedWorkerKoboldKcppsPath() => resolvedKoboldWorkerKcppsPath(
     workerKcpps: workerKoboldKcppsPath,
@@ -73,12 +72,7 @@ String resolvedKoboldWorkerModelPath({required String? workerPath, required Stri
   return mouthPath?.trim() ?? '';
 }
 
-String resolvedKoboldWorkerKcppsPath({
-  required String? workerKcpps,
-  required String? mouthKcpps,
-  required String? workerModel,
-  required String? mouthModel,
-}) {
+String resolvedKoboldWorkerKcppsPath({required String? workerKcpps, required String? mouthKcpps, required String? workerModel, required String? mouthModel}) {
   final worker = workerKcpps?.trim() ?? '';
   if (worker.isNotEmpty) return worker;
   if (normalizeLocalModelPath(workerModel ?? '') == normalizeLocalModelPath(mouthModel ?? '')) {
@@ -87,12 +81,7 @@ String resolvedKoboldWorkerKcppsPath({
   return '';
 }
 
-bool workerHostMatchesChat({
-  required String mouthType,
-  required String mouthUrl,
-  required String workerType,
-  required String workerUrl,
-}) {
+bool workerHostMatchesChat({required String mouthType, required String mouthUrl, required String workerType, required String workerUrl}) {
   if (workerBackendIsOff(workerType)) return true;
   final mouthKind = resolveRemoteProviderKind(backendType: mouthType, url: mouthUrl);
   final workerKind = resolveRemoteProviderKind(backendType: workerType, url: workerUrl);
@@ -101,11 +90,7 @@ bool workerHostMatchesChat({
   return resolvedLaneApiUrl(workerType, workerUrl) == resolvedLaneApiUrl(mouthType, mouthUrl);
 }
 
-bool workerShowsApiKeyField({
-  required bool sameHost,
-  required RemoteProviderKind workerKind,
-  required bool vaultHasKey,
-}) {
+bool workerShowsApiKeyField({required bool sameHost, required RemoteProviderKind workerKind, required bool vaultHasKey}) {
   if (sameHost) return false;
   if (!remoteProviderNeedsApiKey(workerKind)) return false;
   return !vaultHasKey;
@@ -176,12 +161,7 @@ String? workerLaneUnreadyMessage(String workerType) {
   };
 }
 
-bool shouldEnsureKoboldProcess({
-  required String mouthType,
-  required String workerType,
-  required bool pairAllowed,
-  bool mouthIsLocal = false,
-}) {
+bool shouldEnsureKoboldProcess({required String mouthType, required String workerType, required bool pairAllowed, bool mouthIsLocal = false}) {
   if (mouthType == 'kobold') return true;
   if (!pairAllowed || workerType != 'kobold') return false;
   return !mouthIsLocal;
@@ -192,10 +172,5 @@ bool shouldRunOmlxPoller({required String mouthType, required String workerType,
   return pairAllowed && workerType == 'omlx';
 }
 
-String workerEvalIdentityFor({
-  required String backendName,
-  required String remoteApiUrl,
-  required String remoteModelName,
-  required String? modelPath,
-}) =>
+String workerEvalIdentityFor({required String backendName, required String remoteApiUrl, required String remoteModelName, required String? modelPath}) =>
     'worker|${evalBackendIdentityFor(backendName: backendName, remoteApiUrl: remoteApiUrl, remoteModelName: remoteModelName, modelPath: modelPath)}';

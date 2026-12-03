@@ -159,13 +159,7 @@ class StoryClockReader {
     for (var i = 0; i < _messages.length; i++) {
       if (i == idx || _messages[i].sender == 'System') continue;
       final slot = clockSlotForResolve(_messages[i]);
-      final stamp = resolveSlotAfter(
-        slot,
-        isTip: false,
-        liveClock: _timeService.clock,
-        startDate: _timeService.startDate,
-        greetingClock: greetingClock,
-      );
+      final stamp = resolveSlotAfter(slot, isTip: false, liveClock: _timeService.clock, startDate: _timeService.startDate, greetingClock: greetingClock);
       if (stamp != null) earlierAfter[i] = stamp;
       final before = slotClockBefore(slot) ?? StoryClock.parse(knownStoryClockBefore(_messages[i]));
       if (before != null) laterBefore[i] = before;

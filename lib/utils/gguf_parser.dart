@@ -58,9 +58,7 @@ class GGUFParser {
 
     final kvHeadsRaw = meta['$arch.attention.head_count_kv'];
     final kvHeadsPerLayer = kvHeadsRaw is List ? GGUFFileReader.toIntList(kvHeadsRaw) : null;
-    final nKvHeads = kvHeadsPerLayer != null
-        ? kvHeadsPerLayer.fold(0, (a, b) => a > b ? a : b)
-        : (number('attention.head_count_kv') ?? nHeads);
+    final nKvHeads = kvHeadsPerLayer != null ? kvHeadsPerLayer.fold(0, (a, b) => a > b ? a : b) : (number('attention.head_count_kv') ?? nHeads);
 
     final keyLength = number('attention.key_length') ?? (nEmbd ~/ nHeads);
     final valueLength = number('attention.value_length') ?? keyLength;

@@ -28,10 +28,7 @@ const int kStoryWorldPlaceLineChars = 160;
 const String kStoryWorldNoPersona = 'the newcomer';
 
 String resolveStoryMacros(String text, {String? userName, String? charName}) {
-  var out = text.replaceAll(
-    RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false),
-    userName?.trim().isNotEmpty == true ? userName!.trim() : kStoryWorldNoPersona,
-  );
+  var out = text.replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), userName?.trim().isNotEmpty == true ? userName!.trim() : kStoryWorldNoPersona);
   if (charName != null && charName.trim().isNotEmpty) {
     out = out.replaceAll(RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false), charName.trim());
   }
@@ -190,19 +187,13 @@ class StoryWorldBrief {
     final biome = Biome.resolve(biomeId: author.biomeId, biomeJson: author.biomeJson);
     final seasons = biome.seasonLabels.values.map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
     final traits = [atmosphereLine(author.atmosphere), gravityLine(author.gravity)].nonNulls.join(' ');
-    return [
-      'Climate: ${biome.displayName}.',
-      if (seasons.isNotEmpty) 'Seasons: ${seasons.join(', ')}.',
-      if (traits.isNotEmpty) traits,
-    ].join(' ');
+    return ['Climate: ${biome.displayName}.', if (seasons.isNotEmpty) 'Seasons: ${seasons.join(', ')}.', if (traits.isNotEmpty) traits].join(' ');
   }
 
   String _tree() {
     final r = root!;
     final s = start!;
-    final where = s.id == r.id
-        ? 'the story starts in ${r.name.trim()} at large'
-        : 'the story starts at ${s.name.trim()}';
+    final where = s.id == r.id ? 'the story starts in ${r.name.trim()} at large' : 'the story starts at ${s.name.trim()}';
     final lines = <String>['Places ($where):'];
     final depth = <String, int>{r.id: 0};
     for (final p in places) {

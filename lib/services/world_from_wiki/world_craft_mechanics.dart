@@ -84,13 +84,7 @@ class WorldProposedCard {
 }
 
 class WorldCraftDraft {
-  const WorldCraftDraft({
-    required this.name,
-    required this.keys,
-    required this.content,
-    required this.role,
-    this.group = '',
-  });
+  const WorldCraftDraft({required this.name, required this.keys, required this.content, required this.role, this.group = ''});
 
   final String name;
   final List<String> keys;
@@ -99,13 +93,7 @@ class WorldCraftDraft {
   final String group;
 
   WorldCraftDraft copyWith({WorldCraftRole? role, String? group}) {
-    return WorldCraftDraft(
-      name: name,
-      keys: keys,
-      content: content,
-      role: role ?? this.role,
-      group: group ?? this.group,
-    );
+    return WorldCraftDraft(name: name, keys: keys, content: content, role: role ?? this.role, group: group ?? this.group);
   }
 }
 

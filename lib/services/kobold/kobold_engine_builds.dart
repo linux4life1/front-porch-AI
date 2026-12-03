@@ -12,12 +12,7 @@ const Map<String, Set<GpuBackend>> kLinuxEngineBuilds = {
   kLinuxOldPcEngine: {GpuBackend.cuda, GpuBackend.vulkan, GpuBackend.cpu},
 };
 
-String? linuxEngineFor({
-  required String wanted,
-  required GpuBackend backend,
-  required Iterable<String> onDisk,
-  required bool avx2,
-}) {
+String? linuxEngineFor({required String wanted, required GpuBackend backend, required Iterable<String> onDisk, required bool avx2}) {
   final present = onDisk.toSet();
   if (present.contains(wanted)) return wanted;
   for (final MapEntry(key: name, value: runs) in kLinuxEngineBuilds.entries) {

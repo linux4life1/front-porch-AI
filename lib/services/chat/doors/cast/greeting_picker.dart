@@ -104,9 +104,7 @@ class GreetingPicker {
     final today = StoryClock.todayAnchor();
     if (loaded != today) return _timeService.storyStartDateIso;
     if (StoryClock.dateOnly(_timeService.clock) != today) {
-      return StoryClock.serializeDate(
-        StoryClock.dateOnly(_timeService.clock).subtract(Duration(days: _timeService.dayCount - 1)),
-      );
+      return StoryClock.serializeDate(StoryClock.dateOnly(_timeService.clock).subtract(Duration(days: _timeService.dayCount - 1)));
     }
     return null;
   }
@@ -152,11 +150,7 @@ class GreetingPicker {
     );
   }
 
-  Future<void> applyGreetingOpeningSeed({
-    required CharacterCard card,
-    required int index,
-    bool scheduleEval = true,
-  }) async {
+  Future<void> applyGreetingOpeningSeed({required CharacterCard card, required int index, bool scheduleEval = true}) async {
     final ext = card.frontPorchExtensions;
     final firstMesEmpty = greetingFirstMesEmpty(card.firstMessage);
     final overlay = greetingOverlayAt(ext?.greetingSeeds ?? const [], index, firstMesEmpty: firstMesEmpty);
@@ -164,11 +158,7 @@ class GreetingPicker {
     final resolved = resolveGreetingOpening(_openingBaseFor(card, memberId: memberId), overlay);
 
     _relationshipService.resetForFreshChat();
-    _relationshipService.seedFromCardV2OrExt(
-      shortTermBond: resolved.shortTermBond,
-      longTermBond: resolved.longTermBond,
-      trustLevel: resolved.trustLevel,
-    );
+    _relationshipService.seedFromCardV2OrExt(shortTermBond: resolved.shortTermBond, longTermBond: resolved.longTermBond, trustLevel: resolved.trustLevel);
     _mood.seed(resolved.characterEmotion, resolved.emotionIntensity);
     if (scheduleEval) {
       _timeService.seedFromV2OrExt(
@@ -233,16 +223,12 @@ class GreetingPicker {
     }
     if (scheduleEval) {
       _session.messages.first.activeMetadata!['realism_state'] = _realismSnapshot.capture();
-      _clockWriter.writeSlotClock(
-        _session.messages.isEmpty ? null : _session.messages.first,
-        kind: SlotClockWrite.seed,
-      );
+      _clockWriter.writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
     }
   }
 
   void _readRoomOrSeedPosture(int index, {required bool authored, required bool firstMesEmpty}) {
-    if (shouldReadRoomForGreeting(index, hasAuthoredSeed: authored, firstMesEmpty: firstMesEmpty) &&
-        _graph.realismActiveThisMode) {
+    if (shouldReadRoomForGreeting(index, hasAuthoredSeed: authored, firstMesEmpty: firstMesEmpty) && _graph.realismActiveThisMode) {
       unawaited(_baseline.runPostGreetingEval());
     } else if (_graph.realismActiveThisMode) {
       unawaited(_baseline.seedOpeningPosture().catchError((Object _) {}));

@@ -39,14 +39,7 @@ String waifuClipWorkPreview(String raw) {
 }
 
 class WaifuWorkStrip extends StatelessWidget {
-  const WaifuWorkStrip({
-    super.key,
-    required this.record,
-    required this.name,
-    this.writes = const [],
-    this.verifiedPaths = const [],
-    this.onClose,
-  });
+  const WaifuWorkStrip({super.key, required this.record, required this.name, this.writes = const [], this.verifiedPaths = const [], this.onClose});
 
   final WaifuWriteRecord record;
 
@@ -111,11 +104,7 @@ class WaifuWorkStrip extends StatelessWidget {
                     for (final path in paths)
                       Text(
                         path,
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontFamily: 'monospace',
-                          fontSize: 12,
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontFamily: 'monospace', fontSize: 12),
                       ),
                   ],
                 ),

@@ -30,10 +30,7 @@ class _StudioSizeFieldsState extends State<StudioSizeFields> {
   }
 
   void _commit() {
-    final snapped = snapStudioSize(
-      int.tryParse(_width.text.trim()) ?? widget.width,
-      int.tryParse(_height.text.trim()) ?? widget.height,
-    );
+    final snapped = snapStudioSize(int.tryParse(_width.text.trim()) ?? widget.width, int.tryParse(_height.text.trim()) ?? widget.height);
     _width.text = '${snapped.width}';
     _height.text = '${snapped.height}';
     widget.onChanged?.call(snapped.width, snapped.height);

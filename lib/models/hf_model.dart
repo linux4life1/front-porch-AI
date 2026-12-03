@@ -312,15 +312,7 @@ class HFModel {
     );
   }
 
-  static const Set<String> _roleplayTags = {
-    'roleplay',
-    'role-play',
-    'rp',
-    'erp',
-    'nsfw',
-    'not-for-all-audiences',
-    'creative-writing',
-  };
+  static const Set<String> _roleplayTags = {'roleplay', 'role-play', 'rp', 'erp', 'nsfw', 'not-for-all-audiences', 'creative-writing'};
 
   bool get isRoleplay => tags.any((t) => _roleplayTags.contains(t.toLowerCase()));
 

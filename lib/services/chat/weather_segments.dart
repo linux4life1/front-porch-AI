@@ -34,11 +34,7 @@ class SegmentWeather {
 
   @override
   bool operator ==(Object other) =>
-      other is SegmentWeather &&
-      other.day == day &&
-      other.segment == segment &&
-      other.condition == condition &&
-      other.tempC == tempC;
+      other is SegmentWeather && other.day == day && other.segment == segment && other.condition == condition && other.tempC == tempC;
 
   @override
   int get hashCode => Object.hash(day, segment, condition, tempC);
@@ -125,12 +121,7 @@ class WeatherSegments {
     TempBand.inferno: (480, 650),
   };
 
-  static const Map<DaySegment, int> _diurnalOffsetC = {
-    DaySegment.morning: -3,
-    DaySegment.afternoon: 2,
-    DaySegment.evening: 0,
-    DaySegment.night: -6,
-  };
+  static const Map<DaySegment, int> _diurnalOffsetC = {DaySegment.morning: -3, DaySegment.afternoon: 2, DaySegment.evening: 0, DaySegment.night: -6};
 
   static List<WeatherCondition> segmentConditionsFor({
     required String sessionSeed,
@@ -139,13 +130,7 @@ class WeatherSegments {
     Biome? biome,
     Biome Function(int day)? biomeAtDay,
   }) {
-    final day = WeatherEngine.weatherFor(
-      sessionSeed: sessionSeed,
-      dayCount: dayCount,
-      date: date,
-      biome: biome,
-      biomeAtDay: biomeAtDay,
-    );
+    final day = WeatherEngine.weatherFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date, biome: biome, biomeAtDay: biomeAtDay);
     final scripts = _scripts[day.condition]!;
     final rng = WeatherRng(WeatherEngine.seedFor(sessionSeed) ^ (dayCount * _kScriptMix));
     final total = scripts.fold(0, (a, s) => a + s.$1);
@@ -165,21 +150,9 @@ class WeatherSegments {
     Biome? biome,
     Biome Function(int day)? biomeAtDay,
   }) {
-    final day = WeatherEngine.weatherFor(
-      sessionSeed: sessionSeed,
-      dayCount: dayCount,
-      date: date,
-      biome: biome,
-      biomeAtDay: biomeAtDay,
-    );
+    final day = WeatherEngine.weatherFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date, biome: biome, biomeAtDay: biomeAtDay);
     final segment = segmentForHour(hour);
-    final conditions = segmentConditionsFor(
-      sessionSeed: sessionSeed,
-      dayCount: dayCount,
-      date: date,
-      biome: biome,
-      biomeAtDay: biomeAtDay,
-    );
+    final conditions = segmentConditionsFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date, biome: biome, biomeAtDay: biomeAtDay);
     final climateForDay = biomeAtDay != null ? biomeAtDay(dayCount < 1 ? 1 : dayCount) : (biome ?? Biome.temperate);
     final (lo, hi) = _bandRangeC[day.temp]!;
     final tempRng = WeatherRng(WeatherEngine.seedFor(sessionSeed) ^ (dayCount * _kTempMix));

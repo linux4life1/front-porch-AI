@@ -86,8 +86,7 @@ class _InlineChatImageState extends State<InlineChatImage> {
             child: Image.file(
               file,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stack) =>
-                  Icon(Icons.broken_image_outlined, color: AppColors.textTertiary(context)),
+              errorBuilder: (context, error, stack) => Icon(Icons.broken_image_outlined, color: AppColors.textTertiary(context)),
             ),
           ),
         ),

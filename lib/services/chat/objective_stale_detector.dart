@@ -36,8 +36,7 @@ String? currentOpenTaskDescription(Iterable<Map<String, dynamic>> tasks) {
 
 int completedQuestTaskCount(Iterable<Map<String, dynamic>> tasks) => tasks.where(objectiveTaskIsCompleted).length;
 
-int countableQuestTaskCount(Iterable<Map<String, dynamic>> tasks) =>
-    tasks.where((t) => !objectiveTaskIsStale(t)).length;
+int countableQuestTaskCount(Iterable<Map<String, dynamic>> tasks) => tasks.where((t) => !objectiveTaskIsStale(t)).length;
 
 double questCompletionRatio(Iterable<Map<String, dynamic>> tasks) {
   final denom = countableQuestTaskCount(tasks);
@@ -45,8 +44,7 @@ double questCompletionRatio(Iterable<Map<String, dynamic>> tasks) {
   return completedQuestTaskCount(tasks) / denom;
 }
 
-String questProgressLabel(Iterable<Map<String, dynamic>> tasks) =>
-    '${completedQuestTaskCount(tasks)}/${countableQuestTaskCount(tasks)}';
+String questProgressLabel(Iterable<Map<String, dynamic>> tasks) => '${completedQuestTaskCount(tasks)}/${countableQuestTaskCount(tasks)}';
 
 List<String> openQuestMentionTexts(String objective, Iterable<Map<String, dynamic>> tasks) => [
   objective,

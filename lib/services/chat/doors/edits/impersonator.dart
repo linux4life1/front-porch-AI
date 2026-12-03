@@ -101,8 +101,7 @@ class Impersonator {
           },
         );
       } else {
-        personaBlock =
-            "${speakingCharacter.name}'s Persona: ${_s.graph().growthDesk.resolvedCardPersonality(speakingCharacter, userName)}";
+        personaBlock = "${speakingCharacter.name}'s Persona: ${_s.graph().growthDesk.resolvedCardPersonality(speakingCharacter, userName)}";
       }
       final growthBlock = _s.graph().growthDesk.resolvedGrowthBlock(speakingCharacter, userName);
 
@@ -110,9 +109,7 @@ class Impersonator {
 
       String rawScenario = '';
       if (_activeGroup != null) {
-        rawScenario = _activeGroup!.scenario.isNotEmpty
-            ? _activeGroup!.scenario
-            : (_groupCharacters.firstOrNull?.scenario ?? '');
+        rawScenario = _activeGroup!.scenario.isNotEmpty ? _activeGroup!.scenario : (_groupCharacters.firstOrNull?.scenario ?? '');
       } else {
         rawScenario = _s.graph().growthDesk.effectiveScenario(speakingCharacter);
       }
@@ -120,9 +117,7 @@ class Impersonator {
 
       String history = _p.history.buildChatHistory();
 
-      final suffix = directorNote
-          ? impersonateDirectorSuffix(prefix: prefix)
-          : impersonateSuffix(userName: userName, prefix: prefix);
+      final suffix = directorNote ? impersonateDirectorSuffix(prefix: prefix) : impersonateSuffix(userName: userName, prefix: prefix);
       const mesExampleBlock = '';
       var postHistoryBlock = _p.source.amendmentsAllowed ? _storage.generationSettings.withPostHistoryAddition('') : '';
 
@@ -140,9 +135,7 @@ class Impersonator {
       loreAnBottom = loreMacro(loreAnBottom);
       loreExTop = loreMacro(loreExTop);
       loreExBottom = loreMacro(loreExBottom);
-      loreDepth = [
-        for (final d in loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content)),
-      ];
+      loreDepth = [for (final d in loreDepth) LoreDepthEntry(depth: d.depth, role: d.role, content: loreMacro(d.content))];
       final loreDepthJoined = loreDepth.map((d) => d.content).join('\n');
       scenario = _s.macroResolver().resolve(scenario, macroCtx, section: 'scenario');
       postHistoryBlock = _s.macroResolver().resolve(postHistoryBlock, macroCtx, section: 'postHistory');
@@ -173,10 +166,7 @@ class Impersonator {
         loreBefore,
         growthBlock,
         loreAfter,
-        ScenarioFade.wrapScenario(
-          scenario,
-          ScenarioFade.strengthForUserMessageCount(_session.messages.where((m) => m.isUser).length),
-        ),
+        ScenarioFade.wrapScenario(scenario, ScenarioFade.strengthForUserMessageCount(_session.messages.where((m) => m.isUser).length)),
         loreExTop,
         loreExBottom,
         postHistoryBlock,
@@ -217,9 +207,7 @@ class Impersonator {
         configured: g.resolveStopSequences(_storage),
         userName: userName,
         impersonating: true,
-        characterNames: _activeGroup != null
-            ? _groupCharacters.map((c) => c.name).toList()
-            : [_session.activeCharacter!.name],
+        characterNames: _activeGroup != null ? _groupCharacters.map((c) => c.name).toList() : [_session.activeCharacter!.name],
       );
 
       final genParams = GenerationParams(

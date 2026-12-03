@@ -11,14 +11,7 @@ class CustomPageFlip extends StatefulWidget {
   final VoidCallback? onFlipStart;
   final Widget? backCover;
 
-  const CustomPageFlip({
-    super.key,
-    required this.pages,
-    this.initialPage = 0,
-    this.onPageFlipped,
-    this.onFlipStart,
-    this.backCover,
-  });
+  const CustomPageFlip({super.key, required this.pages, this.initialPage = 0, this.onPageFlipped, this.onFlipStart, this.backCover});
 
   @override
   State<CustomPageFlip> createState() => CustomPageFlipState();
@@ -164,19 +157,13 @@ class CustomPageFlipState extends State<CustomPageFlip> with SingleTickerProvide
 
               Positioned.fill(
                 child: CustomPaint(
-                  painter: _CastShadowPainter(
-                    progress: _turningForward ? ratio : 1.0 - ratio,
-                    isForward: _turningForward,
-                    isTwoPageSpread: isTwoPageSpread,
-                  ),
+                  painter: _CastShadowPainter(progress: _turningForward ? ratio : 1.0 - ratio, isForward: _turningForward, isTwoPageSpread: isTwoPageSpread),
                 ),
               ),
 
               Positioned.fill(
                 child: Transform(
-                  alignment: isTwoPageSpread
-                      ? Alignment.center
-                      : (_turningForward ? Alignment.centerLeft : Alignment.centerRight),
+                  alignment: isTwoPageSpread ? Alignment.center : (_turningForward ? Alignment.centerLeft : Alignment.centerRight),
                   transform: Matrix4.identity()
                     ..setEntry(3, 2, 0.001) // Perspective
                     ..rotateY((_turningForward ? -math.pi : math.pi) * (_turningForward ? ratio : 1.0 - ratio)),
@@ -188,9 +175,7 @@ class CustomPageFlipState extends State<CustomPageFlip> with SingleTickerProvide
 
                         Positioned.fill(
                           child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: _SelfShadowPainter(progress: _turningForward ? ratio : 1.0 - ratio),
-                            ),
+                            child: CustomPaint(painter: _SelfShadowPainter(progress: _turningForward ? ratio : 1.0 - ratio)),
                           ),
                         ),
                       ],
@@ -253,23 +238,19 @@ class _CastShadowPainter extends CustomPainter {
     if (currentShadowWidth <= 0.01) return;
 
     final paint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(spineX, 0),
-        Offset(spineX + (isForward ? -currentShadowWidth : currentShadowWidth), 0),
-        [InkColors.dim(gradientOpacity), Colors.transparent],
-      );
+      ..shader = ui.Gradient.linear(Offset(spineX, 0), Offset(spineX + (isForward ? -currentShadowWidth : currentShadowWidth), 0), [
+        InkColors.dim(gradientOpacity),
+        Colors.transparent,
+      ]);
 
     canvas.drawRect(
-      isForward
-          ? Rect.fromLTWH(spineX - currentShadowWidth, 0, currentShadowWidth, size.height)
-          : Rect.fromLTWH(spineX, 0, currentShadowWidth, size.height),
+      isForward ? Rect.fromLTWH(spineX - currentShadowWidth, 0, currentShadowWidth, size.height) : Rect.fromLTWH(spineX, 0, currentShadowWidth, size.height),
       paint,
     );
   }
 
   @override
-  bool shouldRepaint(_CastShadowPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.isForward != isForward;
+  bool shouldRepaint(_CastShadowPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.isForward != isForward;
 }
 
 class _SelfShadowPainter extends CustomPainter {

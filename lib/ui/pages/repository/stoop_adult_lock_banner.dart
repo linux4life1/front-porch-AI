@@ -134,13 +134,8 @@ class StoopAdultSwitch extends StatelessWidget {
   final bool pending;
   final ValueChanged<bool> onChanged;
 
-  const StoopAdultSwitch({
-    Key? key,
-    required this.value,
-    required this.locked,
-    this.pending = false,
-    required this.onChanged,
-  }) : super(key: key ?? const Key('stoop-adult-switch'));
+  const StoopAdultSwitch({Key? key, required this.value, required this.locked, this.pending = false, required this.onChanged})
+    : super(key: key ?? const Key('stoop-adult-switch'));
 
   @override
   Widget build(BuildContext context) {

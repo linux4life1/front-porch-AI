@@ -108,10 +108,7 @@ List<WorldProposedPlace> parseWorldScoutPlaces(List<LlmToolCall> calls) {
   return out;
 }
 
-({String description, Map<String, dynamic>? biome})? parseWorldPlaceProfileCall(
-  List<LlmToolCall> calls, {
-  required String expectTool,
-}) {
+({String description, Map<String, dynamic>? biome})? parseWorldPlaceProfileCall(List<LlmToolCall> calls, {required String expectTool}) {
   for (final call in calls) {
     if (call.name != expectTool) continue;
     final description = call.arguments['description']?.toString().trim() ?? '';

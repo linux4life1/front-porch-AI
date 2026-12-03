@@ -55,20 +55,11 @@ class EmotionPicker extends StatelessWidget {
         Expanded(
           child: GridView.builder(
             shrinkWrap: true,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 5,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 2.7,
-            ),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 5, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 2.7),
             itemCount: EmotionLabels.all.length,
             itemBuilder: (context, index) {
               final emotion = EmotionLabels.all[index];
-              return _EmotionChip(
-                emotion: emotion,
-                emoji: EmotionLabels.emoji[emotion] ?? '',
-                onTap: () => onPick(emotion),
-              );
+              return _EmotionChip(emotion: emotion, emoji: EmotionLabels.emoji[emotion] ?? '', onTap: () => onPick(emotion));
             },
           ),
         ),

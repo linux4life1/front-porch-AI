@@ -24,10 +24,7 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 Widget packOverlayChip(BuildContext context, {required Widget child}) {
   return Container(
-    decoration: BoxDecoration(
-      color: AppColors.surfaceOf(context).withValues(alpha: 0.75),
-      borderRadius: BorderRadius.circular(6),
-    ),
+    decoration: BoxDecoration(color: AppColors.surfaceOf(context).withValues(alpha: 0.75), borderRadius: BorderRadius.circular(6)),
     child: child,
   );
 }
@@ -56,11 +53,7 @@ class PackQcBadge extends StatelessWidget {
         message: message,
         child: Padding(
           padding: const EdgeInsets.all(4),
-          child: Icon(
-            clean ? Icons.check_circle : Icons.warning_amber_rounded,
-            size: 16,
-            color: clean ? AppColors.bondHighOf(context) : _qcWarnColor(context),
-          ),
+          child: Icon(clean ? Icons.check_circle : Icons.warning_amber_rounded, size: 16, color: clean ? AppColors.bondHighOf(context) : _qcWarnColor(context)),
         ),
       ),
     );
@@ -68,13 +61,7 @@ class PackQcBadge extends StatelessWidget {
 }
 
 class PackQcFooterControls extends StatelessWidget {
-  const PackQcFooterControls({
-    super.key,
-    required this.session,
-    required this.qc,
-    required this.resolvingVision,
-    required this.onVisionCheck,
-  });
+  const PackQcFooterControls({super.key, required this.session, required this.qc, required this.resolvingVision, required this.onVisionCheck});
 
   final ExpressionPackSession session;
   final ExpressionPackQc? qc;
@@ -92,10 +79,7 @@ class PackQcFooterControls extends StatelessWidget {
       children.add(
         Padding(
           padding: const EdgeInsets.only(right: 8),
-          child: Text(
-            '${qc.unparsedCount} couldn\'t be checked',
-            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-          ),
+          child: Text('${qc.unparsedCount} couldn\'t be checked', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
         ),
       );
     }
@@ -135,10 +119,7 @@ class PackQcFooterControls extends StatelessWidget {
                 session.setKeep(i, false);
               }
             },
-            child: Text(
-              'Uncheck flagged (${flaggedKept.length})',
-              style: TextStyle(color: _qcWarnColor(context), fontSize: 12),
-            ),
+            child: Text('Uncheck flagged (${flaggedKept.length})', style: TextStyle(color: _qcWarnColor(context), fontSize: 12)),
           ),
         );
       }

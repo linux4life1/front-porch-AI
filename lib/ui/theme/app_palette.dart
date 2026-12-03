@@ -270,8 +270,7 @@ class AppThemePalettes extends ThemeExtension<AppThemePalettes> {
   static const AppThemePalettes porch = AppThemePalettes(dark: AppPalette.porchDark, light: AppPalette.porchLight);
 
   @override
-  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light}) =>
-      AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light);
+  AppThemePalettes copyWith({AppPalette? dark, AppPalette? light}) => AppThemePalettes(dark: dark ?? this.dark, light: light ?? this.light);
 
   @override
   AppThemePalettes lerp(AppThemePalettes? other, double t) {

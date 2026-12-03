@@ -65,18 +65,10 @@ class KokoroEngine implements TtsEngine {
   }
 
   @override
-  Future<File?> generateAudio(
-    String text,
-    String voice,
-    double speed, {
-    void Function(double progress)? onProgress,
-  }) async {
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress}) async {
     try {
       _fileCounter++;
-      final outputPath = p.join(
-        Directory.systemTemp.path,
-        'kokoro_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav',
-      );
+      final outputPath = p.join(Directory.systemTemp.path, 'kokoro_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav');
 
       final root = await _rootPath;
       if (!SherpaKokoroEngine.isModelPresent(root)) {

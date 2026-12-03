@@ -30,12 +30,5 @@ class BookPage {
   final int? actIndex;
   final int? sceneIndex;
 
-  const BookPage({
-    required this.type,
-    required this.title,
-    this.subtitle,
-    required this.body,
-    this.actIndex,
-    this.sceneIndex,
-  });
+  const BookPage({required this.type, required this.title, this.subtitle, required this.body, this.actIndex, this.sceneIndex});
 }

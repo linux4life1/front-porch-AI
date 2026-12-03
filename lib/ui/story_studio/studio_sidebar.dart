@@ -47,13 +47,7 @@ class StudioSidebar extends StatelessWidget {
   final ValueChanged<StudioSection> onSelect;
   final bool horizontal;
 
-  const StudioSidebar({
-    super.key,
-    required this.project,
-    required this.selected,
-    required this.onSelect,
-    this.horizontal = false,
-  });
+  const StudioSidebar({super.key, required this.project, required this.selected, required this.onSelect, this.horizontal = false});
 
   String? _count(StudioSection s) => switch (s) {
     StudioSection.structure when project.orderedScenes.isNotEmpty =>
@@ -68,9 +62,7 @@ class StudioSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final rail = Container(
       color: StudioColors.sideOf(context),
-      padding: horizontal
-          ? const EdgeInsets.symmetric(vertical: 6, horizontal: 8)
-          : const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      padding: horizontal ? const EdgeInsets.symmetric(vertical: 6, horizontal: 8) : const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       child: horizontal
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -83,11 +75,7 @@ class StudioSidebar extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
                     child: Text(
                       group.toUpperCase(),
-                      style: StudioType.ui(
-                        context,
-                        size: 10.5,
-                        color: StudioColors.mutedOf(context),
-                      ).copyWith(letterSpacing: 1),
+                      style: StudioType.ui(context, size: 10.5, color: StudioColors.mutedOf(context)).copyWith(letterSpacing: 1),
                     ),
                   ),
                   for (final s in StudioSection.values)
@@ -145,10 +133,7 @@ class StudioSidebar extends StatelessWidget {
                   style: StudioType.ui(context, color: fg),
                 ),
               ),
-            if (count != null) ...[
-              const SizedBox(width: 6),
-              Text(count, style: StudioType.mono(context, size: 11, color: StudioColors.faintOf(context))),
-            ],
+            if (count != null) ...[const SizedBox(width: 6), Text(count, style: StudioType.mono(context, size: 11, color: StudioColors.faintOf(context)))],
           ],
         ),
       ),

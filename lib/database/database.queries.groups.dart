@@ -23,9 +23,7 @@ extension AppDatabaseGroupQueries on AppDatabase {
   }
 
   Future<void> updateGroupFolderId(String id, String? folderId) async {
-    await (update(groups)..where((g) => g.id.equals(id))).write(
-      GroupsCompanion(folderId: Value(folderId), updatedAt: Value(DateTime.now())),
-    );
+    await (update(groups)..where((g) => g.id.equals(id))).write(GroupsCompanion(folderId: Value(folderId), updatedAt: Value(DateTime.now())));
     await bumpSyncVersion();
   }
 
@@ -52,15 +50,12 @@ extension AppDatabaseGroupQueries on AppDatabase {
     await customStatement('DELETE FROM group_members WHERE group_id = ?', [id]);
 
     final now = DateTime.now();
-    final count = await (update(
-      groups,
-    )..where((g) => g.id.equals(id))).write(GroupsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    final count = await (update(groups)..where((g) => g.id.equals(id))).write(GroupsCompanion(deletedAt: Value(now), updatedAt: Value(now)));
     await bumpSyncVersion();
     return count;
   }
 
-  Future<List<GroupMemberRow>> getGroupMembers(String groupId) =>
-      (select(groupMembers)..where((m) => m.groupId.equals(groupId))).get();
+  Future<List<GroupMemberRow>> getGroupMembers(String groupId) => (select(groupMembers)..where((m) => m.groupId.equals(groupId))).get();
 
   Future<int> insertGroupMember(GroupMembersCompanion member) async {
     final result = await into(groupMembers).insert(member);

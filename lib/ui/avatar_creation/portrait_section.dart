@@ -90,13 +90,9 @@ class PortraitSection extends StatelessWidget {
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(
-              color: selected
-                  ? accent.withValues(alpha: 0.10)
-                  : context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
+              color: selected ? accent.withValues(alpha: 0.10) : context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
               borderRadius: BorderRadius.circular(9),
-              border: Border.all(
-                color: selected ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context),
-              ),
+              border: Border.all(color: selected ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context)),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -150,9 +146,7 @@ class PortraitSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(
-          color: (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: (context.creatorPalette?.amber ?? AppColors.formAccentOf(context)).withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -160,11 +154,7 @@ class PortraitSection extends StatelessWidget {
             child: Text(
               'Generate is unavailable — no image engine is set up. Configure '
               'one, or upload images instead.',
-              style: TextStyle(
-                color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-                fontSize: 12,
-                height: 1.35,
-              ),
+              style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 12, height: 1.35),
             ),
           ),
           TextButton(
@@ -172,9 +162,7 @@ class PortraitSection extends StatelessWidget {
               await showDialog(context: context, builder: (_) => const ImageGenSettingsDialog());
               c.refreshEngine();
             },
-            style: TextButton.styleFrom(
-              foregroundColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
-            ),
+            style: TextButton.styleFrom(foregroundColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
             child: const Text('Set up', style: TextStyle(fontSize: 12)),
           ),
         ],
@@ -244,12 +232,7 @@ class PortraitSection extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _well(
-              context,
-              bytes: c.portraitBytes,
-              caption: 'portrait',
-              onTap: c.running ? null : () => _pickPortrait(context, c),
-            ),
+            _well(context, bytes: c.portraitBytes, caption: 'portrait', onTap: c.running ? null : () => _pickPortrait(context, c)),
             if (!packOn) ...[
               for (final u in c.extraUploads) _well(context, bytes: u.bytes, caption: u.emotion ?? 'look'),
               _well(context, bytes: null, caption: '＋', onTap: c.running ? null : () => _pickExtra(context, c)),
@@ -263,11 +246,7 @@ class PortraitSection extends StatelessWidget {
                     'expression pack\'s identity base.'
               : 'First image is the portrait; add more as gallery looks, or '
                     'tag one with an emotion to make it an expression image.',
-          style: TextStyle(
-            color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-            fontSize: 11,
-            height: 1.35,
-          ),
+          style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11, height: 1.35),
         ),
       ],
     );
@@ -294,10 +273,7 @@ class PortraitSection extends StatelessWidget {
             ? Center(
                 child: Text(
                   caption == '＋' ? '＋' : '⬆',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 18, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
                 ),
               )
             : Align(
@@ -310,10 +286,7 @@ class PortraitSection extends StatelessWidget {
                     caption,
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 9, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
                   ),
                 ),
               ),
@@ -340,8 +313,6 @@ class PortraitSection extends StatelessWidget {
   }
 
   void _saveFailed(BuildContext context) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('The character could not be saved — image not added.')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The character could not be saved — image not added.')));
   }
 }

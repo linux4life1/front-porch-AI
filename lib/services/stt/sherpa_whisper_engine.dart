@@ -48,7 +48,9 @@ class SherpaWhisperEngine {
       if (f.lengthSync() >= _minBytesFor(s)) continue;
       try {
         f.deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -57,9 +59,7 @@ class SherpaWhisperEngine {
       final raf = File(audioPath).openSync();
       try {
         final h = raf.readSync(12);
-        return h.length == 12 &&
-            String.fromCharCodes(h.sublist(0, 4)) == 'RIFF' &&
-            String.fromCharCodes(h.sublist(8, 12)) == 'WAVE';
+        return h.length == 12 && String.fromCharCodes(h.sublist(0, 4)) == 'RIFF' && String.fromCharCodes(h.sublist(8, 12)) == 'WAVE';
       } finally {
         raf.closeSync();
       }
@@ -115,10 +115,7 @@ class SherpaWhisperEngine {
 
     final config = sherpa.OfflineRecognizerConfig(
       model: sherpa.OfflineModelConfig(
-        whisper: sherpa.OfflineWhisperModelConfig(
-          encoder: p.join(dir, '$size-encoder.int8.onnx'),
-          decoder: p.join(dir, '$size-decoder.int8.onnx'),
-        ),
+        whisper: sherpa.OfflineWhisperModelConfig(encoder: p.join(dir, '$size-encoder.int8.onnx'), decoder: p.join(dir, '$size-decoder.int8.onnx')),
         tokens: p.join(dir, '$size-tokens.txt'),
         modelType: 'whisper',
         numThreads: cpuWorkerThreads(),
@@ -141,9 +138,7 @@ class SherpaWhisperEngine {
   static ({Float32List samples, int sampleRate}) decodeWav(String path) {
     try {
       final bytes = File(path).readAsBytesSync();
-      if (bytes.length < 44 ||
-          String.fromCharCodes(bytes.sublist(0, 4)) != 'RIFF' ||
-          String.fromCharCodes(bytes.sublist(8, 12)) != 'WAVE') {
+      if (bytes.length < 44 || String.fromCharCodes(bytes.sublist(0, 4)) != 'RIFF' || String.fromCharCodes(bytes.sublist(8, 12)) != 'WAVE') {
         return (samples: Float32List(0), sampleRate: 0);
       }
       final bd = ByteData.sublistView(bytes);

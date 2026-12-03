@@ -48,10 +48,7 @@ class LmStudioLogStreamer {
     try {
       final proc = await Process.start(lms, ['log', 'stream', '--source', 'runtime'], includeParentEnvironment: true);
       _process = proc;
-      proc.stdout
-          .transform(const Utf8Decoder(allowMalformed: true))
-          .transform(const LineSplitter())
-          .listen(progress.ingestLmStudioRuntimeLine);
+      proc.stdout.transform(const Utf8Decoder(allowMalformed: true)).transform(const LineSplitter()).listen(progress.ingestLmStudioRuntimeLine);
       proc.stderr.drain<void>();
       proc.exitCode.then((code) {
         debugPrint('[LmStudioStatus] log stream exited ($code)');

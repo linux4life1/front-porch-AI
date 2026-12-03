@@ -67,8 +67,7 @@ class StoryPipelineStudioBible {
       status: 'Finding what breaks this world, and what the story argues…',
       params: StoryStageParams.bible,
       validate: StudioParse.checkArc,
-      prompt: (previous, feedback) =>
-          StudioBiblePrompts.arc(project, canon: canon, previous: previous, feedback: feedback),
+      prompt: (previous, feedback) => StudioBiblePrompts.arc(project, canon: canon, previous: previous, feedback: feedback),
       review: (output) => StudioBiblePrompts.arcReview(project, output),
     );
     StudioParse.applyArc(project, arc);
@@ -89,26 +88,14 @@ class StoryPipelineStudioBible {
     }
   }
 
-  Future<void> _foundation(
-    StoryProject project, {
-    required String canon,
-    required String cards,
-    String world = '',
-  }) async {
+  Future<void> _foundation(StoryProject project, {required String canon, required String cards, String world = ''}) async {
     final foundation = await _agent.run(
       project,
       stage: 'World & Cast',
       status: 'Building the world and the people in it…',
       params: StoryStageParams.bible,
       validate: StudioParse.checkFoundation,
-      prompt: (previous, feedback) => StudioBiblePrompts.foundation(
-        project,
-        cards: cards,
-        canon: canon,
-        world: world,
-        previous: previous,
-        feedback: feedback,
-      ),
+      prompt: (previous, feedback) => StudioBiblePrompts.foundation(project, cards: cards, canon: canon, world: world, previous: previous, feedback: feedback),
     );
     StudioParse.applyFoundation(project, foundation);
     await _ctx.repository.saveProject(project);
@@ -129,8 +116,7 @@ class StoryPipelineStudioBible {
       maxLength: 4096,
       attempts: 2,
       validate: StudioParse.checkInterview,
-      prompt: (previous, feedback) =>
-          StudioBiblePrompts.interview(project, member, previous: previous, feedback: feedback),
+      prompt: (previous, feedback) => StudioBiblePrompts.interview(project, member, previous: previous, feedback: feedback),
     );
     StudioParse.applyInterview(member, text);
     await _ctx.repository.saveProject(project);

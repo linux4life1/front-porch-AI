@@ -56,7 +56,9 @@ class ModelFileCheck {
     } finally {
       try {
         await handle?.close();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (header.length < _ggufMagic.length || !_startsWithMagic(header, _ggufMagic)) {

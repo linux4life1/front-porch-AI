@@ -22,8 +22,7 @@ import 'package:front_porch_ai/services/chat/tool_eval_spec.dart';
 import 'package:front_porch_ai/services/chat/with_user_eval.dart';
 import 'package:front_porch_ai/services/llm_service.dart' show LlmToolResponse;
 
-typedef RealismTextEval =
-    Future<String?> Function(String prompt, {void Function(String)? onChunk, double repeatPenalty, String label});
+typedef RealismTextEval = Future<String?> Function(String prompt, {void Function(String)? onChunk, double repeatPenalty, String label});
 
 class RealismJudges {
   RealismJudges(
@@ -84,12 +83,7 @@ class RealismJudges {
     final charName = _activeCharacter!.name;
     final persona = _activeCharacter!.personality;
     final recentCount = _messages.length < 10 ? _messages.length : 10;
-    final history = _messages.reversed
-        .take(recentCount)
-        .toList()
-        .reversed
-        .map((m) => '${m.sender}: ${m.displayText}')
-        .join('\n');
+    final history = _messages.reversed.take(recentCount).toList().reversed.map((m) => '${m.sender}: ${m.displayText}').join('\n');
 
     final prompt =
         'You are evaluating whether $charName should partially restore trust '
@@ -124,9 +118,7 @@ class RealismJudges {
 
       if (recovery > 0) {
         _relationshipService.applyTrustDelta(recovery);
-        debugPrint(
-          '[Realism:TrustRepair] $verdict — recovered $recovery → ${_relationshipService.trustLevel} ($reason)',
-        );
+        debugPrint('[Realism:TrustRepair] $verdict — recovered $recovery → ${_relationshipService.trustLevel} ($reason)');
       } else {
         debugPrint('[Realism:TrustRepair] Rejected — no recovery ($reason)');
       }

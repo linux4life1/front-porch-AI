@@ -54,11 +54,7 @@ class StoopWizardSteps extends StatelessWidget {
                 ? const Icon(Icons.check, size: 14, color: AppColors.stoopAmberInk)
                 : Text(
                     '${step + 1}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: isActive ? AppColors.stoopAmberInk : stoopMute(context),
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isActive ? AppColors.stoopAmberInk : stoopMute(context)),
                   ),
           ),
         ),
@@ -68,6 +64,5 @@ class StoopWizardSteps extends StatelessWidget {
     );
   }
 
-  Widget _line(BuildContext context) =>
-      Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: stoopBorder(context));
+  Widget _line(BuildContext context) => Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: stoopBorder(context));
 }

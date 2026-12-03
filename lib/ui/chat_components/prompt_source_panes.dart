@@ -117,11 +117,7 @@ class PromptSourcePane extends StatelessWidget {
                   Expanded(
                     child: Text(
                       title,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                     ),
                   ),
                   if (selected) _baseTag(context),
@@ -134,10 +130,7 @@ class PromptSourcePane extends StatelessWidget {
                 key: ValueKey('prompt-pane-$paneId'),
                 controller: controller,
                 padding: const EdgeInsets.all(12),
-                child: SelectableText.rich(
-                  promptMacroText(context, body),
-                  style: const TextStyle(fontSize: 12, height: 1.45),
-                ),
+                child: SelectableText.rich(promptMacroText(context, body), style: const TextStyle(fontSize: 12, height: 1.45)),
               ),
             ),
           ],
@@ -195,11 +188,7 @@ class PromptResolvedPreview extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'What gets sent',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.textSecondary(context)),
                   ),
                 ),
                 Text(modeLabel, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
@@ -213,10 +202,7 @@ class PromptResolvedPreview extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SelectableText.rich(
-                    promptMacroText(context, base),
-                    style: const TextStyle(fontSize: 12, height: 1.45),
-                  ),
+                  SelectableText.rich(promptMacroText(context, base), style: const TextStyle(fontSize: 12, height: 1.45)),
                   if (usesAmendments && amendment.trim().isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Container(
@@ -225,12 +211,7 @@ class PromptResolvedPreview extends StatelessWidget {
                         border: Border(left: BorderSide(color: AppColors.porchTerracottaOf(context), width: 3)),
                       ),
                       child: SelectableText.rich(
-                        promptMacroText(
-                          context,
-                          amendment.trim(),
-                          colorOverride: AppColors.porchTerracottaOf(context),
-                          suffix: '  ← global amendment',
-                        ),
+                        promptMacroText(context, amendment.trim(), colorOverride: AppColors.porchTerracottaOf(context), suffix: '  ← global amendment'),
                         style: const TextStyle(fontSize: 12, height: 1.45),
                       ),
                     ),

@@ -28,13 +28,7 @@ import 'package:front_porch_ai/services/story_lane_labels.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
 class LaneHost {
-  const LaneHost({
-    required this.id,
-    required this.service,
-    required this.hold,
-    required this.restore,
-    required this.label,
-  });
+  const LaneHost({required this.id, required this.service, required this.hold, required this.restore, required this.label});
 
   final String id;
   final LLMService service;
@@ -52,12 +46,7 @@ String remoteProviderLabel(String type, String resolvedUrl) {
 String storyLaneHostModel(String type, String model, String Function(String model) koboldLaunchPath) =>
     type.trim() == 'kobold' ? koboldLaunchPath(model) : model.trim();
 
-String? storyLaneHostLabel({
-  required String type,
-  required String url,
-  required String model,
-  required String Function(String model) koboldLaunchPath,
-}) {
+String? storyLaneHostLabel({required String type, required String url, required String model, required String Function(String model) koboldLaunchPath}) {
   final t = type.trim();
   final laneModel = storyLaneHostModel(t, model, koboldLaunchPath);
   if (laneModel.isEmpty) return null;
@@ -114,21 +103,12 @@ class StoryLaneHosts {
     if (isKobold) {
       service = _kobold;
     } else {
-      service = _remotes.putIfAbsent(
-        id,
-        () => OpenRouterService(apiUrl: resolvedUrl, apiKey: key, modelName: laneModel),
-      )..configure(apiKey: key);
+      service = _remotes.putIfAbsent(id, () => OpenRouterService(apiUrl: resolvedUrl, apiKey: key, modelName: laneModel))..configure(apiKey: key);
     }
     final label = this.label(type: type, url: url, model: model)!;
 
     if (localSwapKindFor(backendType: t, apiUrl: url) == null) {
-      return LaneHost(
-        id: id,
-        service: service,
-        hold: <T>(work) => work(),
-        restore: () => Future<void>.value(),
-        label: label,
-      );
+      return LaneHost(id: id, service: service, hold: <T>(work) => work(), restore: () => Future<void>.value(), label: label);
     }
 
     final chat = (
@@ -141,14 +121,7 @@ class StoryLaneHosts {
     var swap = _swaps[id];
     if (swap == null || swap.chat != chat) {
       final mouth =
-          _hosts.hostForLane(
-            role: kKoboldChatRole,
-            type: chat.type,
-            url: chat.url,
-            model: chat.model,
-            kcpps: chat.kcpps,
-            key: chat.key,
-          ) ??
+          _hosts.hostForLane(role: kKoboldChatRole, type: chat.type, url: chat.url, model: chat.model, kcpps: chat.kcpps, key: chat.key) ??
           const _RemoteMouthHost();
       final lane = _hosts.hostForLane(
         role: 'lane-${id.hashCode.toUnsigned(32).toRadixString(16)}',
@@ -178,12 +151,6 @@ class StoryLaneHosts {
         ),
       );
     }
-    return LaneHost(
-      id: id,
-      service: service,
-      hold: swap.occupancy.hold,
-      restore: swap.occupancy.ensureMouth,
-      label: label,
-    );
+    return LaneHost(id: id, service: service, hold: swap.occupancy.hold, restore: swap.occupancy.ensureMouth, label: label);
   }
 }

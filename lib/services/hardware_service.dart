@@ -60,7 +60,9 @@ class HardwareService extends ChangeNotifier {
       addListener(check);
       try {
         await done.future.timeout(timeout);
-      } on TimeoutException { /* no-op */ } finally {
+      } on TimeoutException {
+        /* no-op */
+      } finally {
         removeListener(check);
       }
     }

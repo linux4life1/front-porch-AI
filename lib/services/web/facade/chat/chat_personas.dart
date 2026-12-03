@@ -132,9 +132,7 @@ class ChatPersonas {
     if (svc == null) {
       throw StateError('Personas are not available on this host.');
     }
-    final file = File(
-      '${Directory.systemTemp.path}/fpai_personas_import_${DateTime.now().microsecondsSinceEpoch}.json',
-    );
+    final file = File('${Directory.systemTemp.path}/fpai_personas_import_${DateTime.now().microsecondsSinceEpoch}.json');
     try {
       await file.writeAsString(text);
       final imported = await svc.importFromJsonFile(file.path, avatarSaveDir: avatarSaveDir);

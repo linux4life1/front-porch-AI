@@ -6,14 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
-TextStyle keText(
-  BuildContext context, {
-  double size = 14,
-  FontWeight weight = FontWeight.w400,
-  Color? color,
-  double? height,
-  double? spacing,
-}) => TextStyle(
+TextStyle keText(BuildContext context, {double size = 14, FontWeight weight = FontWeight.w400, Color? color, double? height, double? spacing}) => TextStyle(
   fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
   fontSize: size,
   fontWeight: weight,
@@ -123,11 +116,7 @@ class KeChoices<T> extends StatelessWidget {
                 widthFactor: expand ? null : 1,
                 child: Text(
                   label(v),
-                  style: keText(
-                    context,
-                    size: height == 44 ? 14 : 13,
-                    color: on ? AppColors.slateInkOf(context) : AppColors.slateMutedOf(context),
-                  ),
+                  style: keText(context, size: height == 44 ? 14 : 13, color: on ? AppColors.slateInkOf(context) : AppColors.slateMutedOf(context)),
                 ),
               ),
             ),
@@ -187,10 +176,7 @@ class KeBox extends StatelessWidget {
             isDense: true,
             filled: true,
             fillColor: AppColors.sunkenSurfaceOf(context),
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: height == 44 ? 12 : 10,
-              vertical: (height - fontSize * 1.4) / 2,
-            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: height == 44 ? 12 : 10, vertical: (height - fontSize * 1.4) / 2),
             enabledBorder: error ? edge(red, 2) : edge(AppColors.hairlineOf(context, 0.14), 1),
             focusedBorder: error ? edge(red, 2) : edge(AppColors.porchAmberOf(context), 1),
           ),
@@ -337,11 +323,7 @@ class KeMark extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(
-      color: color,
-      shape: round ? BoxShape.circle : BoxShape.rectangle,
-      borderRadius: round ? null : BorderRadius.circular(2),
-    ),
+    decoration: BoxDecoration(color: color, shape: round ? BoxShape.circle : BoxShape.rectangle, borderRadius: round ? null : BorderRadius.circular(2)),
   );
 }
 

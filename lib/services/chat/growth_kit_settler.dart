@@ -75,9 +75,7 @@ class GrowthKitSettler {
       if (wrote && epoch == _epoch) notify();
       return;
     }
-    final hasRings = cast.any(
-      (c) => characterIdFor(c).isNotEmpty && _store.activeRingsFor(sessionId, characterIdFor(c)).isNotEmpty,
-    );
+    final hasRings = cast.any((c) => characterIdFor(c).isNotEmpty && _store.activeRingsFor(sessionId, characterIdFor(c)).isNotEmpty);
     switch (GrowthKitSeed.decide(state: GrowthKitSeed.kStateUnsettled, castHasKit: true, sessionHasRings: hasRings)) {
       case KitAction.autoSeed:
         await KitSeen.exclusive(() => _seedCastKits(sessionId, withKit));
@@ -85,12 +83,7 @@ class GrowthKitSettler {
         stamp(null);
         if (epoch == _epoch) notify();
       case KitAction.offer:
-        stamp(
-          KitOffer(
-            names: [for (final c in withKit) c.name],
-            entryCount: withKit.fold(0, (n, c) => n + GrowthKitSeed.kitOf(c).length),
-          ),
-        );
+        stamp(KitOffer(names: [for (final c in withKit) c.name], entryCount: withKit.fold(0, (n, c) => n + GrowthKitSeed.kitOf(c).length)));
       case KitAction.none:
         break;
     }
@@ -106,11 +99,7 @@ class GrowthKitSettler {
       final id = characterIdFor(card);
       if (id.isEmpty || !bbEnabledFor(id)) continue;
       final kit = GrowthKitSeed.kitOf(card);
-      final known =
-          seen[id] ??
-          (declined
-              ? KitSeen.keysOf(kit)
-              : {for (final r in _store.allRingsFor(sessionId, id)) GrowthKitSeed.sameTextKey(r.content)});
+      final known = seen[id] ?? (declined ? KitSeen.keysOf(kit) : {for (final r in _store.allRingsFor(sessionId, id)) GrowthKitSeed.sameTextKey(r.content)});
       final fresh = [
         for (final e in kit)
           if (!known.contains(GrowthKitSeed.sameTextKey(e.text))) e,
@@ -154,10 +143,7 @@ class GrowthKitSettler {
     for (final card in cast) {
       final id = characterIdFor(card);
       if (id.isEmpty) continue;
-      final plan = GrowthKitSeed.planOwner(
-        kit: card.frontPorchExtensions?.traitKit ?? const [],
-        activeRings: _store.activeRingsFor(sessionId, id),
-      );
+      final plan = GrowthKitSeed.planOwner(kit: card.frontPorchExtensions?.traitKit ?? const [], activeRings: _store.activeRingsFor(sessionId, id));
       for (final r in plan) {
         await _store.addRing(
           sessionId: sessionId,

@@ -72,13 +72,7 @@ StoryProject buildChatStoryProject({
     actCount: isShort ? 1 : 3,
     proseLength: isShort ? 'Short' : 'Standard',
     characterCardSnapshots: [
-      {
-        'name': charName,
-        'role': 'Protagonist',
-        'description': character.description,
-        'personality': character.personality,
-        'scenario': character.scenario,
-      },
+      {'name': charName, 'role': 'Protagonist', 'description': character.description, 'personality': character.personality, 'scenario': character.scenario},
     ],
   );
 }

@@ -29,15 +29,9 @@ import 'package:front_porch_ai/services/web/facade/voice/voice_media_wire.dart';
 typedef AudioPayload = ({Uint8List bytes, String contentType});
 
 class VoiceFacade {
-  VoiceFacade(
-    this._tts,
-    this._stt,
-    this._storage, {
-    ChatService? chat,
-    ExpressionClassifierService? expressions,
-    LocalCaptionService? caption,
-  }) : _chat = chat,
-       media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
+  VoiceFacade(this._tts, this._stt, this._storage, {ChatService? chat, ExpressionClassifierService? expressions, LocalCaptionService? caption})
+    : _chat = chat,
+      media = VoiceMediaWire(_storage, expressions: expressions, caption: caption);
 
   final TtsService _tts;
   final SttService _stt;
@@ -52,9 +46,7 @@ class VoiceFacade {
     'sttEnabled': _storage.sttSettings.sttEnabled,
     'sttAvailable': _stt.isAvailable,
     'globalVoice': _storage.ttsSettings.ttsVoiceModel,
-    'voices': _tts.activeVoices
-        .map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language})
-        .toList(),
+    'voices': _tts.activeVoices.map((v) => {'id': v.id, 'name': v.name, 'gender': v.gender, 'language': v.language}).toList(),
     ...media.read(),
   };
 
@@ -103,7 +95,9 @@ class VoiceFacade {
       if (tmp.existsSync()) {
         try {
           await tmp.delete();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
   }

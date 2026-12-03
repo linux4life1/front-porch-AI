@@ -43,12 +43,7 @@ class CharacterFacade {
 
   WorldRepository? worlds;
 
-  Future<List<Map<String, dynamic>>> list({
-    String? search,
-    String? folder,
-    String sort = 'name',
-    String scope = 'currentFolder',
-  }) async {
+  Future<List<Map<String, dynamic>>> list({String? search, String? folder, String sort = 'name', String scope = 'currentFolder'}) async {
     var characters = await _db.getAllCharacters();
     final msgCounts = await _db.getMessageCountsPerCharacter();
     final lastActivity = await _db.getLastActivityPerCharacter();
@@ -56,17 +51,11 @@ class CharacterFacade {
 
     if (_folders != null && scope != 'allCharacters') {
       if (folder != null && folder.isNotEmpty) {
-        final inFolder = scope == 'folderRecursive'
-            ? _folders.getCharactersInFolderRecursive(folder).toSet()
-            : _folders.getCharactersInFolder(folder).toSet();
-        characters = characters
-            .where((c) => c.imagePath != null && inFolder.contains(p.basename(c.imagePath!)))
-            .toList();
+        final inFolder = scope == 'folderRecursive' ? _folders.getCharactersInFolderRecursive(folder).toSet() : _folders.getCharactersInFolder(folder).toSet();
+        characters = characters.where((c) => c.imagePath != null && inFolder.contains(p.basename(c.imagePath!))).toList();
       } else {
         final foldered = _folders.getUnfolderedCharacterPaths();
-        characters = characters
-            .where((c) => c.imagePath == null || !foldered.contains(p.basename(c.imagePath!)))
-            .toList();
+        characters = characters.where((c) => c.imagePath == null || !foldered.contains(p.basename(c.imagePath!))).toList();
       }
     }
 
@@ -113,9 +102,7 @@ class CharacterFacade {
       final version = _avatarVersion(imagePath, c.id, byDbId);
       if (version == 0) continue; // nothing on disk to look at
       final hydrated = byDbId[c.id];
-      final file =
-          (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ??
-          File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
+      final file = (hydrated == null ? null : _repo?.coverImageFileFor(hydrated)) ?? File(p.join(_storage.charactersDir.path, p.basename(imagePath)));
       final known = PlaceholderPortraitProbe.known(file, version: version);
       if (known == true) ids.add(c.id);
       if (known == null) {
@@ -197,11 +184,7 @@ class CharacterFacade {
     return card == null ? null : persistNewCard(card, portraitPath: portraitFromFields(fields));
   }
 
-  Future<Map<String, dynamic>?> persistNewCard(
-    CharacterCard card, {
-    List<int>? portraitBytes,
-    String? portraitPath,
-  }) async {
+  Future<Map<String, dynamic>?> persistNewCard(CharacterCard card, {List<int>? portraitBytes, String? portraitPath}) async {
     final repo = _repo;
     if (repo == null) return null;
     return persistCharacterCard(repo, _storage, card, portraitBytes: portraitBytes, portraitPath: portraitPath);
@@ -214,13 +197,7 @@ class CharacterFacade {
     return path == null || path.isEmpty ? null : path;
   }
 
-  Future<Map<String, dynamic>?> importBytes(
-    List<int> bytes,
-    String filename, {
-    String collision = 'keepBoth',
-    String? replaceId,
-    String? persona,
-  }) async {
+  Future<Map<String, dynamic>?> importBytes(List<int> bytes, String filename, {String collision = 'keepBoth', String? replaceId, String? persona}) async {
     if (_repo == null) return null;
     return CharacterImporter(
       _repo,
@@ -233,9 +210,7 @@ class CharacterFacade {
   File? activeExpressionAvatarFile({String? participantId}) {
     final chat = _chat;
     if (chat == null || !chat.expressionsEnabled) return null;
-    final activeChar = participantId == null
-        ? chat.activeCharacter
-        : chat.cast.where((p) => p.id == participantId).firstOrNull?.card;
+    final activeChar = participantId == null ? chat.activeCharacter : chat.cast.where((p) => p.id == participantId).firstOrNull?.card;
     if (activeChar == null) return null;
     final avatar = chat.resolveExpressionAvatar(activeChar);
     if (avatar == null) return null;
@@ -285,9 +260,7 @@ class CharacterFacade {
         'lorebook': normalizeLorebookJson(c.lorebook),
         'ttsVoice': c.ttsVoice,
         'imagePath': c.imagePath,
-        'realism': ext != null
-            ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault)
-            : null,
+        'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
         'narrativePerspective': voice.perspective,
         'narrativeTense': voice.tense,
         'sex': voice.sex,

@@ -52,14 +52,7 @@ const int kCivitaiAdultRatingMask = ~(kCivitaiRatingPg | kCivitaiRatingPg13 | kC
 const int kCivitaiImageAdultMask = ~(kCivitaiRatingPg | kCivitaiRatingPg13 | kCivitaiRatingR);
 
 class CivitaiVersion {
-  const CivitaiVersion({
-    required this.id,
-    required this.modelType,
-    required this.files,
-    this.adult = false,
-    this.nsfwLevel = 0,
-    this.baseModel = '',
-  });
+  const CivitaiVersion({required this.id, required this.modelType, required this.files, this.adult = false, this.nsfwLevel = 0, this.baseModel = ''});
 
   final int id;
 
@@ -153,12 +146,7 @@ CivitaiVersionFile? civitaiPickVersionFile(CivitaiVersion version) {
 Uri? civitaiFileDownloadUri(CivitaiVersionFile file, {required int versionId, required bool adult}) {
   final host = adult ? 'civitai.red' : 'civitai.com';
   final own = file.downloadUri;
-  if (own != null &&
-      own.scheme == 'https' &&
-      own.host == host &&
-      !own.hasPort &&
-      own.userInfo.isEmpty &&
-      own.path == '/api/download/models/$versionId') {
+  if (own != null && own.scheme == 'https' && own.host == host && !own.hasPort && own.userInfo.isEmpty && own.path == '/api/download/models/$versionId') {
     return own;
   }
   return file.primary ? Uri.https(host, '/api/download/models/$versionId') : null;
@@ -173,8 +161,7 @@ class CivitaiVersionLookup {
   final CivitaiVersion? version;
 }
 
-typedef CivitaiVersionFetch =
-    Future<CivitaiVersionLookup> Function({required int versionId, required bool adult, String? authorization});
+typedef CivitaiVersionFetch = Future<CivitaiVersionLookup> Function({required int versionId, required bool adult, String? authorization});
 
 Future<CivitaiVersionLookup> fetchCivitaiVersion({
   required int versionId,
@@ -185,10 +172,7 @@ Future<CivitaiVersionLookup> fetchCivitaiVersion({
   final http.Response response;
   try {
     response = await http
-        .get(
-          civitaiVersionUri(versionId, adult: adult),
-          headers: {if (authorization != null && authorization.isNotEmpty) 'Authorization': authorization},
-        )
+        .get(civitaiVersionUri(versionId, adult: adult), headers: {if (authorization != null && authorization.isNotEmpty) 'Authorization': authorization})
         .timeout(timeout);
   } catch (_) {
     return const CivitaiVersionLookup(CivitaiLookupKind.failed);

@@ -30,13 +30,7 @@ class StructureBoard extends StatelessWidget {
   final bool running;
   final StructureBoardActions actions;
 
-  const StructureBoard({
-    super.key,
-    required this.project,
-    required this.openActs,
-    required this.running,
-    required this.actions,
-  });
+  const StructureBoard({super.key, required this.project, required this.openActs, required this.running, required this.actions});
 
   @override
   Widget build(BuildContext context) => Column(
@@ -57,14 +51,7 @@ class StructureAct extends StatelessWidget {
   final bool running;
   final StructureBoardActions actions;
 
-  const StructureAct({
-    super.key,
-    required this.project,
-    required this.act,
-    required this.open,
-    required this.running,
-    required this.actions,
-  });
+  const StructureAct({super.key, required this.project, required this.act, required this.open, required this.running, required this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -101,11 +88,7 @@ class StructureAct extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 if (scenes.isEmpty) ...[
-                  StoryButton.ghost(
-                    'Generate act',
-                    key: ValueKey('story-generate-act-$a'),
-                    onPressed: running ? null : () => actions.onGenerateAct(a),
-                  ),
+                  StoryButton.ghost('Generate act', key: ValueKey('story-generate-act-$a'), onPressed: running ? null : () => actions.onGenerateAct(a)),
                   const SizedBox(width: 6),
                   const StoryChip('No scenes yet'),
                 ] else if (written == scenes.length)
@@ -126,25 +109,17 @@ class StructureAct extends StatelessWidget {
           if (act.description.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
-              child: Text(
-                act.description,
-                style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-              ),
+              child: Text(act.description, style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
             ),
           if (scenes.isEmpty && seqs.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'Nothing planned for this act yet.',
-                style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-              ),
+              child: Text('Nothing planned for this act yet.', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
             ),
           if (seqs.isEmpty)
-            for (var i = 0; i < scenes.length; i++)
-              StructureSceneRow(project: p, act: a, index: i, running: running, actions: actions)
+            for (var i = 0; i < scenes.length; i++) StructureSceneRow(project: p, act: a, index: i, running: running, actions: actions)
           else
-            for (final seq in seqs)
-              StructureSequence(project: p, act: a, sequence: seq, running: running, actions: actions),
+            for (final seq in seqs) StructureSequence(project: p, act: a, sequence: seq, running: running, actions: actions),
         ],
       ],
     );
@@ -158,14 +133,7 @@ class StructureSequence extends StatelessWidget {
   final bool running;
   final StructureBoardActions actions;
 
-  const StructureSequence({
-    super.key,
-    required this.project,
-    required this.act,
-    required this.sequence,
-    required this.running,
-    required this.actions,
-  });
+  const StructureSequence({super.key, required this.project, required this.act, required this.sequence, required this.running, required this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -188,10 +156,7 @@ class StructureSequence extends StatelessWidget {
                 style: StudioType.ui(context, weight: FontWeight.w600, color: StudioColors.honeyOf(context)),
               ),
               if (seq.dramaticQuestion.isNotEmpty)
-                Text(
-                  '“${seq.dramaticQuestion}”',
-                  style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
-                ),
+                Text('“${seq.dramaticQuestion}”', style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
               if (indexes.isEmpty)
                 StoryButton.ghost(
                   'Outline scenes',

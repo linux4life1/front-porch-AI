@@ -65,17 +65,9 @@ class DownloadManager extends ChangeNotifier {
 
   set headersFor(Map<String, String> Function(Uri url)? value) => _transfer.headersFor = value;
 
-  DownloadManager({
-    required String targetDir,
-    this.maxConcurrent = 3,
-    FreeDiskBytes? freeBytes,
-    int segmentMinBytes = 32 * 1024 * 1024,
-  }) : _targetDir = targetDir,
-       _transfer = DownloadTransfer(
-         freeBytes: freeBytes,
-         segmentMinBytes: segmentMinBytes,
-         progressEvery: progressNotifyInterval,
-       ) {
+  DownloadManager({required String targetDir, this.maxConcurrent = 3, FreeDiskBytes? freeBytes, int segmentMinBytes = 32 * 1024 * 1024})
+    : _targetDir = targetDir,
+      _transfer = DownloadTransfer(freeBytes: freeBytes, segmentMinBytes: segmentMinBytes, progressEvery: progressNotifyInterval) {
     _ensureTargetDir();
     _startProcessing();
   }
@@ -123,13 +115,7 @@ class DownloadManager extends ChangeNotifier {
       }
     }
 
-    final task = DownloadTask(
-      url: url,
-      filename: filename,
-      targetDir: targetDir,
-      repoId: repoId,
-      expectedSha256: expectedSha256,
-    );
+    final task = DownloadTask(url: url, filename: filename, targetDir: targetDir, repoId: repoId, expectedSha256: expectedSha256);
 
     _queue.add(task);
     _actionController.add(const DownloadAction.start());
@@ -277,13 +263,7 @@ class DownloadManager extends ChangeNotifier {
   static const progressNotifyInterval = Duration(milliseconds: 100);
 
   @visibleForTesting
-  Future<void> pumpBody(
-    DownloadTask task,
-    Stream<List<int>> body,
-    IOSink sink, {
-    required int startOffset,
-    required int totalSize,
-  }) async {
+  Future<void> pumpBody(DownloadTask task, Stream<List<int>> body, IOSink sink, {required int startOffset, required int totalSize}) async {
     try {
       final received = await pumpBytes(
         task,

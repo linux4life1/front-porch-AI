@@ -202,11 +202,7 @@ String _thirdPerson(String key, _P p) => switch (key) {
 String standardInterviewText(String key, {required NarrativeVoice voice, required NarrativePronouns pronouns}) =>
     voice.isFirst ? (_firstPerson[key] ?? '') : _thirdPerson(key, _P(pronouns));
 
-String interviewQuestionText(
-  InterviewQuestion q, {
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) {
+String interviewQuestionText(InterviewQuestion q, {required NarrativeVoice voice, required NarrativePronouns pronouns}) {
   final text = q.text;
   if (text != null) return text;
   final key = q.key;
@@ -230,11 +226,7 @@ List<String> renderInterviewQuestions(
       continue;
     }
     if (q.condition == InterviewCondition.nsfw && !nsfwEnabled) continue;
-    final text = interviewQuestionText(
-      q,
-      voice: voice,
-      pronouns: pronouns,
-    ).replaceAll(kRelationshipSlot, relationship.trim()).trim();
+    final text = interviewQuestionText(q, voice: voice, pronouns: pronouns).replaceAll(kRelationshipSlot, relationship.trim()).trim();
     if (text.isEmpty) continue;
     if (!q.isConditional) unconditional = true;
     out.add(text);
@@ -242,11 +234,7 @@ List<String> renderInterviewQuestions(
   return unconditional ? out : const [];
 }
 
-bool interviewAsksNothing(
-  List<InterviewQuestion> rows, {
-  required NarrativeVoice voice,
-  required NarrativePronouns pronouns,
-}) =>
+bool interviewAsksNothing(List<InterviewQuestion> rows, {required NarrativeVoice voice, required NarrativePronouns pronouns}) =>
     !rows.any((q) => !q.isConditional && interviewQuestionText(q, voice: voice, pronouns: pronouns).trim().isNotEmpty);
 
 String _clip(String s, int max) => s.length > max ? s.substring(0, max) : s;
@@ -307,11 +295,7 @@ Map<String, dynamic> standardInterviewView({String? perspective, String? tense, 
     'pronouns': {'subject': pronouns.subject, 'possessive': pronouns.possessive},
     'rows': [
       for (final q in standardInterviewQuestions())
-        {
-          'key': q.key,
-          'condition': q.condition?.name,
-          'text': interviewQuestionText(q, voice: voice, pronouns: pronouns),
-        },
+        {'key': q.key, 'condition': q.condition?.name, 'text': interviewQuestionText(q, voice: voice, pronouns: pronouns)},
     ],
   };
 }

@@ -126,10 +126,7 @@ class _StorySetupPageState extends State<StorySetupPage> {
         const SizedBox(width: 6),
         Text(_editing ? 'Setup' : 'New story', style: StudioType.ui(context, size: 15, weight: FontWeight.w700)),
         const SizedBox(width: 10),
-        Text(
-          _step < _stepLabels.length ? _stepLabels[_step] : 'Ready?',
-          style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
-        ),
+        Text(_step < _stepLabels.length ? _stepLabels[_step] : 'Ready?', style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context))),
         const Spacer(),
         if (!_narrow)
           StoryStepDots(
@@ -160,9 +157,7 @@ class _StorySetupPageState extends State<StorySetupPage> {
 
   Widget _footer(BuildContext context) {
     final last = _step == _stepCount - 1;
-    final next = last
-        ? (_editing ? 'Save changes' : 'Build the story bible')
-        : 'Next: ${_step + 1 < _stepLabels.length ? _stepLabels[_step + 1] : 'Ready?'}';
+    final next = last ? (_editing ? 'Save changes' : 'Build the story bible') : 'Next: ${_step + 1 < _stepLabels.length ? _stepLabels[_step + 1] : 'Ready?'}';
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: BoxDecoration(
@@ -178,17 +173,10 @@ class _StorySetupPageState extends State<StorySetupPage> {
           ),
           const Spacer(),
           if (_narrow) ...[
-            Text(
-              '${_step + 1} of $_stepCount',
-              style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
-            ),
+            Text('${_step + 1} of $_stepCount', style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
             const SizedBox(width: 12),
           ],
-          StoryButton.primary(
-            next,
-            key: const ValueKey('story-setup-next'),
-            onPressed: _saving || _advancing ? null : _next,
-          ),
+          StoryButton.primary(next, key: const ValueKey('story-setup-next'), onPressed: _saving || _advancing ? null : _next),
         ],
       ),
     );
@@ -196,9 +184,7 @@ class _StorySetupPageState extends State<StorySetupPage> {
 
   void _changed() => setState(() {});
 
-  bool _unsavedTyped() =>
-      _projectId == null &&
-      (_draft.titleController.text.trim().isNotEmpty || _draft.conceptController.text.trim().isNotEmpty);
+  bool _unsavedTyped() => _projectId == null && (_draft.titleController.text.trim().isNotEmpty || _draft.conceptController.text.trim().isNotEmpty);
 
   Future<void> _back() => _oneAtATime(() async {
     await _save(step: _step - 1);
@@ -285,8 +271,6 @@ class _StorySetupPageState extends State<StorySetupPage> {
       Navigator.of(context).pop();
       return;
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)),
-    );
+    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StoryDashboardPage(projectId: project.dbId!, autoRunStoryArchitect: true)));
   }
 }

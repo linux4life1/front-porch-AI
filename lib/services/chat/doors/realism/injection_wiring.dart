@@ -246,8 +246,7 @@ extension RealismInjectionWiring on RealismGraph {
     return RealismStateInjection(
       getStandingMood: () => standingMood.injection,
       getAmbitionsEnabled: () => _storageService.realismSettings.ambitionsEnabled && controls.objectivesActive,
-      getPromisesEnabled: () =>
-          _storageService.realismSettings.promiseLedgerEnabled && _storageService.memorySettings.journalEnabled,
+      getPromisesEnabled: () => _storageService.realismSettings.promiseLedgerEnabled && _storageService.memorySettings.journalEnabled,
       relationshipInjection: relationshipInjection,
       emotionInjection: emotionInjection,
       timeInjection: timeInjection,
@@ -261,10 +260,7 @@ extension RealismInjectionWiring on RealismGraph {
       nsfwInjection: nsfwInjection,
       needsInjection: needsInjection,
       getRealismEnabled: () => realismActiveThisMode,
-      getOffStageLive: () =>
-          deps.doors.entry().director.directing &&
-          controls.realismEnabled &&
-          !deps.doors.cast().idle.autoResponseInProgress,
+      getOffStageLive: () => deps.doors.entry().director.directing && controls.realismEnabled && !deps.doors.cast().idle.autoResponseInProgress,
       getClockRunningOverride: () => controls.clockRunning,
       getAbsenceNote: () {
         if (!_storageService.realismSettings.absenceAckEnabled || !sessions().absenceAckPending) {

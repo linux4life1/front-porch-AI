@@ -64,8 +64,7 @@ class KoboldModelFacts {
 
 const String kKoboldFlashAttentionCrashWarning = 'Gemma 4 on Vulkan: in testing this has caused KoboldCpp to crash.';
 
-bool koboldFlashAttentionRisky({required KoboldGpuBackend backend, String? architecture}) =>
-    backend == KoboldGpuBackend.vulkan && architecture == 'gemma4';
+bool koboldFlashAttentionRisky({required KoboldGpuBackend backend, String? architecture}) => backend == KoboldGpuBackend.vulkan && architecture == 'gemma4';
 
 bool koboldFlashAttentionRuns({
   required KoboldGpuBackend backend,
@@ -73,9 +72,7 @@ bool koboldFlashAttentionRuns({
   String? architecture,
   bool rocmFailedBefore = false,
   bool riskAccepted = false,
-}) =>
-    !(koboldFlashAttentionRisky(backend: backend, architecture: architecture) && !riskAccepted) &&
-    !(rocm && rocmFailedBefore);
+}) => !(koboldFlashAttentionRisky(backend: backend, architecture: architecture) && !riskAccepted) && !(rocm && rocmFailedBefore);
 
 String? koboldFlashAttentionNote({
   required KoboldGpuBackend backend,
@@ -96,11 +93,7 @@ String? koboldFlashAttentionNote({
   return null;
 }
 
-({bool flashAttention, KvQuant kvQuant}) koboldFlashAndCache({
-  required bool runs,
-  required bool flashAttention,
-  required KvQuant kvQuant,
-}) {
+({bool flashAttention, KvQuant kvQuant}) koboldFlashAndCache({required bool runs, required bool flashAttention, required KvQuant kvQuant}) {
   final cache = runs || !kvQuant.needsFlashAttention ? kvQuant : KvQuant.f16;
   return (flashAttention: runs && (flashAttention || cache.needsFlashAttention), kvQuant: cache);
 }

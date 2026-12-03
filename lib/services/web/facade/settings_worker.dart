@@ -67,10 +67,7 @@ Future<void> updateWorkerSettings({required StorageService storage, required Map
   }
   final workerKey = body['workerApiKey']?.toString();
   if (workerKey != null && workerKey.isNotEmpty) {
-    await storage.setRemoteApiKeyFor(
-      resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl),
-      workerKey,
-    );
+    await storage.setRemoteApiKeyFor(resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl), workerKey);
   }
 }
 

@@ -64,10 +64,7 @@ class _FrozenBackdropBlurState extends State<FrozenBackdropBlur> {
     if (box == null || !box.hasSize) return null;
     RenderObject? node = box.parent;
     while (node != null) {
-      if (node is RenderRepaintBoundary &&
-          node.hasSize &&
-          node.size.width >= box.size.width &&
-          node.size.height >= box.size.height) {
+      if (node is RenderRepaintBoundary && node.hasSize && node.size.width >= box.size.width && node.size.height >= box.size.height) {
         return node;
       }
       node = node.parent;
@@ -119,13 +116,7 @@ class _FrozenBackdropBlurState extends State<FrozenBackdropBlur> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (still != null)
-            RawImage(
-              key: FrozenBackdropBlur.stillKey,
-              image: still,
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.medium,
-            ),
+          if (still != null) RawImage(key: FrozenBackdropBlur.stillKey, image: still, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
           widget.child,
         ],
       ),

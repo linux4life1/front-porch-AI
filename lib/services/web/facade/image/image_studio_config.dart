@@ -33,10 +33,7 @@ class ImageStudioConfig {
   Map<String, dynamic> config() {
     final img = _storage.imageGenSettings;
     final b = _storage.backendSettings;
-    final surface = imageSurfaceFor(
-      backend: ImageGenBackend.fromKey(img.imageGenBackend),
-      modelName: img.imageGenModel,
-    );
+    final surface = imageSurfaceFor(backend: ImageGenBackend.fromKey(img.imageGenBackend), modelName: img.imageGenModel);
     return {
       'backend': img.imageGenBackend, // 'remote' | 'a1111' | 'drawthings'
       'isConfigured': _image.isConfigured,
@@ -85,13 +82,7 @@ class ImageStudioConfig {
             'label': preset.label,
             'slots': [
               for (final slot in preset.modelSlots)
-                {
-                  'token': slot.token,
-                  'label': slot.label,
-                  'loaderClass': slot.loaderClass,
-                  'inputName': slot.inputName,
-                  'folderHint': slot.folderHint,
-                },
+                {'token': slot.token, 'label': slot.label, 'loaderClass': slot.loaderClass, 'inputName': slot.inputName, 'folderHint': slot.folderHint},
             ],
           },
       ],
@@ -104,13 +95,7 @@ class ImageStudioConfig {
             'usesCheckpointBuilder': p.usesCheckpointBuilder,
             'slots': [
               for (final s in p.modelSlots)
-                {
-                  'token': s.token,
-                  'label': s.label,
-                  'loaderClass': s.loaderClass,
-                  'inputName': s.inputName,
-                  'folderHint': s.folderHint,
-                },
+                {'token': s.token, 'label': s.label, 'loaderClass': s.loaderClass, 'inputName': s.inputName, 'folderHint': s.folderHint},
             ],
           },
       ],
@@ -169,9 +154,7 @@ class ImageStudioConfig {
       final parsed = <ImageGenLoraSlot>[];
       for (final row in f['loras'] as List) {
         if (row is! Map) continue;
-        parsed.add(
-          ImageGenLoraSlot(file: row['file']?.toString() ?? '', weight: (row['weight'] as num?)?.toDouble() ?? 0.8),
-        );
+        parsed.add(ImageGenLoraSlot(file: row['file']?.toString() ?? '', weight: (row['weight'] as num?)?.toDouble() ?? 0.8));
       }
       _ws.requireIdleImageSettings();
       await img.setImageGenLoraSlots(parsed);
@@ -252,38 +235,24 @@ class ImageStudioConfig {
       if (!looksLikeLocalImageModel(id)) {
         _ws.requireIdleImageSettings();
         await img.setImageGenModel(id);
-        final url = resolveImageStudioRemoteAccount(
-          imageRemoteApiUrl: img.imageRemoteApiUrl,
-          chatRemoteApiUrl: b.remoteApiUrl,
-          keyFor: b.remoteApiKeyFor,
-        ).url;
+        final url = resolveImageStudioRemoteAccount(imageRemoteApiUrl: img.imageRemoteApiUrl, chatRemoteApiUrl: b.remoteApiUrl, keyFor: b.remoteApiKeyFor).url;
         _ws.requireIdleImageSettings();
         await img.setRemoteImageModelFor(url, id);
       }
     }
     final apiKey = f['apiKey']?.toString();
     if (apiKey != null && apiKey.isNotEmpty) {
-      final url = resolveImageStudioRemoteAccount(
-        imageRemoteApiUrl: img.imageRemoteApiUrl,
-        chatRemoteApiUrl: b.remoteApiUrl,
-        keyFor: b.remoteApiKeyFor,
-      ).url;
+      final url = resolveImageStudioRemoteAccount(imageRemoteApiUrl: img.imageRemoteApiUrl, chatRemoteApiUrl: b.remoteApiUrl, keyFor: b.remoteApiKeyFor).url;
       _ws.requireIdleImageSettings();
       await b.setRemoteApiKeyFor(url, apiKey);
     }
     if (f['comfyCreateUploadedWorkflow'] is String) {
       _ws.requireIdleImageSettings();
-      await img.setComfyCreateUploadedWorkflow(
-        graphs['comfyCreateUploadedWorkflow'] ?? '',
-        title: f['comfyCreateUploadedTitle']?.toString() ?? '',
-      );
+      await img.setComfyCreateUploadedWorkflow(graphs['comfyCreateUploadedWorkflow'] ?? '', title: f['comfyCreateUploadedTitle']?.toString() ?? '');
     }
     if (f['comfyEditUploadedWorkflow'] is String) {
       _ws.requireIdleImageSettings();
-      await img.setComfyEditUploadedWorkflow(
-        graphs['comfyEditUploadedWorkflow'] ?? '',
-        title: f['comfyEditUploadedTitle']?.toString() ?? '',
-      );
+      await img.setComfyEditUploadedWorkflow(graphs['comfyEditUploadedWorkflow'] ?? '', title: f['comfyEditUploadedTitle']?.toString() ?? '');
     }
     if (f['comfyEditWorkflowId'] is String) {
       _ws.requireIdleImageSettings();
@@ -317,18 +286,13 @@ class ImageStudioConfig {
 }
 
 Map<String, dynamic> _remoteHostConfig(ImageGenSettings img, BackendSettings b) {
-  final account = resolveImageStudioRemoteAccount(
-    imageRemoteApiUrl: img.imageRemoteApiUrl,
-    chatRemoteApiUrl: b.remoteApiUrl,
-    keyFor: b.remoteApiKeyFor,
-  );
+  final account = resolveImageStudioRemoteAccount(imageRemoteApiUrl: img.imageRemoteApiUrl, chatRemoteApiUrl: b.remoteApiUrl, keyFor: b.remoteApiKeyFor);
   return {
     'remoteApiUrl': account.url,
     'imageRemoteHost': imageRemoteHostIdFor(account.url) ?? '',
     'hasApiKey': account.key.isNotEmpty,
     'imageRemoteHosts': [
-      for (final h in kImageStudioRemoteHosts)
-        {'id': h.id, 'label': h.label, 'url': h.url, 'hasKey': b.remoteApiKeyFor(h.url).isNotEmpty},
+      for (final h in kImageStudioRemoteHosts) {'id': h.id, 'label': h.label, 'url': h.url, 'hasKey': b.remoteApiKeyFor(h.url).isNotEmpty},
     ],
   };
 }

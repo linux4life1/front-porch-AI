@@ -34,28 +34,16 @@ class FixationChip extends StatelessWidget {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: AppColors.resolve(
-            context,
-            AppColors.fixationAccent.withValues(alpha: 0.12),
-            AppColors.fixationAccentLight.withValues(alpha: 0.6),
-          ),
+          color: AppColors.resolve(context, AppColors.fixationAccent.withValues(alpha: 0.12), AppColors.fixationAccentLight.withValues(alpha: 0.6)),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
-            color: AppColors.resolve(
-              context,
-              AppColors.fixationAccent.withValues(alpha: 0.35),
-              AppColors.fixationAccentLight.withValues(alpha: 0.5),
-            ),
+            color: AppColors.resolve(context, AppColors.fixationAccent.withValues(alpha: 0.35), AppColors.fixationAccentLight.withValues(alpha: 0.5)),
           ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.psychology,
-              size: 11,
-              color: AppColors.resolve(context, AppColors.fixationAccent, AppColors.fixationAccentLight),
-            ),
+            Icon(Icons.psychology, size: 11, color: AppColors.resolve(context, AppColors.fixationAccent, AppColors.fixationAccentLight)),
             const SizedBox(width: 3),
             Flexible(
               child: Text(
@@ -76,18 +64,10 @@ class FixationChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.resolve(
-          context,
-          AppColors.fixationAccent.withValues(alpha: 0.12),
-          AppColors.fixationAccentLight.withValues(alpha: 0.6),
-        ),
+        color: AppColors.resolve(context, AppColors.fixationAccent.withValues(alpha: 0.12), AppColors.fixationAccentLight.withValues(alpha: 0.6)),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: AppColors.resolve(
-            context,
-            AppColors.fixationAccent.withValues(alpha: 0.4),
-            AppColors.fixationAccentLight.withValues(alpha: 0.5),
-          ),
+          color: AppColors.resolve(context, AppColors.fixationAccent.withValues(alpha: 0.4), AppColors.fixationAccentLight.withValues(alpha: 0.5)),
         ),
       ),
       child: Row(
@@ -101,12 +81,7 @@ class FixationChip extends StatelessWidget {
               children: [
                 Text(
                   'CURRENT FIXATION',
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: AppColors.fixationAccentOf(context),
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
+                  style: TextStyle(fontSize: 9, color: AppColors.fixationAccentOf(context), fontWeight: FontWeight.bold, letterSpacing: 1.2),
                 ),
                 const SizedBox(height: 2),
                 Text(

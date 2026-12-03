@@ -75,13 +75,7 @@ class BirthdaySync {
     final identityKey =
         '$sid|u=$userIso|n=$userName|'
         '${[for (var i = 0; i < owners.length; i++) '${characterIdFor(owners[i])}:${ownerIsos[i]}'].join(',')}';
-    if (!BirthdayMath.needsRefresh(
-      lastSyncDay: _syncDay,
-      lastIdentityKey: _syncKey,
-      identityKey: identityKey,
-      now: now,
-      isos: isos,
-    )) {
+    if (!BirthdayMath.needsRefresh(lastSyncDay: _syncDay, lastIdentityKey: _syncKey, identityKey: identityKey, now: now, isos: isos)) {
       return;
     }
 
@@ -89,26 +83,8 @@ class BirthdaySync {
       final card = owners[i];
       final ownerId = characterIdFor(card);
       if (ownerId.isEmpty) continue;
-      await _upsertOwnerBirthday(
-        sessionId: sid,
-        ownerId: ownerId,
-        card: card,
-        iso: ownerIsos[i],
-        self: true,
-        userName: userName,
-        now: now,
-        maxCards: maxCards,
-      );
-      await _upsertOwnerBirthday(
-        sessionId: sid,
-        ownerId: ownerId,
-        card: card,
-        iso: userIso,
-        self: false,
-        userName: userName,
-        now: now,
-        maxCards: maxCards,
-      );
+      await _upsertOwnerBirthday(sessionId: sid, ownerId: ownerId, card: card, iso: ownerIsos[i], self: true, userName: userName, now: now, maxCards: maxCards);
+      await _upsertOwnerBirthday(sessionId: sid, ownerId: ownerId, card: card, iso: userIso, self: false, userName: userName, now: now, maxCards: maxCards);
     }
     _syncDay = StoryClock.dateOnly(now);
     _syncKey = identityKey;
@@ -127,15 +103,7 @@ class BirthdaySync {
     final key = self ? 'self' : 'user';
     final reading = BirthdayMath.read(iso, now);
     if (reading == null) {
-      await journalStore().upsertBirthdayCard(
-        sessionId: sessionId,
-        characterId: ownerId,
-        ownerKey: key,
-        iso: '',
-        content: '',
-        heat: 0,
-        maxCards: maxCards,
-      );
+      await journalStore().upsertBirthdayCard(sessionId: sessionId, characterId: ownerId, ownerKey: key, iso: '', content: '', heat: 0, maxCards: maxCards);
       return;
     }
     final line = BirthdayMath.diaryLine(reading: reading, self: self, userName: userName);
@@ -161,23 +129,13 @@ class BirthdaySync {
   }) async {
     if (!objectivesActive()) return;
     final year = BirthdayMath.occurrenceYear(reading, now);
-    final title = BirthdayMath.objectiveTitleFor(
-      monthDay: reading.birth.monthDay,
-      year: year,
-      self: self,
-      userName: userName,
-    );
+    final title = BirthdayMath.objectiveTitleFor(monthDay: reading.birth.monthDay, year: year, self: self, userName: userName);
     final existing = await db().getObjectivesForCharacter(ownerId, chatId: currentSessionId());
     var retired = false;
     final leftover = <Objective>[];
     for (final o in existing) {
       if (!o.active) continue;
-      if (BirthdayMath.outingShouldRetire(
-        o.objective,
-        phase: reading.phase,
-        occurrenceYear: year,
-        monthDay: reading.birth.monthDay,
-      )) {
+      if (BirthdayMath.outingShouldRetire(o.objective, phase: reading.phase, occurrenceYear: year, monthDay: reading.birth.monthDay)) {
         await db().updateObjective(ObjectivesCompanion(id: drift.Value(o.id), active: const drift.Value(false)));
         retired = true;
         continue;
@@ -201,8 +159,7 @@ class BirthdaySync {
 
     final newId = const Uuid().v4();
     final tasks = [
-      for (final t in BirthdayMath.outingTasks(card: card, self: self, userName: userName))
-        {'description': t, 'completed': false},
+      for (final t in BirthdayMath.outingTasks(card: card, self: self, userName: userName)) {'description': t, 'completed': false},
     ];
     await db().insertObjective(
       ObjectivesCompanion.insert(

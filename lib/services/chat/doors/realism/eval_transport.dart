@@ -60,8 +60,7 @@ class EvalTransport {
         fireToolEval: fireToolEval,
         toolChoice: toolChoice,
         getPreferTextEvals: () => _storageService.realismSettings.preferTextEvals,
-        fireTextEval: (p, {onChunk}) =>
-            _g.transport.fireLLMEval(p, repeatPenalty: kScalarEvalRepeatPenalty, label: label),
+        fireTextEval: (p, {onChunk}) => _g.transport.fireLLMEval(p, repeatPenalty: kScalarEvalRepeatPenalty, label: label),
       );
 
   Future<String?> fireLLMEval(
@@ -152,12 +151,7 @@ class EvalTransport {
       final worker = _g.lanes.testWorker();
       if (worker != null) {
         final url = worker is LlmApiEndpoint ? (worker as LlmApiEndpoint).apiUrl : '';
-        return workerEvalIdentityFor(
-          backendName: worker.backendName,
-          remoteApiUrl: url,
-          remoteModelName: 'test-worker',
-          modelPath: null,
-        );
+        return workerEvalIdentityFor(backendName: worker.backendName, remoteApiUrl: url, remoteModelName: 'test-worker', modelPath: null);
       }
       final provider = _llmProvider;
       if (provider == null) return '';
@@ -175,9 +169,7 @@ class EvalTransport {
     return evalBackendIdentityFor(
       backendName: service.backendName,
       remoteApiUrl: remoteApiUrl,
-      remoteModelName: local
-          ? ''
-          : (remoteModel.isNotEmpty ? remoteModel : _storageService.backendSettings.remoteModelName),
+      remoteModelName: local ? '' : (remoteModel.isNotEmpty ? remoteModel : _storageService.backendSettings.remoteModelName),
       modelPath: local ? _localModelKeyNow : null,
     );
   }
@@ -209,20 +201,15 @@ class EvalTransport {
   }
 
   bool get localModelUnknown =>
-      (_g.lanes.workerLaneActive ? _workerNamedByEngine : _g.lanes.mouthIsLocal) &&
-      _koboldService.isProcessRunning &&
-      (localModelPath ?? '').isEmpty;
+      (_g.lanes.workerLaneActive ? _workerNamedByEngine : _g.lanes.mouthIsLocal) && _koboldService.isProcessRunning && (localModelPath ?? '').isEmpty;
 
   void wireToolVerdicts() {
     probe
       ..store = _storageService.toolVerdictSettings
-      ..stampFor = (identity) => toolVerdictStamp(
-        engineVersion: _identityIsLocalEngine(identity) ? _llmProvider?.backendManager.localVersion : null,
-      );
+      ..stampFor = (identity) => toolVerdictStamp(engineVersion: _identityIsLocalEngine(identity) ? _llmProvider?.backendManager.localVersion : null);
   }
 
-  bool _identityIsLocalEngine(String identity) =>
-      identity.startsWith('worker|') ? _llmProvider?.workerBackend == BackendType.kobold : _g.lanes.mouthIsLocal;
+  bool _identityIsLocalEngine(String identity) => identity.startsWith('worker|') ? _llmProvider?.workerBackend == BackendType.kobold : _g.lanes.mouthIsLocal;
 
   ToolCallSupport get toolCallSupport => _g.toolSupportTester.current;
   bool get isTestingToolSupport => _g.toolSupportTester.isTesting;
@@ -261,15 +248,9 @@ extension RealismTransportWiring on RealismGraph {
         final workerOn = provider()?.workerService != null;
         final type = workerOn ? provider()!.workerBackend : provider()?.activeBackend;
         if (type != BackendType.openRouter) return null;
-        final url = workerOn
-            ? resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl)
-            : storage.backendSettings.remoteApiUrl;
+        final url = workerOn ? resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl) : storage.backendSettings.remoteApiUrl;
         final model = workerOn ? storage.workerRemoteModelName : storage.backendSettings.remoteModelName;
-        final caps = await VisionSupportResolver.instance.capabilitiesForRemote(
-          apiUrl: url,
-          apiKey: storage.remoteApiKeyFor(url),
-          modelName: model,
-        );
+        final caps = await VisionSupportResolver.instance.capabilitiesForRemote(apiUrl: url, apiKey: storage.remoteApiKeyFor(url), modelName: model);
         return caps?.toolCalling;
       },
     );

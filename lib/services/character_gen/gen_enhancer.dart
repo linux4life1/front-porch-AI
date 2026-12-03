@@ -49,28 +49,13 @@ class GenEnhancer {
       'CharacterGen: Enhancing "$name" (${selection.toJson()}, '
       'grounding ${chatGrounding.length} chars)',
     );
-    final int currentEpoch = _state.beginRun(
-      abortInFlight: abortInFlight,
-      reasoningEnabled: reasoningEnabled,
-      includeDynamicMacros: false,
-    );
-    final resolved = resolveEnhanceVoice(
-      narrativePerspective: narrativePerspective,
-      narrativeTense: narrativeTense,
-      sex: sex,
-      source: source,
-    );
+    final int currentEpoch = _state.beginRun(abortInFlight: abortInFlight, reasoningEnabled: reasoningEnabled, includeDynamicMacros: false);
+    final resolved = resolveEnhanceVoice(narrativePerspective: narrativePerspective, narrativeTense: narrativeTense, sex: sex, source: source);
     _state.narrativeVoice = resolved.voice;
     _state.narrativeSex = resolved.sex;
 
     final pronouns = resolveNarrativePronouns(resolved.sex);
-    final questions = renderInterviewQuestions(
-      null,
-      voice: resolved.voice,
-      pronouns: pronouns,
-      relationship: '',
-      nsfwEnabled: nsfwEnabled,
-    );
+    final questions = renderInterviewQuestions(null, voice: resolved.voice, pronouns: pronouns, relationship: '', nsfwEnabled: nsfwEnabled);
     onStatus?.call('Interviewing $name about the chat...');
     onProgress?.call('');
     final interviewTranscript = await _s.interview.runInterview(
@@ -210,10 +195,7 @@ class GenEnhancer {
       );
       if (selection.greetings) {
         card.frontPorchExtensions = proposal.copyWith(
-          greetingSeeds: compactRewrittenGreetingAlts(
-            card.alternateGreetings,
-            card.frontPorchExtensions?.greetingSeeds,
-          ).seeds,
+          greetingSeeds: compactRewrittenGreetingAlts(card.alternateGreetings, card.frontPorchExtensions?.greetingSeeds).seeds,
         );
       } else {
         card.frontPorchExtensions = proposal;
@@ -257,12 +239,7 @@ class GenEnhancer {
     if (selection.greetings) {
       stampGreetingRecipe(
         card,
-        GreetingRecipe(
-          greetingLength: greetingLength,
-          tones: const ['Neutral'],
-          reasoningEnabled: reasoningEnabled,
-          nsfwEnabled: nsfwEnabled,
-        ),
+        GreetingRecipe(greetingLength: greetingLength, tones: const ['Neutral'], reasoningEnabled: reasoningEnabled, nsfwEnabled: nsfwEnabled),
       );
     }
     onStatus?.call('Character enhanced!');

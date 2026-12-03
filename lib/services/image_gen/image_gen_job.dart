@@ -27,13 +27,8 @@ import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.da
 import 'package:front_porch_ai/services/storage_service.dart';
 
 class ImageGenJob {
-  ImageGenJob(
-    this._storage,
-    this._status,
-    this._clients,
-    this._admin, {
-    required Future<bool> Function(String baseUrl, String modelName) switchLocalModel,
-  }) : _switchLocalModel = switchLocalModel;
+  ImageGenJob(this._storage, this._status, this._clients, this._admin, {required Future<bool> Function(String baseUrl, String modelName) switchLocalModel})
+    : _switchLocalModel = switchLocalModel;
 
   final StorageService _storage;
   final ImageGenStatus _status;
@@ -91,9 +86,7 @@ class ImageGenJob {
         explicitModel: model,
         createSlot: _storage.imageGenSettings.imageGenModel,
         editSlot: _storage.imageGenSettings.imageGenEditModel,
-        hostModel: remoteAccount == null
-            ? ''
-            : _storage.imageGenSettings.remoteImageModelFor(remoteAccount.url, edit: intent == StudioIntent.edit),
+        hostModel: remoteAccount == null ? '' : _storage.imageGenSettings.remoteImageModelFor(remoteAccount.url, edit: intent == StudioIntent.edit),
         attachedRefCount: (referenceImage != null && referenceImage.isNotEmpty) ? 1 : 0,
       );
       if (plan.model.clearEditSlot) {
@@ -138,8 +131,7 @@ class ImageGenJob {
             final teaCache = _storage.imageGenSettings.drawThingsTeaCache;
             final cfgZeroStar = _storage.imageGenSettings.drawThingsCfgZeroStar;
             final dtLoras = [
-              for (final slot in _storage.imageGenSettings.activeImageGenLoras)
-                {'file': slot.file, 'weight': slot.weight},
+              for (final slot in _storage.imageGenSettings.activeImageGenLoras) {'file': slot.file, 'weight': slot.weight},
             ];
             final dt = drawThingsGenerationKnobs(
               role: refRole,
@@ -157,9 +149,7 @@ class ImageGenJob {
               editStrength: editStrength,
             );
             if (refRole == ImageReferenceRole.editConditioning) {
-              _status.statusMessage = refCapability.editKind == EditModelKind.kontext
-                  ? 'Editing with Flux Kontext...'
-                  : 'Editing with Qwen-Image-Edit...';
+              _status.statusMessage = refCapability.editKind == EditModelKind.kontext ? 'Editing with Flux Kontext...' : 'Editing with Qwen-Image-Edit...';
               _status.notify();
             }
 
@@ -208,12 +198,8 @@ class ImageGenJob {
                         'Front Porch AI on ${Platform.operatingSystem} can '
                         'talk to Draw Things but can’t turn its output into '
                         'an image — use ComfyUI or Automatic1111 instead.';
-            } else if (msg.contains('CLI returned no parseable') ||
-                msg.contains('connect') ||
-                msg.contains('gRPC') ||
-                msg.contains('timed out')) {
-              safe =
-                  'Draw Things generation failed. Check that the gRPC server is enabled in Draw Things and the host/port are correct.';
+            } else if (msg.contains('CLI returned no parseable') || msg.contains('connect') || msg.contains('gRPC') || msg.contains('timed out')) {
+              safe = 'Draw Things generation failed. Check that the gRPC server is enabled in Draw Things and the host/port are correct.';
             } else {
               safe = 'Draw Things connection or generation failed.';
             }
@@ -274,11 +260,7 @@ class ImageGenJob {
         } catch (e) {
           final msg = e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
           _status.statusMessage =
-              e is ComfyRunCancelled ||
-                  e is ComfyGraphNotReady ||
-                  e is ComfyLoaderUpdateNeeded ||
-                  msg.startsWith('ComfyUI') ||
-                  msg.contains('model')
+              e is ComfyRunCancelled || e is ComfyGraphNotReady || e is ComfyLoaderUpdateNeeded || msg.startsWith('ComfyUI') || msg.contains('model')
               ? msg
               : 'ComfyUI generation failed. Check that ComfyUI is running and '
                     'the URL is correct.';
@@ -385,11 +367,7 @@ class ImageGenJob {
   }
 
   String _nanoSize(String model, String studioSize) {
-    final picked = remoteSizeFor(
-      _clients.remoteModelById(model),
-      _storage.imageGenSettings.remoteSizeFor(model),
-      studioSize,
-    );
+    final picked = remoteSizeFor(_clients.remoteModelById(model), _storage.imageGenSettings.remoteSizeFor(model), studioSize);
     return picked.isEmpty ? studioSize : picked;
   }
 }

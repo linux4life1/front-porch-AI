@@ -92,14 +92,7 @@ class ItemCardJournal {
         maxCards: memorySettings().journalMaxCards,
       );
       planted.add(
-        ItemCardStamp(
-          owner: ownerId,
-          item: draft.item,
-          content: draft.content,
-          positions: cite,
-          storyDay: time().dayCount,
-          storyClock: time().storyClockIso,
-        ),
+        ItemCardStamp(owner: ownerId, item: draft.item, content: draft.content, positions: cite, storyDay: time().dayCount, storyClock: time().storyClockIso),
       );
     }
     _stamp(stamps, key: 'item_cards_retired', asContinuation: asContinuation);
@@ -110,9 +103,7 @@ class ItemCardJournal {
   void _stamp(List<ItemCardStamp> stamps, {required String key, required bool asContinuation}) {
     if (_messages.isEmpty || _messages.last.isUser) return;
     final msg = _messages.last;
-    final prior = asContinuation
-        ? ItemCardStamp.listFrom(msg.activeMetadata?[key] ?? msg.metadata?[key])
-        : const <ItemCardStamp>[];
+    final prior = asContinuation ? ItemCardStamp.listFrom(msg.activeMetadata?[key] ?? msg.metadata?[key]) : const <ItemCardStamp>[];
     final all = [...prior, ...stamps];
     if (all.isEmpty) return;
     msg.activeMetadata = {

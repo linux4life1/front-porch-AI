@@ -87,12 +87,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
       if (!mounted) return;
       final ctx = _rowKeys[targetId]?.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(
-          ctx,
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          alignment: 0.2,
-        );
+        Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, alignment: 0.2);
       }
     });
   }
@@ -138,14 +133,7 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
 
     final toolsCard = PorchLifeMcpWebCard(expandDetailsSignal: detailsSignal);
 
-    final afterDarkCard = adultOn
-        ? PorchLifeAfterDarkGroup(
-            storage: storage,
-            engineOn: engineOn,
-            expandDetailsSignal: detailsSignal,
-            onJumpTo: _jumpTo,
-          )
-        : null;
+    final afterDarkCard = adultOn ? PorchLifeAfterDarkGroup(storage: storage, engineOn: engineOn, expandDetailsSignal: detailsSignal, onJumpTo: _jumpTo) : null;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -160,17 +148,11 @@ class _PorchLifeTabState extends State<PorchLifeTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [engineCard, timeCard, toolsCard],
-                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [engineCard, timeCard, toolsCard]),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [memoryCard, presenceCard, ?afterDarkCard],
-                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [memoryCard, presenceCard, ?afterDarkCard]),
                   ),
                 ],
               )

@@ -50,13 +50,7 @@ class ComfyLaunchHints {
   final String? mainPyDir;
   final List<String> extraYamls;
 
-  const ComfyLaunchHints({
-    required this.port,
-    required this.modelsDirectory,
-    required this.baseDirectory,
-    required this.mainPyDir,
-    required this.extraYamls,
-  });
+  const ComfyLaunchHints({required this.port, required this.modelsDirectory, required this.baseDirectory, required this.mainPyDir, required this.extraYamls});
 }
 
 const _kSlotDirs = {'loras', 'diffusion_models', 'checkpoints', 'vae', 'text_encoders', 'clip', 'unet'};
@@ -73,11 +67,7 @@ List<ComfyModelConfig> parseComfyModelYaml(String yaml) {
   void flush() {
     if (!inBlock) return;
     blocks.add(
-      ComfyModelConfig(
-        basePath: base ?? '',
-        isDefault: isDefault,
-        folders: {for (final entry in folders.entries) entry.key: List<String>.from(entry.value)},
-      ),
+      ComfyModelConfig(basePath: base ?? '', isDefault: isDefault, folders: {for (final entry in folders.entries) entry.key: List<String>.from(entry.value)}),
     );
     base = null;
     isDefault = false;
@@ -151,10 +141,7 @@ ComfyLaunchHints comfyLaunchHints(String command, {String? cwd, String? executab
   final args = splitCommandLine(command);
   final portText = _opt(args, '--port');
   final port = portText == null ? _defaultPort(args) : int.tryParse(portText);
-  final mainArg = args.cast<String?>().firstWhere(
-    (arg) => arg != null && arg.toLowerCase().endsWith('main.py'),
-    orElse: () => null,
-  );
+  final mainArg = args.cast<String?>().firstWhere((arg) => arg != null && arg.toLowerCase().endsWith('main.py'), orElse: () => null);
   final mainAbs = _abs(mainArg, work);
   return ComfyLaunchHints(
     port: port,
@@ -203,20 +190,14 @@ ComfyMachineLayout comfyMachineLayout({
   String? xdgDataHome,
   String? xdgConfigHome,
 }) {
-  final ctx = os == ComfyHostOs.windows
-      ? path.Context(style: path.Style.windows)
-      : path.Context(style: path.Style.posix);
+  final ctx = os == ComfyHostOs.windows ? path.Context(style: path.Style.windows) : path.Context(style: path.Style.posix);
   final roaming = appData ?? (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Roaming') : '');
   final local = localAppData ?? (os == ComfyHostOs.windows ? ctx.join(home, 'AppData', 'Local') : '');
   final xdgData = (xdgDataHome == null || xdgDataHome.isEmpty) ? ctx.join(home, '.local', 'share') : xdgDataHome;
   final xdgConfig = (xdgConfigHome == null || xdgConfigHome.isEmpty) ? ctx.join(home, '.config') : xdgConfigHome;
   final desktop = <String>[];
   final extras = <String>[];
-  final installs = <String>[
-    ctx.join(home, 'ComfyUI-Installs'),
-    ctx.join(home, 'ComfyUI'),
-    ctx.join(home, 'Documents', 'ComfyUI'),
-  ];
+  final installs = <String>[ctx.join(home, 'ComfyUI-Installs'), ctx.join(home, 'ComfyUI'), ctx.join(home, 'Documents', 'ComfyUI')];
   final packages = <String>[];
   switch (os) {
     case ComfyHostOs.mac:
@@ -305,8 +286,7 @@ String _expandHome(String value, String home) {
   return value;
 }
 
-String resolveComfyYamlPath(String value, String base, String yamlDir, String home) =>
-    _resolve(value, base, yamlDir, home);
+String resolveComfyYamlPath(String value, String base, String yamlDir, String home) => _resolve(value, base, yamlDir, home);
 
 String _resolve(String value, String base, String yamlDir, String home) {
   final expanded = _expandHome(value.trim(), home);

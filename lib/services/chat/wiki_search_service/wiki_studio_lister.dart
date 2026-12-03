@@ -53,12 +53,7 @@ class WikiStudioLister {
   final WikiHttpClient http;
   final void Function() onHttpCall;
 
-  Future<WikiStudioCatalog> listStudioTitles(
-    Uri base,
-    WikiBackend kind, {
-    TiddlyIndex? tiddlyIndex,
-    String? seedQuery,
-  }) async {
+  Future<WikiStudioCatalog> listStudioTitles(Uri base, WikiBackend kind, {TiddlyIndex? tiddlyIndex, String? seedQuery}) async {
     if (kind == WikiBackend.tiddly) {
       final index = tiddlyIndex;
       if (index == null) {
@@ -76,13 +71,7 @@ class WikiStudioLister {
         if (t.tags.isNotEmpty) tagsByTitle[t.title] = t.tags;
         if (titles.length >= kWorldWikiCatalogCap) break;
       }
-      return WikiStudioCatalog(
-        backend: WikiBackend.tiddly,
-        titles: titles,
-        skipped: skipped,
-        parsed: index.parsedCount,
-        tagsByTitle: tagsByTitle,
-      );
+      return WikiStudioCatalog(backend: WikiBackend.tiddly, titles: titles, skipped: skipped, parsed: index.parsedCount, tagsByTitle: tagsByTitle);
     }
     if (kind != WikiBackend.mediawiki) {
       return WikiStudioCatalog(backend: kind, titles: const []);
@@ -113,12 +102,7 @@ class WikiStudioLister {
     }
     final fromPages = await _mediawikiAllPages(base);
     if (fromPages.isNotEmpty) {
-      return WikiStudioCatalog(
-        backend: WikiBackend.mediawiki,
-        titles: fromPages,
-        parsed: fromPages.length,
-        articleCount: articles,
-      );
+      return WikiStudioCatalog(backend: WikiBackend.mediawiki, titles: fromPages, parsed: fromPages.length, articleCount: articles);
     }
     final seed = (seedQuery ?? '').trim();
     if (seed.isEmpty) {
@@ -140,10 +124,7 @@ class WikiStudioLister {
     }
   }
 
-  Future<({List<String> titles, Map<String, List<String>> tags})> _mediawikiRanked(
-    Uri wikiBase,
-    String? seedQuery,
-  ) async {
+  Future<({List<String> titles, Map<String, List<String>> tags})> _mediawikiRanked(Uri wikiBase, String? seedQuery) async {
     final titles = <String>[];
     final seen = <String>{};
     void add(String t) {
@@ -173,11 +154,7 @@ class WikiStudioLister {
       final batch = titles.sublist(i, (i + kCategoryBatch).clamp(0, titles.length));
       onHttpCall();
       try {
-        final resp = await http.get(
-          mediawikiCategoriesForTitlesUri(wikiBase, batch),
-          kind: 'search',
-          cap: kMediaWikiMaxBodyBytes,
-        );
+        final resp = await http.get(mediawikiCategoriesForTitlesUri(wikiBase, batch), kind: 'search', cap: kMediaWikiMaxBodyBytes);
         if (resp.statusCode != 200) continue;
         final parsed = parseMediaWikiPagesWithCategories(resp.body);
         for (final entry in parsed.categoriesByTitle.entries) {

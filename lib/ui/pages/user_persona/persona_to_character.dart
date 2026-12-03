@@ -25,11 +25,7 @@ import 'package:front_porch_ai/ui/pages/create_character_page.dart';
 
 Future<void> makeCharacterFromPersona(BuildContext context, UserPersona persona) async {
   final navigator = Navigator.of(context);
-  final choice = await showPersonaToCharacterDialog(
-    context,
-    personaName: persona.name,
-    hasMacros: PersonaConversion.hasCharUserMacros(persona.persona),
-  );
+  final choice = await showPersonaToCharacterDialog(context, personaName: persona.name, hasMacros: PersonaConversion.hasCharUserMacros(persona.persona));
   if (choice == null) return;
   final seed = PersonaConversion.characterSeedFromPersona(persona, swapMacros: choice.swapMacros);
   await navigator.push(

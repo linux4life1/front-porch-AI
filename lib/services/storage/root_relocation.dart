@@ -129,11 +129,7 @@ Future<void> repointCustomBackgroundsAfterRootMove({
   }
   for (final bg in backgrounds) {
     final filePath = bg['filePath'] ?? '';
-    await add(
-      bg['id'] ?? '',
-      bg['name'] ?? '',
-      path.isWithin(oldRoot, filePath) ? path.join(newRoot, path.relative(filePath, from: oldRoot)) : filePath,
-    );
+    await add(bg['id'] ?? '', bg['name'] ?? '', path.isWithin(oldRoot, filePath) ? path.join(newRoot, path.relative(filePath, from: oldRoot)) : filePath);
   }
 }
 

@@ -35,13 +35,7 @@ class WorldLoopNote {
 }
 
 class WorldLoopResult<T> {
-  const WorldLoopResult({
-    required this.best,
-    required this.notes,
-    required this.tries,
-    required this.passed,
-    required this.bestAttempt,
-  });
+  const WorldLoopResult({required this.best, required this.notes, required this.tries, required this.passed, required this.bestAttempt});
 
   final T? best;
   final List<WorldLoopNote> notes;
@@ -97,14 +91,7 @@ Future<WorldLoopResult<T>> runWorldLoop<T>({
     status?.call(worldProgressReviewerReading(stage));
     final verdict = await review(output);
     if (!verdict.parsed) {
-      notes.add(
-        WorldLoopNote(
-          stage: stage,
-          attempt: attempt,
-          verdict: 'PASS',
-          note: 'the review could not be read, so the result was accepted',
-        ),
-      );
+      notes.add(WorldLoopNote(stage: stage, attempt: attempt, verdict: 'PASS', note: 'the review could not be read, so the result was accepted'));
       return WorldLoopResult(best: best, notes: notes, tries: attempt, passed: true, bestAttempt: attempt);
     }
     if (verdict.pass) {

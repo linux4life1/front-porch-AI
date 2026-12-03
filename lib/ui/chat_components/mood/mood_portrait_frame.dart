@@ -27,26 +27,14 @@ import 'mood_look.dart';
 import 'mood_ring.dart';
 
 class MoodPortraitFrame extends StatelessWidget {
-  const MoodPortraitFrame({
-    super.key,
-    required this.chat,
-    required this.character,
-    required this.isGroup,
-    required this.child,
-  });
+  const MoodPortraitFrame({super.key, required this.chat, required this.character, required this.isGroup, required this.child});
 
   final ChatService chat;
   final CharacterCard character;
   final bool isGroup;
   final Widget child;
 
-  static MoodRingSpec? specFor(
-    BuildContext context,
-    ChatService chat,
-    CharacterCard character, {
-    required bool isGroup,
-    required MoodLook look,
-  }) {
+  static MoodRingSpec? specFor(BuildContext context, ChatService chat, CharacterCard character, {required bool isGroup, required MoodLook look}) {
     if (!look.portraitOn) return null;
     final id = chat.characterIdFor(character);
     final realism = isGroup ? chat.realismEnabledFor(id) && chat.isGroupMode : chat.realismEnabled;
@@ -60,9 +48,7 @@ class MoodPortraitFrame extends StatelessWidget {
       mood = chat.getMoodForGroupCharacter(character);
       bond = chat.getAffectionForGroupCharacter(character);
       trust = chat.getTrustForGroupCharacter(character);
-      needs = chat.needsActiveFor(id)
-          ? visibleNeedsFor(chat.getNeedsForGroupCharacter(character), character)
-          : const {};
+      needs = chat.needsActiveFor(id) ? visibleNeedsFor(chat.getNeedsForGroupCharacter(character), character) : const {};
     } else {
       mood = MoodState(label: chat.characterEmotion, intensity: chat.emotionIntensity, held: chat.emotionHeldTurns);
       bond = chat.relationshipService.affectionScore;
@@ -83,11 +69,6 @@ class MoodPortraitFrame extends StatelessWidget {
     final look = MoodLook.of(Provider.of<StorageService>(context));
     final spec = specFor(context, chat, character, isGroup: isGroup, look: look);
     if (spec == null) return child;
-    return MoodRing(
-      spec: spec,
-      animate: !MediaQuery.disableAnimationsOf(context),
-      radius: BorderRadius.circular(4),
-      child: child,
-    );
+    return MoodRing(spec: spec, animate: !MediaQuery.disableAnimationsOf(context), radius: BorderRadius.circular(4), child: child);
   }
 }

@@ -47,12 +47,7 @@ class ModelFetch {
     return null;
   }
 
-  static Future<void> fetch(
-    String url,
-    File dest, {
-    void Function(int done, int total)? onProgress,
-    int minBytes = 1,
-  }) async {
+  static Future<void> fetch(String url, File dest, {void Function(int done, int total)? onProgress, int minBytes = 1}) async {
     const attempts = 3;
     for (var attempt = 1; ; attempt++) {
       try {
@@ -64,12 +59,7 @@ class ModelFetch {
     }
   }
 
-  static Future<void> _fetchOnce(
-    String url,
-    File dest, {
-    void Function(int done, int total)? onProgress,
-    int minBytes = 1,
-  }) async {
+  static Future<void> _fetchOnce(String url, File dest, {void Function(int done, int total)? onProgress, int minBytes = 1}) async {
     if (dest.existsSync()) {
       if (dest.lengthSync() >= minBytes) return;
       _deleteQuiet(dest);
@@ -119,14 +109,12 @@ class ModelFetch {
   static void _deleteQuiet(File f) {
     try {
       if (f.existsSync()) f.deleteSync();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
-  static Future<void> fetchAndExtractTarBz2(
-    String url,
-    String destDir, {
-    void Function(double fraction)? onProgress,
-  }) async {
+  static Future<void> fetchAndExtractTarBz2(String url, String destDir, {void Function(double fraction)? onProgress}) async {
     final tmp = File('$destDir.tar.bz2');
     await tmp.parent.create(recursive: true);
     await fetch(
@@ -140,7 +128,9 @@ class ModelFetch {
     await _extractTarBz2(tmp.path, destDir);
     try {
       await tmp.delete();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     onProgress?.call(1.0);
   }
 

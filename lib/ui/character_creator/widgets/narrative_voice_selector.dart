@@ -34,13 +34,7 @@ class NarrativeVoiceSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _chipRow(
-          context,
-          label: 'Perspective',
-          value: perspective,
-          options: perspectives,
-          onChanged: onPerspectiveChanged,
-        ),
+        _chipRow(context, label: 'Perspective', value: perspective, options: perspectives, onChanged: onPerspectiveChanged),
         const SizedBox(height: 12),
         _chipRow(context, label: 'Tense', value: tense, options: tenses, onChanged: onTenseChanged),
         if (isThird) ...[
@@ -109,10 +103,7 @@ class NarrativeVoiceSelector extends StatelessWidget {
               onSelected: (_) => onChanged(opt.$1),
               selectedColor: accentColor,
               backgroundColor: StudioColors.raiseOf(context),
-              labelStyle: TextStyle(
-                color: selected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context),
-                fontSize: 13,
-              ),
+              labelStyle: TextStyle(color: selected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context), fontSize: 13),
               side: BorderSide(color: selected ? accentColor : StudioColors.lineOf(context)),
             );
           }).toList(),

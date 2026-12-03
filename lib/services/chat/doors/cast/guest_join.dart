@@ -172,12 +172,7 @@ class GuestJoin {
       return;
     }
     final liteKeys = {for (final g in present) _d.characterIdFor(g), ..._state.ids};
-    await _convertOneToOneToGroup(
-      present,
-      const <String, ({String text, bool creative})>{},
-      repo,
-      liteArrivalKeys: liteKeys,
-    );
+    await _convertOneToOneToGroup(present, const <String, ({String text, bool creative})>{}, repo, liteArrivalKeys: liteKeys);
   }
 
   Future<void> _convertOneToOneToGroup(
@@ -247,20 +242,15 @@ class GuestJoin {
     _d.notify();
   }
 
-  CharacterCard? get _mintHost =>
-      _session.activeCharacter ?? _h.nextCharacter() ?? _session.groupCharacters.firstOrNull;
+  CharacterCard? get _mintHost => _session.activeCharacter ?? _h.nextCharacter() ?? _session.groupCharacters.firstOrNull;
 
   Future<GuestMintResult> mintSceneGuest(String name, String concept, {void Function(String step)? onStatus}) async {
     final repo = _d.characters();
     if (repo == null) return const GuestMintResult.failure('no repository');
-    return SceneGuestFactory(repo, _d.storage).mint(
-      name: name,
-      concept: concept,
-      sceneGrounding: _buildGuestGrounding(name),
-      llm: _h.mintLlm(),
-      host: _mintHost,
-      onStatus: onStatus,
-    );
+    return SceneGuestFactory(
+      repo,
+      _d.storage,
+    ).mint(name: name, concept: concept, sceneGrounding: _buildGuestGrounding(name), llm: _h.mintLlm(), host: _mintHost, onStatus: onStatus);
   }
 
   String _buildGuestGrounding(String name) {

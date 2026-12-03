@@ -155,10 +155,7 @@ class _SliderWithInputState extends State<SliderWithInput> {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  widget.label,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color),
-                ),
+                Text(widget.label, style: theme.textTheme.bodyMedium?.copyWith(color: theme.textTheme.bodySmall?.color)),
                 if (widget.tooltip != null)
                   Tooltip(
                     message: widget.tooltip!,
@@ -169,10 +166,7 @@ class _SliderWithInputState extends State<SliderWithInput> {
                   ),
               ],
             ),
-            if (widget.trailing == null)
-              box
-            else
-              Row(mainAxisSize: MainAxisSize.min, children: [box, widget.trailing!]),
+            if (widget.trailing == null) box else Row(mainAxisSize: MainAxisSize.min, children: [box, widget.trailing!]),
           ],
         ),
         Slider(

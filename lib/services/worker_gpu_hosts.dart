@@ -215,8 +215,7 @@ class KoboldProcessHost implements GpuSwapHost {
           debugPrint('[GpuSwap] Kobold did not act on the reload: $e');
         }
       }
-      final permanent =
-          lastError is KoboldSwapTimeout || (lastError != null && !koboldAdminErrorIsTransient(lastError));
+      final permanent = lastError is KoboldSwapTimeout || (lastError != null && !koboldAdminErrorIsTransient(lastError));
       if (!_processAlive || permanent || admin == null) {
         if (_processAlive) await stopProcess();
         await startProcess();
@@ -234,10 +233,7 @@ class KoboldProcessHost implements GpuSwapHost {
   }
 
   Future<void> _notePair(KoboldStagedRole? staged) async {
-    final noted = noteLoadedPair?.call(
-      staged?.modelPath ?? requestedModelPath ?? '',
-      staged?.kcppsPath ?? requestedKcppsPath ?? '',
-    );
+    final noted = noteLoadedPair?.call(staged?.modelPath ?? requestedModelPath ?? '', staged?.kcppsPath ?? requestedKcppsPath ?? '');
     if (noted is Future<void>) await noted;
   }
 

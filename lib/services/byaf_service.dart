@@ -78,8 +78,7 @@ class ByafLoreItem {
 typedef TemporaryDirectoryProvider = Future<Directory> Function();
 
 class ByafService {
-  ByafService({TemporaryDirectoryProvider? getTemporaryDirectory})
-    : _getTemporaryDirectory = getTemporaryDirectory ?? path_provider.getTemporaryDirectory;
+  ByafService({TemporaryDirectoryProvider? getTemporaryDirectory}) : _getTemporaryDirectory = getTemporaryDirectory ?? path_provider.getTemporaryDirectory;
 
   final TemporaryDirectoryProvider _getTemporaryDirectory;
 
@@ -239,14 +238,7 @@ class ByafService {
     if (preview.loreItems.isNotEmpty) {
       lorebook = Lorebook(
         entries: preview.loreItems
-            .map(
-              (item) => LorebookEntry(
-                name: item.key,
-                key: item.key,
-                content: _convertPlaceholders(item.value),
-                enabled: true,
-              ),
-            )
+            .map((item) => LorebookEntry(name: item.key, key: item.key, content: _convertPlaceholders(item.value), enabled: true))
             .toList(),
       );
     }
@@ -338,9 +330,7 @@ class ByafService {
         SessionsCompanion.insert(
           id: sessionId,
           characterId: Value(characterId),
-          name: Value(
-            chat.title ?? (chats.length == 1 ? 'Imported from Backyard AI' : 'Imported from Backyard AI (${i + 1})'),
-          ),
+          name: Value(chat.title ?? (chats.length == 1 ? 'Imported from Backyard AI' : 'Imported from Backyard AI (${i + 1})')),
           generationSettings: Value(settings?.toJsonString()),
           userPersonaId: Value(persona?.id),
         ),
@@ -359,9 +349,7 @@ class ByafService {
   }
 
   Future<void> _createPlaceholderPng(String outputPath) async {
-    final pngBytes = base64Decode(
-      'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4/vU9VsQwtCQAafG2wXWW5mYAAAAASUVORK5CYII=',
-    );
+    final pngBytes = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR42mP4/vU9VsQwtCQAafG2wXWW5mYAAAAASUVORK5CYII=');
     await File(outputPath).writeAsBytes(pngBytes);
   }
 }

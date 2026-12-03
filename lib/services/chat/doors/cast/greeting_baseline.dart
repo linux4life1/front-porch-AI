@@ -69,10 +69,7 @@ class GreetingBaseline {
 
   Future<void> runPostGreetingEval() async {
     if (!_scope.realismEnabled()) return;
-    final evalChar =
-        _session.activeCharacter ??
-        _door.greetings.greetingOwnerCard() ??
-        (_groupCharacters.isNotEmpty ? _groupCharacters.first : null);
+    final evalChar = _session.activeCharacter ?? _door.greetings.greetingOwnerCard() ?? (_groupCharacters.isNotEmpty ? _groupCharacters.first : null);
     if (evalChar == null && _activeGroup == null) return;
     _turn.greetingEval.markEntered();
     final token = _turn.greetingEval.gen;

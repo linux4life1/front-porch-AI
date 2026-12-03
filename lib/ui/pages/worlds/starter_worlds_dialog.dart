@@ -77,10 +77,7 @@ class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
         future: _index,
         builder: (context, snap) {
           if (snap.hasError) {
-            return Text(
-              'Could not load the starter worlds.',
-              style: TextStyle(color: AppColors.negativeAccentOf(context)),
-            );
+            return Text('Could not load the starter worlds.', style: TextStyle(color: AppColors.negativeAccentOf(context)));
           }
           final rows = snap.data;
           if (rows == null) {
@@ -122,14 +119,7 @@ class _StarterWorldsDialogState extends State<StarterWorldsDialog> {
 }
 
 class _StarterRow extends StatelessWidget {
-  const _StarterRow({
-    required this.info,
-    required this.busy,
-    required this.addedAs,
-    required this.inLibrary,
-    required this.error,
-    required this.onAdd,
-  });
+  const _StarterRow({required this.info, required this.busy, required this.addedAs, required this.inLibrary, required this.error, required this.onAdd});
 
   final StarterWorldInfo info;
   final bool busy;
@@ -170,10 +160,7 @@ class _StarterRow extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              _Chip(
-                icon: Icons.thermostat,
-                label: info.customClimate ? '${info.climate} (custom climate)' : info.climate,
-              ),
+              _Chip(icon: Icons.thermostat, label: info.customClimate ? '${info.climate} (custom climate)' : info.climate),
               _Chip(icon: Icons.place_outlined, label: '${info.places} place${info.places == 1 ? '' : 's'}'),
               if (info.ownClimates > 0)
                 _Chip(
@@ -193,10 +180,7 @@ class _StarterRow extends StatelessWidget {
                     ? const SizedBox.shrink()
                     : Text(
                         status,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: error != null ? AppColors.negativeAccentOf(context) : AppColors.textTertiary(context),
-                        ),
+                        style: TextStyle(fontSize: 12, color: error != null ? AppColors.negativeAccentOf(context) : AppColors.textTertiary(context)),
                       ),
               ),
               const SizedBox(width: 8),
@@ -204,14 +188,9 @@ class _StarterRow extends StatelessWidget {
                 message: addedAs != null || inLibrary ? 'Add ${info.name} again' : 'Add ${info.name}',
                 child: ElevatedButton.icon(
                   key: Key('starter-add-${info.id}'),
-                  icon: busy
-                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.add, size: 18),
+                  icon: busy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.add, size: 18),
                   label: Text(addedAs != null || inLibrary ? 'Add again' : 'Add'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: AppColors.onAccentOf(context),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: accent, foregroundColor: AppColors.onAccentOf(context)),
                   onPressed: busy ? null : onAdd,
                 ),
               ),

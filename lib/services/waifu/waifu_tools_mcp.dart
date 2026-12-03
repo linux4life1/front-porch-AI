@@ -58,11 +58,7 @@ Map<String, dynamic> porchToolsOpenCodeMcpEntry({required Uri url, required Stri
   };
 }
 
-Future<Map<String, dynamic>> buildPorchToolsMcpMap({
-  required bool optIn,
-  required Directory toolsDir,
-  PorchToolsMcpHost? host,
-}) async {
+Future<Map<String, dynamic>> buildPorchToolsMcpMap({required bool optIn, required Directory toolsDir, PorchToolsMcpHost? host}) async {
   final bound = host ?? porchToolsMcpHost;
   if (!optIn || loadUserToolCards(toolsDir).isEmpty) {
     await releasePorchToolsMcp(host: bound);
@@ -79,11 +75,7 @@ Map<String, dynamic> handlePorchToolsMcpRpc(Map<String, dynamic> message, {requi
   return {'jsonrpc': '2.0', 'id': id, 'result': _syncResult(method, toolsDir)};
 }
 
-Future<Map<String, dynamic>> handlePorchToolsMcpRpcAsync(
-  Map<String, dynamic> message, {
-  required Directory toolsDir,
-  UserToolHttpSend? send,
-}) async {
+Future<Map<String, dynamic>> handlePorchToolsMcpRpcAsync(Map<String, dynamic> message, {required Directory toolsDir, UserToolHttpSend? send}) async {
   final id = message['id'];
   final method = message['method']?.toString() ?? '';
   if (id == null) return const {};
@@ -111,8 +103,7 @@ Object _syncResult(String method, Directory toolsDir) {
     case 'tools/list':
       return {
         'tools': [
-          for (final card in loadUserToolCards(toolsDir))
-            {'name': card.name, 'description': card.description, 'inputSchema': card.parameters},
+          for (final card in loadUserToolCards(toolsDir)) {'name': card.name, 'description': card.description, 'inputSchema': card.parameters},
         ],
       };
     default:

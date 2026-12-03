@@ -73,14 +73,18 @@ class GroupCardExporter {
             raw['avatar_base64'] = base64Encode(await imageFile.readAsBytes());
             hasRealAvatar = true;
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
 
       if (!hasRealAvatar) {
         try {
           final bytes = await V2CardService().encodeCharacterCardToPngBytes(card, null);
           raw['avatar_base64'] = base64Encode(bytes);
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
         stableIdForRemap ??= m.id;
       }
 
@@ -110,7 +114,9 @@ class GroupCardExporter {
               )
               .toList();
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
 
       final originLibStableId = m.originStableId;
       if (originLibStableId != null && originLibStableId.isNotEmpty) {

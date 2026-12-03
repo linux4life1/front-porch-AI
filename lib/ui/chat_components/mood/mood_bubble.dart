@@ -26,12 +26,7 @@ import 'mood_look.dart';
 
 typedef MoodBubbleFrame = ({Border border, List<BoxShadow> shadow});
 
-MoodBubbleFrame? moodBubbleFrame({
-  required ChatMessage message,
-  required CharacterCard? character,
-  required ChatService? chat,
-  required MoodLook look,
-}) {
+MoodBubbleFrame? moodBubbleFrame({required ChatMessage message, required CharacterCard? character, required ChatService? chat, required MoodLook look}) {
   if (!look.bubblesOn || chat == null || message.isUser) return null;
   final label = (message.activeMetadata?['emotion_label'] as String?)?.trim().toLowerCase();
   if (label == null || label.isEmpty) return null;

@@ -24,14 +24,7 @@ Map<String, dynamic> clockWriteSlot(ChatMessage target) {
 }
 
 class StoryClockWriter {
-  StoryClockWriter(
-    this._scope,
-    this._reader, {
-    required this.currentSessionId,
-    required this.saveChat,
-    required this.notify,
-    required this.setGuestStatus,
-  });
+  StoryClockWriter(this._scope, this._reader, {required this.currentSessionId, required this.saveChat, required this.notify, required this.setGuestStatus});
 
   final StoryClockScope _scope;
   final StoryClockReader _reader;
@@ -225,9 +218,7 @@ class StoryClockWriter {
     if (wasTail) {
       final nudged = deleted.activeMetadata?['time_nudged'] == true;
       if (nudged) {
-        final restored =
-            StoryClock.parse(deleted.activeMetadata?['nudge_from'] as String?) ??
-            slotClockBefore(deleted.activeMetadata);
+        final restored = StoryClock.parse(deleted.activeMetadata?['nudge_from'] as String?) ?? slotClockBefore(deleted.activeMetadata);
         if (restored != null) {
           writeSlotClock(_reader.visibleTipMessage(), kind: SlotClockWrite.resolved, after: restored);
           return;
@@ -296,12 +287,8 @@ class StoryClockWriter {
     _reader.backfillLoadedSlotClocks();
     final greetingClock = _reader.greetingClockForResolve();
     final slot = tip.activeMetadata;
-    final guessedLive =
-        slotHasCompletePair(slot) && !slotHasAuthoredClock(slot) && slotClockAfter(slot) == _timeService.clock;
-    final emptyPreUser =
-        !leftOpening &&
-        !slotHasAuthoredClock(slot) &&
-        (!slotHasStoredClockData(slot, greetingClock: greetingClock) || guessedLive);
+    final guessedLive = slotHasCompletePair(slot) && !slotHasAuthoredClock(slot) && slotClockAfter(slot) == _timeService.clock;
+    final emptyPreUser = !leftOpening && !slotHasAuthoredClock(slot) && (!slotHasStoredClockData(slot, greetingClock: greetingClock) || guessedLive);
     if (emptyPreUser) {
       applyDay1Clock(startDate: parentStartDate, tip: tip);
       return;

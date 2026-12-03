@@ -30,8 +30,7 @@ class WorldStartPick {
     return name.isEmpty ? null : StartAtNewPlace(name, description: descController.text);
   }
 
-  String? problem(List<String> placeNames) =>
-      startingPlaceRejection(choice(placeNames), isNew: placeNames.isEmpty, hasPlaces: placeNames.isNotEmpty);
+  String? problem(List<String> placeNames) => startingPlaceRejection(choice(placeNames), isNew: placeNames.isEmpty, hasPlaces: placeNames.isNotEmpty);
 
   void dispose() {
     nameController.dispose();
@@ -71,17 +70,10 @@ Future<String?> mintWorldFromWiki(
       idsByName[p.name.trim().toLowerCase()] = child.id;
     }
     step = 'where chats start';
-    await saveWorldWithStartingPlace(
-      repo,
-      root,
-      start.choice(names, idOf: (n) => idsByName[n.trim().toLowerCase()]),
-      isNew: false,
-    );
+    await saveWorldWithStartingPlace(repo, root, start.choice(names, idOf: (n) => idsByName[n.trim().toLowerCase()]), isNew: false);
     return null;
   } catch (e) {
     final total = tree.places.length + 1;
-    return savedCount > 0 && (savedCount < total || step == 'where chats start')
-        ? 'Saved $savedCount of $total; failed on $step: $e'
-        : 'Save failed: $e';
+    return savedCount > 0 && (savedCount < total || step == 'where chats start') ? 'Saved $savedCount of $total; failed on $step: $e' : 'Save failed: $e';
   }
 }

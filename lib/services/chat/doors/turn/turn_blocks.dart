@@ -97,11 +97,8 @@ class TurnBlocks {
       t.systemPrompt += '\n\n[Voice Call Mode] ${_storageService.sttSettings.callSystemPrompt}';
     }
 
-    final forcedLookup =
-        (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) ||
-        (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
-    if (forcedLookup ||
-        (_mediaDoor.lookupsActive && t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_)) {
+    final forcedLookup = (t.forcedWebQuery != null && t.forcedWebQuery!.isNotEmpty) || (t.forcedWikiQuery != null && t.forcedWikiQuery!.isNotEmpty);
+    if (forcedLookup || (_mediaDoor.lookupsActive && t.directUserSend && !t.autonomous && t.mode != GenerationMode.continue_)) {
       t.toolRulesBlock += '\n$kSearchCharacterLine\n';
     }
     t.userToolCards = loadUserToolCards(_storageService.toolsDir);
@@ -151,8 +148,7 @@ class TurnBlocks {
         },
       );
     } else {
-      t.personaBlock =
-          "${t.speakingCharacter.name}'s Persona: ${_growthDesk.resolvedCardPersonality(t.speakingCharacter, t.userName)}";
+      t.personaBlock = "${t.speakingCharacter.name}'s Persona: ${_growthDesk.resolvedCardPersonality(t.speakingCharacter, t.userName)}";
     }
     t.growthBlock = _growthDesk.resolvedGrowthBlock(t.speakingCharacter, t.userName);
 
@@ -160,9 +156,7 @@ class TurnBlocks {
 
     final String rawScenario;
     if (_activeGroup != null) {
-      rawScenario = _activeGroup!.scenario.isNotEmpty
-          ? _activeGroup!.scenario
-          : (_groupCharacters.isNotEmpty ? _groupCharacters.first.scenario : '');
+      rawScenario = _activeGroup!.scenario.isNotEmpty ? _activeGroup!.scenario : (_groupCharacters.isNotEmpty ? _groupCharacters.first.scenario : '');
     } else {
       rawScenario = _growthDesk.effectiveScenario(t.speakingCharacter);
     }
@@ -220,10 +214,7 @@ class TurnBlocks {
     }
 
     if (_directing) {
-      t.authorNoteBlock += _directorScene.promptBlock(
-        speakerId: _getCharacterIdFromCard(t.speakingCharacter),
-        speakerName: t.speakingCharacter.name,
-      );
+      t.authorNoteBlock += _directorScene.promptBlock(speakerId: _getCharacterIdFromCard(t.speakingCharacter), speakerName: t.speakingCharacter.name);
     }
 
     if (_activeGroup == null) {
@@ -285,12 +276,7 @@ class TurnBlocks {
       journalEnabled: _storageService.memorySettings.journalEnabled,
       isGuest: t.guestSpeaker != null || t.speakingCharacter.isLite,
       asOf: _clockRunning
-          ? recapAsOf(
-              messages: _session.messages,
-              cursor: _summaryLastIndex,
-              startDate: _timeService.startDate,
-              currentDay: _timeService.dayCount,
-            )
+          ? recapAsOf(messages: _session.messages, cursor: _summaryLastIndex, startDate: _timeService.startDate, currentDay: _timeService.dayCount)
           : null,
     );
 
@@ -298,10 +284,7 @@ class TurnBlocks {
       final speakerId = _getCharacterIdFromCard(t.speakingCharacter);
       final cards = speakerId.isEmpty
           ? const <JournalMemoryData>[]
-          : [
-              for (final c in await _journalStore.cardsFor(_session.currentSessionId!, speakerId))
-                cooledForStoryDay(c, _timeService.dayCount),
-            ];
+          : [for (final c in await _journalStore.cardsFor(_session.currentSessionId!, speakerId)) cooledForStoryDay(c, _timeService.dayCount)];
       t.journalCoverLines = const [];
       t.ragHotJournalLine = JournalPhysics.topHotJournalLine(cards, _characterEmotion) ?? '';
       t.ragQuery = composeRagQuery(

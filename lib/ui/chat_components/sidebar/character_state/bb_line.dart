@@ -47,15 +47,7 @@ class BbLine extends StatelessWidget {
     return MomentsLoader(
       chat: chat,
       ownerId: allowed && on ? ownerId : '',
-      builder: (context, moments) => _line(
-        context,
-        allowed: allowed,
-        on: on,
-        accent: accent,
-        memberId: memberId,
-        ownerId: ownerId,
-        moments: moments,
-      ),
+      builder: (context, moments) => _line(context, allowed: allowed, on: on, accent: accent, memberId: memberId, ownerId: ownerId, moments: moments),
     );
   }
 
@@ -85,11 +77,7 @@ class BbLine extends StatelessWidget {
             Expanded(
               child: Text(
                 'Boons & Bogies',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: allowed ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: allowed ? AppColors.textPrimary(context) : AppColors.textTertiary(context)),
               ),
             ),
             MomentsUnreadDot(moments: moments),
@@ -124,23 +112,14 @@ class BbLine extends StatelessWidget {
         ? const <GrowthRingData>[]
         : chat.growthRingsForOwner(ownerId).where((r) => BoonsBogies.isBoonOrBogey(r) && !r.retired).toList();
     if (rings.isEmpty) {
-      return Text(
-        'No boons or bogies yet — a card kit seeds when a chat opens.',
-        style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-      );
+      return Text('No boons or bogies yet — a card kit seeds when a chat opens.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)));
     }
     final boons = rings.where(BoonsBogies.isBoon).toList();
     final bogies = rings.where(BoonsBogies.isBogey).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BoonBogeySection(
-          title: 'Boons',
-          rings: boons,
-          chatService: chat,
-          characterId: ownerId,
-          onJumpToMessage: onJumpToMessage,
-        ),
+        BoonBogeySection(title: 'Boons', rings: boons, chatService: chat, characterId: ownerId, onJumpToMessage: onJumpToMessage),
         BoonBogeySection(
           title: 'Bogies',
           trailing: '${bogies.length} of ${BoonsBogies.kMaxActiveBogies}',

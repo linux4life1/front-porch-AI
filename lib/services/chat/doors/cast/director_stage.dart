@@ -57,8 +57,7 @@ class DirectorStage {
     _h.setObserverMode(true);
     final last = _session.messages.lastOrNull;
     _state.exitUndoUserStep = true;
-    _state.exitUndoMessage =
-        (_session.messages.length > before && last != null && !last.isUser && last.sender != 'System') ? last : null;
+    _state.exitUndoMessage = (_session.messages.length > before && last != null && !last.isUser && last.sender != 'System') ? last : null;
     _state.exitUndoOfferName = name;
     await _d.saveChat();
     _d.notify();
@@ -189,12 +188,7 @@ class DirectorStage {
     if (skipped >= kLongSkipMinutes) LongSkipSettle(scope).settle();
   }
 
-  Future<bool> bridgeLongSkip({
-    required DateTime from,
-    required int skipped,
-    required ChatMessage skipLine,
-    required String? token,
-  }) async {
+  Future<bool> bridgeLongSkip({required DateTime from, required int skipped, required ChatMessage skipLine, required String? token}) async {
     if (!_d.storage.realismSettings.timeSkipBridgeEnabled) return true;
     _guests.setStatus('The narrator fills in the time skip…', sticky: true);
     try {
@@ -204,18 +198,14 @@ class DirectorStage {
         for (final m in _session.messages)
           if (!identical(m, skipLine)) m,
       ];
-      final recent = scene.length > kNarrationHistoryLines
-          ? scene.sublist(scene.length - kNarrationHistoryLines)
-          : scene;
+      final recent = scene.length > kNarrationHistoryLines ? scene.sublist(scene.length - kNarrationHistoryLines) : scene;
       final raw = await engine.fireLLMEval(
         timeSkipBridgePrompt(
           recentLines: [
             for (final m in recent)
               if (!m.isStatusBanner && m.sender != 'System') m.toPromptHistoryLine(),
           ],
-          castNames: _session.activeGroup != null
-              ? [for (final c in _session.groupCharacters) c.name]
-              : [?_session.activeCharacter?.name],
+          castNames: _session.activeGroup != null ? [for (final c in _session.groupCharacters) c.name] : [?_session.activeCharacter?.name],
           userName: _d.personas.persona.name,
           skipLine: skipLine.text,
           from: '${skipMomentWords(from)} (${StoryClock.formatClock(from)})',

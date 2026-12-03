@@ -48,11 +48,7 @@ int copySkillSourcesIntoLibrary(Directory skillsDir, Iterable<String> sourcePath
     if (!file.existsSync()) continue;
     final parent = file.parent;
     final folderName = p.basename(parent.path);
-    if (folderName.isEmpty ||
-        folderName == '.' ||
-        folderName == '..' ||
-        folderName.contains('/') ||
-        folderName.contains('\\')) {
+    if (folderName.isEmpty || folderName == '.' || folderName == '..' || folderName.contains('/') || folderName.contains('\\')) {
       continue;
     }
     final dest = Directory(p.join(skillsDir.path, folderName));

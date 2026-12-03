@@ -23,13 +23,7 @@ import 'package:front_porch_ai/ui/dialogs/piper_voice_label.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class PiperTtsSettings extends StatelessWidget {
-  const PiperTtsSettings({
-    super.key,
-    required this.settings,
-    required this.installedVoices,
-    required this.catalog,
-    required this.onBrowse,
-  });
+  const PiperTtsSettings({super.key, required this.settings, required this.installedVoices, required this.catalog, required this.onBrowse});
 
   final TtsSettings settings;
   final List<String> installedVoices;
@@ -92,26 +86,16 @@ class PiperTtsSettings extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
-              Icon(
-                Icons.check_circle,
-                color: AppColors.resolve(context, AppColors.logReady, AppColors.bondHighLight),
-                size: 16,
-              ),
+              Icon(Icons.check_circle, color: AppColors.resolve(context, AppColors.logReady, AppColors.bondHighLight), size: 16),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   'Piper TTS is built in — voices download on install and '
                   'play with the in-app engine.',
-                  style: TextStyle(
-                    color: AppColors.resolve(context, AppColors.logReady, AppColors.bondHighLight),
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: AppColors.resolve(context, AppColors.logReady, AppColors.bondHighLight), fontSize: 11),
                 ),
               ),
             ],

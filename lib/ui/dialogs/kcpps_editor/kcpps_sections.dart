@@ -55,30 +55,19 @@ class KcppsChatLengthSection extends StatelessWidget {
                       divisions: ((max - kKcppsContextMin) ~/ 2048).clamp(1, 1 << 20),
                       value: d.contextSize.clamp(kKcppsContextMin, max).toDouble(),
                       semanticFormatterCallback: (v) => '${koboldTokens(v.round())} tokens',
-                      onChanged: (v) => c.edit(
-                        (d) => d.copyWith(contextSize: ((v / 2048).round() * 2048).clamp(kKcppsContextMin, max)),
-                      ),
+                      onChanged: (v) => c.edit((d) => d.copyWith(contextSize: ((v / 2048).round() * 2048).clamp(kKcppsContextMin, max))),
                     ),
                   ),
                 ),
                 SizedBox(
                   width: 120,
-                  child: Text(
-                    '${koboldTokens(d.contextSize)} tokens',
-                    textAlign: TextAlign.right,
-                    style: keText(context, size: 14),
-                  ),
+                  child: Text('${koboldTokens(d.contextSize)} tokens', textAlign: TextAlign.right, style: keText(context, size: 14)),
                 ),
               ],
             ),
             Text(
               kKoboldContextFloorWords,
-              style: keText(
-                context,
-                size: 12,
-                color: low ? AppColors.porchHoneyOf(context) : faint,
-                weight: low ? FontWeight.w600 : FontWeight.w400,
-              ),
+              style: keText(context, size: 12, color: low ? AppColors.porchHoneyOf(context) : faint, weight: low ? FontWeight.w600 : FontWeight.w400),
             ),
             if (koboldShortModelWarning(c.info?.contextLength) case final short?) ...[
               const SizedBox(height: 6),
@@ -198,12 +187,9 @@ class KcppsSpeedSection extends StatelessWidget {
           key: const ValueKey('kcpps-flash-attention'),
           value: c.config.flashAttention,
           label: 'Flash attention (faster, less memory)',
-          onChanged: c.flashAttentionAllowed && !compressed
-              ? (v) => c.edit((d) => d.copyWith(flashAttention: v))
-              : null,
+          onChanged: c.flashAttentionAllowed && !compressed ? (v) => c.edit((d) => d.copyWith(flashAttention: v)) : null,
         ),
-        if (c.flashAttentionRisky)
-          const FlashAttentionCrashWarning(key: ValueKey('kcpps-flash-attention-crash-warning')),
+        if (c.flashAttentionRisky) const FlashAttentionCrashWarning(key: ValueKey('kcpps-flash-attention-crash-warning')),
         if (note != null)
           Text(note, style: keText(context, size: 12, color: faint))
         else if (compressed)

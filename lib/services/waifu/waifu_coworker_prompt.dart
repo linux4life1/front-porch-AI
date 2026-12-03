@@ -35,9 +35,7 @@ String waifuTodayStamp([DateTime? now]) {
 
 String waifuFillCharMacros(String raw, String name) {
   final n = name.trim().isEmpty ? 'Character' : name.trim();
-  return raw
-      .replaceAll(RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false), n)
-      .replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), 'User');
+  return raw.replaceAll(RegExp(r'\{\{\s*char\s*\}\}', caseSensitive: false), n).replaceAll(RegExp(r'\{\{\s*user\s*\}\}', caseSensitive: false), 'User');
 }
 
 String? waifuTalkFeel(String mesExample, String name) {
@@ -77,9 +75,7 @@ String buildWaifuCardPersona(CharacterCard card, {DateTime? now}) {
     buf.writeln('Persona: $personality');
   }
   if (description.isNotEmpty) {
-    final clip = description.length <= kWaifuVibeMaxChars
-        ? description
-        : '${description.substring(0, kWaifuVibeMaxChars).trimRight()}…';
+    final clip = description.length <= kWaifuVibeMaxChars ? description : '${description.substring(0, kWaifuVibeMaxChars).trimRight()}…';
     buf.writeln('Vibe: $clip');
   }
   final authorRules = card.systemPrompt.trim();
@@ -149,21 +145,13 @@ String waifuScopeRule(WaifuPathMode pathMode) => switch (pathMode) {
         'when the task needs it.',
 };
 
-String buildWaifuOpenCodeAgentPrompt(
-  CharacterCard card, {
-  DateTime? now,
-  WaifuPathMode pathMode = WaifuPathMode.folderJail,
-}) {
+String buildWaifuOpenCodeAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
   return '${buildWaifuCardPersona(card, now: now)}\n'
       '$kWaifuOpenCodePreamble ${waifuScopeRule(pathMode)}\n\n'
       '$kWaifuPorchPolicy';
 }
 
-String buildWaifuPlanAgentPrompt(
-  CharacterCard card, {
-  DateTime? now,
-  WaifuPathMode pathMode = WaifuPathMode.folderJail,
-}) {
+String buildWaifuPlanAgentPrompt(CharacterCard card, {DateTime? now, WaifuPathMode pathMode = WaifuPathMode.folderJail}) {
   return '${buildWaifuCardPersona(card, now: now)}\n'
       '$kWaifuPlanPreamble ${waifuScopeRule(pathMode)}\n\n'
       '$kWaifuPorchPolicy';
@@ -171,9 +159,7 @@ String buildWaifuPlanAgentPrompt(
 
 bool waifuAdoptCoworker(WaifuSession session, CharacterCard live) {
   final now = DateTime.now();
-  final same =
-      buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) &&
-      live.imagePath == session.coworker.imagePath;
+  final same = buildWaifuCardPersona(live, now: now) == buildWaifuCardPersona(session.coworker, now: now) && live.imagePath == session.coworker.imagePath;
   if (same) return false;
   session.coworker = live;
   return true;

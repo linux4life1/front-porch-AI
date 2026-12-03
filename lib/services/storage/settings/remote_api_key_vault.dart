@@ -26,20 +26,14 @@ String normalizeRemoteApiUrl(String url) {
     return trimmed.replaceFirst(RegExp(r'/+$'), '');
   }
   final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
-  return Uri(
-    scheme: uri.scheme.toLowerCase(),
-    host: uri.host.toLowerCase(),
-    port: uri.hasPort ? uri.port : null,
-    path: path,
-  ).toString();
+  return Uri(scheme: uri.scheme.toLowerCase(), host: uri.host.toLowerCase(), port: uri.hasPort ? uri.port : null, path: path).toString();
 }
 
 class RemoteApiKeyVault {
   RemoteApiKeyVault([Map<String, String>? initial])
     : _keys = {
         for (final e in (initial ?? {}).entries)
-          if (normalizeRemoteApiUrl(e.key).isNotEmpty && e.value.trim().isNotEmpty)
-            normalizeRemoteApiUrl(e.key): e.value.trim(),
+          if (normalizeRemoteApiUrl(e.key).isNotEmpty && e.value.trim().isNotEmpty) normalizeRemoteApiUrl(e.key): e.value.trim(),
       };
 
   final Map<String, String> _keys;
@@ -129,11 +123,7 @@ bool remoteApiKeyBelongsToUrl(String key, String url) {
   return true;
 }
 
-String applyLegacySharedRemoteApiKey({
-  required RemoteApiKeyVault vault,
-  required String activeUrl,
-  required String sharedKey,
-}) {
+String applyLegacySharedRemoteApiKey({required RemoteApiKeyVault vault, required String activeUrl, required String sharedKey}) {
   final key = sharedKey.trim();
   if (key.isEmpty) return vault.keyFor(activeUrl);
 

@@ -70,11 +70,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
   @override
   void initState() {
     super.initState();
-    _draft = EditCharacterDraft(
-      widget.character,
-      porchLifeNeedsDefault: _porchLifeNeedsDefault,
-      worlds: _worldsOrNull(),
-    );
+    _draft = EditCharacterDraft(widget.character, porchLifeNeedsDefault: _porchLifeNeedsDefault, worlds: _worldsOrNull());
     _tabController = TabController(length: 4, vsync: this);
     if (widget.member == null) unawaited(_loadGroups());
   }
@@ -136,7 +132,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     ChatService? chat;
     try {
       chat = Provider.of<ChatService>(context, listen: false);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     try {
       final writer = EditCharacterCardWriter(character: widget.character, draft: _draft);
       writer.writeFields();
@@ -152,7 +150,9 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
         if (mounted) {
           try {
             chatService = Provider.of<ChatService>(context, listen: false);
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
         chatService?.refreshEnjoysLowHygieneFromActiveCharacter();
 
@@ -185,11 +185,7 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
       debugPrint('[EditCharacter] save failed: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating character: $e'),
-            backgroundColor: AppColors.negativeAccentOf(context),
-            behavior: SnackBarBehavior.floating,
-          ),
+          SnackBar(content: Text('Error updating character: $e'), backgroundColor: AppColors.negativeAccentOf(context), behavior: SnackBarBehavior.floating),
         );
       }
     } finally {
@@ -203,18 +199,16 @@ class _EditCharacterPageState extends State<EditCharacterPage> with SingleTicker
     if (charId == null) return;
     try {
       final worlds = Provider.of<WorldRepository>(context, listen: false);
-      final touched = await worlds.applyAddedCharacterWorldsToChats(
-        characterId: charId,
-        addedRefs: added.setting,
-        addedLoreRefs: added.lore,
-      );
+      final touched = await worlds.applyAddedCharacterWorldsToChats(characterId: charId, addedRefs: added.setting, addedLoreRefs: added.lore);
       if (touched.isNotEmpty && mounted) {
         final chatService = Provider.of<ChatService>(context, listen: false);
         if (touched.contains(chatService.currentSessionId)) {
           await chatService.refreshChatWorlds();
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   @override

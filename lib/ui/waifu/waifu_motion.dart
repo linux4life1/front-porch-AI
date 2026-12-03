@@ -18,5 +18,4 @@
 
 import 'package:flutter/widgets.dart';
 
-Duration waifuMotion(BuildContext context, Duration duration) =>
-    MediaQuery.maybeDisableAnimationsOf(context) == true ? Duration.zero : duration;
+Duration waifuMotion(BuildContext context, Duration duration) => MediaQuery.maybeDisableAnimationsOf(context) == true ? Duration.zero : duration;

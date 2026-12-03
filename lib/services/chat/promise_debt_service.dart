@@ -34,13 +34,7 @@ class OpenPromise {
 
   final int? storyDay;
 
-  const OpenPromise({
-    required this.cardId,
-    required this.text,
-    required this.party,
-    required this.status,
-    this.storyDay,
-  });
+  const OpenPromise({required this.cardId, required this.text, required this.party, required this.status, this.storyDay});
 }
 
 sealed class PromiseVerdict {
@@ -122,8 +116,7 @@ class PromiseDebtService {
     return false;
   }
 
-  void _markLedgerActivity(String sessionId, String characterId) =>
-      _injectCountdown['$sessionId|$characterId'] = -(kFreshBuilds - 1);
+  void _markLedgerActivity(String sessionId, String characterId) => _injectCountdown['$sessionId|$characterId'] = -(kFreshBuilds - 1);
 
   List<OpenPromise>? cachedOpen(String sessionId, String characterId) => _openCache['$sessionId|$characterId'];
 
@@ -169,12 +162,8 @@ class PromiseDebtService {
 
   static bool isDuplicatePromise(String candidate, Iterable<String> existing) {
     const stop = {'promised', 'promise', 'word', 'their', 'they', 'will'};
-    Set<String> toks(String s) => s
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.length > 2 && !stop.contains(w))
-        .toSet();
+    Set<String> toks(String s) =>
+        s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\s]'), ' ').split(RegExp(r'\s+')).where((w) => w.length > 2 && !stop.contains(w)).toSet();
     final c = toks(candidate);
     if (c.isEmpty) return false;
     for (final e in existing) {
@@ -189,11 +178,7 @@ class PromiseDebtService {
 
   static PromiseVerdict parseVerdict(String? raw, {required int openCount}) {
     if (raw == null) return const PromiseNone();
-    final line = raw
-        .trim()
-        .split(RegExp(r'[\r\n]+'))
-        .map((s) => s.trim())
-        .firstWhere((s) => s.isNotEmpty, orElse: () => '');
+    final line = raw.trim().split(RegExp(r'[\r\n]+')).map((s) => s.trim()).firstWhere((s) => s.isNotEmpty, orElse: () => '');
     if (line.isEmpty) return const PromiseNone();
     final upper = line.toUpperCase();
     if (upper.startsWith('NONE') || upper == 'N/A' || upper == 'NA') {
@@ -213,10 +198,7 @@ class PromiseDebtService {
       return PromiseNew(party: party, text: text);
     }
 
-    final resM = RegExp(
-      r'^(KEPT|BROKEN|BROKE|HONORED|FULFILLED)\s*[:\-—]?\s*(\d+)\b',
-      caseSensitive: false,
-    ).firstMatch(line);
+    final resM = RegExp(r'^(KEPT|BROKEN|BROKE|HONORED|FULFILLED)\s*[:\-—]?\s*(\d+)\b', caseSensitive: false).firstMatch(line);
     if (resM != null) {
       final idx = int.tryParse(resM.group(2)!);
       if (idx == null || idx < 1 || idx > openCount) return const PromiseNone();
@@ -357,14 +339,7 @@ class PromiseDebtService {
     final open = await listOpen(sessionId, characterId);
     for (final item in open) {
       if (item.cardId != cardId) continue;
-      await _ledger.resolve(
-        sessionId: sessionId,
-        characterId: characterId,
-        item: item,
-        kept: kept,
-        storyDay: storyDay,
-        storyClock: storyClock,
-      );
+      await _ledger.resolve(sessionId: sessionId, characterId: characterId, item: item, kept: kept, storyDay: storyDay, storyClock: storyClock);
       return true;
     }
     return false;

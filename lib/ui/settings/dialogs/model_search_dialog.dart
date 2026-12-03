@@ -88,10 +88,7 @@ void showGenericModelSearchDialog<T>(
                           child: ListTile(
                             tileColor: surface,
                             title: Text(getTitle(m), style: TextStyle(color: AppColors.textPrimary(context))),
-                            subtitle: Text(
-                              getSubtitle(m),
-                              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                            ),
+                            subtitle: Text(getSubtitle(m), style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                             onTap: () {
                               onSelected(m);
                               Navigator.pop(ctx);

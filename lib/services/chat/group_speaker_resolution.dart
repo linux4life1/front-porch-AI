@@ -46,12 +46,7 @@ CharacterCard? resolveGroupSpeakerForMessage(List<CharacterCard> cast, ChatMessa
   return null;
 }
 
-String? ttsVoiceForMessage(
-  ChatMessage msg, {
-  required List<CharacterCard>? groupCast,
-  CharacterCard? host,
-  List<CharacterCard> sceneGuests = const [],
-}) {
+String? ttsVoiceForMessage(ChatMessage msg, {required List<CharacterCard>? groupCast, CharacterCard? host, List<CharacterCard> sceneGuests = const []}) {
   if (groupCast == null) {
     if (sceneGuests.isEmpty) return host?.ttsVoice;
     final cast = [?host, ...sceneGuests];

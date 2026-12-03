@@ -84,10 +84,7 @@ class _TagDialogState extends State<TagDialog> {
     final repo = Provider.of<CharacterRepository>(context, listen: false);
     final allTags = repo.allTags;
     setState(() {
-      _suggestions = allTags
-          .where((t) => t.toLowerCase().contains(query.toLowerCase()) && !_tags.contains(t))
-          .take(8)
-          .toList();
+      _suggestions = allTags.where((t) => t.toLowerCase().contains(query.toLowerCase()) && !_tags.contains(t)).take(8).toList();
     });
   }
 
@@ -116,11 +113,7 @@ class _TagDialogState extends State<TagDialog> {
                   Expanded(
                     child: Text(
                       'Tag "${widget.character.name}"',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -128,9 +121,7 @@ class _TagDialogState extends State<TagDialog> {
               ),
               const SizedBox(height: 4),
               Text(
-                widget.character.tags.isNotEmpty
-                    ? 'Tags imported from card data. Add more or edit below.'
-                    : 'Add tags to organize this character.',
+                widget.character.tags.isNotEmpty ? 'Tags imported from card data. Add more or edit below.' : 'Add tags to organize this character.',
                 style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
               ),
               const SizedBox(height: 16),
@@ -189,20 +180,14 @@ class _TagDialogState extends State<TagDialog> {
                 Flexible(
                   child: Container(
                     constraints: const BoxConstraints(maxHeight: 150),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceContainerOf(context),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
                     child: ListView.builder(
                       shrinkWrap: true,
                       itemCount: _suggestions.length,
                       itemBuilder: (context, index) {
                         return ListTile(
                           dense: true,
-                          title: Text(
-                            _suggestions[index],
-                            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-                          ),
+                          title: Text(_suggestions[index], style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
                           leading: Icon(Icons.label, size: 16, color: AppColors.textTertiary(context)),
                           onTap: () => _addTag(_suggestions[index]),
                         );
@@ -226,10 +211,7 @@ class _TagDialogState extends State<TagDialog> {
                     onPressed: () => Navigator.pop(context, _tags),
                     icon: const Icon(Icons.check, size: 18),
                     label: const Text('Save Tags'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AccentColors.goldFill,
-                      foregroundColor: StatusColors.onFill,
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: AccentColors.goldFill, foregroundColor: StatusColors.onFill),
                   ),
                 ],
               ),

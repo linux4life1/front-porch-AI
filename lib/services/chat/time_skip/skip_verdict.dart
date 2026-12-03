@@ -81,8 +81,7 @@ class SkipVerdict {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is SkipVerdict && other.minutes == minutes && other.until == until && other.slept == slept;
+  bool operator ==(Object other) => other is SkipVerdict && other.minutes == minutes && other.until == until && other.slept == slept;
 
   @override
   int get hashCode => Object.hash(minutes, until, slept);

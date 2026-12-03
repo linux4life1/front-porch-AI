@@ -62,7 +62,9 @@ LlmToolResponse? parseOpenAiToolResponse(String body) {
       try {
         final decoded = jsonDecode(rawArgs);
         if (decoded is Map) args = Map<String, dynamic>.from(decoded);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     final rawId = tc is Map ? tc['id'] : null;
     final id = rawId is String ? rawId.trim() : '';

@@ -140,13 +140,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
           children: [
             ExcludeFocus(child: GameWidget(game: _game, autofocus: false)),
             if (title != null && (_moving || _still))
-              _PlaceTitleCard(
-                key: ValueKey('scene_move_title_$title'),
-                name: title,
-                duration: _titleFor,
-                still: _still,
-                onEnd: _titleDone,
-              ),
+              _PlaceTitleCard(key: ValueKey('scene_move_title_$title'), name: title, duration: _titleFor, still: _still, onEnd: _titleDone),
           ],
         ),
       ),
@@ -155,13 +149,7 @@ class _SceneBackdropLayerState extends State<SceneBackdropLayer> {
 }
 
 class _PlaceTitleCard extends StatelessWidget {
-  const _PlaceTitleCard({
-    super.key,
-    required this.name,
-    required this.duration,
-    required this.still,
-    required this.onEnd,
-  });
+  const _PlaceTitleCard({super.key, required this.name, required this.duration, required this.still, required this.onEnd});
 
   final String name;
   final Duration duration;

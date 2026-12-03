@@ -33,12 +33,7 @@ class SmolVlmEngine {
   static const int _kvHeads = 5;
   static const int _headDim = 64;
 
-  static Future<String?> caption({
-    required String modelDirPath,
-    required String imagePath,
-    int maxNewTokens = 120,
-    double repetitionPenalty = 1.25,
-  }) {
+  static Future<String?> caption({required String modelDirPath, required String imagePath, int maxNewTokens = 120, double repetitionPenalty = 1.25}) {
     return Isolate.run(() => _captionInIsolate(modelDirPath, imagePath, maxNewTokens, repetitionPenalty));
   }
 
@@ -52,9 +47,7 @@ class SmolVlmEngine {
 
     final frames = decodeAndPreprocessForSmolVlm(File(imagePath).readAsBytesSync());
     if (frames == null) return null;
-    final vocab = SmolVlmVocabDecoder.fromTokenizerJson(
-      File(p.join(modelDirPath, 'tokenizer.json')).readAsStringSync(),
-    );
+    final vocab = SmolVlmVocabDecoder.fromTokenizerJson(File(p.join(modelDirPath, 'tokenizer.json')).readAsStringSync());
     final tPrep = mark();
 
     OrtEnv.instance.init();
@@ -133,12 +126,7 @@ class SmolVlmEngine {
       past = {
         for (var i = 0; i < layers; i++) ...{
           'past_key_values.$i.key': OrtValueTensor.createTensorWithDataList(Float32List(0), [1, _kvHeads, 0, _headDim]),
-          'past_key_values.$i.value': OrtValueTensor.createTensorWithDataList(Float32List(0), [
-            1,
-            _kvHeads,
-            0,
-            _headDim,
-          ]),
+          'past_key_values.$i.value': OrtValueTensor.createTensorWithDataList(Float32List(0), [1, _kvHeads, 0, _headDim]),
         },
       };
       chunk1 = OrtValueTensor.createTensorWithDataList(promptEmb.sublist(0, (n - 1) * _hidden), [1, n - 1, _hidden]);
@@ -150,11 +138,7 @@ class SmolVlmEngine {
       past = _presentsToPast(decoder.outputNames, outs);
 
       var pastLen = n - 1;
-      stepEmb = OrtValueTensor.createTensorWithDataList(promptEmb.sublist((n - 1) * _hidden, n * _hidden), [
-        1,
-        1,
-        _hidden,
-      ]);
+      stepEmb = OrtValueTensor.createTensorWithDataList(promptEmb.sublist((n - 1) * _hidden, n * _hidden), [1, 1, _hidden]);
       for (var step = 0; step <= maxNewTokens; step++) {
         outs = _step(decoder, ro, stepEmb!, seqLen: 1, pastLen: pastLen, past: past);
         stepEmb.release();
@@ -207,10 +191,7 @@ class SmolVlmEngine {
   }) {
     final total = pastLen + seqLen;
     final attnT = OrtValueTensor.createTensorWithDataList(Int64List.fromList(List.filled(total, 1)), [1, total]);
-    final posT = OrtValueTensor.createTensorWithDataList(
-      Int64List.fromList([for (var i = pastLen; i < total; i++) i]),
-      [1, seqLen],
-    );
+    final posT = OrtValueTensor.createTensorWithDataList(Int64List.fromList([for (var i = pastLen; i < total; i++) i]), [1, seqLen]);
     try {
       return decoder.run(ro, {'inputs_embeds': inputsEmbeds, 'attention_mask': attnT, 'position_ids': posT, ...past});
     } finally {

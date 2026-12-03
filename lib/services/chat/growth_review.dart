@@ -69,13 +69,7 @@ class GrowthOwnerProposals {
 
   final bool boonsBogies;
 
-  GrowthOwnerProposals({
-    required this.ownerId,
-    required this.ownerName,
-    required this.ops,
-    this.distilled = false,
-    this.boonsBogies = true,
-  });
+  GrowthOwnerProposals({required this.ownerId, required this.ownerName, required this.ops, this.distilled = false, this.boonsBogies = true});
 }
 
 class GrowthReviewBatch {
@@ -123,10 +117,7 @@ class GrowthReview {
     onNotify();
   }
 
-  Future<({int added, int reinforced, int revised, int retired})> applyOwnerProposals(
-    String sessionId,
-    GrowthOwnerProposals owner,
-  ) async {
+  Future<({int added, int reinforced, int revised, int retired})> applyOwnerProposals(String sessionId, GrowthOwnerProposals owner) async {
     final rings = await store.ringsFor(sessionId, owner.ownerId);
     final byId = {for (final r in rings) r.id: r};
     final addCap = owner.distilled ? kDistillApplyCap : GrowthPhysics.kMaxNewRingsPerPass;
@@ -192,17 +183,11 @@ class GrowthReview {
           if (ring == null || ring.retired) continue;
           if (BoonsBogies.isBoon(ring)) {
             if (advancedThisPass.contains(ring.id)) continue;
-            await getMilestones()?.proposeMasterIfCrossing(
-              ring,
-              strengthAfter: GrowthPhysics.reinforced(ring.strength),
-            );
+            await getMilestones()?.proposeMasterIfCrossing(ring, strengthAfter: GrowthPhysics.reinforced(ring.strength));
             await store.reinforceBoon(
               ring,
               advanceCount: BoonsBogies.nextBoonAdvance(ring.advanceCount),
-              metadata: BoonsBogies.metadataWithUndo(
-                ring,
-                at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last,
-              ),
+              metadata: BoonsBogies.metadataWithUndo(ring, at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last),
               sourcePositions: op.sourcePositions,
             );
             advancedThisPass.add(ring.id);
@@ -211,10 +196,7 @@ class GrowthReview {
             await store.reinforceBogey(
               ring,
               advanceCount: BoonsBogies.nextBogeyAdvance(ring.advanceCount),
-              metadata: BoonsBogies.metadataWithUndo(
-                ring,
-                at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last,
-              ),
+              metadata: BoonsBogies.metadataWithUndo(ring, at: op.sourcePositions.isEmpty ? 0 : op.sourcePositions.last),
               sourcePositions: op.sourcePositions,
             );
             advancedThisPass.add(ring.id);
@@ -226,11 +208,7 @@ class GrowthReview {
         case GrowthOpAction.revise:
           final ring = byId[op.ringId];
           if (ring == null) continue;
-          await store.reviseRing(
-            ring,
-            content: op.text,
-            metadata: BoonsBogies.isBoonOrBogey(ring) ? BoonsBogies.metadataWithUndo(ring) : null,
-          );
+          await store.reviseRing(ring, content: op.text, metadata: BoonsBogies.isBoonOrBogey(ring) ? BoonsBogies.metadataWithUndo(ring) : null);
           revised++;
           break;
         case GrowthOpAction.retire:

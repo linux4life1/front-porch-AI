@@ -68,13 +68,7 @@ extension UpdateServiceInstall on UpdateService {
       installDir = installDir.substring(0, installDir.length - 1);
     }
 
-    await Process.start(path, [
-      silentFlag,
-      '/DIR=$installDir',
-      '/SUPPRESSMSGBOXES',
-      '/NORESTART',
-      '/CLOSEAPPLICATIONS',
-    ]);
+    await Process.start(path, [silentFlag, '/DIR=$installDir', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS']);
   }
 
   Future<void> _replaceAppImage(String downloadedPath) async {

@@ -90,19 +90,11 @@ class _ChipListEditorState extends State<ChipListEditor> {
           children: [
             Text(
               widget.label.toUpperCase(),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: AppColors.textTertiary(context)),
             ),
             const Spacer(),
             if (widget.values.isNotEmpty)
-              Text(
-                '${widget.values.length} of ${widget.maxItems}',
-                style: TextStyle(fontSize: 11, color: _full ? amber : AppColors.textTertiary(context)),
-              ),
+              Text('${widget.values.length} of ${widget.maxItems}', style: TextStyle(fontSize: 11, color: _full ? amber : AppColors.textTertiary(context))),
           ],
         ),
         if (widget.helper != null) ...[
@@ -154,10 +146,7 @@ class _ChipListEditorState extends State<ChipListEditor> {
         ),
         if (_full) ...[
           const SizedBox(height: 6),
-          Text(
-            'That is the most this list holds — remove one to add another.',
-            style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context)),
-          ),
+          Text('That is the most this list holds — remove one to add another.', style: TextStyle(fontSize: 11.5, color: AppColors.textTertiary(context))),
         ],
       ],
     );

@@ -25,11 +25,9 @@ enum WorldAtmosphere { breathable, thin, unbreathable, hostile }
 
 enum WorldGravity { earth, low, high, micro }
 
-WorldAtmosphere worldAtmosphereFromName(String? name) =>
-    WorldAtmosphere.values.asNameMap()[name?.toLowerCase()] ?? WorldAtmosphere.breathable;
+WorldAtmosphere worldAtmosphereFromName(String? name) => WorldAtmosphere.values.asNameMap()[name?.toLowerCase()] ?? WorldAtmosphere.breathable;
 
-WorldGravity worldGravityFromName(String? name) =>
-    WorldGravity.values.asNameMap()[name?.toLowerCase()] ?? WorldGravity.earth;
+WorldGravity worldGravityFromName(String? name) => WorldGravity.values.asNameMap()[name?.toLowerCase()] ?? WorldGravity.earth;
 
 bool? readWorldClimateEnabled(Map<String, dynamic> json) {
   for (final key in const ['climate_enabled', 'climateEnabled']) {
@@ -74,12 +72,10 @@ class World {
   Map<String, dynamic> placeTraits;
 
   WorldAtmosphere get atmosphere => worldAtmosphereFromName(placeTraits['atmosphere']?.toString());
-  set atmosphere(WorldAtmosphere v) =>
-      v == WorldAtmosphere.breathable ? placeTraits.remove('atmosphere') : placeTraits['atmosphere'] = v.name;
+  set atmosphere(WorldAtmosphere v) => v == WorldAtmosphere.breathable ? placeTraits.remove('atmosphere') : placeTraits['atmosphere'] = v.name;
 
   WorldGravity get gravity => worldGravityFromName(placeTraits['gravity']?.toString());
-  set gravity(WorldGravity v) =>
-      v == WorldGravity.earth ? placeTraits.remove('gravity') : placeTraits['gravity'] = v.name;
+  set gravity(WorldGravity v) => v == WorldGravity.earth ? placeTraits.remove('gravity') : placeTraits['gravity'] = v.name;
 
   bool get isModelMade => placeTraits['madeBy']?.toString() == 'model';
 

@@ -82,9 +82,7 @@ class LorebookGenerationCard extends StatelessWidget {
                       },
                       selectedColor: accent,
                       backgroundColor: StudioColors.raiseOf(context),
-                      labelStyle: TextStyle(
-                        color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context),
-                      ),
+                      labelStyle: TextStyle(color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.proseOf(context)),
                       side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -114,9 +112,7 @@ class LorebookGenerationCard extends StatelessWidget {
                   selectedColor: accent,
                   backgroundColor: StudioColors.raiseOf(context),
                   checkmarkColor: StudioColors.amberInkOf(context),
-                  labelStyle: TextStyle(
-                    color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.inkOf(context),
-                  ),
+                  labelStyle: TextStyle(color: isSelected ? StudioColors.amberInkOf(context) : StudioColors.inkOf(context)),
                   side: BorderSide(color: isSelected ? accent : StudioColors.lineOf(context)),
                   visualDensity: VisualDensity.compact,
                 );

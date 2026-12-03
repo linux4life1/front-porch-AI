@@ -45,25 +45,13 @@ void kickLocalThinkingResolve(BackendType type, {required BackendSettings settin
       final model = settings.remoteModelName;
       if (model.isEmpty) return;
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
-      unawaited(
-        ReasoningSupportResolver.instance.resolveOmlx(
-          apiUrl: 'http://localhost:8000/v1',
-          modelName: model,
-          apiKey: settings.remoteApiKey,
-        ),
-      );
+      unawaited(ReasoningSupportResolver.instance.resolveOmlx(apiUrl: 'http://localhost:8000/v1', modelName: model, apiKey: settings.remoteApiKey));
       return;
     case BackendType.openRouter:
       final model = settings.remoteModelName;
       if (model.isEmpty || !isLocalRemoteUrl(openAiUrl)) return;
       if (ReasoningSupportResolver.instance.isResolved(model)) return;
-      unawaited(
-        ReasoningSupportResolver.instance.resolveLmStudio(
-          apiUrl: openAiUrl,
-          modelName: model,
-          apiKey: settings.remoteApiKey,
-        ),
-      );
+      unawaited(ReasoningSupportResolver.instance.resolveLmStudio(apiUrl: openAiUrl, modelName: model, apiKey: settings.remoteApiKey));
       return;
     case BackendType.kobold:
       final path = settings.lastUsedModelPath;

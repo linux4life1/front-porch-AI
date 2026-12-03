@@ -26,13 +26,7 @@ class EditCharacterLoreCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onChanged;
 
-  const EditCharacterLoreCard({
-    super.key,
-    required this.entry,
-    required this.onEdit,
-    required this.onRemove,
-    required this.onChanged,
-  });
+  const EditCharacterLoreCard({super.key, required this.entry, required this.onEdit, required this.onRemove, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -79,10 +73,7 @@ class EditCharacterLoreCard extends StatelessWidget {
               if (entry.constant)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Always Active',
                     style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 9, fontWeight: FontWeight.w600),
@@ -91,10 +82,7 @@ class EditCharacterLoreCard extends StatelessWidget {
               if (!entry.constant)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.formAccentOf(context).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     'Depth ${entry.stickyDepth}',
                     style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 9, fontWeight: FontWeight.w600),
@@ -141,10 +129,7 @@ class EditCharacterLoreCard extends StatelessWidget {
                   .map(
                     (k) => Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: InkColors.washOf(context, 0.05, 0.05),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
+                      decoration: BoxDecoration(color: InkColors.washOf(context, 0.05, 0.05), borderRadius: BorderRadius.circular(4)),
                       child: Text(k.trim(), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 10)),
                     ),
                   )

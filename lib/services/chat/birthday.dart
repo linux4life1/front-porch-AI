@@ -34,14 +34,7 @@ class BirthdayReading {
   final double heat;
   final BirthdayPhase phase;
 
-  const BirthdayReading({
-    required this.birth,
-    required this.age,
-    required this.daysUntil,
-    required this.daysSince,
-    required this.heat,
-    required this.phase,
-  });
+  const BirthdayReading({required this.birth, required this.age, required this.daysUntil, required this.daysSince, required this.heat, required this.phase});
 }
 
 class BirthdayMath {
@@ -116,14 +109,7 @@ class BirthdayMath {
         ? BirthdayPhase.justPast
         : BirthdayPhase.far;
 
-    return BirthdayReading(
-      birth: birth,
-      age: age,
-      daysUntil: daysUntil,
-      daysSince: daysSince,
-      heat: heatFor(daysUntil, daysSince),
-      phase: phase,
-    );
+    return BirthdayReading(birth: birth, age: age, daysUntil: daysUntil, daysSince: daysSince, heat: heatFor(daysUntil, daysSince), phase: phase);
   }
 
   static bool needsRefresh({
@@ -146,9 +132,7 @@ class BirthdayMath {
       if (before.phase != after.phase || before.age != after.age) {
         return true;
       }
-      if (after.phase == BirthdayPhase.upcoming ||
-          after.phase == BirthdayPhase.today ||
-          after.phase == BirthdayPhase.justPast) {
+      if (after.phase == BirthdayPhase.upcoming || after.phase == BirthdayPhase.today || after.phase == BirthdayPhase.justPast) {
         return true;
       }
     }
@@ -181,12 +165,7 @@ class BirthdayMath {
     }
   }
 
-  static String objectiveTitleFor({
-    required String monthDay,
-    required int year,
-    required bool self,
-    required String userName,
-  }) {
+  static String objectiveTitleFor({required String monthDay, required int year, required bool self, required String userName}) {
     final they = userName.trim().isEmpty ? '{{user}}' : userName.trim();
     final goal = self ? 'have a good birthday with $they' : "make $they's birthday special";
     return 'Birthday ($monthDay, $year): $goal';
@@ -202,12 +181,7 @@ class BirthdayMath {
     return true;
   }
 
-  static bool outingShouldRetire(
-    String text, {
-    required BirthdayPhase phase,
-    required int occurrenceYear,
-    required String monthDay,
-  }) {
+  static bool outingShouldRetire(String text, {required BirthdayPhase phase, required int occurrenceYear, required String monthDay}) {
     if (!isBirthdayObjective(text, monthDay: monthDay)) return false;
     switch (phase) {
       case BirthdayPhase.justPast:
@@ -243,12 +217,9 @@ class BirthdayMath {
     final likes = card.frontPorchExtensions?.likes ?? const <String>[];
     final fromLikes = [
       for (final like in likes.take(3))
-        if (like.trim().isNotEmpty)
-          self ? 'Do something involving ${like.trim()} with $they' : 'Share ${like.trim()} with $they',
+        if (like.trim().isNotEmpty) self ? 'Do something involving ${like.trim()} with $they' : 'Share ${like.trim()} with $they',
     ];
     if (fromLikes.isNotEmpty) return fromLikes;
-    return self
-        ? ['Spend the day with $they', 'Eat something special']
-        : ['Plan something $they would like', 'Spend the day together'];
+    return self ? ['Spend the day with $they', 'Eat something special'] : ['Plan something $they would like', 'Spend the day together'];
   }
 }

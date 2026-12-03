@@ -24,17 +24,11 @@ List<ChatMessage> messagesThroughLastUser(List<ChatMessage> msgs) {
   return i < 0 ? msgs : msgs.sublist(0, i + 1);
 }
 
-String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3}) =>
-    recentExchange(messagesThroughLastUser(msgs), take: take);
+String recentExchangeThroughLastUser(List<ChatMessage> msgs, {int take = 3}) => recentExchange(messagesThroughLastUser(msgs), take: take);
 
 String recentExchange(List<ChatMessage> msgs, {int take = 3}) {
   final n = msgs.length < take ? msgs.length : take;
-  return msgs.reversed
-      .take(n)
-      .toList()
-      .reversed
-      .map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}')
-      .join('\n');
+  return msgs.reversed.take(n).toList().reversed.map((m) => '${m.sender}: ${clampEvalMessage(m.promptText)}').join('\n');
 }
 
 const int kEvalMessageCharCap = 4000;

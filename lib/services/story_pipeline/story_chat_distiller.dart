@@ -72,10 +72,7 @@ class StoryChatDistiller {
 
       final chunkTimelines = <String>[];
       for (int i = 0; i < chunks.length; i++) {
-        _ctx.setStatus(
-          'Chat Distiller',
-          'Distilling chunk ${i + 1}/${chunks.length} (${lines.length} messages total)...',
-        );
+        _ctx.setStatus('Chat Distiller', 'Distilling chunk ${i + 1}/${chunks.length} (${lines.length} messages total)...');
         final chunkText = chunks[i].join('\n');
         final notes = memory.chunkNotes(i * chunkSize, i * chunkSize + chunks[i].length);
 
@@ -100,13 +97,7 @@ $chunkText
 
 Extract the timeline now. Output ONLY the timeline entries, nothing else.''';
 
-        final response = await _llm.callLLM(
-          prompt,
-          maxLength: 4096,
-          stage: StoryStageParams.distill,
-          project: project,
-          label: 'Chat Distiller',
-        );
+        final response = await _llm.callLLM(prompt, maxLength: 4096, stage: StoryStageParams.distill, project: project, label: 'Chat Distiller');
         final cleaned = StoryJson.stripThinkTags(response).trim();
         if (cleaned.isNotEmpty) {
           chunkTimelines.add(cleaned);

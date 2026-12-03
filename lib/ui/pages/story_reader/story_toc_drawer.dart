@@ -81,22 +81,12 @@ class StoryTocDrawer extends StatelessWidget {
                 children: [
                   Text(
                     project.title,
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: StudioColors.inkOf(context),
-                    ),
+                    style: TextStyle(fontFamily: 'Georgia', fontSize: 18, fontWeight: FontWeight.bold, color: StudioColors.inkOf(context)),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Table of Contents',
-                    style: TextStyle(
-                      fontFamily: 'Georgia',
-                      fontSize: 12,
-                      color: StudioColors.mutedOf(context),
-                      letterSpacing: 2,
-                    ),
+                    style: TextStyle(fontFamily: 'Georgia', fontSize: 12, color: StudioColors.mutedOf(context), letterSpacing: 2),
                   ),
                 ],
               ),
@@ -118,12 +108,7 @@ class StoryTocDrawer extends StatelessWidget {
                       isAct: true,
                     ),
                     for (int sceneIdx = 0; sceneIdx < (project.scenes[actIdx]?.length ?? 0); sceneIdx++)
-                      _entry(
-                        context,
-                        project.scenes[actIdx]![sceneIdx].title,
-                        sceneToPage['$actIdx-$sceneIdx'] ?? 0,
-                        isTwoPageSpread,
-                      ),
+                      _entry(context, project.scenes[actIdx]![sceneIdx].title, sceneToPage['$actIdx-$sceneIdx'] ?? 0, isTwoPageSpread),
                   ],
                 ],
               ),
@@ -134,26 +119,14 @@ class StoryTocDrawer extends StatelessWidget {
     );
   }
 
-  Widget _entry(
-    BuildContext context,
-    String label,
-    int pageIndex,
-    bool isTwoPageSpread, {
-    bool isTitle = false,
-    bool isAct = false,
-  }) {
+  Widget _entry(BuildContext context, String label, int pageIndex, bool isTwoPageSpread, {bool isTitle = false, bool isAct = false}) {
     final flipPage = isTwoPageSpread ? pageIndex ~/ 2 : pageIndex;
     final isCurrentPage = currentPage == flipPage;
 
     return InkWell(
       onTap: () => onSelect(pageIndex, flipPage),
       child: Container(
-        padding: EdgeInsets.only(
-          left: isAct || isTitle ? 20 : 40,
-          right: 20,
-          top: isAct ? 10 : 6,
-          bottom: isAct ? 10 : 6,
-        ),
+        padding: EdgeInsets.only(left: isAct || isTitle ? 20 : 40, right: 20, top: isAct ? 10 : 6, bottom: isAct ? 10 : 6),
         color: isCurrentPage ? StudioColors.amberOf(context).withValues(alpha: 0.15) : null,
         child: Row(
           children: [

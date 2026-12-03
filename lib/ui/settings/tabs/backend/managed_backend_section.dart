@@ -100,18 +100,12 @@ class ManagedBackendSection extends StatelessWidget {
                             ? 'Status: Ready${backendManager.localVersionDisplay.isNotEmpty ? ' (${backendManager.localVersionDisplay})' : ''}'
                             : 'Status: Missing',
                         style: TextStyle(
-                          color: backendManager.backendPath != null
-                              ? AppColors.bondHighOf(context)
-                              : AppColors.taskAccentOf(context),
+                          color: backendManager.backendPath != null ? AppColors.bondHighOf(context) : AppColors.taskAccentOf(context),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       if (backendManager.backendPath != null)
-                        Text(
-                          backendManager.backendPath!,
-                          style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(backendManager.backendPath!, style: theme.textTheme.bodySmall?.copyWith(fontSize: 10), overflow: TextOverflow.ellipsis),
                     ],
                   ),
                 ),
@@ -152,10 +146,7 @@ class ManagedBackendSection extends StatelessWidget {
           tileColor: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           title: const Text('Auto-start model on launch', style: TextStyle(fontSize: 14)),
-          subtitle: Text(
-            'Automatically load the last used model when the app starts',
-            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-          ),
+          subtitle: Text('Automatically load the last used model when the app starts', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           value: storageService.backendSettings.autostartBackend,
           activeTrackColor: AppColors.porchAmberOf(context),
           onChanged: (val) {
@@ -167,10 +158,7 @@ class ManagedBackendSection extends StatelessWidget {
           tileColor: AppColors.cardOf(context),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           title: const Text('Auto-start on chat open', style: TextStyle(fontSize: 14)),
-          subtitle: Text(
-            'Automatically start the backend when entering a chat',
-            style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-          ),
+          subtitle: Text('Automatically start the backend when entering a chat', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
           value: storageService.backendSettings.autostartOnChatOpen,
           activeTrackColor: AppColors.porchAmberOf(context),
           onChanged: (val) {
@@ -245,9 +233,7 @@ class ManagedBackendSection extends StatelessWidget {
             icon: Icon(anyRunning ? Icons.stop : Icons.play_arrow),
             label: Text(anyRunning ? 'Stop Backend' : 'Start Backend'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: anyRunning
-                  ? AppColors.negativeAccentOf(context).withValues(alpha: 0.85)
-                  : AppColors.bondHighOf(context).withValues(alpha: 0.85),
+              backgroundColor: anyRunning ? AppColors.negativeAccentOf(context).withValues(alpha: 0.85) : AppColors.bondHighOf(context).withValues(alpha: 0.85),
               foregroundColor: StatusColors.onFill,
               padding: const EdgeInsets.symmetric(vertical: 20),
             ),
@@ -263,12 +249,7 @@ class ManagedBackendSection extends StatelessWidget {
 }
 
 class _ModelSelection extends StatefulWidget {
-  const _ModelSelection({
-    required this.models,
-    required this.selectedModelPath,
-    required this.showManagedByKcpps,
-    required this.onChanged,
-  });
+  const _ModelSelection({required this.models, required this.selectedModelPath, required this.showManagedByKcpps, required this.onChanged});
 
   final ModelManager models;
   final String? selectedModelPath;

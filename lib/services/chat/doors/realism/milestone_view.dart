@@ -39,12 +39,7 @@ class MilestoneView {
     required this.meter,
   });
 
-  factory MilestoneView.of(
-    GrowthMomentData moment, {
-    GrowthRingData? ring,
-    required String ownerName,
-    required bool inGroup,
-  }) {
+  factory MilestoneView.of(GrowthMomentData moment, {GrowthRingData? ring, required String ownerName, required bool inGroup}) {
     final kind = MilestoneKind.fromWire(moment.kind);
     final proposal = MilestoneProposal.decode(moment.payload);
     final bogey = switch (kind) {

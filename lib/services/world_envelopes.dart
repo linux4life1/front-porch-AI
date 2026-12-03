@@ -41,22 +41,11 @@ class WorldEnvelopeCodec {
     return encodeFpWorld(world: root, biome: biomeFor(root), locations: subtreeEnvelopes(root));
   }
 
-  Future<void> importLocations(
-    List<Map<String, dynamic>> envelopes,
-    String parentId,
-    int depth, {
-    Map<String, String>? ids,
-  }) async {
+  Future<void> importLocations(List<Map<String, dynamic>> envelopes, String parentId, int depth, {Map<String, String>? ids}) async {
     await _importWithBudget(envelopes, parentId, depth, _totalCap, ids);
   }
 
-  Future<int> _importWithBudget(
-    List<Map<String, dynamic>> envelopes,
-    String parentId,
-    int depth,
-    int left,
-    Map<String, String>? ids,
-  ) async {
+  Future<int> _importWithBudget(List<Map<String, dynamic>> envelopes, String parentId, int depth, int left, Map<String, String>? ids) async {
     if (envelopes.isEmpty) return left;
     if (depth > kImportDepthCap) {
       debugPrint(
@@ -102,8 +91,7 @@ class WorldEnvelopeCodec {
     return left;
   }
 
-  Map<String, dynamic>? biomeFor(model.World world) =>
-      world.climateEnabled ? Biome.resolve(biomeId: world.biomeId, biomeJson: world.biomeJson).toJson() : null;
+  Map<String, dynamic>? biomeFor(model.World world) => world.climateEnabled ? Biome.resolve(biomeId: world.biomeId, biomeJson: world.biomeJson).toJson() : null;
 
   model.World rootOf(model.World world) {
     var cur = world;

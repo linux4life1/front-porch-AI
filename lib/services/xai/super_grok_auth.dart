@@ -229,9 +229,7 @@ class SuperGrokAuth extends ChangeNotifier {
     if (tokens == null) return;
     final client = _httpClientFactory();
     try {
-      final res = await client
-          .get(Uri.parse('$kXaiApiV1/models'), headers: remoteAuthHeaders(tokens.accessToken))
-          .timeout(const Duration(seconds: 15));
+      final res = await client.get(Uri.parse('$kXaiApiV1/models'), headers: remoteAuthHeaders(tokens.accessToken)).timeout(const Duration(seconds: 15));
       if (!identical(_tokens, tokens)) return;
       _accessNote = res.statusCode == 200 ? null : 'xAI says: ${openRouterApiErrorMessage(res.body, res.statusCode)}';
       _notify();

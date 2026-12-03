@@ -6,12 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/story_repository.dart';
 
-Future<void> repointKcppsPreset({
-  required StorageService storage,
-  required String from,
-  String? to,
-  StoryRepository? stories,
-}) async {
+Future<void> repointKcppsPreset({required StorageService storage, required String from, String? to, StoryRepository? stories}) async {
   bool same(String? path) => path != null && path.isNotEmpty && p.equals(p.normalize(path), p.normalize(from));
 
   final backend = storage.backendSettings;

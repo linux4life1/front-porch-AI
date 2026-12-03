@@ -102,9 +102,7 @@ class _GroupGridCardState extends State<GroupGridCard> {
           shape: RoundedRectangleBorder(
             borderRadius: AppCorners.of(context).circular(16),
             side: BorderSide(
-              color: isSelectedCard
-                  ? AppColors.porchTerracottaOf(context)
-                  : AppColors.porchTerracottaOf(context).withValues(alpha: 0.3),
+              color: isSelectedCard ? AppColors.porchTerracottaOf(context) : AppColors.porchTerracottaOf(context).withValues(alpha: 0.3),
               width: isSelectedCard ? 2.5 : 1,
             ),
           ),
@@ -144,11 +142,7 @@ class _GroupGridCardState extends State<GroupGridCard> {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             child: Text(
                               group.name,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontWeight: FontWeight.bold,
-                                fontSize: nameFontSize,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: nameFontSize),
                               textAlign: TextAlign.center,
                               maxLines: isCompactGroup ? 1 : 2,
                               overflow: TextOverflow.ellipsis,

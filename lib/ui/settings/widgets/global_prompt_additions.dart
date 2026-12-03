@@ -66,12 +66,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
     return '$current $macro';
   }
 
-  void _insertMacro(
-    TextEditingController controller,
-    FocusNode focusNode,
-    String macro,
-    Future<void> Function(String) persist,
-  ) {
+  void _insertMacro(TextEditingController controller, FocusNode focusNode, String macro, Future<void> Function(String) persist) {
     final current = controller.text;
     final selection = controller.selection;
     final String next;
@@ -155,12 +150,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context), height: 1.45),
               ),
               const SizedBox(height: 12),
-              _macroRow(
-                fieldKeyPrefix: 'sys-additions',
-                controller: _sysController,
-                focusNode: _sysFocus,
-                persist: settings.setAdditionalSystemPrompt,
-              ),
+              _macroRow(fieldKeyPrefix: 'sys-additions', controller: _sysController, focusNode: _sysFocus, persist: settings.setAdditionalSystemPrompt),
               const SizedBox(height: 8),
               TextFormField(
                 controller: _sysController,
@@ -209,13 +199,7 @@ class _GlobalPromptAdditionsState extends State<GlobalPromptAdditions> {
 }
 
 class _MacroInsertChip extends StatelessWidget {
-  const _MacroInsertChip({
-    super.key,
-    required this.macro,
-    required this.description,
-    required this.tooltip,
-    required this.onTap,
-  });
+  const _MacroInsertChip({super.key, required this.macro, required this.description, required this.tooltip, required this.onTap});
 
   final String macro;
   final String description;
@@ -248,12 +232,7 @@ class _MacroInsertChip extends StatelessWidget {
                 children: [
                   Text(
                     macro,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.porchAmberOf(context),
-                    ),
+                    style: TextStyle(fontSize: 11.5, fontFamily: 'monospace', fontWeight: FontWeight.w600, color: AppColors.porchAmberOf(context)),
                   ),
                   const SizedBox(width: 6),
                   Text(description, style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary(context))),

@@ -81,10 +81,7 @@ class RemoteProviderBar extends StatelessWidget {
         }
         return Row(
           children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0) const SizedBox(width: 5),
-              Expanded(child: pill(items[i])),
-            ],
+            for (var i = 0; i < items.length; i++) ...[if (i > 0) const SizedBox(width: 5), Expanded(child: pill(items[i]))],
           ],
         );
       },
@@ -95,13 +92,7 @@ class RemoteProviderBar extends StatelessWidget {
 const double _kMinPillWidth = 76;
 
 class _Pill extends StatelessWidget {
-  const _Pill({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-    this.wrapped = false,
-  });
+  const _Pill({required this.label, required this.selected, required this.enabled, required this.onTap, this.wrapped = false});
 
   final String label;
   final bool selected;
@@ -134,9 +125,7 @@ class _Pill extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 8, horizontal: wrapped ? 12 : 2),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: selected && enabled ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context),
-            ),
+            border: Border.all(color: selected && enabled ? accent : context.creatorPalette?.line ?? AppColors.borderOf(context)),
           ),
           child: Text(
             label,

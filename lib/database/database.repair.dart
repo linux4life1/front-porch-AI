@@ -72,9 +72,7 @@ extension AppDatabaseMaintenance on AppDatabase {
               await _backfillChatWorldsIsPrimary();
             }
           } catch (e) {
-            debugPrint(
-              '[DB] Schema repair: FAILED to add $table.$colName — $e (app will continue; some features may be limited until manual intervention)',
-            );
+            debugPrint('[DB] Schema repair: FAILED to add $table.$colName — $e (app will continue; some features may be limited until manual intervention)');
           }
         }
       }
@@ -82,15 +80,11 @@ extension AppDatabaseMaintenance on AppDatabase {
 
     stopwatch.stop();
     if (anyRepairDone) {
-      debugPrint(
-        '[DB] Schema repair completed in ${stopwatch.elapsedMilliseconds}ms — your database is now consistent with app v32+ expectations',
-      );
+      debugPrint('[DB] Schema repair completed in ${stopwatch.elapsedMilliseconds}ms — your database is now consistent with app v32+ expectations');
     }
 
     try {
-      final hasMembersTable = await customSelect(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='group_members'",
-      ).get();
+      final hasMembersTable = await customSelect("SELECT name FROM sqlite_master WHERE type='table' AND name='group_members'").get();
       if (hasMembersTable.isEmpty) {
         if (!anyRepairDone) {
           await _createPreRepairBackup();
@@ -129,16 +123,14 @@ extension AppDatabaseMaintenance on AppDatabase {
     }
 
     try {
-      final res = await customSelect(
-        'SELECT COUNT(*) as cnt FROM group_members gm LEFT JOIN groups g ON gm.group_id = g.id WHERE g.id IS NULL',
-      ).get();
+      final res = await customSelect('SELECT COUNT(*) as cnt FROM group_members gm LEFT JOIN groups g ON gm.group_id = g.id WHERE g.id IS NULL').get();
       final cnt = res.isNotEmpty ? (res.first.data['cnt'] as int? ?? 0) : 0;
       if (cnt > 0) {
-        debugPrint(
-          '[DB] WARNING: $cnt orphaned group_members row(s) with no matching group (pre-v33 DB integrity issue)',
-        );
+        debugPrint('[DB] WARNING: $cnt orphaned group_members row(s) with no matching group (pre-v33 DB integrity issue)');
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     if (anyRepairDone) {
       debugPrint('[DB] Schema repair (including new tables) completed in ${stopwatch.elapsedMilliseconds}ms total');
@@ -168,11 +160,7 @@ extension AppDatabaseMaintenance on AppDatabase {
   Future<Set<String>> _getExistingColumnNames(String tableName) async {
     try {
       final result = await customSelect('PRAGMA table_info($tableName)').get();
-      return result
-          .map((row) => row.data['name'] as String?)
-          .where((name) => name != null && name.isNotEmpty)
-          .cast<String>()
-          .toSet();
+      return result.map((row) => row.data['name'] as String?).where((name) => name != null && name.isNotEmpty).cast<String>().toSet();
     } catch (e) {
       debugPrint('[DB] Could not PRAGMA table_info for $tableName (table may be very old or locked): $e');
       return <String>{};

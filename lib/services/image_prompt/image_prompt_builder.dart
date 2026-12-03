@@ -41,12 +41,10 @@ class ImagePromptBuilder {
   static const Map<String, String> styleModifiers = {
     'photorealistic': 'Photorealistic with cinematic lighting, sharp focus, and highly detailed textures.',
     'anime': 'Anime-style illustration with clean linework, expressive eyes, vibrant colors, and cel shading.',
-    'fantasy_art':
-        'Epic fantasy digital art with dramatic lighting, rich environmental detail, and a painterly quality.',
+    'fantasy_art': 'Epic fantasy digital art with dramatic lighting, rich environmental detail, and a painterly quality.',
     'oil_painting': 'Classical oil painting with visible brushstrokes, rich color depth, and fine art composition.',
     'digital_art': 'Polished digital art with vibrant colors, clean lines, and professional illustration quality.',
-    'watercolor':
-        'Soft watercolor illustration with flowing color washes, delicate edges, and gentle translucent tones.',
+    'watercolor': 'Soft watercolor illustration with flowing color washes, delicate edges, and gentle translucent tones.',
   };
 
   static const Map<String, String> legacyStyleModifiers = {
@@ -95,9 +93,7 @@ class ImagePromptBuilder {
 
   String getStylePreviewNote(String style, String paradigm) {
     final suffix = _getStyleSuffix(style, paradigm);
-    return paradigm == 'tags'
-        ? 'Tags mode: will be appended as comma-separated visual tags.'
-        : 'Natural language: "$suffix"';
+    return paradigm == 'tags' ? 'Tags mode: will be appended as comma-separated visual tags.' : 'Natural language: "$suffix"';
   }
 
   String _getStyleSuffix(String style, String paradigm) {

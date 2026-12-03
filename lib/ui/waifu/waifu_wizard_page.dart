@@ -145,13 +145,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
   Future<void> _confirm() async {
     final coworker = _coworker;
     if (coworker == null) return;
-    final session = WaifuSession(
-      folderRoot: _path,
-      coworker: coworker,
-      mode: _mode,
-      pathMode: _pathMode,
-      toolsSupported: widget.toolsSupported,
-    );
+    final session = WaifuSession(folderRoot: _path, coworker: coworker, mode: _mode, pathMode: _pathMode, toolsSupported: widget.toolsSupported);
     final onSat = widget.onSatDown;
     if (onSat != null) {
       onSat(session);
@@ -216,11 +210,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
       case 0:
         return WaifuWizardProjectStep(listing: _listing, loading: _loading, onOpen: _open);
       case 1:
-        return WaifuWizardCoworkerStep(
-          characters: _cards,
-          selected: _coworker,
-          onSelected: (c) => setState(() => _coworker = c),
-        );
+        return WaifuWizardCoworkerStep(characters: _cards, selected: _coworker, onSelected: (c) => setState(() => _coworker = c));
       default:
         return WaifuWizardSitDownStep(
           folderPath: _path,
@@ -250,14 +240,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
     final children = <Widget>[];
     for (var i = 0; i < _labels.length; i++) {
       if (i > 0) {
-        children.add(
-          Container(
-            width: 24,
-            height: 2,
-            margin: const EdgeInsets.only(bottom: 14),
-            color: AppColors.borderOf(context).withValues(alpha: 0.35),
-          ),
-        );
+        children.add(Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35)));
       }
       children.add(_dot(i, _labels[i]));
     }
@@ -285,23 +268,11 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
           child: Center(
             child: isActive && !isCurrent
                 ? Icon(Icons.check, size: 14, color: AppColors.onAccentOf(context))
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isActive ? AppColors.onAccentOf(context) : AppColors.textTertiary(context),
-                    ),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 12, color: isActive ? AppColors.onAccentOf(context) : AppColors.textTertiary(context))),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 12, color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context))),
       ],
     );
   }
@@ -339,10 +310,7 @@ class _WaifuWizardPageState extends State<WaifuWizardPage> {
                 onPressed: _canNext ? () => setState(() => _currentStep += 1) : null,
                 icon: Icon(step == 0 ? Icons.folder_open : Icons.arrow_forward, size: 20),
                 label: Text(step == 0 ? 'Use this folder' : 'Next: Start'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.porchAmberOf(context),
-                  foregroundColor: AppColors.onAccentOf(context),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
               ),
             ),
         ],

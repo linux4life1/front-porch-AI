@@ -65,10 +65,7 @@ class LlmLanes {
     if (!workerLaneActive) return mouthModelIsLocal;
     final worker = testWorker();
     if (worker == null) return provider()?.workerModelIsLocal ?? true;
-    return evalLaneIsHomeNetwork(
-      worker is KoboldService ? 'kobold' : 'openRouter',
-      worker is LlmApiEndpoint ? (worker as LlmApiEndpoint).apiUrl : '',
-    );
+    return evalLaneIsHomeNetwork(worker is KoboldService ? 'kobold' : 'openRouter', worker is LlmApiEndpoint ? (worker as LlmApiEndpoint).apiUrl : '');
   }
 
   bool get sideLaneIsKobold {
@@ -126,11 +123,15 @@ class LlmLanes {
     final side = sideLane;
     try {
       m.abortGeneration();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     if (!identical(side, m)) {
       try {
         side.abortGeneration();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -141,15 +142,10 @@ class LlmLanes {
   StudioToolCheck toolCheckFor({LLMService? via, String remoteModel = '', bool autoAsk = true}) {
     final tester = _studioToolTesterFor(via, remoteModel);
     if (autoAsk) tester.onBackendMaybeChanged();
-    return (
-      support: transport().probe.supportFor(_studioToolIdentity),
-      testing: tester.isTesting,
-      backendReady: _studioToolLlm.isReady,
-    );
+    return (support: transport().probe.supportFor(_studioToolIdentity), testing: tester.isTesting, backendReady: _studioToolLlm.isReady);
   }
 
-  Future<void> retestToolsFor({LLMService? via, String remoteModel = ''}) =>
-      _studioToolTesterFor(via, remoteModel).test(force: true);
+  Future<void> retestToolsFor({LLMService? via, String remoteModel = ''}) => _studioToolTesterFor(via, remoteModel).test(force: true);
 
   LLMService get _studioToolLlm => _studioLlm ?? mouth;
 
@@ -160,13 +156,10 @@ class LlmLanes {
     _studioRemoteModel = remoteModel;
     return _studioTester ??= ToolSupportTester(
       probe: transport().probe,
-      fireToolEval: (ToolEvalSpec spec) =>
-          transport().fireToolEvalUnheld(spec, via: _studioToolLlm, identity: _studioToolIdentity),
+      fireToolEval: (ToolEvalSpec spec) => transport().fireToolEvalUnheld(spec, via: _studioToolLlm, identity: _studioToolIdentity),
       getBackendIdentity: () => _studioToolIdentity,
       isBackendReady: () => _studioToolLlm.isReady,
-      modelKnown: () =>
-          _studioLlm != null ||
-          !(mouthIsLocal && _koboldService.isProcessRunning && (transport().localModelPath ?? '').isEmpty),
+      modelKnown: () => _studioLlm != null || !(mouthIsLocal && _koboldService.isProcessRunning && (transport().localModelPath ?? '').isEmpty),
       isBusy: () => isGenerating() || (provider()?.gpuSwapBusy ?? false),
       onNotify: notify,
       onForcedRetest: () {

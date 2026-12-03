@@ -155,10 +155,7 @@ class StudioView extends StatelessWidget {
                     index: workspaceIndex ?? (showEdit ? 1 : 0),
                     children: [
                       ExcludeFocus(excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 0, child: create),
-                      ExcludeFocus(
-                        excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 1,
-                        child: editBody ?? const SizedBox.shrink(),
-                      ),
+                      ExcludeFocus(excluding: (workspaceIndex ?? (showEdit ? 1 : 0)) != 1, child: editBody ?? const SizedBox.shrink()),
                       if (expressionBody != null) ExcludeFocus(excluding: workspaceIndex != 2, child: expressionBody!),
                       if (batchBody != null) ExcludeFocus(excluding: workspaceIndex != 3, child: batchBody!),
                     ],
@@ -209,13 +206,7 @@ class StudioView extends StatelessWidget {
         onUseLast: onUseLastAsReference,
       ),
       output: _result(context),
-      stove: StudioDesk(
-        editMode: false,
-        showGenerate: true,
-        onGenerate: isBusy ? null : onGenerate,
-        errorText: error,
-        generating: generating,
-      ),
+      stove: StudioDesk(editMode: false, showGenerate: true, onGenerate: isBusy ? null : onGenerate, errorText: error, generating: generating),
     );
   }
 

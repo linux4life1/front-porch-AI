@@ -59,8 +59,7 @@ Future<String> installCustomPiperVoice({
       .replaceFirst(RegExp(r'^\.+'), '')
       .replaceFirst(RegExp(r'\.+$'), '');
   if (key.isEmpty || key == '.' || key == '..') key = 'custom-voice';
-  if (catalogKeys.contains(key) ||
-      (!await isVoiceInstalled(key) && Directory(SherpaPiperEngine.modelDir(root, key)).existsSync())) {
+  if (catalogKeys.contains(key) || (!await isVoiceInstalled(key) && Directory(SherpaPiperEngine.modelDir(root, key)).existsSync())) {
     key = '$key-custom';
   }
   if (await isVoiceInstalled(key)) {

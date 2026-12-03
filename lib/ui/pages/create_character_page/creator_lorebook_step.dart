@@ -71,9 +71,7 @@ class CreatorLorebookStep extends StatelessWidget {
                 children: [
                   CreatorStepTitle('Lorebook'),
                   SizedBox(height: 8),
-                  CreatorStepLead(
-                    'Add world lore entries that inject context into conversations when keywords are detected.',
-                  ),
+                  CreatorStepLead('Add world lore entries that inject context into conversations when keywords are detected.'),
                 ],
               ),
             ),
@@ -105,10 +103,7 @@ class CreatorLorebookStep extends StatelessWidget {
                 children: [
                   Icon(Icons.menu_book_outlined, size: 48, color: AppColors.hairlineOf(context, 0.15)),
                   const SizedBox(height: 12),
-                  Text(
-                    'No lorebook entries yet',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 15),
-                  ),
+                  Text('No lorebook entries yet', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 15)),
                   const SizedBox(height: 4),
                   Text(
                     'Add entries to inject context-aware world lore into conversations.',

@@ -17,13 +17,7 @@ import 'world_from_wiki_tools.dart';
 const int kWorldPlaceMaxDepth = 3;
 
 class WorldProposedPlace {
-  const WorldProposedPlace({
-    required this.name,
-    this.keys = const [],
-    this.sourceTitles = const [],
-    this.parentName = '',
-    this.climateHint = '',
-  });
+  const WorldProposedPlace({required this.name, this.keys = const [], this.sourceTitles = const [], this.parentName = '', this.climateHint = ''});
 
   final String name;
   final List<String> keys;
@@ -47,9 +41,7 @@ class WorldProposedPlace {
   static WorldProposedPlace? tryParse(Map<String, dynamic> json) {
     final name = json['name']?.toString().trim() ?? '';
     if (name.isEmpty) return null;
-    final sources = [
-      for (final t in _strings(json['sourceTitles'] ?? json['source_titles'], max: 4)) worldScoutBareTitle(t),
-    ];
+    final sources = [for (final t in _strings(json['sourceTitles'] ?? json['source_titles'], max: 4)) worldScoutBareTitle(t)];
     return WorldProposedPlace(
       name: name,
       keys: _strings(json['keys'], max: 8),
@@ -108,13 +100,7 @@ List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
     while (depthOf(out) > kWorldPlaceMaxDepth) {
       final pk = out.parentName.trim().toLowerCase();
       final grand = pk.isEmpty ? '' : (byKey[pk]?.parentName.trim() ?? '');
-      out = WorldProposedPlace(
-        name: out.name,
-        keys: out.keys,
-        sourceTitles: out.sourceTitles,
-        parentName: grand,
-        climateHint: out.climateHint,
-      );
+      out = WorldProposedPlace(name: out.name, keys: out.keys, sourceTitles: out.sourceTitles, parentName: grand, climateHint: out.climateHint);
     }
     return out;
   }
@@ -127,9 +113,7 @@ List<WorldProposedPlace> resolvePlaceOrder(List<WorldProposedPlace> places) {
     ];
     if (ready.isEmpty) {
       for (final p in remaining) {
-        ordered.add(
-          WorldProposedPlace(name: p.name, keys: p.keys, sourceTitles: p.sourceTitles, climateHint: p.climateHint),
-        );
+        ordered.add(WorldProposedPlace(name: p.name, keys: p.keys, sourceTitles: p.sourceTitles, climateHint: p.climateHint));
         placed.add(p.key);
       }
       break;
@@ -166,28 +150,14 @@ List<WorldProposedCard> liftPlaceHubCards(List<WorldProposedCard> cards, List<Wo
   return [
     for (final c in cards)
       if (byKey[c.name.trim().toLowerCase()] case final place? when c.place.trim().toLowerCase() == place.key)
-        WorldProposedCard(
-          name: c.name,
-          keys: c.keys,
-          role: c.role,
-          sourceTitles: c.sourceTitles,
-          group: c.group,
-          kind: c.kind,
-          place: place.parentName,
-        )
+        WorldProposedCard(name: c.name, keys: c.keys, role: c.role, sourceTitles: c.sourceTitles, group: c.group, kind: c.kind, place: place.parentName)
       else
         c,
   ];
 }
 
 class WorldPlaceWrite {
-  const WorldPlaceWrite({
-    required this.name,
-    required this.parentName,
-    required this.description,
-    required this.entries,
-    this.biome,
-  });
+  const WorldPlaceWrite({required this.name, required this.parentName, required this.description, required this.entries, this.biome});
 
   final String name;
   final String parentName;
@@ -198,21 +168,10 @@ class WorldPlaceWrite {
 
   bool get hasClimate => biome != null && biome!.isNotEmpty;
 
-  WorldPlaceWrite copyWith({List<LorebookEntry>? entries, String? description}) => WorldPlaceWrite(
-    name: name,
-    parentName: parentName,
-    description: description ?? this.description,
-    entries: entries ?? this.entries,
-    biome: biome,
-  );
+  WorldPlaceWrite copyWith({List<LorebookEntry>? entries, String? description}) =>
+      WorldPlaceWrite(name: name, parentName: parentName, description: description ?? this.description, entries: entries ?? this.entries, biome: biome);
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'parentName': parentName,
-    'description': description,
-    'entries': entries,
-    if (biome != null) 'biome': biome,
-  };
+  Map<String, dynamic> toJson() => {'name': name, 'parentName': parentName, 'description': description, 'entries': entries, if (biome != null) 'biome': biome};
 }
 
 class WorldWriteTree {

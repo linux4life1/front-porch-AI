@@ -80,11 +80,7 @@ extension AppDatabaseLibraryQueries on AppDatabase {
 
   Future<void> rekeyStableCharacterId(String fromId, String toId) async {
     if (fromId == toId || fromId.isEmpty || toId.isEmpty) return;
-    await customUpdate(
-      'UPDATE objectives SET character_id = ? WHERE character_id = ?',
-      variables: [Variable(toId), Variable(fromId)],
-      updates: {objectives},
-    );
+    await customUpdate('UPDATE objectives SET character_id = ? WHERE character_id = ?', variables: [Variable(toId), Variable(fromId)], updates: {objectives});
     await customUpdate(
       'UPDATE data_bank_entries SET character_id = ? WHERE character_id = ?',
       variables: [Variable(toId), Variable(fromId)],
@@ -191,9 +187,7 @@ extension AppDatabaseLibraryQueries on AppDatabase {
     await _cascadeCharacterChildRows(id);
 
     final now = DateTime.now();
-    final count = await (update(
-      characters,
-    )..where((c) => c.id.equals(id))).write(CharactersCompanion(deletedAt: Value(now), updatedAt: Value(now)));
+    final count = await (update(characters)..where((c) => c.id.equals(id))).write(CharactersCompanion(deletedAt: Value(now), updatedAt: Value(now)));
     await bumpSyncVersion();
     return count;
   }
@@ -206,9 +200,7 @@ extension AppDatabaseLibraryQueries on AppDatabase {
   }
 
   Future<Map<String, List<AvatarImage>>> getAvatarImagesGroupedByCharacter() async {
-    final rows = await (select(
-      avatarImages,
-    )..orderBy([(a) => OrderingTerm.asc(a.characterId), (a) => OrderingTerm.asc(a.displayOrder)])).get();
+    final rows = await (select(avatarImages)..orderBy([(a) => OrderingTerm.asc(a.characterId), (a) => OrderingTerm.asc(a.displayOrder)])).get();
     final grouped = <String, List<AvatarImage>>{};
     for (final row in rows) {
       (grouped[row.characterId] ??= <AvatarImage>[]).add(row);
@@ -237,9 +229,7 @@ extension AppDatabaseLibraryQueries on AppDatabase {
   }
 
   Future<void> updatePrimeAvatarIndex(String characterId, int primeIndex) async {
-    await (update(
-      characters,
-    )..where((c) => c.id.equals(characterId))).write(CharactersCompanion(primeAvatarIndex: Value(primeIndex)));
+    await (update(characters)..where((c) => c.id.equals(characterId))).write(CharactersCompanion(primeAvatarIndex: Value(primeIndex)));
     await bumpSyncVersion();
   }
 

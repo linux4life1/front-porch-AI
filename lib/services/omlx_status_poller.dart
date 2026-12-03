@@ -93,8 +93,7 @@ void applyOmlxStats(dynamic stats, LiveGenProgress progress) {
 
   progress.waitingCount = waiting;
 
-  Map? entryFor(List<Map> list, String? id) =>
-      id == null ? null : list.where((e) => e['request_id']?.toString() == id).firstOrNull;
+  Map? entryFor(List<Map> list, String? id) => id == null ? null : list.where((e) => e['request_id']?.toString() == id).firstOrNull;
 
   Map? prefill = entryFor(prefills, progress.sourceRequestId);
   Map? generating = entryFor(gens, progress.sourceRequestId);
@@ -122,9 +121,6 @@ void applyOmlxStats(dynamic stats, LiveGenProgress progress) {
     if (promptTokens > 0) {
       progress.setPromptProgress(promptTokens, promptTokens);
     }
-    progress.setGenProgress(
-      (generating['generated_tokens'] as num?)?.toInt() ?? 0,
-      (generating['max_tokens'] as num?)?.toInt() ?? 0,
-    );
+    progress.setGenProgress((generating['generated_tokens'] as num?)?.toInt() ?? 0, (generating['max_tokens'] as num?)?.toInt() ?? 0);
   }
 }

@@ -58,11 +58,9 @@ class _MemoryPanelState extends State<MemoryPanel> {
 
   CharacterCard? get _owner => widget.member ?? widget.chatService.activeCharacter;
 
-  bool _enabled(StorageService storage) =>
-      storage.memorySettings.ragEnabled && (!_inGroup || widget.chatService.groupRagEnabled);
+  bool _enabled(StorageService storage) => storage.memorySettings.ragEnabled && (!_inGroup || widget.chatService.groupRagEnabled);
 
-  bool _switchValue(StorageService storage) =>
-      _inGroup ? widget.chatService.groupRagEnabled : storage.memorySettings.ragEnabled;
+  bool _switchValue(StorageService storage) => _inGroup ? widget.chatService.groupRagEnabled : storage.memorySettings.ragEnabled;
 
   bool _switchLocked(StorageService storage) => _inGroup && !storage.memorySettings.ragEnabled;
 
@@ -75,14 +73,10 @@ class _MemoryPanelState extends State<MemoryPanel> {
     if (mounted) setState(() {});
   }
 
-  String _memoryId(CharacterCard card) =>
-      memoryIdFor(card, Provider.of<CharacterRepository>(context, listen: false).characters, inGroup: _inGroup);
+  String _memoryId(CharacterCard card) => memoryIdFor(card, Provider.of<CharacterRepository>(context, listen: false).characters, inGroup: _inGroup);
 
-  String? _libraryDbId(CharacterCard card) => memoryLibraryDbIdFor(
-    card,
-    Provider.of<CharacterRepository>(context, listen: false).characters,
-    inGroup: _inGroup,
-  );
+  String? _libraryDbId(CharacterCard card) =>
+      memoryLibraryDbIdFor(card, Provider.of<CharacterRepository>(context, listen: false).characters, inGroup: _inGroup);
 
   Set<String> _excludedSourceIds() {
     final owner = _owner;
@@ -177,11 +171,7 @@ class _MemoryPanelState extends State<MemoryPanel> {
                           return;
                         }
                         if (!context.mounted) return;
-                        final result = await showDialog<bool>(
-                          context: context,
-                          barrierDismissible: false,
-                          builder: (_) => const RagSetupDialog(),
-                        );
+                        final result = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => const RagSetupDialog());
                         if (result == true) {
                           await prefs.setBool('rag_setup_consented', true);
                           await _setEnabled(storage, true);
@@ -210,11 +200,7 @@ class _MemoryPanelState extends State<MemoryPanel> {
         if (enabled) ...[
           const SizedBox(height: 6),
           RagEngineCard(accent: accent),
-          RagReceiptView(
-            receipt: widget.chatService.lastRagReceipt,
-            onJumpToMessage: widget.onJumpToMessage,
-            accent: accent,
-          ),
+          RagReceiptView(receipt: widget.chatService.lastRagReceipt, onJumpToMessage: widget.onJumpToMessage, accent: accent),
           const SizedBox(height: 6),
           Wrap(
             spacing: 12,
@@ -255,10 +241,7 @@ class _MemoryPanelState extends State<MemoryPanel> {
             ],
           ),
 
-          if (_showSettings) ...[
-            const SizedBox(height: 8),
-            RagSettingsWell(accent: accent, groupChat: _inGroup ? widget.chatService : null),
-          ],
+          if (_showSettings) ...[const SizedBox(height: 8), RagSettingsWell(accent: accent, groupChat: _inGroup ? widget.chatService : null)],
 
           if (_showSources) ...[
             const SizedBox(height: 8),
@@ -272,10 +255,7 @@ class _MemoryPanelState extends State<MemoryPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Include memories from other characters:',
-                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
-                  ),
+                  Text('Include memories from other characters:', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
                   const SizedBox(height: 6),
                   MemorySourcesList(
                     excludedIds: _excludedSourceIds(),
@@ -300,13 +280,7 @@ class _MemoryPanelState extends State<MemoryPanel> {
     );
   }
 
-  Widget _link({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required Color iconColor,
-    required VoidCallback onTap,
-  }) {
+  Widget _link({required IconData icon, required String label, required Color color, required Color iconColor, required VoidCallback onTap}) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(4),

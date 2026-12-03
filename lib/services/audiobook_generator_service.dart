@@ -135,10 +135,7 @@ class AudiobookGeneratorService extends ChangeNotifier {
       }
       final slug = project.title.replaceAll(RegExp(r'[^\w.-]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
       final outputWav = await stitched.rename(
-        p.join(
-          Directory.systemTemp.path,
-          'audiobook_${slug.isEmpty ? 'story' : slug}_${DateTime.now().millisecondsSinceEpoch}.wav',
-        ),
+        p.join(Directory.systemTemp.path, 'audiobook_${slug.isEmpty ? 'story' : slug}_${DateTime.now().millisecondsSinceEpoch}.wav'),
       );
 
       _progress = 1.0;
@@ -163,7 +160,9 @@ class AudiobookGeneratorService extends ChangeNotifier {
     for (final f in parts) {
       try {
         if (f.existsSync()) f.deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

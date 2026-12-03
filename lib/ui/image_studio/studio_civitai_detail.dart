@@ -11,13 +11,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'studio_civitai_card.dart';
 
 class StudioCivitaiDetail extends StatefulWidget {
-  const StudioCivitaiDetail({
-    super.key,
-    required this.row,
-    required this.adult,
-    required this.onDownload,
-    this.installed = false,
-  });
+  const StudioCivitaiDetail({super.key, required this.row, required this.adult, required this.onDownload, this.installed = false});
 
   final CivitaiModelRow row;
   final bool adult;
@@ -43,10 +37,7 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
       final store = await CivitaiCredentialStore.open();
       final token = await store.read('local');
       final response = await http
-          .get(
-            civitaiModelUri(widget.row.id, adult: widget.adult),
-            headers: {if (token != null) 'Authorization': civitaiBearer(token)},
-          )
+          .get(civitaiModelUri(widget.row.id, adult: widget.adult), headers: {if (token != null) 'Authorization': civitaiBearer(token)})
           .timeout(const Duration(seconds: 20));
       if (!mounted || response.statusCode != 200) return;
       final parsed = parseCivitaiModel(response.body, includeAdult: true);
@@ -68,11 +59,7 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
         foregroundColor: AppColors.textPrimary(context),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
+        leading: IconButton(tooltip: 'Back', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back)),
         title: Text(_row.name),
         actions: [TextButton(onPressed: widget.onDownload, child: Text(widget.installed ? 'Installed' : 'Download'))],
       ),
@@ -80,21 +67,13 @@ class _StudioCivitaiDetailState extends State<StudioCivitaiDetail> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           if (hero != null)
-            Image.network(
-              hero,
-              fit: BoxFit.contain,
-              width: double.infinity,
-              errorBuilder: (context, error, stack) => const SizedBox(height: 160),
-            ),
+            Image.network(hero, fit: BoxFit.contain, width: double.infinity, errorBuilder: (context, error, stack) => const SizedBox(height: 160)),
           const SizedBox(height: 12),
           Text(studioDownloadCount(_row.downloads), style: TextStyle(color: AppColors.textSecondary(context))),
-          if (_row.filename != null)
-            Text(_row.filename!, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
+          if (_row.filename != null) Text(_row.filename!, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           const SizedBox(height: 12),
           Text(
-            _row.description.isEmpty
-                ? (_loading ? 'Loading the CivitAI description…' : 'CivitAI did not send a description.')
-                : _row.description,
+            _row.description.isEmpty ? (_loading ? 'Loading the CivitAI description…' : 'CivitAI did not send a description.') : _row.description,
             style: TextStyle(color: AppColors.textPrimary(context), height: 1.4),
           ),
           if (images.length > 1) ...[

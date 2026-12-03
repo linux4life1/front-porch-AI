@@ -23,11 +23,7 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-Future<int?> showVariantPickerDialog(
-  BuildContext context, {
-  required String title,
-  required List<VariantOption> variants,
-}) {
+Future<int?> showVariantPickerDialog(BuildContext context, {required String title, required List<VariantOption> variants}) {
   final size = MediaQuery.sizeOf(context);
   final width = (size.width - 40).clamp(320.0, 680.0);
   final height = (size.height * 0.72).clamp(280.0, 620.0);
@@ -110,10 +106,7 @@ class _VariantPickerBodyState extends State<_VariantPickerBody> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Text(
-              greet ? 'Greet #' : 'Swipe #',
-              style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context)),
-            ),
+            Text(greet ? 'Greet #' : 'Swipe #', style: TextStyle(fontSize: 13, color: AppColors.textSecondary(context))),
             const SizedBox(width: 8),
             SizedBox(
               width: 64,
@@ -180,16 +173,10 @@ class _VariantCard extends StatelessWidget {
     final preview = variant.text.isEmpty ? (variant.snippet.isEmpty ? '(empty)' : variant.snippet) : variant.text;
     return Material(
       key: Key('variant-card-${variant.index}'),
-      color: variant.isCurrent
-          ? accent.withValues(alpha: 0.16)
-          : AppColors.surfaceContainerOf(context).withValues(alpha: 0.65),
+      color: variant.isCurrent ? accent.withValues(alpha: 0.16) : AppColors.surfaceContainerOf(context).withValues(alpha: 0.65),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: variant.isCurrent
-              ? accent.withValues(alpha: 0.75)
-              : AppColors.borderOf(context).withValues(alpha: 0.7),
-        ),
+        side: BorderSide(color: variant.isCurrent ? accent.withValues(alpha: 0.75) : AppColors.borderOf(context).withValues(alpha: 0.7)),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
@@ -212,11 +199,7 @@ class _VariantCard extends StatelessWidget {
                       decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(10)),
                       child: Text(
                         'Current',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onAccentOf(context),
-                        ),
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.onAccentOf(context)),
                       ),
                     ),
                   ],

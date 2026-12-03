@@ -30,11 +30,7 @@ class StaticRoutes {
   @visibleForTesting
   factory StaticRoutes.at(String? webAppDir) {
     final assets = webAppDir == null ? null : p.dirname(webAppDir);
-    return StaticRoutes._(
-      webAppDir,
-      assets == null ? null : p.join(assets, 'backgrounds'),
-      assets == null ? null : p.join(assets, 'audio', 'scene'),
-    );
+    return StaticRoutes._(webAppDir, assets == null ? null : p.join(assets, 'backgrounds'), assets == null ? null : p.join(assets, 'audio', 'scene'));
   }
 
   final String? _baseDir;
@@ -68,9 +64,7 @@ class StaticRoutes {
 
     if (rel.startsWith('audio/scene/')) {
       final name = _decoded(rel.substring('audio/scene/'.length));
-      final file = name != null && _soundName.hasMatch(name) && name.toLowerCase().endsWith('.mp3')
-          ? _inside(_sceneAudioDir, name)
-          : null;
+      final file = name != null && _soundName.hasMatch(name) && name.toLowerCase().endsWith('.mp3') ? _inside(_sceneAudioDir, name) : null;
       if (file != null) return _serveMedia(file, rel, request.headers);
       return shelf.Response.notFound('scene sound not found');
     }
@@ -146,27 +140,15 @@ class StaticRoutes {
     if (start >= len || start > end) {
       return shelf.Response(416, headers: {...headers, 'Content-Range': 'bytes */$len'});
     }
-    return shelf.Response(
-      206,
-      body: bytes.sublist(start, end + 1),
-      headers: {...headers, 'Content-Range': 'bytes $start-$end/$len'},
-    );
+    return shelf.Response(206, body: bytes.sublist(start, end + 1), headers: {...headers, 'Content-Range': 'bytes $start-$end/$len'});
   }
 
   shelf.Response _serveFile(File file, String relPath) {
     final name = p.basename(relPath).toLowerCase();
-    final isImmutable =
-        (relPath.startsWith('assets/') || relPath.startsWith('backgrounds/')) &&
-        name != 'index.html' &&
-        !name.endsWith('.webmanifest');
+    final isImmutable = (relPath.startsWith('assets/') || relPath.startsWith('backgrounds/')) && name != 'index.html' && !name.endsWith('.webmanifest');
     final isServiceWorker = name == 'sw.js' || name == 'service-worker.js';
-    final cache = (isImmutable && !isServiceWorker)
-        ? 'public, max-age=31536000, immutable'
-        : 'no-cache, no-store, must-revalidate';
-    return shelf.Response.ok(
-      file.readAsBytesSync(),
-      headers: {'Content-Type': _contentType(name), 'Cache-Control': cache},
-    );
+    final cache = (isImmutable && !isServiceWorker) ? 'public, max-age=31536000, immutable' : 'no-cache, no-store, must-revalidate';
+    return shelf.Response.ok(file.readAsBytesSync(), headers: {'Content-Type': _contentType(name), 'Cache-Control': cache});
   }
 
   static String _contentType(String name) {

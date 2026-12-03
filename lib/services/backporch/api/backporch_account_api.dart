@@ -39,22 +39,13 @@ class BackporchAccountApi {
   }
 
   Future<AuthResult> login({required String email, required String password, String? installId, String? totp}) async {
-    final json = await _t.post('/auth/login', {
-      'email': email,
-      'password': password,
-      'installId': ?installId,
-      'totp': ?totp,
-    });
+    final json = await _t.post('/auth/login', {'email': email, 'password': password, 'installId': ?installId, 'totp': ?totp});
     return parseAuthResult(json);
   }
 
   Future<({String secret, String otpauthUrl, String qrDataUrl})> twoFactorSetup(String accessToken) async {
     final json = await _t.post('/2fa/setup', const {}, token: accessToken);
-    return (
-      secret: (json['secret'] ?? '').toString(),
-      otpauthUrl: (json['otpauthUrl'] ?? '').toString(),
-      qrDataUrl: (json['qrDataUrl'] ?? '').toString(),
-    );
+    return (secret: (json['secret'] ?? '').toString(), otpauthUrl: (json['otpauthUrl'] ?? '').toString(), qrDataUrl: (json['qrDataUrl'] ?? '').toString());
   }
 
   Future<void> twoFactorEnable(String accessToken, String totp) async {
@@ -80,20 +71,12 @@ class BackporchAccountApi {
     return parseMeResult(json);
   }
 
-  Future<({BackporchUser user, String policyVersion})> updateProfile(
-    String accessToken, {
-    required String bio,
-    required List<String> links,
-  }) async {
+  Future<({BackporchUser user, String policyVersion})> updateProfile(String accessToken, {required String bio, required List<String> links}) async {
     final json = await _t.post('/me/profile', {'bio': bio, 'links': links}, token: accessToken);
     return parseMeResult(json);
   }
 
-  Future<({BackporchUser user, String policyVersion})> uploadAvatar({
-    required String accessToken,
-    required Uint8List bytes,
-    required String filename,
-  }) async {
+  Future<({BackporchUser user, String policyVersion})> uploadAvatar({required String accessToken, required Uint8List bytes, required String filename}) async {
     final req = http.MultipartRequest('POST', Uri.parse('${_t.baseUrl}/me/avatar'))
       ..headers['Authorization'] = 'Bearer $accessToken'
       ..files.add(http.MultipartFile.fromBytes('avatar', bytes, filename: filename));
@@ -105,17 +88,8 @@ class BackporchAccountApi {
     return parseMeResult(await _t.delete('/me/avatar', accessToken));
   }
 
-  Future<({BackporchUser user, String policyVersion})> changeEmail(
-    String accessToken, {
-    required String newEmail,
-    String? password,
-    String? totp,
-  }) async {
-    final json = await _t.post('/auth/change-email', {
-      'newEmail': newEmail,
-      'password': ?password,
-      'totp': ?totp,
-    }, token: accessToken);
+  Future<({BackporchUser user, String policyVersion})> changeEmail(String accessToken, {required String newEmail, String? password, String? totp}) async {
+    final json = await _t.post('/auth/change-email', {'newEmail': newEmail, 'password': ?password, 'totp': ?totp}, token: accessToken);
     return parseMeResult(json);
   }
 
@@ -148,6 +122,8 @@ class BackporchAccountApi {
     if (refreshToken != null) body['refreshToken'] = refreshToken;
     try {
       await _t.post('/auth/logout', body);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 }

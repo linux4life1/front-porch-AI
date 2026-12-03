@@ -41,25 +41,13 @@ RegExp? tryParseRegexKey(String key) {
 
 RegExp? _compile(String pattern, String flags) {
   try {
-    return RegExp(
-      pattern,
-      caseSensitive: !flags.contains('i'),
-      multiLine: flags.contains('m'),
-      dotAll: flags.contains('s'),
-      unicode: flags.contains('u'),
-    );
+    return RegExp(pattern, caseSensitive: !flags.contains('i'), multiLine: flags.contains('m'), dotAll: flags.contains('s'), unicode: flags.contains('u'));
   } catch (_) {
     return null;
   }
 }
 
-bool keyMatchesText(
-  String key,
-  String text, {
-  bool caseSensitive = false,
-  bool? matchWholeWords,
-  bool forceRegex = false,
-}) {
+bool keyMatchesText(String key, String text, {bool caseSensitive = false, bool? matchWholeWords, bool forceRegex = false}) {
   if (key.isEmpty) return false;
 
   final slashRegex = tryParseRegexKey(key);

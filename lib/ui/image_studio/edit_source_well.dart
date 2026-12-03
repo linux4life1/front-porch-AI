@@ -28,13 +28,7 @@ class EditSourceWell extends StatelessWidget {
   final VoidCallback onPick;
   final VoidCallback onClear;
 
-  const EditSourceWell({
-    super.key,
-    required this.bytes,
-    required this.busy,
-    required this.onPick,
-    required this.onClear,
-  });
+  const EditSourceWell({super.key, required this.bytes, required this.busy, required this.onPick, required this.onClear});
 
   @override
   Widget build(BuildContext context) {
@@ -49,10 +43,7 @@ class EditSourceWell extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerOf(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: has ? AppColors.formAccentOf(context) : AppColors.borderOf(context),
-            width: has ? 1.5 : 1,
-          ),
+          border: Border.all(color: has ? AppColors.formAccentOf(context) : AppColors.borderOf(context), width: has ? 1.5 : 1),
         ),
         clipBehavior: Clip.antiAlias,
         child: has
@@ -66,10 +57,7 @@ class EditSourceWell extends StatelessWidget {
                       onTap: busy ? null : onClear,
                       child: Container(
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: AppColors.backgroundOf(context).withValues(alpha: 0.8),
-                          shape: BoxShape.circle,
-                        ),
+                        decoration: BoxDecoration(color: AppColors.backgroundOf(context).withValues(alpha: 0.8), shape: BoxShape.circle),
                         child: Icon(Icons.close, size: 16, color: AppColors.iconSecondary(context)),
                       ),
                     ),

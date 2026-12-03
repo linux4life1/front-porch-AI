@@ -24,14 +24,11 @@ class StoopReportControl extends StatelessWidget {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Confirm your email to report. Check your inbox, or resend from Account.')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Confirm your email to report. Check your inbox, or resend from Account.')));
           },
-          style: TextButton.styleFrom(
-            foregroundColor: ember,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          ),
+          style: TextButton.styleFrom(foregroundColor: ember, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8)),
           child: const Text('Confirm email to report'),
         ),
       );
@@ -148,11 +145,7 @@ class _StoopReportDialogState extends State<StoopReportDialog> {
           style: TextButton.styleFrom(foregroundColor: stoopMute(context)),
           child: const Text('Cancel'),
         ),
-        StoopAmberButton(
-          label: 'Submit report',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          onPressed: _submit,
-        ),
+        StoopAmberButton(label: 'Submit report', padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), onPressed: _submit),
       ],
     );
   }

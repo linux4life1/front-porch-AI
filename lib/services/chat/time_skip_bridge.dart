@@ -35,12 +35,7 @@ String skipMomentWords(DateTime d) =>
 final _lastComma = RegExp(r', (?=[^,]*$)');
 
 class TimeSkipBridgeContext {
-  const TimeSkipBridgeContext({
-    this.castNotes = const [],
-    this.place = '',
-    this.recap = '',
-    this.openThreads = const [],
-  });
+  const TimeSkipBridgeContext({this.castNotes = const [], this.place = '', this.recap = '', this.openThreads = const []});
 
   final List<String> castNotes;
   final String place;

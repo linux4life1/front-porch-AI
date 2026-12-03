@@ -28,13 +28,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'porch_accordion.dart';
 
 class GroupDynamicsSection extends StatelessWidget {
-  const GroupDynamicsSection({
-    super.key,
-    required this.chat,
-    required this.member,
-    required this.initiallyExpanded,
-    this.onExpansionChanged,
-  });
+  const GroupDynamicsSection({super.key, required this.chat, required this.member, required this.initiallyExpanded, this.onExpansionChanged});
 
   final ChatService chat;
   final CharacterCard member;
@@ -71,10 +65,7 @@ class GroupDynamicsSection extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  "How ${member.name} feels about the others. Read-only.",
-                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-                ),
+                Text("How ${member.name} feels about the others. Read-only.", style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
                 const SizedBox(height: 8),
                 for (final f in dynamics.feelings)
                   Padding(

@@ -99,11 +99,7 @@ class _StoopVerifyBannerState extends State<StoopVerifyBanner> {
                               'We sent a link to ${user.email}. Browsing and downloading '
                               'work without it — confirming unlocks sharing, reporting, '
                               'and a profile photo.',
-                              style: TextStyle(
-                                color: stoopCream(context).withValues(alpha: 0.85),
-                                fontSize: 12.5,
-                                height: 1.4,
-                              ),
+                              style: TextStyle(color: stoopCream(context).withValues(alpha: 0.85), fontSize: 12.5, height: 1.4),
                             ),
                           ],
                         ),

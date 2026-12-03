@@ -70,11 +70,7 @@ class HfQuant {
       splits.putIfAbsent(key, () => []).add(f);
       expected[key] = int.parse(m.group(2)!);
     }
-    final quants = [
-      ...singles,
-      for (final e in splits.entries)
-        HfQuant._(List.of(e.value)..sort((a, b) => a.filename.compareTo(b.filename)), expected[e.key]),
-    ];
+    final quants = [...singles, for (final e in splits.entries) HfQuant._(List.of(e.value)..sort((a, b) => a.filename.compareTo(b.filename)), expected[e.key])];
     return quants..sort((a, b) => a.sizeBytes.compareTo(b.sizeBytes));
   }
 

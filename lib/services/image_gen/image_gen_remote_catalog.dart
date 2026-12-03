@@ -47,9 +47,7 @@ String? nanoProImageModelsUrl(String apiUrl) {
 Future<String?> _readCatalogBody(String url, String apiKey) async {
   final client = http.Client();
   try {
-    final response = await client
-        .get(Uri.parse(url), headers: {'Authorization': 'Bearer $apiKey'})
-        .timeout(const Duration(seconds: 15));
+    final response = await client.get(Uri.parse(url), headers: {'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) return null;
     return response.body;
   } finally {
@@ -74,9 +72,7 @@ Future<List<ImageModelInfo>> fetchOpenRouterImageModels(String apiUrl, String ap
 
   try {
     final uri = Uri.parse('$apiUrl/models?output_modalities=image');
-    final response = await client
-        .get(uri, headers: {'Authorization': 'Bearer $apiKey'})
-        .timeout(const Duration(seconds: 15));
+    final response = await client.get(uri, headers: {'Authorization': 'Bearer $apiKey'}).timeout(const Duration(seconds: 15));
 
     if (response.statusCode == 200) {
       final body = jsonDecode(response.body);
@@ -103,15 +99,7 @@ Future<List<ImageModelInfo>> fetchOpenRouterImageModels(String apiUrl, String ap
           }
         }
 
-        apiModels.add(
-          ImageModelInfo(
-            id: id,
-            name: name,
-            isPaid: isPaid,
-            pricingInfo: pricingInfo,
-            canEdit: inputs.contains('image'),
-          ),
-        );
+        apiModels.add(ImageModelInfo(id: id, name: name, isPaid: isPaid, pricingInfo: pricingInfo, canEdit: inputs.contains('image')));
       }
 
       debugPrint('ImageGen: Fetched ${apiModels.length} image models from OpenRouter');

@@ -25,13 +25,7 @@ const List<String> kWorkCrumbTemplates = [
   'I left {job} still turning over this: {brief}.',
 ];
 
-bool clockedOutOfShift({
-  required String occupation,
-  required String hours,
-  List<int>? workDays,
-  required DateTime before,
-  required DateTime after,
-}) {
+bool clockedOutOfShift({required String occupation, required String hours, List<int>? workDays, required DateTime before, required DateTime after}) {
   if (occupation.trim().isEmpty || hours.trim().isEmpty) return false;
   final elapsed = after.difference(before).inMinutes;
   if (elapsed <= 0) return false;
@@ -63,12 +57,8 @@ int? minutesLeftOnShift(int clockMinutes, String hours) {
 
 bool shouldMintWorkCrumb(int seed) => seed % kWorkCrumbEvery == 0;
 
-int workCrumbSeed({
-  required String sessionId,
-  required String characterId,
-  required int storyDay,
-  required int shiftEndMinutes,
-}) => Object.hash(sessionId, characterId, storyDay, shiftEndMinutes);
+int workCrumbSeed({required String sessionId, required String characterId, required int storyDay, required int shiftEndMinutes}) =>
+    Object.hash(sessionId, characterId, storyDay, shiftEndMinutes);
 
 int shiftEndMinutesOf(String hours) {
   final range = parseWorkHoursRange(hours);

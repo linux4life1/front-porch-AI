@@ -62,7 +62,9 @@ class TailscaleProvider {
         if (r.exitCode == 0) {
           _exe = _cachedExe = 'tailscale';
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (!isInstalled) return TailscaleStatus.unavailable;
     try {
@@ -82,12 +84,7 @@ class TailscaleProvider {
       return const TailscaleServeResult(TailscaleServeOutcome.notReady);
     }
     try {
-      final result = await Process.run(_exe, [
-        'serve',
-        '--bg',
-        '--https=443',
-        'http://127.0.0.1:$port',
-      ]).timeout(const Duration(seconds: 10));
+      final result = await Process.run(_exe, ['serve', '--bg', '--https=443', 'http://127.0.0.1:$port']).timeout(const Duration(seconds: 10));
       if (result.exitCode != 0) {
         final outcome = classifyServeFailure('${result.stderr}${result.stdout}');
         if (outcome == TailscaleServeOutcome.failed) {
@@ -106,16 +103,14 @@ class TailscaleProvider {
     if (!isInstalled) return;
     try {
       await Process.run(_exe, ['serve', '--https=443', 'off']).timeout(const Duration(seconds: 5));
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   static TailscaleServeOutcome classifyServeFailure(String output) {
     final err = output.toLowerCase();
-    if (err.contains('https') &&
-        (err.contains('enable') ||
-            err.contains('disabled') ||
-            err.contains('not available') ||
-            err.contains('feature'))) {
+    if (err.contains('https') && (err.contains('enable') || err.contains('disabled') || err.contains('not available') || err.contains('feature'))) {
       return TailscaleServeOutcome.httpsDisabled;
     }
     return TailscaleServeOutcome.failed;

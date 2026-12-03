@@ -31,12 +31,7 @@ class GenerationSamplerSliders extends StatelessWidget {
     final col1 = <Widget>[
       Text(
         'CREATIVITY & PROBABILITY',
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.1,
-          color: AppColors.formAccentOf(context),
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: AppColors.formAccentOf(context)),
       ),
       const SizedBox(height: 8),
       StudioSliderCard(
@@ -117,11 +112,7 @@ class GenerationSamplerSliders extends StatelessWidget {
                     style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13),
                   ),
                   const Spacer(),
-                  Switch(
-                    value: g.dynamicTempEnabled,
-                    onChanged: (val) => g.setDynamicTempEnabled(val),
-                    activeTrackColor: accent,
-                  ),
+                  Switch(value: g.dynamicTempEnabled, onChanged: (val) => g.setDynamicTempEnabled(val), activeTrackColor: accent),
                 ],
               ),
               if (g.dynamicTempEnabled) ...[
@@ -162,8 +153,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           decimalPlaces: 2,
           reset: r((v) => v.dryMultiplier),
           onChanged: (val) => g.setDryMultiplier(val),
-          tooltip:
-              'Don\'t Repeat Yourself: catches repeated n-gram phrases. 0.80 is recommended when active; >1.20 over-penalizes.',
+          tooltip: 'Don\'t Repeat Yourself: catches repeated n-gram phrases. 0.80 is recommended when active; >1.20 over-penalizes.',
         ),
       );
     }
@@ -182,8 +172,7 @@ class GenerationSamplerSliders extends StatelessWidget {
           decimalPlaces: 2,
           reset: r((v) => v.repeatPenalty),
           onChanged: (val) => g.setRepeatPenalty(val),
-          tooltip:
-              'Token-level penalty. 1.10 is gentle; values above 1.20 cause severe syntax breakdown and synonym hunting.',
+          tooltip: 'Token-level penalty. 1.10 is gentle; values above 1.20 cause severe syntax breakdown and synonym hunting.',
         ),
       );
     }
@@ -246,12 +235,7 @@ class GenerationSamplerSliders extends StatelessWidget {
       if (col2Widgets.isNotEmpty) ...[
         Text(
           'FLOW & ANTI-REPETITION',
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.1,
-            color: AppColors.formAccentOf(context),
-          ),
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1.1, color: AppColors.formAccentOf(context)),
         ),
         const SizedBox(height: 8),
         ...col2Widgets,

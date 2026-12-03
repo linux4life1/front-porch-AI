@@ -29,7 +29,9 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         await customStatement('ALTER TABLE worlds ADD COLUMN $def');
         debugPrint('[DB] v40: added worlds.$col');
         if (col == 'inject_description') columnsAddedNow = true;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     await customStatement('''
@@ -75,10 +77,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
         final wId = row.data['id'] as String?;
         final cName = row.data['linked_character_name'] as String?;
         if (wId == null || cName == null) continue;
-        final chars = await customSelect(
-          'SELECT id FROM characters WHERE name = ? AND deleted_at IS NULL LIMIT 1',
-          variables: [Variable(cName)],
-        ).get();
+        final chars = await customSelect('SELECT id FROM characters WHERE name = ? AND deleted_at IS NULL LIMIT 1', variables: [Variable(cName)]).get();
         if (chars.isEmpty) continue;
         final cId = chars.first.data['id'] as String?;
         if (cId == null) continue;
@@ -149,10 +148,7 @@ extension _AppDatabaseDataMigrations on AppDatabase {
           groupsRewritten++;
         }
 
-        final sessions = await customSelect(
-          'SELECT id FROM sessions WHERE group_id = ? AND deleted_at IS NULL',
-          variables: [Variable(gId)],
-        ).get();
+        final sessions = await customSelect('SELECT id FROM sessions WHERE group_id = ? AND deleted_at IS NULL', variables: [Variable(gId)]).get();
         for (final s in sessions) {
           final sid = s.data['id']?.toString();
           if (sid == null) continue;

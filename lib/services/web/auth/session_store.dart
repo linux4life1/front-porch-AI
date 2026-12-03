@@ -26,14 +26,7 @@ import 'package:uuid/uuid.dart';
 import 'package:front_porch_ai/database/database.dart';
 
 class WebSessionInfo {
-  WebSessionInfo({
-    required this.id,
-    required this.createdAt,
-    required this.lastSeenAt,
-    required this.expiresAt,
-    this.userAgent,
-    this.ip,
-  });
+  WebSessionInfo({required this.id, required this.createdAt, required this.lastSeenAt, required this.expiresAt, this.userAgent, this.ip});
 
   final String id;
   final int createdAt;
@@ -42,14 +35,7 @@ class WebSessionInfo {
   final String? userAgent;
   final String? ip;
 
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'createdAt': createdAt,
-    'lastSeenAt': lastSeenAt,
-    'expiresAt': expiresAt,
-    'userAgent': userAgent,
-    'ip': ip,
-  };
+  Map<String, Object?> toJson() => {'id': id, 'createdAt': createdAt, 'lastSeenAt': lastSeenAt, 'expiresAt': expiresAt, 'userAgent': userAgent, 'ip': ip};
 }
 
 class SessionStore {
@@ -87,10 +73,7 @@ class SessionStore {
     final hash = _hashToken(rawToken);
     final now = _nowMs();
     final rows = await _db
-        .customSelect(
-          'SELECT user_id, expires_at, revoked FROM web_auth_sessions WHERE token_hash = ? LIMIT 1',
-          variables: [Variable<String>(hash)],
-        )
+        .customSelect('SELECT user_id, expires_at, revoked FROM web_auth_sessions WHERE token_hash = ? LIMIT 1', variables: [Variable<String>(hash)])
         .get();
     if (rows.isEmpty) return null;
     final row = rows.first.data;

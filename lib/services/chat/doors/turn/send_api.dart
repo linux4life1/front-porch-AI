@@ -59,8 +59,7 @@ extension ChatServiceTurnFlow on ChatService {
 
   bool get isAwaitingChanceTime => sendSpine.chanceReveal.isAwaitingChanceTime;
 
-  bool requestManualChanceTime({String? memberId}) =>
-      sendSpine.chanceReveal.requestManualChanceTime(memberId: memberId);
+  bool requestManualChanceTime({String? memberId}) => sendSpine.chanceReveal.requestManualChanceTime(memberId: memberId);
 
   String get chanceTimeSpeakerName => sendSpine.chanceReveal.chanceTimeSpeakerName;
 

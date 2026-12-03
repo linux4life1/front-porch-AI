@@ -117,13 +117,7 @@ class PocketsLedger {
 
   bool pocketsWriteAllowed(String characterId) => !pocketsFeatureEnabled || pocketsEnabledFor(characterId);
 
-  Future<void> addPocketItem(
-    String characterId, {
-    required PocketSection section,
-    required String name,
-    bool gift = false,
-    bool correction = false,
-  }) async {
+  Future<void> addPocketItem(String characterId, {required PocketSection section, required String name, bool gift = false, bool correction = false}) async {
     if (!pocketsEnabledFor(characterId)) return;
     final item = PocketItem.parseDisplay(name);
     if (item.isEmpty || isEmptyWardrobeRef(item.name)) return;

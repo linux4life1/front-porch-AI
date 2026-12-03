@@ -31,13 +31,7 @@ Uint8List? _cropSquareJpg(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) return null;
   final side = decoded.width < decoded.height ? decoded.width : decoded.height;
-  final square = img.copyCrop(
-    decoded,
-    x: (decoded.width - side) ~/ 2,
-    y: (decoded.height - side) ~/ 2,
-    width: side,
-    height: side,
-  );
+  final square = img.copyCrop(decoded, x: (decoded.width - side) ~/ 2, y: (decoded.height - side) ~/ 2, width: side, height: side);
   final sized = side > 512 ? img.copyResize(square, width: 512) : square;
   return Uint8List.fromList(img.encodeJpg(sized, quality: 90));
 }
@@ -62,10 +56,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
     final u = context.read<AuthState>().user;
     _name = TextEditingController(text: u?.displayName ?? '');
     _bio = TextEditingController(text: u?.bio ?? '');
-    _links = List.generate(
-      4,
-      (i) => TextEditingController(text: (u?.profileLinks.length ?? 0) > i ? u!.profileLinks[i] : ''),
-    );
+    _links = List.generate(4, (i) => TextEditingController(text: (u?.profileLinks.length ?? 0) > i ? u!.profileLinks[i] : ''));
   }
 
   @override
@@ -208,10 +199,7 @@ class _EditProfileCardState extends State<_EditProfileCard> {
             children: [
               Text('Edit your profile', style: stoopDisplay(context, size: 19)),
               const SizedBox(height: 2),
-              Text(
-                'This is what visitors see on your public porch page.',
-                style: TextStyle(color: stoopMute(context), fontSize: 13),
-              ),
+              Text('This is what visitors see on your public porch page.', style: TextStyle(color: stoopMute(context), fontSize: 13)),
               const SizedBox(height: 16),
               _label('Profile photo'),
               Row(
@@ -285,19 +273,12 @@ class _EditProfileCardState extends State<_EditProfileCard> {
                 ),
                 if (i < _links.length - 1) const SizedBox(height: 8),
               ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
-              ],
+              if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
               const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  OutlinedButton(
-                    onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-                    style: _ghost(context),
-                    child: const Text('Cancel'),
-                  ),
+                  OutlinedButton(onPressed: _busy ? null : () => Navigator.of(context).pop(false), style: _ghost(context), child: const Text('Cancel')),
                   const SizedBox(width: 10),
                   StoopAmberButton(
                     label: 'Save profile',

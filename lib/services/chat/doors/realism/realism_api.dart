@@ -43,8 +43,7 @@ extension ChatServiceRealismLore on ChatService {
 
   Set<LorebookEntry> previewLoreTriggers(String draft) => realism.lore.scanner.previewTriggers(draft);
 
-  Set<LorebookEntry> currentlyActiveLoreEntries() =>
-      realism.lore.injector.activeEntries(sessionSeed: currentSessionId ?? '').toSet();
+  Set<LorebookEntry> currentlyActiveLoreEntries() => realism.lore.injector.activeEntries(sessionSeed: currentSessionId ?? '').toSet();
 }
 
 extension ChatServiceRealismPlaces on ChatService {
@@ -71,11 +70,9 @@ extension ChatServiceRealismPlaces on ChatService {
 
   ProposedPlace? get pendingPlaceMint => realism.places.sceneMoves.mints.pending;
 
-  void flagSuggestedPlaceMint(String name, String descriptor) =>
-      realism.places.flagSuggestedPlaceMint(name, descriptor);
+  void flagSuggestedPlaceMint(String name, String descriptor) => realism.places.flagSuggestedPlaceMint(name, descriptor);
 
-  Future<PlaceMintResult> acceptMintedPlace({required bool alsoMove}) =>
-      realism.places.acceptMintedPlace(alsoMove: alsoMove);
+  Future<PlaceMintResult> acceptMintedPlace({required bool alsoMove}) => realism.places.acceptMintedPlace(alsoMove: alsoMove);
 
   void ignoreMintedPlace() => realism.places.ignoreMintedPlace();
 
@@ -97,8 +94,7 @@ extension ChatServiceRealismTools on ChatService {
 }
 
 extension ChatServiceRealismSeeds on ChatService {
-  Map<String, dynamic> getBaselineSeedForGroupCharacter(CharacterCard character) =>
-      realism.restores.baselineSeedFor(character);
+  Map<String, dynamic> getBaselineSeedForGroupCharacter(CharacterCard character) => realism.restores.baselineSeedFor(character);
 }
 
 extension ChatServiceRealismLiving on ChatService {
@@ -144,14 +140,7 @@ extension ChatServiceRealismDoors on ChatService {
   Map<String, int> debugGroupNeeds(String charId) => realism.groups.needsOf(charId);
 
   @visibleForTesting
-  void debugSeedGroupSpeakerState(
-    String charId, {
-    Map<String, int>? needs,
-    int? longTermTier,
-    String? emotion,
-    int? arousal,
-    Refractory? refractory,
-  }) {
+  void debugSeedGroupSpeakerState(String charId, {Map<String, int>? needs, int? longTermTier, String? emotion, int? arousal, Refractory? refractory}) {
     final groups = realism.groups;
     if (needs != null) groups.setNeeds(charId, needs);
     if (longTermTier != null) {
@@ -166,24 +155,11 @@ extension ChatServiceRealismDoors on ChatService {
 }
 
 extension ChatServiceMemoryDoors on ChatService {
-  bool pocketsEnabledFor(String characterId) =>
-      pocketsFeatureEnabled && realism.pocketsLedger.pocketsEnabledFor(characterId);
+  bool pocketsEnabledFor(String characterId) => pocketsFeatureEnabled && realism.pocketsLedger.pocketsEnabledFor(characterId);
 
-  Future<void> addPocketItem(
-    String characterId, {
-    required PocketSection section,
-    required String name,
-    bool gift = false,
-    bool correction = false,
-  }) async {
+  Future<void> addPocketItem(String characterId, {required PocketSection section, required String name, bool gift = false, bool correction = false}) async {
     if (!pocketsEnabledFor(characterId)) return;
-    return realism.pocketsLedger.addPocketItem(
-      characterId,
-      section: section,
-      name: name,
-      gift: gift,
-      correction: correction,
-    );
+    return realism.pocketsLedger.addPocketItem(characterId, section: section, name: name, gift: gift, correction: correction);
   }
 
   Future<void> removePocketItem(String characterId, {required PocketSection section, required int index}) async {
@@ -224,18 +200,15 @@ extension ChatServiceMemoryDoors on ChatService {
   Future<void> editGrowthRing(GrowthRingData ring, {required String text, String? category}) =>
       realism.growthDesk.editGrowthRing(ring, text: text, category: category);
 
-  Future<void> setGrowthRingPinned(String ringId, bool pinned) =>
-      realism.growthDesk.setGrowthRingPinned(ringId, pinned);
+  Future<void> setGrowthRingPinned(String ringId, bool pinned) => realism.growthDesk.setGrowthRingPinned(ringId, pinned);
 
   Future<void> retireGrowthRing(String ringId) => realism.growthDesk.retireGrowthRing(ringId);
 
   Future<void> unretireGrowthRing(GrowthRingData ring) => realism.growthDesk.unretireGrowthRing(ring);
 
-  Future<void> deleteGrowthRing(String ringId, {required String caller}) =>
-      realism.growthDesk.deleteGrowthRing(ringId, caller: caller);
+  Future<void> deleteGrowthRing(String ringId, {required String caller}) => realism.growthDesk.deleteGrowthRing(ringId, caller: caller);
 
-  Future<void> resetGrowthFor(String ownerId, {required String caller}) =>
-      realism.growthDesk.resetGrowthFor(ownerId, caller: caller);
+  Future<void> resetGrowthFor(String ownerId, {required String caller}) => realism.growthDesk.resetGrowthFor(ownerId, caller: caller);
 
   Future<void> forceGrowthPass() => realism.growthDesk.forceGrowthPass();
 }
@@ -248,10 +221,9 @@ extension ChatServiceRealismReads on ChatService {
 
   String? get currentExpressionLabel => realism.expression.currentExpressionLabel;
 
-  void setExpressionClassifierService(ExpressionClassifierService service) =>
-      realism.expression.setExpressionClassifierService(service);
-  AvatarImage? resolveExpressionAvatar(CharacterCard character, {bool rerollIfSame = false}) => realism.expression
-      .resolveExpressionAvatarFor(character, labelOf: () => expressionLabelFor(character), rerollIfSame: rerollIfSame);
+  void setExpressionClassifierService(ExpressionClassifierService service) => realism.expression.setExpressionClassifierService(service);
+  AvatarImage? resolveExpressionAvatar(CharacterCard character, {bool rerollIfSame = false}) =>
+      realism.expression.resolveExpressionAvatarFor(character, labelOf: () => expressionLabelFor(character), rerollIfSame: rerollIfSame);
 
   bool get isCancellingRealismEval => realism.evalStatus.cancelling;
 
@@ -265,11 +237,7 @@ extension ChatServiceRealismReads on ChatService {
 
   @visibleForTesting
   void debugArmPorchNightForTest({required String diaryCharacterId, required String injectionText}) {
-    realism.porchImport.ackState.arm(
-      diaryCharacterId: diaryCharacterId,
-      injectionText: injectionText,
-      journalCardIds: const [],
-    );
+    realism.porchImport.ackState.arm(diaryCharacterId: diaryCharacterId, injectionText: injectionText, journalCardIds: const []);
   }
 }
 

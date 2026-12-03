@@ -228,12 +228,7 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
             'reads this thread — you can write to them right here.',
       );
     }
-    return ListView.builder(
-      controller: _scroll,
-      padding: const EdgeInsets.all(16),
-      itemCount: chat.length,
-      itemBuilder: (_, i) => _bubble(chat[i]),
-    );
+    return ListView.builder(controller: _scroll, padding: const EdgeInsets.all(16), itemCount: chat.length, itemBuilder: (_, i) => _bubble(chat[i]));
   }
 
   Widget _bubble(StoopMessage m) {
@@ -260,12 +255,7 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   'MODERATOR',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                    color: stoopFaint(context),
-                  ),
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: stoopFaint(context)),
                 ),
               ),
             if (m.character != null)
@@ -322,16 +312,9 @@ class _StoopInboxPageState extends State<StoopInboxPage> with SingleTickerProvid
           const SizedBox(width: 8),
           IconButton.filled(
             onPressed: _sending ? null : _send,
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.stoopAmber,
-              foregroundColor: AppColors.stoopAmberInk,
-            ),
+            style: IconButton.styleFrom(backgroundColor: AppColors.stoopAmber, foregroundColor: AppColors.stoopAmberInk),
             icon: _sending
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk),
-                  )
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk))
                 : const Icon(Icons.send_rounded),
           ),
         ],
@@ -349,8 +332,7 @@ class _TypingDots extends StatefulWidget {
 }
 
 class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
-    ..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
 
   @override
   void dispose() {

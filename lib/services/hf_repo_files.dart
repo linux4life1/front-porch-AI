@@ -51,8 +51,7 @@ class HfRepoFiles {
       final data = jsonDecode(response.body) as List<dynamic>;
       return HfFilesResult([
         for (final f in data.cast<Map<String, dynamic>>())
-          if (f['type'] != 'directory' && (f['path'] as String? ?? '').toLowerCase().endsWith('.gguf'))
-            HFModelFile.fromApiMap(f, repoId, baseUrl: baseUrl),
+          if (f['type'] != 'directory' && (f['path'] as String? ?? '').toLowerCase().endsWith('.gguf')) HFModelFile.fromApiMap(f, repoId, baseUrl: baseUrl),
       ]);
     } catch (e) {
       debugPrint('HF files error for $repoId: $e');

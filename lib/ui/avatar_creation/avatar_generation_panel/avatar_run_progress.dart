@@ -46,12 +46,7 @@ class AvatarRunProgress extends StatelessWidget {
     } else {
       if (_c.source == PortraitSource.generate) {
         rows.add(
-          _stageRow(
-            context,
-            at: AvatarRunStage.portrait,
-            label: 'Portrait — saved & set as card image (create model)',
-            activeLabel: 'Generating portrait…',
-          ),
+          _stageRow(context, at: AvatarRunStage.portrait, label: 'Portrait — saved & set as card image (create model)', activeLabel: 'Generating portrait…'),
         );
       }
       if (_c.packEnabled && _c.packPossible) {
@@ -123,12 +118,7 @@ class AvatarRunProgress extends StatelessWidget {
     );
   }
 
-  Widget _stageRow(
-    BuildContext context, {
-    required AvatarRunStage at,
-    required String label,
-    required String activeLabel,
-  }) {
+  Widget _stageRow(BuildContext context, {required AvatarRunStage at, required String label, required String activeLabel}) {
     final done = _c.stage.index > at.index && _c.stage != AvatarRunStage.failed;
     final active = _c.stage == at;
     final color = done

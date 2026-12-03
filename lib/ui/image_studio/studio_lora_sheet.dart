@@ -155,10 +155,7 @@ class _StudioLoraSheetState extends State<StudioLoraSheet> {
             ),
             Text(
               strength,
-              style: TextStyle(
-                color: AppColors.textPrimary(context),
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: TextStyle(color: AppColors.textPrimary(context), fontFeatures: const [FontFeature.tabularFigures()]),
             ),
           ],
         ),
@@ -225,10 +222,7 @@ class _StudioLoraSheetState extends State<StudioLoraSheet> {
             if (full)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'All eight slots are full. Clear one to add another.',
-                  style: TextStyle(color: AppColors.textSecondary(context)),
-                ),
+                child: Text('All eight slots are full. Clear one to add another.', style: TextStyle(color: AppColors.textSecondary(context))),
               ),
             const SizedBox(height: 8),
             Expanded(
@@ -238,10 +232,7 @@ class _StudioLoraSheetState extends State<StudioLoraSheet> {
                     _groupTitle(context, 'Matches this model'),
                     for (final file in matching) _loraTile(context, file, primary, full),
                   ],
-                  if (other.isNotEmpty) ...[
-                    _groupTitle(context, 'Other bases'),
-                    for (final file in other) _loraTile(context, file, primary, full),
-                  ],
+                  if (other.isNotEmpty) ...[_groupTitle(context, 'Other bases'), for (final file in other) _loraTile(context, file, primary, full)],
                 ],
               ),
             ),

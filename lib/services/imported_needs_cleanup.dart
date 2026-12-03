@@ -45,15 +45,13 @@ const _cosmeticKeys = {
 };
 
 String _shape(FrontPorchExtensions ext) {
-  final realism = Map<String, dynamic>.of(ext.toJson()['realism_engine'] as Map<String, dynamic>)
-    ..removeWhere((key, _) => _cosmeticKeys.contains(key));
+  final realism = Map<String, dynamic>.of(ext.toJson()['realism_engine'] as Map<String, dynamic>)..removeWhere((key, _) => _cosmeticKeys.contains(key));
   return jsonEncode(realism);
 }
 
 final String _importerStamp = _shape(FrontPorchExtensions(needsSimEnabled: false));
 
-bool isImporterNeedsStamp(FrontPorchExtensions? ext) =>
-    ext != null && ext.needsSimChoice == false && _shape(ext) == _importerStamp;
+bool isImporterNeedsStamp(FrontPorchExtensions? ext) => ext != null && ext.needsSimChoice == false && _shape(ext) == _importerStamp;
 
 class ImportedNeedsCleanupResult {
   const ImportedNeedsCleanupResult({required this.cleared, this.skipped = 0});
@@ -64,8 +62,7 @@ class ImportedNeedsCleanupResult {
 Future<ImportedNeedsCleanupResult> clearImportedNeedsStamps(CharacterRepository repo) async {
   final paths = [
     for (final c in repo.characters)
-      if (c.imagePath != null && (c.frontPorchExtensions == null || isImporterNeedsStamp(c.frontPorchExtensions)))
-        c.imagePath!,
+      if (c.imagePath != null && (c.frontPorchExtensions == null || isImporterNeedsStamp(c.frontPorchExtensions))) c.imagePath!,
   ];
   if (paths.isEmpty) return const ImportedNeedsCleanupResult(cleared: 0);
 
@@ -94,10 +91,7 @@ CharacterRepository openCharacterRepository(AppDatabase db, StorageService stora
 @visibleForTesting
 Future<ImportedNeedsCleanupResult?>? debugImportedNeedsCleanup;
 
-Future<ImportedNeedsCleanupResult?> runImportedNeedsCleanupOnce(
-  CharacterRepository repo,
-  StorageService storage,
-) async {
+Future<ImportedNeedsCleanupResult?> runImportedNeedsCleanupOnce(CharacterRepository repo, StorageService storage) async {
   try {
     await storage.initialized;
     if (storage.realismSettings.importedNeedsStampCleared) return null;

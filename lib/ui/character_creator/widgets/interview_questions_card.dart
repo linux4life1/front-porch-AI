@@ -40,8 +40,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
   CreatorState get _state => widget.state;
   CreatorInterview get _interview => _state.interview;
 
-  NarrativeVoice get _voice =>
-      NarrativeVoice.parse(perspective: _state.narrativePerspective, tense: _state.narrativeTense);
+  NarrativeVoice get _voice => NarrativeVoice.parse(perspective: _state.narrativePerspective, tense: _state.narrativeTense);
 
   NarrativePronouns get _pronouns => resolveNarrativePronouns(_state.sexController.text);
 
@@ -193,11 +192,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
                       children: [
                         Text(
                           'Interview this character',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: StudioColors.mutedOf(context),
-                          ),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: StudioColors.mutedOf(context)),
                         ),
                         Switch(
                           key: const ValueKey('interview-skip-switch'),
@@ -227,10 +222,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
                       height: 26,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: amber.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
+                      decoration: BoxDecoration(color: amber.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(13)),
                       child: Text(
                         'Answered in $person person, $tense',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: amber),
@@ -263,10 +255,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
               minimumSize: const Size(0, 36),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: const Text(
-              'Reset to the standard questions',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0),
-            ),
+            child: const Text('Reset to the standard questions', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, letterSpacing: 0)),
           ),
         ),
       ],
@@ -277,8 +266,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
     final amber = StudioColors.amberOf(context);
     final canAdd = !_interview.atCap;
     final count = rows.length;
-    final none =
-        _interview.skipped || interviewAsksNothing([for (final r in rows) r.q], voice: _voice, pronouns: _pronouns);
+    final none = _interview.skipped || interviewAsksNothing([for (final r in rows) r.q], voice: _voice, pronouns: _pronouns);
     final caption = none
         ? '$count of $kInterviewQuestionCap · no interview: the profile comes straight from your settings'
         : '$count of $kInterviewQuestionCap · remove them all and the profile comes straight from your settings, no interview';
@@ -295,10 +283,7 @@ class _InterviewQuestionsCardState extends State<InterviewQuestionsCard> {
                 key: const ValueKey('interview-add'),
                 onPressed: canAdd ? _add : null,
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text(
-                  'Add a question',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0),
-                ),
+                label: const Text('Add a question', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: 0)),
                 style: TextButton.styleFrom(
                   foregroundColor: amber,
                   disabledForegroundColor: amber,

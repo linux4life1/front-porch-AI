@@ -128,8 +128,7 @@ class AppColors {
 
   static const Color relationshipAccent = Colors.pinkAccent;
   static const Color relationshipAccentLight = Color(0xFFC2185B);
-  static Color relationshipAccentOf(BuildContext context) =>
-      resolve(context, relationshipAccent, relationshipAccentLight);
+  static Color relationshipAccentOf(BuildContext context) => resolve(context, relationshipAccent, relationshipAccentLight);
 
   static const Color emotionAccent = Colors.purpleAccent;
   static const Color emotionAccentLight = Color(0xFF7B1FA2);
@@ -184,8 +183,7 @@ class AppColors {
 
   static const Color onChaosAccent = Color(0xFF1A1200);
 
-  static Color inkOn(Color fill) =>
-      ThemeData.estimateBrightnessForColor(fill) == Brightness.light ? onChaosAccent : Colors.white;
+  static Color inkOn(Color fill) => ThemeData.estimateBrightnessForColor(fill) == Brightness.light ? onChaosAccent : Colors.white;
 
   static const Color chaosCalm = Color(0xFF2EC4B6);
   static const Color chaosCalmLight = Color(0xFF0F766E);

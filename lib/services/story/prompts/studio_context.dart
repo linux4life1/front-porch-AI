@@ -88,15 +88,9 @@ abstract final class StudioContext {
     ].join('\n'),
   );
 
-  static String threads(StoryProject p) =>
-      block('narrative_threads', p.threads.map((t) => '- ${t.id} — ${t.name}: ${t.description}').join('\n'));
+  static String threads(StoryProject p) => block('narrative_threads', p.threads.map((t) => '- ${t.id} — ${t.name}: ${t.description}').join('\n'));
 
-  static String cast(
-    StoryProject p, {
-    Iterable<String>? only,
-    int interviewChars = 0,
-    String tag = 'character_profiles',
-  }) {
+  static String cast(StoryProject p, {Iterable<String>? only, int interviewChars = 0, String tag = 'character_profiles'}) {
     final wanted = only?.map((n) => p.castByName(n)?.name).whereType<String>().toSet();
     final members = p.cast.where((c) => wanted == null || wanted.contains(c.name));
     final lines = <String>[];
@@ -113,9 +107,7 @@ abstract final class StudioContext {
         if (v.isNotEmpty) lines.add('${_label(key)}: $v');
       }
       if (interviewChars > 0 && c.interview.isNotEmpty) {
-        final excerpt = c.interview.length > interviewChars
-            ? '${c.interview.substring(0, interviewChars)}…'
-            : c.interview;
+        final excerpt = c.interview.length > interviewChars ? '${c.interview.substring(0, interviewChars)}…' : c.interview;
         lines.add('In their own words: $excerpt');
       }
       lines.add('');
@@ -146,8 +138,7 @@ abstract final class StudioContext {
   static String continuity(StoryProject p, int act, int scene, {Iterable<String> cast = const []}) =>
       block('continuity_ledger', StoryContinuity.forPrompt(p, act, scene, cast: cast));
 
-  static String acts(StoryProject p) =>
-      block('act_descriptions', p.acts.map((a) => '## Act ${a.number}: ${a.title}\n${a.description}').join('\n\n'));
+  static String acts(StoryProject p) => block('act_descriptions', p.acts.map((a) => '## Act ${a.number}: ${a.title}\n${a.description}').join('\n\n'));
 
   static String sequences(StoryProject p, int focus) {
     final lines = <String>[];

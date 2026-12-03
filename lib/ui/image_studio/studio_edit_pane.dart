@@ -15,13 +15,6 @@ class StudioEditPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StudioDesk(
-      editMode: true,
-      showGenerate: true,
-      generating: busy,
-      onGenerate: onGenerate,
-      errorText: errorText,
-      onReadyChanged: onReadyChanged,
-    );
+    return StudioDesk(editMode: true, showGenerate: true, generating: busy, onGenerate: onGenerate, errorText: errorText, onReadyChanged: onReadyChanged);
   }
 }

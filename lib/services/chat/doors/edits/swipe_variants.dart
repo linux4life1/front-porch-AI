@@ -166,8 +166,7 @@ class SwipeVariants {
   List<String> resolvedOpeningGreetings() {
     if (_activeGroup != null && !greetingFirstMesEmpty(_activeGroup!.firstMessage)) {
       return [
-        for (final g in _activeGroup!.allGreetings)
-          _s.macroResolver().resolve(g, MacroContext(userName: _s.personas().persona.name), section: 'greeting'),
+        for (final g in _activeGroup!.allGreetings) _s.macroResolver().resolve(g, MacroContext(userName: _s.personas().persona.name), section: 'greeting'),
       ];
     }
     final character = _d.cast.greetingOwner() ?? _session.activeCharacter;

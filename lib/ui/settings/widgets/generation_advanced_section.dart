@@ -117,10 +117,7 @@ class GenerationAdvancedSection extends StatelessWidget {
             ],
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [transportCol, const SizedBox(height: 16), displayCol],
-        );
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [transportCol, const SizedBox(height: 16), displayCol]);
       },
     );
   }

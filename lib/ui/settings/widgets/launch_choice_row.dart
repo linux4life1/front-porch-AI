@@ -62,11 +62,7 @@ class LaunchChoiceRow extends StatelessWidget {
           ),
           child: Text(
             label(choice),
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: selected ? AppColors.onAccentOf(context) : AppColors.textTertiary(context),
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: selected ? AppColors.onAccentOf(context) : AppColors.textTertiary(context)),
           ),
         ),
       ),

@@ -21,13 +21,10 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_progress_log.dart';
 import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_wizard_source.dart';
 
-int worldWizardContextTokens(StorageService storage) => worldWikiContextTokens(
-  setting: storage.webSearchSettings.worldWikiContextSize,
-  chatContext: storage.backendSettings.contextSize,
-);
+int worldWizardContextTokens(StorageService storage) =>
+    worldWikiContextTokens(setting: storage.webSearchSettings.worldWikiContextSize, chatContext: storage.backendSettings.contextSize);
 
-WorldWikiDepth worldWizardDepth(StorageService storage) =>
-    WorldWikiDepthX.fromIndex(storage.webSearchSettings.worldWikiDepth);
+WorldWikiDepth worldWizardDepth(StorageService storage) => WorldWikiDepthX.fromIndex(storage.webSearchSettings.worldWikiDepth);
 
 class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   WorldFromWikiState({DateTime Function()? now}) : progress = WorldProgressLog(now: now);
@@ -119,8 +116,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
   bool get busyReviewing => reviewing;
 
   bool get canSave =>
-      worldFromWikiCanSave(aborted: engine?.aborted ?? false, lorebooksOn: lorebooksOn, entries: entries) &&
-      startPick.problem(writtenPlaceNames) == null;
+      worldFromWikiCanSave(aborted: engine?.aborted ?? false, lorebooksOn: lorebooksOn, entries: entries) && startPick.problem(writtenPlaceNames) == null;
 
   void abortWrite() {
     engine?.abort();
@@ -315,14 +311,7 @@ class WorldFromWikiState extends ChangeNotifier with WorldWizardGate {
     if (t == null || t.isFlat) return [previewWorld()];
     return [
       previewWorld(),
-      for (final p in t.places)
-        worldFromWikiDraft(
-          name: p.name,
-          description: p.description,
-          entries: p.entries,
-          climateEnabled: p.hasClimate,
-          biome: p.biome,
-        ),
+      for (final p in t.places) worldFromWikiDraft(name: p.name, description: p.description, entries: p.entries, climateEnabled: p.hasClimate, biome: p.biome),
     ];
   }
 

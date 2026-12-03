@@ -53,13 +53,7 @@ class CallCaptionArea extends StatelessWidget {
     return AnimatedSwitcher(duration: const Duration(milliseconds: 200), child: child);
   }
 
-  Widget _captionCard(
-    BuildContext context, {
-    required Key key,
-    required IconData icon,
-    required Color color,
-    required String text,
-  }) {
+  Widget _captionCard(BuildContext context, {required Key key, required IconData icon, required Color color, required String text}) {
     return Padding(
       key: key,
       padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -81,12 +75,7 @@ class CallCaptionArea extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                  height: 1.35,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontStyle: FontStyle.italic, height: 1.35),
               ),
             ),
           ],

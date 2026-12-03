@@ -139,15 +139,13 @@ class AtomicPrefsStore extends SharedPreferencesStorePlatform {
     }
   }
 
-  bool _matches(String key, PreferencesFilter filter) =>
-      key.startsWith(filter.prefix) && (filter.allowList?.contains(key) ?? true);
+  bool _matches(String key, PreferencesFilter filter) => key.startsWith(filter.prefix) && (filter.allowList?.contains(key) ?? true);
 
   @override
   Future<bool> clear() => clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: _defaultPrefix)));
 
   @override
-  Future<bool> clearWithPrefix(String prefix) =>
-      clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: prefix)));
+  Future<bool> clearWithPrefix(String prefix) => clearWithParameters(ClearParameters(filter: PreferencesFilter(prefix: prefix)));
 
   @override
   Future<bool> clearWithParameters(ClearParameters parameters) async {
@@ -157,12 +155,10 @@ class AtomicPrefsStore extends SharedPreferencesStorePlatform {
   }
 
   @override
-  Future<Map<String, Object>> getAll() =>
-      getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: _defaultPrefix)));
+  Future<Map<String, Object>> getAll() => getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: _defaultPrefix)));
 
   @override
-  Future<Map<String, Object>> getAllWithPrefix(String prefix) =>
-      getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: prefix)));
+  Future<Map<String, Object>> getAllWithPrefix(String prefix) => getAllWithParameters(GetAllParameters(filter: PreferencesFilter(prefix: prefix)));
 
   @override
   Future<Map<String, Object>> getAllWithParameters(GetAllParameters parameters) async {

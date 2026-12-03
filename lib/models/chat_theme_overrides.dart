@@ -49,9 +49,8 @@ class ChatThemeOverrides {
 
   String resolvedFontFamily(ChatThemePreset preset) => fontFamily ?? preset.defaultFontFamily;
 
-  Color resolvedUserBubbleColor(ChatThemePreset preset) => userBubbleColor != null
-      ? _parseColor(userBubbleColor!, preset.defaultUserBubbleColor)
-      : preset.defaultUserBubbleColor;
+  Color resolvedUserBubbleColor(ChatThemePreset preset) =>
+      userBubbleColor != null ? _parseColor(userBubbleColor!, preset.defaultUserBubbleColor) : preset.defaultUserBubbleColor;
 
   Color resolvedUserTextColor(ChatThemePreset preset) =>
       userTextColor != null ? _parseColor(userTextColor!, preset.defaultUserTextColor) : preset.defaultUserTextColor;
@@ -59,22 +58,19 @@ class ChatThemeOverrides {
   Color resolvedAiBubbleColor(ChatThemePreset preset) =>
       aiBubbleColor != null ? _parseColor(aiBubbleColor!, preset.defaultAiBubbleColor) : preset.defaultAiBubbleColor;
 
-  Color resolvedAiTextColor(ChatThemePreset preset) =>
-      aiTextColor != null ? _parseColor(aiTextColor!, preset.defaultAiTextColor) : preset.defaultAiTextColor;
+  Color resolvedAiTextColor(ChatThemePreset preset) => aiTextColor != null ? _parseColor(aiTextColor!, preset.defaultAiTextColor) : preset.defaultAiTextColor;
 
   String resolvedBackgroundKey(ChatThemePreset preset) => backgroundKey ?? preset.defaultBackgroundKey;
 
   String resolvedBorderStyle(ChatThemePreset preset) => borderStyle ?? preset.defaultBorderStyle;
 
-  Color? resolvedBorderColor(ChatThemePreset preset) => borderColor != null
-      ? _parseColor(borderColor!, preset.defaultBorderColor ?? const Color(0x00000000))
-      : preset.defaultBorderColor;
+  Color? resolvedBorderColor(ChatThemePreset preset) =>
+      borderColor != null ? _parseColor(borderColor!, preset.defaultBorderColor ?? const Color(0x00000000)) : preset.defaultBorderColor;
 
   Color resolvedDialogueColor(ChatThemePreset preset) =>
       dialogueColor != null ? _parseColor(dialogueColor!, preset.defaultDialogueColor) : preset.defaultDialogueColor;
 
-  Color resolvedActionColor(ChatThemePreset preset) =>
-      actionColor != null ? _parseColor(actionColor!, preset.defaultActionColor) : preset.defaultActionColor;
+  Color resolvedActionColor(ChatThemePreset preset) => actionColor != null ? _parseColor(actionColor!, preset.defaultActionColor) : preset.defaultActionColor;
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};

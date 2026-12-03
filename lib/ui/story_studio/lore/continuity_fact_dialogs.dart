@@ -45,10 +45,7 @@ Future<ContinuityFactInput?> showContinuityFactDialog(BuildContext context, Cont
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              for (final c in _factCategories)
-                StoryChip(c, selected: c == category, onTap: () => setLocal(() => category = c)),
-            ],
+            children: [for (final c in _factCategories) StoryChip(c, selected: c == category, onTap: () => setLocal(() => category = c))],
           ),
           const SizedBox(height: 10),
           StoryField(controller: key, hint: 'What (e.g. Teodor\'s left hand)'),

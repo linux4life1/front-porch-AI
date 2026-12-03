@@ -71,11 +71,7 @@ class DataBankToolbar extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: embedding ? null : onEmbed,
             icon: embedding
-                ? SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)),
-                  )
+                ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)))
                 : const Icon(Icons.memory, size: 16),
             label: Text(embedding ? '$embeddedCount/$unembedded' : 'Embed ($unembedded)'),
             style: ElevatedButton.styleFrom(

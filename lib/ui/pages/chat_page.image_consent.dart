@@ -76,20 +76,12 @@ class ExternalImageConsent {
             ),
             const SizedBox(height: 12),
             _buildRiskItem(ctx, Icons.visibility, 'Your IP address will be exposed to the image host'),
-            _buildRiskItem(
-              ctx,
-              Icons.bug_report,
-              'Maliciously crafted images could potentially exploit vulnerabilities',
-            ),
+            _buildRiskItem(ctx, Icons.bug_report, 'Maliciously crafted images could potentially exploit vulnerabilities'),
             _buildRiskItem(ctx, Icons.track_changes, 'The URL may be used for tracking'),
             const SizedBox(height: 16),
             Text(
               'The source has not been verified as safe.',
-              style: TextStyle(
-                color: StatusColors.warningOf(ctx).withValues(alpha: 0.8),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: StatusColors.warningOf(ctx).withValues(alpha: 0.8), fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -100,10 +92,7 @@ class ExternalImageConsent {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StatusColors.warningFill,
-              foregroundColor: StatusColors.onWarningFill,
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StatusColors.warningFill, foregroundColor: StatusColors.onWarningFill),
             child: const Text('Accept Risk & Load'),
           ),
         ],

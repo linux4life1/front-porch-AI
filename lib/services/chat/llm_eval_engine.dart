@@ -170,12 +170,7 @@ class LlmEvalEngine {
       if (!llm.isReady) return null;
     }
 
-    final params = evalLaneParams(
-      prompt: prompt,
-      repeatPenalty: repeatPenalty,
-      salvageReasoning: salvageReasoning,
-      maxLength: maxLength ?? kEvalLaneMaxLength,
-    );
+    final params = evalLaneParams(prompt: prompt, repeatPenalty: repeatPenalty, salvageReasoning: salvageReasoning, maxLength: maxLength ?? kEvalLaneMaxLength);
     final wallLimit = wallClockTimeout ?? this.wallClockTimeout;
     final dumpCap = thinkDumpCharCap ?? this.thinkDumpCharCap;
     bool jsonReady(String acc) {
@@ -336,13 +331,7 @@ class LlmEvalEngine {
 
     final preview = response.length > 300 ? response.substring(0, 300) : response;
     debugPrint('[Realism:RawEval] len=${response.length} | ${preview.replaceAll('\n', '↵')}');
-    EvalTraffic.current.record(
-      label: label,
-      lane: 'text',
-      promptChars: prompt.length,
-      outputChars: response.length,
-      ms: trafficWatch.elapsedMilliseconds,
-    );
+    EvalTraffic.current.record(label: label, lane: 'text', promptChars: prompt.length, outputChars: response.length, ms: trafficWatch.elapsedMilliseconds);
     if (guardAbort) {
       onGuardAbort?.call();
       return null;

@@ -104,13 +104,11 @@ extension RealismEvalWiring on RealismGraph {
     resolveGroupSpeakerForMessage: speakerFor,
   );
 
-  CastFeelingsJudge buildCastFeelingsJudge() =>
-      CastFeelingsJudge(fire: transport.structured(kCastFeelingsToolName, 'cast_feelings'));
+  CastFeelingsJudge buildCastFeelingsJudge() => CastFeelingsJudge(fire: transport.structured(kCastFeelingsToolName, 'cast_feelings'));
 
   RealismVerification buildVerifier() {
     return RealismVerification(
-      fireLLMEval: (p, {onChunk}) =>
-          transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'director'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'director'),
       stripThinkBlocks: stripEvalThinkBlocks,
       extractJsonInt: evalJsonInt,
       extractJsonBool: evalJsonBool,
@@ -120,19 +118,13 @@ extension RealismEvalWiring on RealismGraph {
       getUserName: () => deps.services.personas.persona.name,
       getMessages: () => session.messages,
       getRealismVerificationEnabled: () =>
-          (session.activeGroup?.realismVerificationEnabled ??
-              session.activeCharacter?.frontPorchExtensions?.realismVerificationEnabled ??
-              false) &&
+          (session.activeGroup?.realismVerificationEnabled ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationEnabled ?? false) &&
           controls.realismEnabled &&
           (session.activeGroup == null || !_doors.entry().director.observerMode),
       getVerificationMaxReprocesses: () =>
-          session.activeGroup?.realismVerificationMaxReprocesses ??
-          session.activeCharacter?.frontPorchExtensions?.realismVerificationMaxReprocesses ??
-          1,
+          session.activeGroup?.realismVerificationMaxReprocesses ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationMaxReprocesses ?? 1,
       getVerificationStrictness: () =>
-          session.activeGroup?.realismVerificationStrictness ??
-          session.activeCharacter?.frontPorchExtensions?.realismVerificationStrictness ??
-          3,
+          session.activeGroup?.realismVerificationStrictness ?? session.activeCharacter?.frontPorchExtensions?.realismVerificationStrictness ?? 3,
       captureRealismState: snapshot.capture,
       getPreTurnNeedsVector: () => needs.vector,
       getCurrentSpeakerIdForRealism: groups.currentSpeakerId,
@@ -151,8 +143,7 @@ extension RealismEvalWiring on RealismGraph {
     return NeedsImpactEvaluator(
       evaluateNeedsImpactCall: llmEvalEngine.evaluateNeedsImpactCall,
       verifyRealismOutput: verifier.verify,
-      fireLLMEval: (p, {onChunk}) =>
-          transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
+      fireLLMEval: (p, {onChunk}) => transport.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
       getPendingRealismMetadata: () => registers.pending ?? {},
       setPendingRealismMetadata: growthDesk.writePendingRealismMetadata,
       getActiveCharacter: () => session.activeCharacter,
@@ -169,8 +160,7 @@ extension RealismEvalWiring on RealismGraph {
       getNeedsSimEnabled: () => needsPass.active,
       getRealismEnabled: () => controls.realismEnabled,
       getNeedsModelAuthorityEnabled: () =>
-          session.activeGroup?.needsDirectorAuthority ??
-          (session.activeCharacter?.frontPorchExtensions?.realismNeedsDirectorAuthority ?? false),
+          session.activeGroup?.needsDirectorAuthority ?? (session.activeCharacter?.frontPorchExtensions?.realismNeedsDirectorAuthority ?? false),
     );
   }
 

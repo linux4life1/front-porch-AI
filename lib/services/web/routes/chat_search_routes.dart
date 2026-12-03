@@ -31,12 +31,6 @@ class WebChatSearchRoutes {
 
   Future<shelf.Response> _search(shelf.Request request) async {
     final params = request.url.queryParameters;
-    return JsonResponse.ok(
-      await _facade.searchTranscript(
-        params['q'] ?? '',
-        regex: params['regex'] == '1',
-        caseSensitive: params['case'] == '1',
-      ),
-    );
+    return JsonResponse.ok(await _facade.searchTranscript(params['q'] ?? '', regex: params['regex'] == '1', caseSensitive: params['case'] == '1'));
   }
 }

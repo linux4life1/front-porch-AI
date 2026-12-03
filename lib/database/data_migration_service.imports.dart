@@ -38,9 +38,7 @@ extension _DataMigrationImports on DataMigrationService {
         final card = await v2Service.readCard(entity.path);
         if (card == null) continue;
 
-        final basename = card.imagePath != null
-            ? card.imagePath!.split(RegExp(r'[/\\]')).last
-            : entity.path.split(RegExp(r'[/\\]')).last;
+        final basename = card.imagePath != null ? card.imagePath!.split(RegExp(r'[/\\]')).last : entity.path.split(RegExp(r'[/\\]')).last;
         if (await _db.getCharacterByImagePath(basename) != null) {
           debugPrint('DB_MIGRATION: Skipping already-imported: ${card.name}');
           continue;
@@ -309,14 +307,7 @@ extension _DataMigrationImports on DataMigrationService {
           final allChars = await _db.getAllCharacters();
           for (final c in allChars) {
             if (c.imagePath != null && c.imagePath!.endsWith(charPath)) {
-              await _db.updateCharacter(
-                CharactersCompanion(
-                  id: Value(c.id),
-                  name: Value(c.name),
-                  folderId: Value(folderId),
-                  updatedAt: Value(DateTime.now()),
-                ),
-              );
+              await _db.updateCharacter(CharactersCompanion(id: Value(c.id), name: Value(c.name), folderId: Value(folderId), updatedAt: Value(DateTime.now())));
               break;
             }
           }
@@ -381,13 +372,7 @@ extension _DataMigrationImports on DataMigrationService {
     }
 
     final seed = live.length == 1 ? live.single : null;
-    final untouched =
-        seed != null &&
-        seed.name == 'User' &&
-        seed.title.isEmpty &&
-        seed.persona.isEmpty &&
-        seed.avatarPath == null &&
-        seed.birthday == null;
+    final untouched = seed != null && seed.name == 'User' && seed.title.isEmpty && seed.persona.isEmpty && seed.avatarPath == null && seed.birthday == null;
     if (!untouched) {
       debugPrint(
         'DB_MIGRATION: Old persona name not carried: the library already '

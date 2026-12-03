@@ -75,12 +75,7 @@ class ChargenRewrites {
     final throttle = ProgressThrottle();
     void progress(String text) {
       if (!throttle.ready) return;
-      _hub?.broadcast({
-        'event': 'chargen_rewrite_progress',
-        'characterId': job.characterId,
-        'field': job.field,
-        'text': text,
-      });
+      _hub?.broadcast({'event': 'chargen_rewrite_progress', 'characterId': job.characterId, 'field': job.field, 'text': text});
     }
 
     final recipe = _recipeFor(job.characterId, card);
@@ -90,12 +85,7 @@ class ChargenRewrites {
     Object? failure;
     try {
       if (job.field == 'mesExample') {
-        text = await job.gen.regenerateExampleDialogue(
-          card: card,
-          recipe: recipe,
-          direction: dir,
-          onProgress: progress,
-        );
+        text = await job.gen.regenerateExampleDialogue(card: card, recipe: recipe, direction: dir, onProgress: progress);
       } else {
         book = await job.gen.rewriteLorebook(
           card: card,
@@ -138,15 +128,10 @@ class ChargenRewrites {
     });
   }
 
-  void _error(_RewriteJob job, String error) => _hub?.broadcast({
-    'event': 'chargen_rewrite_error',
-    'characterId': job.characterId,
-    'field': job.field,
-    'error': error,
-  });
+  void _error(_RewriteJob job, String error) =>
+      _hub?.broadcast({'event': 'chargen_rewrite_error', 'characterId': job.characterId, 'field': job.field, 'error': error});
 }
 
 List<Map<String, dynamic>> lorebookRows(Lorebook? book) => [
-  for (final e in book?.entries ?? const <LorebookEntry>[])
-    {'name': e.name, 'content': e.content, 'handEdited': isHandEdited(e)},
+  for (final e in book?.entries ?? const <LorebookEntry>[]) {'name': e.name, 'content': e.content, 'handEdited': isHandEdited(e)},
 ];

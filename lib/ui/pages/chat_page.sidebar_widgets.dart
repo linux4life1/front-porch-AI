@@ -42,13 +42,7 @@ import 'package:front_porch_ai/ui/pages/home/open_section_env.dart';
 import 'package:front_porch_ai/services/avatar_gallery.dart';
 
 class ChatSidebarPortrait extends StatelessWidget {
-  const ChatSidebarPortrait({
-    super.key,
-    required this.character,
-    required this.isGroup,
-    required this.sidebarWidth,
-    required this.resolveCharImage,
-  });
+  const ChatSidebarPortrait({super.key, required this.character, required this.isGroup, required this.sidebarWidth, required this.resolveCharImage});
 
   final CharacterCard character;
   final bool isGroup;
@@ -69,10 +63,7 @@ class ChatSidebarPortrait extends StatelessWidget {
         String? expressionEmoji;
 
         if (isExpressionEnabled && hasAvatars && !chat.isEvaluatingRealism) {
-          final avatar = chat.resolveExpressionAvatar(
-            character,
-            rerollIfSame: storage.expressionSettings.expressionRerollSame,
-          );
+          final avatar = chat.resolveExpressionAvatar(character, rerollIfSame: storage.expressionSettings.expressionRerollSame);
           if (avatar != null) {
             final avatarDir = storage.characterAvatarDir(character.name);
             expressionFile = File('${avatarDir.path}/${avatar.filename}');
@@ -143,11 +134,7 @@ class ChatSidebarPortrait extends StatelessWidget {
               hasImagePath: character.imagePath != null && character.imagePath!.isNotEmpty,
               favorite: favorite,
             );
-            final faceDisplay = resolveFaceDisplay(
-              ring: faceRing,
-              allImages: allImages,
-              selectedFaceId: chat.selectedLookFor(lookKey),
-            );
+            final faceDisplay = resolveFaceDisplay(ring: faceRing, allImages: allImages, selectedFaceId: chat.selectedLookFor(lookKey));
             showLookChevrons = faceDisplay.showChevrons;
             facePosition = faceDisplay.position;
             faceTotal = faceDisplay.total;
@@ -185,10 +172,7 @@ class ChatSidebarPortrait extends StatelessWidget {
                   size: storage.expressionSettings.expressionEmojiBurstSize,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: InkColors.dimOf(context, 0.7, 0.45),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+                    decoration: BoxDecoration(color: InkColors.dimOf(context, 0.7, 0.45), borderRadius: BorderRadius.circular(8)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [Text(expressionEmoji, style: const TextStyle(fontSize: 12))],
@@ -203,11 +187,7 @@ class ChatSidebarPortrait extends StatelessWidget {
                   total: faceTotal,
                   onFlip: (delta) => chat.setLookForCharacter(
                     lookKey!,
-                    flipFace(
-                      faceRing,
-                      chat.selectedLookFor(lookKey) ?? (faceRing.isEmpty ? null : faceRing.first),
-                      delta,
-                    ),
+                    flipFace(faceRing, chat.selectedLookFor(lookKey) ?? (faceRing.isEmpty ? null : faceRing.first), delta),
                   ),
                 ),
               ),
@@ -218,11 +198,7 @@ class ChatSidebarPortrait extends StatelessWidget {
   }
 }
 
-Future<void> showEditCharacterDialog(
-  BuildContext context,
-  CharacterCard character, {
-  bool ensureRelationshipVisible = false,
-}) async {
+Future<void> showEditCharacterDialog(BuildContext context, CharacterCard character, {bool ensureRelationshipVisible = false}) async {
   final chatService = Provider.of<ChatService>(context, listen: false);
   // library writer, which rewrote the PNG, matched no library row and
   final member = isOpenGroupMember(chatService, character);
@@ -300,9 +276,7 @@ class ChatSidebarMainSettings extends StatelessWidget {
               chatService: chatService,
             );
             if (!identical(exprTarget, character)) {
-              character.avatarImages = exprTarget.avatarImages == null
-                  ? null
-                  : List<AvatarImage>.from(exprTarget.avatarImages!);
+              character.avatarImages = exprTarget.avatarImages == null ? null : List<AvatarImage>.from(exprTarget.avatarImages!);
               character.primeAvatarIndex = exprTarget.primeAvatarIndex;
             }
             onAvatarsChanged();

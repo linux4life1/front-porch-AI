@@ -115,15 +115,7 @@ class StoopUploadDetailsStep extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        StoopTagSelector(
-          pool: tagPool,
-          selected: tags,
-          max: maxTags,
-          controller: tagInput,
-          decorate: input,
-          onToggle: onToggleTag,
-          onAdd: onAddTag,
-        ),
+        StoopTagSelector(pool: tagPool, selected: tags, max: maxTags, controller: tagInput, decorate: input, onToggle: onToggleTag, onAdd: onAddTag),
       ],
     );
   }

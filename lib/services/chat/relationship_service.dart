@@ -168,8 +168,7 @@ class RelationshipService {
   double bondPercentForScore(int score) => bondScalePercent(score);
   double trustPercentForLevel(int level) => trustScalePercent(level);
 
-  bool get perSpeakerDecay =>
-      getIsGroupActive() && !getObserverMode() && getGroupCounter != null && setGroupCounter != null;
+  bool get perSpeakerDecay => getIsGroupActive() && !getObserverMode() && getGroupCounter != null && setGroupCounter != null;
 
   String get decaySpeakerId => getCurrentSpeakerIdForRealism();
 
@@ -217,18 +216,15 @@ class RelationshipService {
 
   void saveRelationshipScalarsToGroup(String charId) => _groupSync.saveRelationshipScalarsToGroup(charId);
 
-  void applyScoreDelta(int delta, {bool recordMilestone = true}) =>
-      _dynamics.applyScoreDelta(delta, recordMilestone: recordMilestone);
+  void applyScoreDelta(int delta, {bool recordMilestone = true}) => _dynamics.applyScoreDelta(delta, recordMilestone: recordMilestone);
 
-  void applyTrustDelta(int delta, {bool recordMilestone = true}) =>
-      _dynamics.applyTrustDelta(delta, recordMilestone: recordMilestone);
+  void applyTrustDelta(int delta, {bool recordMilestone = true}) => _dynamics.applyTrustDelta(delta, recordMilestone: recordMilestone);
 
   void applyShortTermDecay() => _dynamics.applyShortTermDecay();
 
   void decayFixationOneTurn() => _s.decayFixationOneTurn();
 
-  void updateFixationFromEvalResult(String rawTopic, {bool isOneShot = false}) =>
-      _s.updateFixationFromEvalResult(rawTopic, isOneShot: isOneShot);
+  void updateFixationFromEvalResult(String rawTopic, {bool isOneShot = false}) => _s.updateFixationFromEvalResult(rawTopic, isOneShot: isOneShot);
 
   void sanitizeFixationIfTooLong() => _s.sanitizeFixationIfTooLong();
 
@@ -247,14 +243,11 @@ class RelationshipService {
   void updateInterCharacterRelationship(String fromCharId, String toCharId, int delta) =>
       _rewinder.updateInterCharacterRelationship(fromCharId, toCharId, delta);
 
-  void ensureInterCharacterRelationshipsSeeded(String charId) =>
-      _rewinder.ensureInterCharacterRelationshipsSeeded(charId);
+  void ensureInterCharacterRelationshipsSeeded(String charId) => _rewinder.ensureInterCharacterRelationshipsSeeded(charId);
 
-  void updateInterCharacterFeelingsFromRecentExchange(String speakerId) =>
-      _rewinder.updateInterCharacterFeelingsFromRecentExchange(speakerId);
+  void updateInterCharacterFeelingsFromRecentExchange(String speakerId) => _rewinder.updateInterCharacterFeelingsFromRecentExchange(speakerId);
 
-  void applyInterCharacterDeltas(String speakerId, Map<String, int> deltas) =>
-      _rewinder.applyInterCharacterDeltas(speakerId, deltas);
+  void applyInterCharacterDeltas(String speakerId, Map<String, int> deltas) => _rewinder.applyInterCharacterDeltas(speakerId, deltas);
 
   void restoreFromMessageState(Map<dynamic, dynamic> state, {String? groupSpeakerId}) =>
       _rewinder.restoreFromMessageState(state, groupSpeakerId: groupSpeakerId);

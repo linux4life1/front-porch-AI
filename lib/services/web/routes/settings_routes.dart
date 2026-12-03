@@ -42,10 +42,7 @@ class WebSettingsRoutes {
       return JsonResponse.ok({'changed': await _offer().turnOn(f)});
     });
     router.get('/api/legacy-models', (shelf.Request r) async => JsonResponse.ok(await _facade.legacyModels()));
-    router.post(
-      '/api/legacy-models/reclaim',
-      (shelf.Request r) async => JsonResponse.ok({'freedBytes': await _facade.reclaimLegacyModels()}),
-    );
+    router.post('/api/legacy-models/reclaim', (shelf.Request r) async => JsonResponse.ok({'freedBytes': await _facade.reclaimLegacyModels()}));
   }
 
   final WebServerDeps _deps;
@@ -59,15 +56,9 @@ class WebSettingsRoutes {
 
   bool _allowed(ExistingChatsFeature f) => existingChatsFeatureAllowed(_deps.storage.realismSettings, f);
 
-  bool _blockedByRealism(ExistingChatsFeature f) =>
-      f != ExistingChatsFeature.realism && !_deps.storage.realismSettings.realismAllowed;
+  bool _blockedByRealism(ExistingChatsFeature f) => f != ExistingChatsFeature.realism && !_deps.storage.realismSettings.realismAllowed;
 
-  ExistingChatsOffer _offer() => ExistingChatsOffer(
-    _deps.db,
-    _facade.boundChat,
-    cards: _deps.characterFacade?.cards,
-    realism: _deps.storage.realismSettings,
-  );
+  ExistingChatsOffer _offer() => ExistingChatsOffer(_deps.db, _facade.boundChat, cards: _deps.characterFacade?.cards, realism: _deps.storage.realismSettings);
   final SettingsFacade _facade;
 
   Future<shelf.Response> _get(shelf.Request request) async => JsonResponse.ok(await _readWithLanguages());

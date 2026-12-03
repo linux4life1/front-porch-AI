@@ -10,14 +10,7 @@ import 'package:front_porch_ai/services/image_prompt/image_prompt.dart';
 import 'package:front_porch_ai/ui/image_studio/studio_widgets.dart';
 
 class ImageBatchPrepare extends StatefulWidget {
-  const ImageBatchPrepare({
-    super.key,
-    required this.queue,
-    required this.repository,
-    required this.busy,
-    required this.onAction,
-    required this.onPrepared,
-  });
+  const ImageBatchPrepare({super.key, required this.queue, required this.repository, required this.busy, required this.onAction, required this.onPrepared});
   final VoidCallback onPrepared;
   final ImageBatchService queue;
   final CharacterRepository repository;
@@ -62,8 +55,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
   }
 
   bool _configurationEdit(ImageBatchService queue) => _kind == 'expressions'
-      ? (['comfyui', 'remote'].contains(queue.storage.imageGenSettings.imageGenBackend) ||
-            ImageReferenceResolver.packEditMode(queue.storage.imageGenSettings))
+      ? (['comfyui', 'remote'].contains(queue.storage.imageGenSettings.imageGenBackend) || ImageReferenceResolver.packEditMode(queue.storage.imageGenSettings))
       : _edit;
 
   String _engineLine(ImageBatchService queue) {
@@ -109,11 +101,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
               value: queue.image,
               child: StudioSettingsGate(
                 busy: busy,
-                child: StudioDesk(
-                  key: ValueKey(_configurationEdit(queue)),
-                  editMode: _configurationEdit(queue),
-                  showGenerate: false,
-                ),
+                child: StudioDesk(key: ValueKey(_configurationEdit(queue)), editMode: _configurationEdit(queue), showGenerate: false),
               ),
             ),
           ),
@@ -144,23 +132,12 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
         enabled: !busy,
         minLines: 2,
         maxLines: 5,
-        decoration: const InputDecoration(
-          labelText: 'Prompt / instruction',
-          hintText: 'Use {character} for each character’s name.',
-        ),
+        decoration: const InputDecoration(labelText: 'Prompt / instruction', hintText: 'Use {character} for each character’s name.'),
       ),
       if (_kind != 'expressions')
-        CheckboxListTile(
-          value: _edit,
-          onChanged: busy ? null : (v) => _update(() => _edit = v!),
-          title: const Text('Edit the current character portrait'),
-        ),
+        CheckboxListTile(value: _edit, onChanged: busy ? null : (v) => _update(() => _edit = v!), title: const Text('Edit the current character portrait')),
       if (_kind == 'expressions')
-        CheckboxListTile(
-          value: _missing,
-          onChanged: busy ? null : (v) => _update(() => _missing = v!),
-          title: const Text('Only missing expressions'),
-        ),
+        CheckboxListTile(value: _missing, onChanged: busy ? null : (v) => _update(() => _missing = v!), title: const Text('Only missing expressions')),
       const Text(
         'Source images and prompts are captured when prepared. Changing generation settings pauses older waiting work until those settings are restored.',
       ),
@@ -179,11 +156,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
           icon: const Icon(Icons.tune),
           label: Text(_rules == null ? 'Prompt rules · global defaults' : 'Prompt rules · local override'),
         ),
-        if (_rules != null)
-          TextButton(
-            onPressed: busy ? null : () => _update(() => _rules = null),
-            child: const Text('Follow global prompt rules'),
-          ),
+        if (_rules != null) TextButton(onPressed: busy ? null : () => _update(() => _rules = null), child: const Text('Follow global prompt rules')),
       ],
       TextField(
         decoration: const InputDecoration(labelText: 'Find characters'),
@@ -198,11 +171,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
                 : () => _update(() {
                     _selected.addAll(
                       repo.characters
-                          .where(
-                            (c) =>
-                                c.dbId != null &&
-                                '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search),
-                          )
+                          .where((c) => c.dbId != null && '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search))
                           .map((c) => c.dbId!),
                     );
                   }),
@@ -211,9 +180,7 @@ class _ImageBatchPrepareState extends State<ImageBatchPrepare> {
           TextButton(onPressed: busy ? null : () => _update(_selected.clear), child: const Text('Clear selection')),
         ],
       ),
-      for (final card in repo.characters.where(
-        (c) => c.dbId != null && '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search),
-      ))
+      for (final card in repo.characters.where((c) => c.dbId != null && '${c.name} ${_folderPath(c.imagePath)}'.toLowerCase().contains(_search)))
         CheckboxListTile(
           value: _selected.contains(card.dbId),
           title: Text(card.name),

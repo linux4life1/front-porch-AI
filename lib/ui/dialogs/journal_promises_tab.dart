@@ -154,10 +154,7 @@ class _JournalPromisesTabState extends State<JournalPromisesTab> {
                   child: Text(chipText, style: TextStyle(fontSize: 11, color: chipColor)),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  row.party == 'user' ? 'Your word' : '${widget.ownerName}’s word',
-                  style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-                ),
+                Text(row.party == 'user' ? 'Your word' : '${widget.ownerName}’s word', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
               ],
             ),
             const SizedBox(height: 6),

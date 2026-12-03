@@ -343,22 +343,10 @@ class LorebookEntry {
       ignoreBudget: _bool(pick(['ignoreBudget', 'ignore_budget'], ['ignore_budget']), false),
       vectorized: _bool(pick(['vectorized'], ['vectorized']), false),
       addMemo: _bool(pick(['addMemo', 'add_memo']), false),
-      matchPersonaDescription: _bool(
-        pick(['matchPersonaDescription', 'match_persona_description'], ['match_persona_description']),
-        false,
-      ),
-      matchCharacterDescription: _bool(
-        pick(['matchCharacterDescription', 'match_character_description'], ['match_character_description']),
-        false,
-      ),
-      matchCharacterPersonality: _bool(
-        pick(['matchCharacterPersonality', 'match_character_personality'], ['match_character_personality']),
-        false,
-      ),
-      matchCharacterDepthPrompt: _bool(
-        pick(['matchCharacterDepthPrompt', 'match_character_depth_prompt'], ['match_character_depth_prompt']),
-        false,
-      ),
+      matchPersonaDescription: _bool(pick(['matchPersonaDescription', 'match_persona_description'], ['match_persona_description']), false),
+      matchCharacterDescription: _bool(pick(['matchCharacterDescription', 'match_character_description'], ['match_character_description']), false),
+      matchCharacterPersonality: _bool(pick(['matchCharacterPersonality', 'match_character_personality'], ['match_character_personality']), false),
+      matchCharacterDepthPrompt: _bool(pick(['matchCharacterDepthPrompt', 'match_character_depth_prompt'], ['match_character_depth_prompt']), false),
       matchScenario: _bool(pick(['matchScenario', 'match_scenario'], ['match_scenario']), false),
       matchCreatorNotes: _bool(pick(['matchCreatorNotes', 'match_creator_notes'], ['match_creator_notes']), false),
       automationId: pick(['automationId', 'automation_id'], ['automation_id'])?.toString() ?? '',

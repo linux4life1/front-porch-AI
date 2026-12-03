@@ -63,10 +63,7 @@ class PendingImageSlot {
       blindReason = null;
     });
     final isLocalBackend = llmProvider.activeBackend == BackendType.kobold;
-    final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-      backend: llmProvider.activeBackend,
-      storage: storage,
-    );
+    final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: llmProvider.activeBackend, storage: storage);
     if (!context.mounted || bytes == null) return;
     update(() {
       visionOk = support.supported;
@@ -85,11 +82,7 @@ class PendingImageSlot {
   }
 }
 
-void sendComposerMessage(
-  ChatService chatService, {
-  required TextEditingController controller,
-  required PendingImageSlot pendingImage,
-}) {
+void sendComposerMessage(ChatService chatService, {required TextEditingController controller, required PendingImageSlot pendingImage}) {
   final pending = chatService.observerMode ? null : pendingImage.bytes;
   final text = controller.text;
   if ((text.trim().isEmpty && pending == null) || chatService.sendBusyReason != null) {
@@ -113,13 +106,7 @@ void sendComposerMessage(
 }
 
 class ChatInputArea extends StatelessWidget {
-  const ChatInputArea({
-    super.key,
-    required this.chatService,
-    required this.controller,
-    required this.focusNode,
-    required this.inputBar,
-  });
+  const ChatInputArea({super.key, required this.chatService, required this.controller, required this.focusNode, required this.inputBar});
 
   final ChatService chatService;
   final TextEditingController controller;
@@ -156,9 +143,7 @@ class ChatInputArea extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: chatService.guestActivityIsError
-                ? StatusColors.warningPanelOf(context)
-                : AppColors.surfaceContainerOf(context),
+            color: chatService.guestActivityIsError ? StatusColors.warningPanelOf(context) : AppColors.surfaceContainerOf(context),
             child: Row(
               children: [
                 SizedBox(
@@ -169,9 +154,7 @@ class ChatInputArea extends StatelessWidget {
                       : Icon(
                           chatService.guestActivityIsError ? Icons.warning_amber_rounded : Icons.info_outline,
                           size: 14,
-                          color: chatService.guestActivityIsError
-                              ? StatusColors.warningOf(context)
-                              : AppColors.relationshipAccentOf(context),
+                          color: chatService.guestActivityIsError ? StatusColors.warningOf(context) : AppColors.relationshipAccentOf(context),
                         ),
                 ),
                 const SizedBox(width: 10),
@@ -179,9 +162,7 @@ class ChatInputArea extends StatelessWidget {
                   child: Text(
                     chatService.guestActivityStatus!,
                     style: TextStyle(
-                      color: chatService.guestActivityIsError
-                          ? StatusColors.warningOf(context)
-                          : AppColors.textSecondary(context),
+                      color: chatService.guestActivityIsError ? StatusColors.warningOf(context) : AppColors.textSecondary(context),
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -198,20 +179,12 @@ class ChatInputArea extends StatelessWidget {
             color: AppColors.surfaceContainerOf(context),
             child: Row(
               children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
-                ),
+                SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context))),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Got it — sending when the last reply is fully wrapped up.',
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -260,8 +233,7 @@ class _SlashCommandHelper extends StatelessWidget {
         shrinkWrap: true,
         padding: const EdgeInsets.symmetric(vertical: 4),
         itemCount: matches.length,
-        separatorBuilder: (_, _) =>
-            Divider(height: 1, thickness: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4)),
+        separatorBuilder: (_, _) => Divider(height: 1, thickness: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4)),
         itemBuilder: (context, i) {
           final c = matches[i];
           return InkWell(
@@ -283,12 +255,7 @@ class _SlashCommandHelper extends StatelessWidget {
                       c.example,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'monospace',
-                        color: AppColors.relationshipAccent,
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace', color: AppColors.relationshipAccent),
                     ),
                   ),
                   const SizedBox(width: 12),

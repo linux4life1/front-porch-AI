@@ -83,9 +83,7 @@ Uri openCodeReleaseDownloadUri(String? version, {String? os, String? arch}) {
   if (version == null || version.isEmpty) {
     return openCodeLatestDownloadUri(os: os, arch: arch);
   }
-  return Uri.parse(
-    openCodeDownloadUrl(version: version, os: os ?? openCodeCurrentOs(), arch: arch ?? openCodeCurrentArch()),
-  );
+  return Uri.parse(openCodeDownloadUrl(version: version, os: os ?? openCodeCurrentOs(), arch: arch ?? openCodeCurrentArch()));
 }
 
 Future<({String tag, int? assetBytes})?> openCodePinnedLookup() async {
@@ -125,11 +123,7 @@ bool openCodeLooksLikeUserConfigPath(String path) {
   return false;
 }
 
-String openCodeUpgradeHonesty({
-  required String? installed,
-  String? remote,
-  int megabytes = kOpenCodeDownloadMegabytes,
-}) {
+String openCodeUpgradeHonesty({required String? installed, String? remote, int megabytes = kOpenCodeDownloadMegabytes}) {
   final remoteBit = (remote == null || remote.isEmpty) ? '' : ' Porch uses $remote.';
   if (installed == null || installed.isEmpty) {
     return 'OpenCode is not in the closet yet (~${megabytes}MB).'

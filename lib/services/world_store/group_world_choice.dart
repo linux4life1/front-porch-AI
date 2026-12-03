@@ -56,13 +56,7 @@ GroupWorldChoice groupWorldChoiceOf(
   required World? Function(String idOrName) resolve,
   required World? Function(String id) lookup,
   required World? Function(String id) climateAuthorFor,
-}) => worldChoiceOfRefs(
-  worldRefs: group.worldIds,
-  loreRefs: group.loreWorldIds,
-  resolve: resolve,
-  lookup: lookup,
-  climateAuthorFor: climateAuthorFor,
-);
+}) => worldChoiceOfRefs(worldRefs: group.worldIds, loreRefs: group.loreWorldIds, resolve: resolve, lookup: lookup, climateAuthorFor: climateAuthorFor);
 
 GroupWorldChoice worldChoiceOfRefs({
   required List<String> worldRefs,
@@ -101,12 +95,8 @@ GroupWorldChoice worldChoiceOfRefs({
   return GroupWorldChoice(settingId: setting, loreIds: rest);
 }
 
-GroupWorldChoice groupWorldChoiceIn(GroupChat group, WorldRepository repo) => groupWorldChoiceOf(
-  group,
-  resolve: (ref) => repo.worldById(ref) ?? repo.worldByName(ref),
-  lookup: repo.worldById,
-  climateAuthorFor: repo.climateAuthorFor,
-);
+GroupWorldChoice groupWorldChoiceIn(GroupChat group, WorldRepository repo) =>
+    groupWorldChoiceOf(group, resolve: (ref) => repo.worldById(ref) ?? repo.worldByName(ref), lookup: repo.worldById, climateAuthorFor: repo.climateAuthorFor);
 
 GroupWorldChoice characterWorldChoiceIn(CharacterCard card, WorldRepository repo) => worldChoiceOfRefs(
   worldRefs: card.worldNames,
@@ -116,11 +106,7 @@ GroupWorldChoice characterWorldChoiceIn(CharacterCard card, WorldRepository repo
   climateAuthorFor: repo.climateAuthorFor,
 );
 
-GroupWorldChoice? groupWorldChoiceFromChat({
-  required String? primaryId,
-  required List<String> loreIds,
-  required World? Function(String id) lookup,
-}) {
+GroupWorldChoice? groupWorldChoiceFromChat({required String? primaryId, required List<String> loreIds, required World? Function(String id) lookup}) {
   String? top(String id) {
     final w = lookup(id);
     return w == null ? null : topWorldOf(w, lookup).id;
@@ -143,10 +129,7 @@ GroupWorldChoice? groupWorldChoiceFromChat({
   required GroupWorldChoice asLoaded,
 }) {
   if (chosen == asLoaded) {
-    return (
-      worldIds: List.of(storedWorldIds),
-      loreWorldIds: storedLoreWorldIds == null ? null : List.of(storedLoreWorldIds),
-    );
+    return (worldIds: List.of(storedWorldIds), loreWorldIds: storedLoreWorldIds == null ? null : List.of(storedLoreWorldIds));
   }
   final f = chosen.fields;
   return (worldIds: f.worldIds, loreWorldIds: f.loreWorldIds);

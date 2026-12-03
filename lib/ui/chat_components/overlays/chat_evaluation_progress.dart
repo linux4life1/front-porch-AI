@@ -24,21 +24,11 @@ class ChatEvaluationProgress extends StatelessWidget {
       }
     }
 
-    return buildChatEvaluationOverlay(
-      chatService: chatService,
-      minimized: minimized,
-      onChanged: change,
-      inline: inline,
-    );
+    return buildChatEvaluationOverlay(chatService: chatService, minimized: minimized, onChanged: change, inline: inline);
   }
 }
 
-Widget buildChatEvaluationOverlay({
-  required ChatService chatService,
-  required bool minimized,
-  required ValueChanged<bool> onChanged,
-  required bool inline,
-}) {
+Widget buildChatEvaluationOverlay({required ChatService chatService, required bool minimized, required ValueChanged<bool> onChanged, required bool inline}) {
   final stoppingReply = chatService.isEvaluatingRealism || chatService.isProcessingGreeting;
   final showingRealism = stoppingReply || chatService.isVerifyingRealism;
   if (!showingRealism && !chatService.isCheckingCompletion) {
@@ -72,10 +62,6 @@ Widget buildChatEvaluationOverlay({
   }
   if (minimized) return const SizedBox.shrink();
   return showingRealism
-      ? RealismProcessingOverlay(
-          chatService: chatService,
-          isGreeting: chatService.isProcessingGreeting,
-          onMinimize: () => onChanged(true),
-        )
+      ? RealismProcessingOverlay(chatService: chatService, isGreeting: chatService.isProcessingGreeting, onMinimize: () => onChanged(true))
       : ObjectiveCheckOverlay(chatService: chatService, onMinimize: () => onChanged(true));
 }

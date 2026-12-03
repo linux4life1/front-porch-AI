@@ -74,8 +74,7 @@ class PocketsEval {
   static const kPocketsTool = 'report_inventory';
 
   static String wardrobeContext(String charName, Pockets current) {
-    String list(String label, List<PocketItem> items) =>
-        items.isEmpty ? '' : '$label: ${items.map((i) => i.display).join(', ')}\n';
+    String list(String label, List<PocketItem> items) => items.isEmpty ? '' : '$label: ${items.map((i) => i.display).join(', ')}\n';
 
     return 'You are keeping track of what $charName is wearing and carrying.\n\n'
         '${list('Currently wearing', current.worn)}'
@@ -147,7 +146,9 @@ class PocketsEval {
       try {
         decoded = jsonDecode(m.group(0)!);
         break;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (decoded == null) return const [];
     final list = decoded is Map ? decoded['inventory_ops'] : decoded;
@@ -170,14 +171,8 @@ class PocketsEval {
       final raw = await fire(
         debugLabel: 'pockets',
         tools: tools,
-        buildPrompt: ({required bool toolsMode}) => buildPrompt(
-          charName: charName,
-          current: pockets,
-          reply: reply,
-          recentExchange: recentExchange,
-          toolsMode: toolsMode,
-          others: others,
-        ),
+        buildPrompt: ({required bool toolsMode}) =>
+            buildPrompt(charName: charName, current: pockets, reply: reply, recentExchange: recentExchange, toolsMode: toolsMode, others: others),
       );
       final ops = parseOps(raw);
       if (ops.isEmpty) return const [];

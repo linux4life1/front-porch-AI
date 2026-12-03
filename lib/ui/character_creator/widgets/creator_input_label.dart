@@ -12,15 +12,10 @@ class CreatorInputLabel extends StatelessWidget {
 
   const CreatorInputLabel(this.text, {super.key, this.required = false, this.color});
 
-  static String upper(String text) =>
-      text.splitMapJoin(RegExp(r'\{\{[^}]*\}\}'), onMatch: (m) => m[0]!, onNonMatch: (s) => s.toUpperCase());
+  static String upper(String text) => text.splitMapJoin(RegExp(r'\{\{[^}]*\}\}'), onMatch: (m) => m[0]!, onNonMatch: (s) => s.toUpperCase());
 
-  static TextStyle styleOf(BuildContext context, {Color? color}) => TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
-    color: color ?? StudioColors.mutedOf(context),
-  );
+  static TextStyle styleOf(BuildContext context, {Color? color}) =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 0.4, color: color ?? StudioColors.mutedOf(context));
 
   @override
   Widget build(BuildContext context) {

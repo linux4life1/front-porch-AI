@@ -127,8 +127,7 @@ class LorebookScanner {
     for (var step = 0; step < cap; step++) {
       final buffer = [
         for (final ref in refs)
-          if (ref.entry.enabled && (ref.entry.isTriggered || ref.entry.constant) && !ref.entry.preventRecursion)
-            ref.entry.injectableContent,
+          if (ref.entry.enabled && (ref.entry.isTriggered || ref.entry.constant) && !ref.entry.preventRecursion) ref.entry.injectableContent,
       ].join('\n');
       if (buffer.isEmpty) break;
 
@@ -165,13 +164,7 @@ class LorebookScanner {
       if (entry.delayUntilRecursion > 0) continue;
       bool matches(String rawKey) {
         final key = (resolveKeyMacros != null && rawKey.contains('{{')) ? resolveKeyMacros!(rawKey) : rawKey;
-        return keyMatchesText(
-          key,
-          draft,
-          caseSensitive: entry.caseSensitive ?? false,
-          matchWholeWords: entry.matchWholeWords,
-          forceRegex: entry.useRegex,
-        );
+        return keyMatchesText(key, draft, caseSensitive: entry.caseSensitive ?? false, matchWholeWords: entry.matchWholeWords, forceRegex: entry.useRegex);
       }
 
       if (entry.keys.any(matches) && secondaryLogicSatisfied(entry, matches)) {
@@ -194,13 +187,7 @@ class LorebookScanner {
     }
   }
 
-  bool _scanEntryAgainst(
-    LorebookEntry entry,
-    String text, {
-    required Set<LorebookEntry> failedRolls,
-    int recursionLevel = 0,
-    int chatLength = 0,
-  }) {
+  bool _scanEntryAgainst(LorebookEntry entry, String text, {required Set<LorebookEntry> failedRolls, int recursionLevel = 0, int chatLength = 0}) {
     if (!entry.enabled) return false;
     if (entry.delay > 0 && chatLength < entry.delay) return false;
     if (timedEffects != null && timedEffects!.isOnCooldown(entry, chatLength)) {
@@ -210,13 +197,7 @@ class LorebookScanner {
 
     bool matches(String rawKey) {
       final key = (resolveKeyMacros != null && rawKey.contains('{{')) ? resolveKeyMacros!(rawKey) : rawKey;
-      return keyMatchesText(
-        key,
-        text,
-        caseSensitive: entry.caseSensitive ?? false,
-        matchWholeWords: entry.matchWholeWords,
-        forceRegex: entry.useRegex,
-      );
+      return keyMatchesText(key, text, caseSensitive: entry.caseSensitive ?? false, matchWholeWords: entry.matchWholeWords, forceRegex: entry.useRegex);
     }
 
     if (!entry.keys.any(matches)) return false;

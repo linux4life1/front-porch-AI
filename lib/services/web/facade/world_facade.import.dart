@@ -32,13 +32,8 @@ class WorldImporter {
   Future<bool> importWorld(Map<String, dynamic> json) async {
     final isEnvelope =
         json.containsKey('formatVersion') ||
-        (json.containsKey('id') &&
-            json.containsKey('name') &&
-            (json.containsKey('lorebook') || json.containsKey('lorebooks')));
-    if (!isEnvelope &&
-        json['entries'] == null &&
-        json['lorebook'] == null &&
-        detectLorebookFormat(json) == LorebookFormat.fpaiOrSt) {
+        (json.containsKey('id') && json.containsKey('name') && (json.containsKey('lorebook') || json.containsKey('lorebooks')));
+    if (!isEnvelope && json['entries'] == null && json['lorebook'] == null && detectLorebookFormat(json) == LorebookFormat.fpaiOrSt) {
       return false;
     }
     try {
@@ -97,13 +92,7 @@ class WorldImporter {
         if (base.isEmpty) base = 'Imported Lorebook';
         final taken = _worlds.worlds.map((w) => w.name).toSet();
         final candidate = uniqueWorldName(base, taken.contains);
-        await _worlds.saveWorld(
-          World(
-            name: candidate,
-            description: (description ?? summary.suggestedDescription).trim(),
-            lorebook: clonedBook(),
-          ),
-        );
+        await _worlds.saveWorld(World(name: candidate, description: (description ?? summary.suggestedDescription).trim(), lorebook: clonedBook()));
         return {'ok': true, 'where': 'world', 'name': candidate};
       case 'characters':
         final chars = _characters;

@@ -37,12 +37,7 @@ class StoopCommentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canDelete = stoopCanDeleteComment(
-      comment: comment,
-      user: user,
-      cardOwnerId: cardOwnerId,
-      canModerate: canModerate,
-    );
+    final canDelete = stoopCanDeleteComment(comment: comment, user: user, cardOwnerId: cardOwnerId, canModerate: canModerate);
     final canReport = stoopCanReportComment(comment: comment, user: user);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,10 +60,7 @@ class StoopCommentRow extends StatelessWidget {
                   ),
                   StoopVerifiedBadge(verification: comment.verification, size: 13),
                   const SizedBox(width: 8),
-                  Text(
-                    stoopCommentRelativeTime(comment.createdAt, now()),
-                    style: TextStyle(color: stoopFaint(context), fontSize: 12),
-                  ),
+                  Text(stoopCommentRelativeTime(comment.createdAt, now()), style: TextStyle(color: stoopFaint(context), fontSize: 12)),
                   const Spacer(),
                   if (canDelete)
                     TextButton(
@@ -163,10 +155,7 @@ class StoopCommentReplyRow extends StatelessWidget {
                     const SizedBox(width: 6),
                     _creatorMark(context),
                     const SizedBox(width: 8),
-                    Text(
-                      stoopCommentRelativeTime(reply.createdAt, now()),
-                      style: TextStyle(color: stoopFaint(context), fontSize: 12),
-                    ),
+                    Text(stoopCommentRelativeTime(reply.createdAt, now()), style: TextStyle(color: stoopFaint(context), fontSize: 12)),
                     const Spacer(),
                     if (canDelete)
                       TextButton(

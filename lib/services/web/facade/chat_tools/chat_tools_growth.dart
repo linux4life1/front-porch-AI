@@ -22,8 +22,7 @@ import 'chat_tools_memory.dart';
 
 List<Map<String, dynamic>> bbRingsJson(ChatService chat, String ownerId, {required bool allowed}) {
   if (!allowed || ownerId.isEmpty) return const [];
-  final rings = [...chat.growthRingsForOwner(ownerId)]
-    ..sort((a, b) => (a.category == 'bogey' ? 1 : 0).compareTo(b.category == 'bogey' ? 1 : 0));
+  final rings = [...chat.growthRingsForOwner(ownerId)]..sort((a, b) => (a.category == 'bogey' ? 1 : 0).compareTo(b.category == 'bogey' ? 1 : 0));
   return [
     for (final r in rings)
       if (BoonsBogies.isBoonOrBogey(r) && !r.retired) growthRingToJson(r, ownerRings: rings),

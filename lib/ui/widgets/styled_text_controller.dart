@@ -126,10 +126,7 @@ class StyledTextController extends TextEditingController implements SpellCheckRe
         } else {
           switch (match.type) {
             case StyledTokenType.dialogue:
-              segStyle = (style ?? const TextStyle()).copyWith(
-                color: ChatColors.quoteInkOf(context),
-                fontWeight: FontWeight.w500,
-              );
+              segStyle = (style ?? const TextStyle()).copyWith(color: ChatColors.quoteInkOf(context), fontWeight: FontWeight.w500);
             case StyledTokenType.action:
               segStyle = (style ?? const TextStyle()).copyWith(color: ChatColors.narrationInkOf(context));
             case StyledTokenType.macro:
@@ -193,12 +190,7 @@ class StyledTextController extends TextEditingController implements SpellCheckRe
           children.add(TextSpan(text: seg.text.substring(splitAt, localStart), style: seg.style));
         }
         final localEnd = (isect.end - seg.offset).clamp(0, seg.text.length);
-        children.add(
-          TextSpan(
-            text: seg.text.substring(localStart, localEnd),
-            style: seg.style?.merge(misspelledTextStyle) ?? misspelledTextStyle,
-          ),
-        );
+        children.add(TextSpan(text: seg.text.substring(localStart, localEnd), style: seg.style?.merge(misspelledTextStyle) ?? misspelledTextStyle));
         splitAt = localEnd;
       }
       if (splitAt < seg.text.length) {
@@ -222,8 +214,7 @@ class StyledTextController extends TextEditingController implements SpellCheckRe
 
     final dialogueRanges = scanDialogue(text, macroRanges);
 
-    final combinedSkip = <({int start, int end})>[...macroRanges, ...dialogueRanges]
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final combinedSkip = <({int start, int end})>[...macroRanges, ...dialogueRanges]..sort((a, b) => a.start.compareTo(b.start));
     final actionRanges = scanDelimited(text, '*', '*', combinedSkip);
 
     final dialogueSplits = <({int start, int end})>[];
@@ -242,8 +233,7 @@ class StyledTextController extends TextEditingController implements SpellCheckRe
       }
     }
 
-    final actionSplitRanges = <({int start, int end})>[...macroRanges, ...dialogueSplits]
-      ..sort((a, b) => a.start.compareTo(b.start));
+    final actionSplitRanges = <({int start, int end})>[...macroRanges, ...dialogueSplits]..sort((a, b) => a.start.compareTo(b.start));
 
     final actionSplits = <({int start, int end})>[];
     for (final ar in actionRanges) {
@@ -262,12 +252,9 @@ class StyledTextController extends TextEditingController implements SpellCheckRe
     }
 
     return <({int start, int end, String matchText, StyledTokenType type})>[
-      for (final mm in macroMatches)
-        (start: mm.start, end: mm.end, matchText: mm.group(0)!, type: StyledTokenType.macro),
-      for (final d in dialogueSplits)
-        (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
-      for (final a in actionSplits)
-        (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
+      for (final mm in macroMatches) (start: mm.start, end: mm.end, matchText: mm.group(0)!, type: StyledTokenType.macro),
+      for (final d in dialogueSplits) (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
+      for (final a in actionSplits) (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
     ]..sort((a, b) => a.start.compareTo(b.start));
   }
 }

@@ -77,8 +77,7 @@ class StoryPipelineService extends ChangeNotifier {
 
   Future<List<StoryChatSourceRow>> chatSources() => _run.history.chatSources();
 
-  Future<List<StoryChatMember>> groupRoster(String groupId, {String? groupsDir}) =>
-      _run.history.groupRoster(groupId, groupsDir: groupsDir);
+  Future<List<StoryChatMember>> groupRoster(String groupId, {String? groupsDir}) => _run.history.groupRoster(groupId, groupsDir: groupsDir);
 
   Future<void> restoreLaneHosts() => _run.llm.restoreLaneHosts();
 
@@ -94,27 +93,19 @@ class StoryPipelineService extends ChangeNotifier {
 
   Future<void> runSceneWeaver(StoryProject project, int actIndex) => _run.runSceneWeaver(project, actIndex);
 
-  Future<void> runBeatDirector(StoryProject project, int actIndex, int sceneIndex) =>
-      _run.runBeatDirector(project, actIndex, sceneIndex);
+  Future<void> runBeatDirector(StoryProject project, int actIndex, int sceneIndex) => _run.runBeatDirector(project, actIndex, sceneIndex);
 
   Future<void> runDraftAndEdit(StoryProject project, int actIndex, int sceneIndex, int beatIndex) =>
       _run.runDraftAndEdit(project, actIndex, sceneIndex, beatIndex);
 
-  Future<void> rewriteBeat(
-    StoryProject project,
-    int actIndex,
-    int sceneIndex,
-    int beatIndex, {
-    String directive = '',
-  }) => _run.rewriteBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
+  Future<void> rewriteBeat(StoryProject project, int actIndex, int sceneIndex, int beatIndex, {String directive = ''}) =>
+      _run.rewriteBeat(project, actIndex, sceneIndex, beatIndex, directive: directive);
 
-  Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) =>
-      _run.autoWriteScene(project, actIndex, sceneIndex);
+  Future<void> autoWriteScene(StoryProject project, int actIndex, int sceneIndex) => _run.autoWriteScene(project, actIndex, sceneIndex);
 
   Future<void> generateFullAct(StoryProject project, int actIndex) => _run.generateFullAct(project, actIndex);
 
-  Future<void> regenerateSceneProse(StoryProject project, int actIndex, int sceneIndex) =>
-      _run.regenerateSceneProse(project, actIndex, sceneIndex);
+  Future<void> regenerateSceneProse(StoryProject project, int actIndex, int sceneIndex) => _run.regenerateSceneProse(project, actIndex, sceneIndex);
 
   Future<void> runAutopilot(StoryProject project) => _run.runAutopilot(project);
 
@@ -129,30 +120,22 @@ class StoryPipelineService extends ChangeNotifier {
   Future<bool> runBeatValidator(StoryProject project, int actIndex, int sceneIndex, int beatIndex) =>
       _run.quickProse.runBeatValidator(project, actIndex, sceneIndex, beatIndex);
 
-  Future<void> undoContinuityFix(StoryProject project, int act, int index, int beat) =>
-      _run.studioProse.undoContinuityFix(project, act, index, beat);
+  Future<void> undoContinuityFix(StoryProject project, int act, int index, int beat) => _run.studioProse.undoContinuityFix(project, act, index, beat);
 
-  Future<void> runDirectorPlan(
-    StoryProject project,
-    String directive, {
-    required bool protectWrittenProse,
-    String refinement = '',
-  }) => _run.runDirectorPlan(project, directive, protectWrittenProse: protectWrittenProse, refinement: refinement);
+  Future<void> runDirectorPlan(StoryProject project, String directive, {required bool protectWrittenProse, String refinement = ''}) =>
+      _run.runDirectorPlan(project, directive, protectWrittenProse: protectWrittenProse, refinement: refinement);
 
   Future<void> applyDirectorPlan(StoryProject project) => _run.applyDirectorPlan(project);
 
-  Future<void> setDirectorProtection(StoryProject project, bool protect) =>
-      _run.director.setProtection(project, protect);
+  Future<void> setDirectorProtection(StoryProject project, bool protect) => _run.director.setProtection(project, protect);
 
-  Future<void> setDirectorActionEnabled(StoryProject project, int index, bool enabled) =>
-      _run.director.setActionEnabled(project, index, enabled);
+  Future<void> setDirectorActionEnabled(StoryProject project, int index, bool enabled) => _run.director.setActionEnabled(project, index, enabled);
 
   Future<void> discardDirectorPlan(StoryProject project) => _run.director.discard(project);
 
   Future<bool> undoDirectorPlan(StoryProject project) => _run.director.undo(project);
 
-  Future<int> addLoreDocument(StoryProject project, String name, String text) =>
-      _run.memory.addLoreDocument(project, name, text);
+  Future<int> addLoreDocument(StoryProject project, String name, String text) => _run.memory.addLoreDocument(project, name, text);
 
   Future<List<LoreHit>> searchLore(StoryProject project, String query, {int? act, int? index}) =>
       _run.memory.searchLore(project, query, act: act, index: index);

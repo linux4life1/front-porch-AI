@@ -35,14 +35,7 @@ class JournalOp {
 
   final String text;
 
-  const JournalOp({
-    required this.action,
-    this.handle,
-    this.category = 'moment',
-    this.sourcePositions = const [],
-    this.feeling,
-    this.text = '',
-  });
+  const JournalOp({required this.action, this.handle, this.category = 'moment', this.sourcePositions = const [], this.feeling, this.text = ''});
 }
 
 const List<String> kJournalCategories = ['about_user', 'about_us', 'moment', 'promise'];
@@ -80,14 +73,7 @@ List<JournalOp> parseJournalOps(String raw) {
     switch (action) {
       case JournalOpAction.add:
         if (text.isEmpty) continue;
-        ops.add(
-          JournalOp(
-            action: action,
-            category: _normalizeCategory(attrs['category']),
-            sourcePositions: _parsePositions(attrs['msgs']),
-            text: text,
-          ),
-        );
+        ops.add(JournalOp(action: action, category: _normalizeCategory(attrs['category']), sourcePositions: _parsePositions(attrs['msgs']), text: text));
         break;
       case JournalOpAction.revise:
         if (handle == null || text.isEmpty) continue;
@@ -291,22 +277,13 @@ const List<Map<String, dynamic>> kJournalTools = [
           text = text.substring(0, kJournalMemoryMaxChars).trim();
         }
         final feeling = (strArg(args, 'feeling') ?? '').trim().toLowerCase();
-        ops.add(
-          JournalOp(
-            action: JournalOpAction.revise,
-            handle: handle,
-            feeling: feeling.isEmpty ? null : feeling,
-            text: text,
-          ),
-        );
+        ops.add(JournalOp(action: JournalOpAction.revise, handle: handle, feeling: feeling.isEmpty ? null : feeling, text: text));
         break;
       case 'retire_memory':
       case 'pin_memory':
         final handle = intArg(args, 'id');
         if (handle == null) continue;
-        ops.add(
-          JournalOp(action: call.name == 'pin_memory' ? JournalOpAction.pin : JournalOpAction.retire, handle: handle),
-        );
+        ops.add(JournalOp(action: call.name == 'pin_memory' ? JournalOpAction.pin : JournalOpAction.retire, handle: handle));
         break;
       case 'write_recap':
         final text = (strArg(args, 'text') ?? '').trim();

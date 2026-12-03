@@ -252,8 +252,7 @@ class WaifuStore {
   Future<void> _writeIndex(List<WaifuProject> projects) async {
     await Directory(directory).create(recursive: true);
     final list = [
-      for (final p in projects)
-        {'folderRoot': p.folderRoot, 'title': p.title, 'touchedMs': p.touchedMs, 'coworker': _coworkerMap(p.coworker)},
+      for (final p in projects) {'folderRoot': p.folderRoot, 'title': p.title, 'touchedMs': p.touchedMs, 'coworker': _coworkerMap(p.coworker)},
     ];
     await writeFileAtomically(_indexFile, _json(list));
   }
@@ -303,12 +302,7 @@ class WaifuStore {
     }
     if (last == null) return;
     await _writeIndex([
-      WaifuProject(
-        folderRoot: last.folderRoot,
-        title: last.title,
-        coworker: last.coworker,
-        touchedMs: DateTime.now().millisecondsSinceEpoch,
-      ),
+      WaifuProject(folderRoot: last.folderRoot, title: last.title, coworker: last.coworker, touchedMs: DateTime.now().millisecondsSinceEpoch),
     ]);
     await Directory(p.join(directory, 'sessions')).create(recursive: true);
     final sessionFile = _sessionFile(last.folderRoot);
@@ -329,10 +323,7 @@ class WaifuStore {
       final modeName = map['mode']?.toString() ?? 'build';
       final mode = WaifuMode.values.firstWhere((m) => m.name == modeName, orElse: () => WaifuMode.build);
       final pathModeName = map['pathMode']?.toString() ?? '';
-      final pathMode = WaifuPathMode.values.firstWhere(
-        (scope) => scope.name == pathModeName,
-        orElse: () => WaifuPathMode.folderJail,
-      );
+      final pathMode = WaifuPathMode.values.firstWhere((scope) => scope.name == pathModeName, orElse: () => WaifuPathMode.folderJail);
       final transcript = <WaifuMessage>[];
       final raw = map['transcript'];
       if (raw is List) {
@@ -341,11 +332,7 @@ class WaifuStore {
           final text = e['text']?.toString() ?? '';
           transcript.add(
             WaifuMessage(
-              kind: waifuMsgKindFromStored(
-                kindName: e['kind']?.toString(),
-                isUser: e['isUser'] == true,
-                hidden: e['hidden'] == true,
-              ),
+              kind: waifuMsgKindFromStored(kindName: e['kind']?.toString(), isUser: e['isUser'] == true, hidden: e['hidden'] == true),
               text: text,
               reasoning: e['reasoning']?.toString() ?? '',
               imagePath: e['imagePath']?.toString(),

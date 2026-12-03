@@ -23,9 +23,7 @@ import 'director_note.dart';
 const int kNarrationHistoryLines = 12;
 
 String narrationPrompt({required List<String> recentLines, required List<String> castNames, required String hint}) {
-  final ask = hint.trim().isEmpty
-      ? 'Describe what happens next in the scene.'
-      : 'The director asks for this: ${hint.trim()}';
+  final ask = hint.trim().isEmpty ? 'Describe what happens next in the scene.' : 'The director asks for this: ${hint.trim()}';
   return 'You are the narrator of a roleplay scene. The characters are '
       '${castNames.join(', ')}.\n\n'
       'Recent scene:\n${recentLines.join('\n')}\n\n'
@@ -37,13 +35,8 @@ String narrationPrompt({required List<String> recentLines, required List<String>
       'no label and no quotes.';
 }
 
-ChatMessage narrationMessage(String text) => ChatMessage(
-  text: text,
-  sender: 'Narrator',
-  isUser: true,
-  characterId: kDirectorCharacterId,
-  metadata: {kDirectorNarrationMeta: true},
-);
+ChatMessage narrationMessage(String text) =>
+    ChatMessage(text: text, sender: 'Narrator', isUser: true, characterId: kDirectorCharacterId, metadata: {kDirectorNarrationMeta: true});
 
 String cleanNarration(String raw) {
   var t = raw.trim();

@@ -105,9 +105,7 @@ class CreatorTemplates {
     final owner = mine.where((t) => t.slug == slug).firstOrNull;
     if (owner == null) return (problem: null, replaces: false);
     if (renaming != null) {
-      return owner.slug == renaming.slug
-          ? (problem: null, replaces: false)
-          : (problem: kTemplateTakenProblem, replaces: false);
+      return owner.slug == renaming.slug ? (problem: null, replaces: false) : (problem: kTemplateTakenProblem, replaces: false);
     }
     return (problem: null, replaces: true);
   }

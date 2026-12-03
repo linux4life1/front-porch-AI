@@ -23,24 +23,12 @@ class NeedsImpact {
   final int? intensity;
   final List<String> detectedActivities;
 
-  const NeedsImpact({
-    required this.deltas,
-    this.fulfillments,
-    this.reason,
-    this.intensity,
-    this.detectedActivities = const <String>[],
-  });
+  const NeedsImpact({required this.deltas, this.fulfillments, this.reason, this.intensity, this.detectedActivities = const <String>[]});
 
   @override
   String toString() => 'NeedsImpact(deltas: $deltas, reason: $reason, activities: $detectedActivities)';
 
-  NeedsImpact copyWith({
-    Map<String, int>? deltas,
-    Map<String, bool>? fulfillments,
-    String? reason,
-    int? intensity,
-    List<String>? detectedActivities,
-  }) {
+  NeedsImpact copyWith({Map<String, int>? deltas, Map<String, bool>? fulfillments, String? reason, int? intensity, List<String>? detectedActivities}) {
     return NeedsImpact(
       deltas: deltas ?? this.deltas,
       fulfillments: fulfillments ?? this.fulfillments,

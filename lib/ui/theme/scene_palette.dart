@@ -77,13 +77,7 @@ const double kSceneLightModeScale = 0.45;
 
 @immutable
 class SceneEffectPaints {
-  const SceneEffectPaints({
-    required this.rain,
-    required this.snow,
-    required this.cloud,
-    required this.fog,
-    required this.flash,
-  });
+  const SceneEffectPaints({required this.rain, required this.snow, required this.cloud, required this.fog, required this.flash});
 
   final Color rain;
   final Color snow;

@@ -98,14 +98,7 @@ class GroupWorldsSection extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 12),
-        GroupSettingPicker(
-          value: value,
-          onChanged: onChanged,
-          places: places,
-          weatherOf: weatherOf,
-          suggestedBy: suggestedBy,
-          owner: owner,
-        ),
+        GroupSettingPicker(value: value, onChanged: onChanged, places: places, weatherOf: weatherOf, suggestedBy: suggestedBy, owner: owner),
       ],
     );
   }

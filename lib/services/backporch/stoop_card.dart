@@ -23,11 +23,8 @@ class StoopCreatorRef {
   final String? verification;
   const StoopCreatorRef({required this.id, required this.displayName, this.verification});
 
-  factory StoopCreatorRef.fromJson(Map<String, dynamic> j) => StoopCreatorRef(
-    id: j['id'] as String? ?? '',
-    displayName: j['displayName'] as String? ?? '',
-    verification: stoopVerificationOf(j['verification']),
-  );
+  factory StoopCreatorRef.fromJson(Map<String, dynamic> j) =>
+      StoopCreatorRef(id: j['id'] as String? ?? '', displayName: j['displayName'] as String? ?? '', verification: stoopVerificationOf(j['verification']));
 }
 
 class StoopCard {
@@ -98,12 +95,8 @@ class StoopCard {
     score: (j['score'] as num?)?.toInt() ?? 0,
     downloadCount: (j['downloadCount'] as num?)?.toInt() ?? 0,
     modPick: j['modPick'] as bool? ?? false,
-    creator: j['creator'] is Map<String, dynamic>
-        ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>)
-        : null,
-    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true
-        ? (j['originalCreator'] as String).trim()
-        : null,
+    creator: j['creator'] is Map<String, dynamic> ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>) : null,
+    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true ? (j['originalCreator'] as String).trim() : null,
     primaryAssetId: j['primaryAssetId'] as String?,
     tokenCount: (j['tokenCount'] as num?)?.toInt(),
     card: j['card'] is Map ? Map<String, dynamic>.from(j['card'] as Map) : const {},
@@ -212,12 +205,8 @@ class StoopCardDetail {
     downloadCount: (j['downloadCount'] as num?)?.toInt() ?? 0,
     version: (j['version'] as num?)?.toInt() ?? 1,
     tokenCount: (j['tokenCount'] as num?)?.toInt(),
-    creator: j['creator'] is Map<String, dynamic>
-        ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>)
-        : null,
-    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true
-        ? (j['originalCreator'] as String).trim()
-        : null,
+    creator: j['creator'] is Map<String, dynamic> ? StoopCreatorRef.fromJson(j['creator'] as Map<String, dynamic>) : null,
+    originalCreator: (j['originalCreator'] as String?)?.trim().isNotEmpty == true ? (j['originalCreator'] as String).trim() : null,
     card: (j['card'] as Map<String, dynamic>?) ?? const {},
     tags: ((j['tags'] as List?) ?? const []).map((e) => e.toString()).toList(),
     primaryAssetId: j['primaryAssetId'] as String?,

@@ -170,15 +170,10 @@ class EditGroupDraft {
     baselineJson,
   ]);
 
-  GroupChat toGroup(
-    GroupChat stored, {
-    required ({List<String> worldIds, List<String>? loreWorldIds})? worldFields,
-    required String? loreJson,
-  }) {
+  GroupChat toGroup(GroupChat stored, {required ({List<String> worldIds, List<String>? loreWorldIds})? worldFields, required String? loreJson}) {
     final notesOut = <String, MemberAuthorNote>{
       for (final e in notes.entries)
-        if (e.value.text.trim().isNotEmpty)
-          e.key: MemberAuthorNote(e.value.text.trim(), strengthOf(e.key), enabled: noteOnOf(e.key)),
+        if (e.value.text.trim().isNotEmpty) e.key: MemberAuthorNote(e.value.text.trim(), strengthOf(e.key), enabled: noteOnOf(e.key)),
     };
     return GroupChat(
       id: stored.id,
@@ -192,11 +187,7 @@ class EditGroupDraft {
       greetingSeeds: List.of(altGreetingSeeds),
       scenario: scenario.text.trim(),
       systemPrompt: systemPrompt.text.trim(),
-      defaultMemberRealismState: withGroupOpeningAlts(
-        defaultMemberJson,
-        alternateGreetings: altGreetings,
-        greetingSeeds: altGreetingSeeds,
-      ),
+      defaultMemberRealismState: withGroupOpeningAlts(defaultMemberJson, alternateGreetings: altGreetings, greetingSeeds: altGreetingSeeds),
       baselineRealismState: baselineJson,
       characterSystemPrompts: {
         for (final e in prompts.entries)
@@ -223,17 +214,7 @@ class EditGroupDraft {
   }
 
   void dispose() {
-    for (final c in [
-      name,
-      personality,
-      scenario,
-      systemPrompt,
-      postHistory,
-      firstMessage,
-      tagController,
-      ...prompts.values,
-      ...notes.values,
-    ]) {
+    for (final c in [name, personality, scenario, systemPrompt, postHistory, firstMessage, tagController, ...prompts.values, ...notes.values]) {
       c.dispose();
     }
   }

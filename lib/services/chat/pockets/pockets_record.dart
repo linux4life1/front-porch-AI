@@ -56,16 +56,11 @@ class Pockets {
 
   static Pockets fromJson(Object? raw) {
     if (raw is! Map) return Pockets();
-    List<PocketItem> list(Object? v, int max) => [
-      for (final e in (v is List ? v : const []).take(max)) ?PocketItem.fromJson(e),
-    ];
+    List<PocketItem> list(Object? v, int max) => [for (final e in (v is List ? v : const []).take(max)) ?PocketItem.fromJson(e)];
     return Pockets(
       worn: list(raw['worn'], kMaxWorn),
       carrying: list(raw['carrying'], kMaxCarrying),
-      setAside: [
-        for (final e in (raw['set_aside'] is List ? raw['set_aside'] as List : const []).take(kMaxSetAside))
-          ?SetAsideItem.fromJson(e),
-      ],
+      setAside: [for (final e in (raw['set_aside'] is List ? raw['set_aside'] as List : const []).take(kMaxSetAside)) ?SetAsideItem.fromJson(e)],
     );
   }
 
@@ -73,9 +68,7 @@ class Pockets {
   List<String> get carryingDisplay => [for (final i in carrying) i.display];
 
   static Map<String, dynamic> cardJsonFrom({required List<String> worn, required List<String> carrying}) {
-    final wornItems = [
-      for (final s in worn) PocketItem.parseDisplay(s),
-    ].where((i) => !i.isEmpty && !isEmptyWardrobeRef(i.name));
+    final wornItems = [for (final s in worn) PocketItem.parseDisplay(s)].where((i) => !i.isEmpty && !isEmptyWardrobeRef(i.name));
     final p = Pockets.fromJson({
       'worn': [for (final i in wornItems) i.toJson()],
       'carrying': [for (final s in carrying) PocketItem.parseDisplay(s).toJson()],

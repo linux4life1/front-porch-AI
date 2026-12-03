@@ -35,11 +35,7 @@ class ImportNameCollisionResult {
   const ImportNameCollisionResult.replace(CharacterCard target) : keepBoth = false, replaceTarget = target;
 }
 
-Future<ImportNameCollisionResult?> showImportNameCollisionDialog(
-  BuildContext context, {
-  required String cardName,
-  required List<CharacterCard> existing,
-}) {
+Future<ImportNameCollisionResult?> showImportNameCollisionDialog(BuildContext context, {required String cardName, required List<CharacterCard> existing}) {
   assert(existing.isNotEmpty);
   return showDialog<ImportNameCollisionResult>(
     context: context,
@@ -48,11 +44,7 @@ Future<ImportNameCollisionResult?> showImportNameCollisionDialog(
   );
 }
 
-Future<CharacterCard?> importCharacterWithNameCollision(
-  BuildContext context,
-  CharacterRepository repo,
-  File file,
-) async {
+Future<CharacterCard?> importCharacterWithNameCollision(BuildContext context, CharacterRepository repo, File file) async {
   final isJson = file.path.toLowerCase().endsWith('.json');
   final v2 = V2CardService();
   final peeked = isJson ? await v2.readCardFromJsonFile(file.path) : await v2.readCard(file.path);

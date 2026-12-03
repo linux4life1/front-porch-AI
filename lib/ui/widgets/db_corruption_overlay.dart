@@ -66,12 +66,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                 const SizedBox(height: 32),
                 Text(
                   'Database Issue Detected',
-                  style: TextStyle(
-                    color: AppColors.textPrimary(context),
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: -0.5,
-                  ),
+                  style: TextStyle(color: AppColors.textPrimary(context), fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: -0.5),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -96,11 +91,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                       children: [
                         Text(
                           'Available Backups',
-                          style: TextStyle(
-                            color: InkColors.mutedTextOf(context, 0.7),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
                         Flexible(
@@ -125,24 +116,15 @@ class DbCorruptionOverlay extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.hairlineOf(context, 0.03),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
+                                  decoration: BoxDecoration(color: AppColors.hairlineOf(context, 0.03), borderRadius: BorderRadius.circular(8)),
                                   child: Row(
                                     children: [
                                       Icon(Icons.restore, size: 18, color: AppColors.porchAmberOf(context)),
                                       const SizedBox(width: 10),
                                       Expanded(
-                                        child: Text(
-                                          ageStr,
-                                          style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
-                                        ),
+                                        child: Text(ageStr, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
                                       ),
-                                      Text(
-                                        '$sizeKb KB',
-                                        style: TextStyle(color: InkColors.mutedTextOf(context, 0.4), fontSize: 12),
-                                      ),
+                                      Text('$sizeKb KB', style: TextStyle(color: InkColors.mutedTextOf(context, 0.4), fontSize: 12)),
                                     ],
                                   ),
                                 ),
@@ -167,10 +149,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                         Icon(Icons.info_outline, size: 18, color: StatusColors.cautionOf(context)),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Text(
-                            'No backups available to restore from.',
-                            style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 13),
-                          ),
+                          child: Text('No backups available to restore from.', style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 13)),
                         ),
                       ],
                     ),
@@ -181,10 +160,7 @@ class DbCorruptionOverlay extends StatelessWidget {
                   width: double.infinity,
                   child: TextButton(
                     onPressed: onContinue,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      foregroundColor: InkColors.mutedTextOf(context, 0.6),
-                    ),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14), foregroundColor: InkColors.mutedTextOf(context, 0.6)),
                     child: const Text('Continue Without Restoring'),
                   ),
                 ),

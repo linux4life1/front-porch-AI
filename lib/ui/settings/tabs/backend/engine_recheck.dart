@@ -36,11 +36,7 @@ class _EngineRecheckState extends State<EngineRecheck> {
   @override
   void initState() {
     super.initState();
-    unawaited(
-      context.read<BackendManager>().checkBackendAvailability().catchError(
-        (Object e) => debugPrint('[Backend] engine re-check failed: $e'),
-      ),
-    );
+    unawaited(context.read<BackendManager>().checkBackendAvailability().catchError((Object e) => debugPrint('[Backend] engine re-check failed: $e')));
   }
 
   @override

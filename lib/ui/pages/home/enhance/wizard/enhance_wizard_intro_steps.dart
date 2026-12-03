@@ -94,11 +94,7 @@ class EnhanceAboutStep extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                       ),
                       const SizedBox(height: 2),
                       Text(body, style: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textSecondary(context))),
@@ -158,13 +154,7 @@ class EnhanceModelStep extends StatelessWidget {
 }
 
 class EnhanceChatPickStep extends StatelessWidget {
-  const EnhanceChatPickStep({
-    super.key,
-    required this.characterName,
-    required this.sessions,
-    required this.selectedSessionId,
-    required this.onSelectSession,
-  });
+  const EnhanceChatPickStep({super.key, required this.characterName, required this.sessions, required this.selectedSessionId, required this.onSelectSession});
 
   final String characterName;
   final List<Map<String, dynamic>>? sessions;
@@ -210,21 +200,14 @@ class EnhanceChatPickStep extends StatelessWidget {
         side: BorderSide(color: selected ? amber : AppColors.borderOf(context), width: selected ? 1.5 : 1),
       ),
       child: ListTile(
-        leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-          size: 20,
-          color: selected ? amber : AppColors.textTertiary(context),
-        ),
+        leading: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, size: 20, color: selected ? amber : AppColors.textTertiary(context)),
         title: Text(
           s['preview'] as String? ?? '',
           style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(
-          '$dateStr · $messageCount messages · $userMessageCount yours',
-          style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-        ),
+        subtitle: Text('$dateStr · $messageCount messages · $userMessageCount yours', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
         onTap: () => onSelectSession(id),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

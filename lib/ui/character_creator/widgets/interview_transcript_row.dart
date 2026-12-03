@@ -21,13 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 class InterviewTranscriptRow extends StatelessWidget {
-  const InterviewTranscriptRow({
-    super.key,
-    required this.transcript,
-    required this.open,
-    required this.onToggle,
-    this.enabled = true,
-  });
+  const InterviewTranscriptRow({super.key, required this.transcript, required this.open, required this.onToggle, this.enabled = true});
 
   final String transcript;
   final bool open;
@@ -88,10 +82,7 @@ class InterviewTranscriptRow extends StatelessWidget {
                 border: Border.all(color: line),
               ),
               child: SingleChildScrollView(
-                child: SelectableText(
-                  transcript,
-                  style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.proseOf(context)),
-                ),
+                child: SelectableText(transcript, style: TextStyle(fontSize: 14, height: 1.5, color: StudioColors.proseOf(context))),
               ),
             ),
         ],

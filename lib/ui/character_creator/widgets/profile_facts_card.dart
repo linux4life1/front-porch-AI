@@ -74,12 +74,7 @@ class ProfileFactsCard extends StatelessWidget {
         trailing: reread,
         children: [
           _row([
-            _field(
-              context,
-              age.isEmpty ? 'BIRTHDAY' : 'BIRTHDAY · AGE $age FROM SETUP',
-              state.realismBirthday,
-              (v) => _set(() => state.realismBirthday = v),
-            ),
+            _field(context, age.isEmpty ? 'BIRTHDAY' : 'BIRTHDAY · AGE $age FROM SETUP', state.realismBirthday, (v) => _set(() => state.realismBirthday = v)),
             _field(context, 'OCCUPATION', state.realismOccupation, (v) => _set(() => state.realismOccupation = v)),
             _hoursField(context),
           ]),
@@ -107,12 +102,7 @@ class ProfileFactsCard extends StatelessWidget {
             }),
             if (state.nsfwEnabled) _intimate(context) else const SizedBox(),
           ]),
-          _field(
-            context,
-            'CREATOR NOTES · THE PITCH',
-            state.generatedCard?.creatorNotes ?? '',
-            (v) => _set(() => state.generatedCard?.creatorNotes = v),
-          ),
+          _field(context, 'CREATOR NOTES · THE PITCH', state.generatedCard?.creatorNotes ?? '', (v) => _set(() => state.generatedCard?.creatorNotes = v)),
           if (p.factsError != null)
             Text(
               p.factsError!,
@@ -150,27 +140,15 @@ class ProfileFactsCard extends StatelessWidget {
 
   Widget _field(BuildContext context, String label, String value, ValueChanged<String> onChanged) => _labelled(
     label,
-    factField(
-      context,
-      key: ValueKey('profile-fact-${label.split(' ').first.toLowerCase()}'),
-      value: value,
-      onChanged: onChanged,
-      readOnly: _locked,
-    ),
+    factField(context, key: ValueKey('profile-fact-${label.split(' ').first.toLowerCase()}'), value: value, onChanged: onChanged, readOnly: _locked),
   );
 
   Widget _readOnly(BuildContext context, String label, String value) => _labelled(label, factReadOnly(context, value));
 
-  Widget _chips(BuildContext context, String label, List<String> values, ValueChanged<List<String>> onChanged) =>
-      _labelled(
-        label,
-        ProfileChipList(
-          key: ValueKey('profile-chips-${label.split(' ').first.toLowerCase()}'),
-          values: values,
-          onChanged: onChanged,
-          enabled: !_locked,
-        ),
-      );
+  Widget _chips(BuildContext context, String label, List<String> values, ValueChanged<List<String>> onChanged) => _labelled(
+    label,
+    ProfileChipList(key: ValueKey('profile-chips-${label.split(' ').first.toLowerCase()}'), values: values, onChanged: onChanged, enabled: !_locked),
+  );
 
   Widget _intimate(BuildContext context) {
     Widget sub(String text) => Text(text, style: TextStyle(fontSize: 12, color: StudioColors.mutedOf(context)));
@@ -181,17 +159,9 @@ class ProfileFactsCard extends StatelessWidget {
         spacing: 6,
         children: [
           sub('into'),
-          ProfileChipList(
-            enabled: !_locked,
-            values: state.realismIntimateInto,
-            onChanged: (v) => _set(() => state.realismIntimateInto = v),
-          ),
+          ProfileChipList(enabled: !_locked, values: state.realismIntimateInto, onChanged: (v) => _set(() => state.realismIntimateInto = v)),
           sub('not into'),
-          ProfileChipList(
-            enabled: !_locked,
-            values: state.realismIntimateNotInto,
-            onChanged: (v) => _set(() => state.realismIntimateNotInto = v),
-          ),
+          ProfileChipList(enabled: !_locked, values: state.realismIntimateNotInto, onChanged: (v) => _set(() => state.realismIntimateNotInto = v)),
         ],
       ),
     );

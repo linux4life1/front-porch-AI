@@ -193,9 +193,7 @@ class SceneSoundService {
     String? audioRootPath,
   }) : _timer = timer ?? Timer.new,
        _base = _SceneSoundChannel(output, ticker ?? Timer.periodic, audioRootPath),
-       _overlay = overlayOutput == null
-           ? null
-           : _SceneSoundChannel(overlayOutput, ticker ?? Timer.periodic, audioRootPath) {
+       _overlay = overlayOutput == null ? null : _SceneSoundChannel(overlayOutput, ticker ?? Timer.periodic, audioRootPath) {
     _base.onSettled = _reconcile;
     _overlay?.onSettled = _reconcile;
   }

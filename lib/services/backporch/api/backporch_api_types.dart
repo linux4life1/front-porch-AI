@@ -25,12 +25,7 @@ class AuthResult {
   final String accessToken;
   final String refreshToken;
   final String policyVersion;
-  const AuthResult({
-    required this.user,
-    required this.accessToken,
-    required this.refreshToken,
-    required this.policyVersion,
-  });
+  const AuthResult({required this.user, required this.accessToken, required this.refreshToken, required this.policyVersion});
 }
 
 AuthResult parseAuthResult(Map<String, dynamic> json) => AuthResult(
@@ -40,10 +35,7 @@ AuthResult parseAuthResult(Map<String, dynamic> json) => AuthResult(
   policyVersion: json['policyVersion'] as String? ?? '',
 );
 
-({BackporchUser user, String policyVersion}) parseMeResult(Map<String, dynamic> json) => (
-  user: BackporchUser.fromJson(json['user'] as Map<String, dynamic>),
-  policyVersion: json['policyVersion'] as String? ?? '',
-);
+({BackporchUser user, String policyVersion}) parseMeResult(Map<String, dynamic> json) =>
+    (user: BackporchUser.fromJson(json['user'] as Map<String, dynamic>), policyVersion: json['policyVersion'] as String? ?? '');
 
-String stoopAssetPath(String assetId, {bool thumb = false}) =>
-    '/assets/${Uri.encodeComponent(assetId)}/raw${thumb ? '?v=thumb' : ''}';
+String stoopAssetPath(String assetId, {bool thumb = false}) => '/assets/${Uri.encodeComponent(assetId)}/raw${thumb ? '?v=thumb' : ''}';

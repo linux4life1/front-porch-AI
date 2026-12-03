@@ -46,13 +46,7 @@ shelf.Handler buildWebHandler(WebServerDeps deps) {
   WebAuthRoutes(deps, router);
   if (deps.streamHub != null) StreamRoutes(deps, router);
   if (deps.characterFacade != null) {
-    WebCharacterRoutes(
-      deps.characterFacade!,
-      router,
-      thumbnails: thumbnails,
-      authoring: deps.characterAuthoringFacade,
-      library: deps.characterLibraryFacade,
-    );
+    WebCharacterRoutes(deps.characterFacade!, router, thumbnails: thumbnails, authoring: deps.characterAuthoringFacade, library: deps.characterLibraryFacade);
   }
   if (deps.characterAuthoringFacade != null) {
     WebCharacterAvatarRoutes(deps.characterAuthoringFacade!, router);

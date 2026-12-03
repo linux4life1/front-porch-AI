@@ -28,12 +28,7 @@ bool isOpenRouterStyle(String url) {
   return url.contains('openrouter.ai');
 }
 
-Future<http.Response> _postRemoteImage(
-  http.Client client, {
-  required Uri uri,
-  required Map<String, String> headers,
-  required String body,
-}) async {
+Future<http.Response> _postRemoteImage(http.Client client, {required Uri uri, required Map<String, String> headers, required String body}) async {
   try {
     return await client.post(uri, headers: headers, body: body).timeout(kRemoteImageHttpTimeout);
   } on TimeoutException {
@@ -55,22 +50,13 @@ Future<Uint8List> generateViaOpenAICompat({
   debugPrint('ImageGen: POST $imageEndpoint (model=$model, edit=$isEdit)');
   final uri = Uri.parse(imageEndpoint);
   final payload = isEdit
-      ? <String, dynamic>{
-          'model': model,
-          'prompt': prompt,
-          'imageDataUrl': 'data:image/png;base64,${base64Encode(editImage)}',
-        }
+      ? <String, dynamic>{'model': model, 'prompt': prompt, 'imageDataUrl': 'data:image/png;base64,${base64Encode(editImage)}'}
       : <String, dynamic>{'model': model, 'prompt': prompt, 'n': 1, 'size': size, 'response_format': 'b64_json'};
 
   return _postImagesApi(uri: uri, apiKey: apiKey, payload: payload, endpoint: imageEndpoint);
 }
 
-Future<Uint8List> _postImagesApi({
-  required Uri uri,
-  required String apiKey,
-  required Map<String, dynamic> payload,
-  required String endpoint,
-}) async {
+Future<Uint8List> _postImagesApi({required Uri uri, required String apiKey, required Map<String, dynamic> payload, required String endpoint}) async {
   final client = http.Client();
   try {
     final response = await _postRemoteImage(
@@ -93,7 +79,9 @@ Future<Uint8List> _postImagesApi({
           final detail = errBody['message'];
           errorMsg = (detail is String && detail.isNotEmpty) ? detail : error;
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       throw Exception(errorMsg);
     }
 
@@ -195,7 +183,9 @@ Future<Uint8List> generateViaOpenRouter({
         } else if (error is String) {
           errorMsg = error;
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       throw Exception(errorMsg);
     }
 

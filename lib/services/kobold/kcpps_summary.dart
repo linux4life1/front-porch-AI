@@ -45,11 +45,7 @@ String kcppsShortLine(KcppsRead read) {
     if (c.kvQuant != KvQuant.f16 && c.kvQuant != KvQuant.bf16) '${kvQuantWords(c.kvQuant)} chat memory',
     if (!swa) c.smartCacheSlots > 0 ? '${c.smartCacheSlots} smart cache slots' : 'smart cache off',
   ];
-  return [
-    '${c.contextSize ~/ 1024}k chat',
-    if (c.layersAreAutomatic && notable.length < 2) 'fitted to the card',
-    ...notable,
-  ].take(3).join(' · ');
+  return ['${c.contextSize ~/ 1024}k chat', if (c.layersAreAutomatic && notable.length < 2) 'fitted to the card', ...notable].take(3).join(' · ');
 }
 
 String kvQuantWords(KvQuant q) => switch (q) {
@@ -88,13 +84,7 @@ String koboldSpreadWords(KoboldLaunchConfig c, int cards) {
   return 'Spread over $which$ratio.';
 }
 
-String kcppsPlainWords(
-  KoboldLaunchConfig c, {
-  bool recurrent = false,
-  bool shortOfMemory = false,
-  int? machineCards,
-  bool swaLeftToKobold = false,
-}) {
+String kcppsPlainWords(KoboldLaunchConfig c, {bool recurrent = false, bool shortOfMemory = false, int? machineCards, bool swaLeftToKobold = false}) {
   final model = c.modelPath.isEmpty ? 'the model chosen in Settings' : koboldModelName(c.modelPath);
   final out = <String>[];
   final cards = koboldCardsUsed(c, machineCards: machineCards);
@@ -125,12 +115,7 @@ String kcppsPlainWords(
   );
   if (swaLeftToKobold) out.add(kSwaLeftToKoboldNote);
   if (!swa) {
-    final slots = koboldSmartCacheSlots(
-      asked: c.smartCacheSlots,
-      recurrent: recurrent,
-      fastForward: true,
-      contextShift: c.contextShift,
-    );
+    final slots = koboldSmartCacheSlots(asked: c.smartCacheSlots, recurrent: recurrent, fastForward: true, contextShift: c.contextShift);
     out.add(
       slots > 0
           ? '$slots smart cache slots: going back to another chat is quick.'
@@ -169,8 +154,7 @@ List<String> koboldModelFacts(GGUFModelInfo info) {
     if (info.isMoe)
       'Mixture of experts: ${info.expertCount}, '
           '${info.expertUsedCount ?? '?'} used per token',
-    if (info.recurrentStateBytes > 0 && cached < blocks)
-      'Hybrid: ${blocks - cached} of $blocks layers keep no chat memory',
+    if (info.recurrentStateBytes > 0 && cached < blocks) 'Hybrid: ${blocks - cached} of $blocks layers keep no chat memory',
     info.hasSlidingWindow ? 'Sliding window: ${koboldTokens(info.slidingWindow!)} tokens' : 'No sliding window',
     if (info.contextLength != null) 'Made for ${koboldTokens(info.contextLength!)} tokens',
   ];

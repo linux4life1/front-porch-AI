@@ -94,9 +94,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
   }
 
   void _nudgeVerify() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Confirm your email to comment. Check your inbox, or resend from Account.')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Confirm your email to comment. Check your inbox, or resend from Account.')));
   }
 
   void _nudgeSignIn() {
@@ -169,13 +167,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
       _replyInlineError = null;
     });
     try {
-      final updated = await widget.client.createReply(
-        cardId: widget.cardId,
-        commentId: parent.id,
-        body: text,
-        author: _user!,
-        cardOwnerId: widget.cardOwnerId,
-      );
+      final updated = await widget.client.createReply(cardId: widget.cardId, commentId: parent.id, body: text, author: _user!, cardOwnerId: widget.cardOwnerId);
       if (!mounted) return;
       setState(() {
         _replace(updated);
@@ -264,17 +256,9 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     );
     if (result == null) return;
     try {
-      await widget.client.report(
-        cardId: widget.cardId,
-        commentId: comment.id,
-        actor: user!,
-        category: result.category,
-        reason: result.reason,
-      );
+      await widget.client.report(cardId: widget.cardId, commentId: comment.id, actor: user!, category: result.category, reason: result.reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
@@ -292,17 +276,9 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
     );
     if (result == null) return;
     try {
-      await widget.client.reportReply(
-        cardId: widget.cardId,
-        commentId: comment.id,
-        actor: user!,
-        category: result.category,
-        reason: result.reason,
-      );
+      await widget.client.reportReply(cardId: widget.cardId, commentId: comment.id, actor: user!, category: result.category, reason: result.reason);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Reported. Thanks — a moderator will review it.')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(stoopCommentFailureMessage(e))));
@@ -327,10 +303,7 @@ class _StoopCardCommentsState extends State<StoopCardComments> {
             onPost: _post,
             onDraftChanged: () => setState(() {}),
           ),
-          if (_inlineError != null) ...[
-            const SizedBox(height: 8),
-            Text(_inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
-          ],
+          if (_inlineError != null) ...[const SizedBox(height: 8), Text(_inlineError!, style: TextStyle(color: stoopEmberText(context), fontSize: 13))],
           const SizedBox(height: 16),
           if (_loading)
             const StoopLamp()

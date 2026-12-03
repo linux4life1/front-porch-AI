@@ -197,20 +197,16 @@ class RealismGraph {
   late final TodayPlanner planner = TodayPlanner(this);
 
   bool get realismActiveThisMode =>
-      controls.realismEnabled &&
-      !deps.doors.cast().idle.autoResponseInProgress &&
-      (session.activeGroup == null || !deps.doors.entry().director.observerMode);
+      controls.realismEnabled && !deps.doors.cast().idle.autoResponseInProgress && (session.activeGroup == null || !deps.doors.entry().director.observerMode);
 
-  bool get _seededPassageOfTime =>
-      derivedPassageOfTimeEnabled(porchLifeDefault: deps.services.storage.realismSettings.passageOfTimeDefault);
+  bool get _seededPassageOfTime => derivedPassageOfTimeEnabled(porchLifeDefault: deps.services.storage.realismSettings.passageOfTimeDefault);
 
   void applySeededPassageOfTime() {
     time.setPassageOfTimeEnabled(_seededPassageOfTime);
     time.markClockGateSource('porch_life');
   }
 
-  bool pocketsEnabledFor(String characterId) =>
-      deps.services.storage.realismSettings.pocketsEnabled && pocketsLedger.pocketsEnabledFor(characterId);
+  bool pocketsEnabledFor(String characterId) => deps.services.storage.realismSettings.pocketsEnabled && pocketsLedger.pocketsEnabledFor(characterId);
 
   void setPocketsFor(String characterId, Pockets p) => pocketsLedger.setPocketsFor(characterId, p);
 
@@ -228,6 +224,5 @@ class RealismGraph {
 
   void seedGroupMemberSwitches() => controls.memberSwitches.seedMissing();
 
-  Iterable<CharacterCard> clockCast() =>
-      session.activeGroup != null ? session.groupCharacters : [session.activeCharacter].whereType<CharacterCard>();
+  Iterable<CharacterCard> clockCast() => session.activeGroup != null ? session.groupCharacters : [session.activeCharacter].whereType<CharacterCard>();
 }

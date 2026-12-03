@@ -37,11 +37,4 @@ Set<SamplerKnob> remoteSamplerKnobs(String apiUrl) {
   return const {SamplerKnob.minP, SamplerKnob.topK, SamplerKnob.repeatPenalty};
 }
 
-const _omlxKnobs = {
-  SamplerKnob.minP,
-  SamplerKnob.topK,
-  SamplerKnob.repeatPenalty,
-  SamplerKnob.repeatPenaltyTokens,
-  SamplerKnob.xtc,
-  SamplerKnob.dry,
-};
+const _omlxKnobs = {SamplerKnob.minP, SamplerKnob.topK, SamplerKnob.repeatPenalty, SamplerKnob.repeatPenaltyTokens, SamplerKnob.xtc, SamplerKnob.dry};

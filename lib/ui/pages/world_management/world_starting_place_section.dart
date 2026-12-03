@@ -16,8 +16,7 @@ import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'world_edit_draft.dart';
 
-StartingPlaceChoice? savedStartingChoice(WorldEditDraft draft) =>
-    draft.parentWorldId == null ? draft.startingChoice : null;
+StartingPlaceChoice? savedStartingChoice(WorldEditDraft draft) => draft.parentWorldId == null ? draft.startingChoice : null;
 
 String? startingPlaceRefusal(WorldEditDraft draft, World? world, WorldRepository repo) {
   if (draft.parentWorldId != null) return null;
@@ -29,13 +28,7 @@ String? startingPlaceRefusal(WorldEditDraft draft, World? world, WorldRepository
 }
 
 class WorldStartingPlaceSection extends StatelessWidget {
-  const WorldStartingPlaceSection({
-    super.key,
-    required this.repo,
-    required this.draft,
-    required this.world,
-    required this.setDialogState,
-  });
+  const WorldStartingPlaceSection({super.key, required this.repo, required this.draft, required this.world, required this.setDialogState});
 
   final WorldRepository repo;
   final WorldEditDraft draft;
@@ -54,16 +47,9 @@ class WorldStartingPlaceSection extends StatelessWidget {
       });
     }
     final self = world;
-    final places = self == null
-        ? const <World>[]
-        : libraryDisplayOrder(placesInside(self, repo.placeWorlds, repo.worldById));
+    final places = self == null ? const <World>[] : libraryDisplayOrder(placesInside(self, repo.placeWorlds, repo.worldById));
     final naming = places.isEmpty || draft.startingPlaceId == '';
-    final label = TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.3,
-    );
+    final label = TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.3);
     InputDecoration box(String? labelText, {String? hint, String? error}) => InputDecoration(
       labelText: labelText,
       hintText: hint,
@@ -147,10 +133,7 @@ class WorldStartingPlaceSection extends StatelessWidget {
             controller: draft.startDescController,
             minLines: 2,
             maxLines: 4,
-            decoration: box(
-              'What is it like there? (optional)',
-              hint: 'Steam, gossip and a cracked bell over the door.',
-            ),
+            decoration: box('What is it like there? (optional)', hint: 'Steam, gossip and a cracked bell over the door.'),
           ),
         ],
       ],

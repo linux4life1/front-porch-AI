@@ -26,12 +26,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class V2CardService {
-  Future<img.Image> _resolveOrCreateAvatar(
-    CharacterCard card,
-    String? sourceImagePath, {
-    Uint8List? sourceImageBytes,
-    bool requireSource = false,
-  }) async {
+  Future<img.Image> _resolveOrCreateAvatar(CharacterCard card, String? sourceImagePath, {Uint8List? sourceImageBytes, bool requireSource = false}) async {
     img.Image? avatar;
 
     try {

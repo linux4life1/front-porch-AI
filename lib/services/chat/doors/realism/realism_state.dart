@@ -44,8 +44,7 @@ class RealismEvalStatus {
 
   String? _cleanSrc, _cleanOut;
 
-  String get streamTextClean =>
-      identical(streamText, _cleanSrc) ? _cleanOut! : _cleanOut = stripEvalThinkBlocks(_cleanSrc = streamText);
+  String get streamTextClean => identical(streamText, _cleanSrc) ? _cleanOut! : _cleanOut = stripEvalThinkBlocks(_cleanSrc = streamText);
 
   Timer? chunkTimer;
 
@@ -59,7 +58,9 @@ class RealismEvalStatus {
     chunkTimer = Timer(const Duration(milliseconds: 150), () {
       try {
         _notify();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
   }
 

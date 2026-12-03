@@ -151,19 +151,13 @@ class _StudioRemoteStoveState extends State<StudioRemoteStove> {
                   const SizedBox(height: 10),
                   Wrap(spacing: 6, runSpacing: 6, children: [for (final badge in panel.badges) _Badge(badge)]),
                 ],
-                if (panel.price.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(panel.price, style: TextStyle(color: primary, fontSize: 13)),
-                ],
+                if (panel.price.isNotEmpty) ...[const SizedBox(height: 8), Text(panel.price, style: TextStyle(color: primary, fontSize: 13))],
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton(
                     key: const Key('image-remote-change-model'),
                     onPressed: widget.onModels,
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      foregroundColor: accent,
-                    ),
+                    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10), foregroundColor: accent),
                     child: const Text('Change model', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ),
                 ),
@@ -218,31 +212,19 @@ class _StudioRemoteStoveState extends State<StudioRemoteStove> {
   List<Widget> _size(TextStyle Function() label, Color secondary, Color primary) {
     final panel = widget.panel;
     if (panel.sizeMode == RemoteSizeMode.none) {
-      return [
-        Text('Size', style: label()),
-        const SizedBox(height: 6),
-        Text(panel.sizeNote, style: TextStyle(color: primary, fontSize: 14)),
-      ];
+      return [Text('Size', style: label()), const SizedBox(height: 6), Text(panel.sizeNote, style: TextStyle(color: primary, fontSize: 14))];
     }
     Widget pills(List<RemoteChoice> choices, ValueChanged<String> onPick) => Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: [
-        for (final c in choices)
-          StudioSizePill(label: c.label, selected: c.selected, onPressed: () => onPick(c.value), tall: true),
-      ],
+      children: [for (final c in choices) StudioSizePill(label: c.label, selected: c.selected, onPressed: () => onPick(c.value), tall: true)],
     );
     final xai = panel.sizeMode == RemoteSizeMode.xai;
     return [
       Text(panel.sizeTitle, style: label()),
       const SizedBox(height: 10),
       pills(panel.sizes, xai ? widget.onAspect : widget.onSize),
-      if (xai) ...[
-        const SizedBox(height: 14),
-        Text('Resolution', style: label()),
-        const SizedBox(height: 10),
-        pills(panel.resolutions, widget.onResolution),
-      ],
+      if (xai) ...[const SizedBox(height: 14), Text('Resolution', style: label()), const SizedBox(height: 10), pills(panel.resolutions, widget.onResolution)],
       const SizedBox(height: 10),
       Text(panel.sizeNote, style: TextStyle(color: secondary, fontSize: 13)),
     ];

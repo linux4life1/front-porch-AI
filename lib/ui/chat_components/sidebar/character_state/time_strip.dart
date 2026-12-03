@@ -36,10 +36,7 @@ class TimeStrip extends StatelessWidget {
     final time = chat.timeService.timeOfDay;
     final day = chat.timeService.dayCount;
     final canNudge =
-        StoryClock.isRunning(
-          passageOfTimeEnabled: Provider.of<StorageService>(context).realismSettings.passageOfTimeDefault,
-        ) &&
-        !chat.isGenerating;
+        StoryClock.isRunning(passageOfTimeEnabled: Provider.of<StorageService>(context).realismSettings.passageOfTimeDefault) && !chat.isGenerating;
     final activeDot = AppColors.timeDayAccentOf(context);
 
     final timeStyle = TextStyle(fontSize: 12, color: AppColors.textSecondary(context));
@@ -62,15 +59,8 @@ class TimeStrip extends StatelessWidget {
                     Text(timeLabel(time), style: timeStyle),
                     Text('·', style: timeStyle),
                     Text(chat.timeService.displayClock, style: timeStyle),
-                    if (canNudge)
-                      _nudgeChevron(context: context, tooltip: 'Back 30 minutes', icon: Icons.chevron_left, delta: -1),
-                    if (canNudge)
-                      _nudgeChevron(
-                        context: context,
-                        tooltip: 'Forward 30 minutes',
-                        icon: Icons.chevron_right,
-                        delta: 1,
-                      ),
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Back 30 minutes', icon: Icons.chevron_left, delta: -1),
+                    if (canNudge) _nudgeChevron(context: context, tooltip: 'Forward 30 minutes', icon: Icons.chevron_right, delta: 1),
                   ],
                 ),
                 GestureDetector(
@@ -104,16 +94,10 @@ class TimeStrip extends StatelessWidget {
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: time == period ? activeDot : AppColors.borderOf(context).withValues(alpha: 0.25),
-                    ),
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: time == period ? activeDot : AppColors.borderOf(context).withValues(alpha: 0.25)),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    _timeDotLabel(period),
-                    style: TextStyle(fontSize: 8, color: time == period ? activeDot : AppColors.textTertiary(context)),
-                  ),
+                  Text(_timeDotLabel(period), style: TextStyle(fontSize: 8, color: time == period ? activeDot : AppColors.textTertiary(context))),
                 ],
               ),
           ],
@@ -122,12 +106,7 @@ class TimeStrip extends StatelessWidget {
     );
   }
 
-  Widget _nudgeChevron({
-    required BuildContext context,
-    required String tooltip,
-    required IconData icon,
-    required int delta,
-  }) {
+  Widget _nudgeChevron({required BuildContext context, required String tooltip, required IconData icon, required int delta}) {
     return Tooltip(
       message: tooltip,
       child: GestureDetector(

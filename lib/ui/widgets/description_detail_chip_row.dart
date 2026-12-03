@@ -29,10 +29,7 @@ class DescriptionDetailChipRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (subtitle != null) ...[
-          Text(
-            subtitle!,
-            style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11),
-          ),
+          Text(subtitle!, style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11)),
           const SizedBox(height: 8),
         ],
         Wrap(
@@ -47,9 +44,7 @@ class DescriptionDetailChipRow extends StatelessWidget {
               selectedColor: accent,
               backgroundColor: p?.raise ?? AppColors.surfaceContainerOf(context),
               labelStyle: TextStyle(
-                color: isSelected
-                    ? p?.chipSelectedInk ?? AppColors.textPrimary(context)
-                    : p?.ink ?? AppColors.textSecondary(context),
+                color: isSelected ? p?.chipSelectedInk ?? AppColors.textPrimary(context) : p?.ink ?? AppColors.textSecondary(context),
                 fontSize: 13,
               ),
               side: p != null ? BorderSide.none : BorderSide(color: isSelected ? accent : AppColors.borderOf(context)),

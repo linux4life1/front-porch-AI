@@ -78,12 +78,7 @@ class MessageBubbleHeader extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             'Director',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: ChatColors.directorOf(context),
-              fontStyle: FontStyle.italic,
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: ChatColors.directorOf(context), fontStyle: FontStyle.italic),
           ),
           const Spacer(),
         ] else ...[
@@ -97,27 +92,14 @@ class MessageBubbleHeader extends StatelessWidget {
                     senderColor ??
                     theme.accent ??
                     (message.isUser
-                        ? storage?.uiSettings.userBubbleDialogueColorFor(
-                            character,
-                            themePreset: theme.preset,
-                            themeOverrides: theme.overrides,
-                          )
+                        ? storage?.uiSettings.userBubbleDialogueColorFor(character, themePreset: theme.preset, themeOverrides: theme.overrides)
                         : storage?.uiSettings.getDialogueColor(character)) ??
                     AppColors.textPrimary(context),
               );
               final findState = FindHighlightScope.maybeOf(context)?.leafStateFor(message);
-              final senderSpans = FindLeafSplit(
-                findState,
-                AppColors.porchHoneyOf(context),
-                senderRegion: true,
-              ).expand(message.sender, nameStyle);
-              final single =
-                  senderSpans.length == 1 &&
-                  senderSpans.single.text == message.sender &&
-                  senderSpans.single.style == nameStyle;
-              final nameWidget = single
-                  ? Text(message.sender, style: nameStyle)
-                  : Text.rich(TextSpan(children: senderSpans));
+              final senderSpans = FindLeafSplit(findState, AppColors.porchHoneyOf(context), senderRegion: true).expand(message.sender, nameStyle);
+              final single = senderSpans.length == 1 && senderSpans.single.text == message.sender && senderSpans.single.style == nameStyle;
+              final nameWidget = single ? Text(message.sender, style: nameStyle) : Text.rich(TextSpan(children: senderSpans));
               if (chatService != null && chatService.isGroupMode && !message.isUser) {
                 return GestureDetector(
                   onTap: () {
@@ -127,9 +109,7 @@ class MessageBubbleHeader extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            chatService.queuedSpeaker?.name == ch.name
-                                ? '${message.sender} will respond next'
-                                : '${message.sender} left the cast mid-turn',
+                            chatService.queuedSpeaker?.name == ch.name ? '${message.sender} will respond next' : '${message.sender} left the cast mid-turn',
                           ),
                           duration: const Duration(seconds: 1),
                           backgroundColor: senderColor ?? AppColors.porchAmberOf(context),
@@ -187,10 +167,7 @@ class MessageBubbleHeader extends StatelessWidget {
                                   ),
                                 ),
                                 if (tts.generationProgress > 0)
-                                  Text(
-                                    '${(tts.generationProgress * 100).toInt()}',
-                                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 7),
-                                  ),
+                                  Text('${(tts.generationProgress * 100).toInt()}', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 7)),
                               ],
                             ),
                           ),
@@ -277,13 +254,7 @@ class MessageBubbleHeader extends StatelessWidget {
 }
 
 class MessageBubbleAvatar extends StatelessWidget {
-  const MessageBubbleAvatar({
-    super.key,
-    required this.message,
-    required this.index,
-    required this.characterImage,
-    required this.chatService,
-  });
+  const MessageBubbleAvatar({super.key, required this.message, required this.index, required this.characterImage, required this.chatService});
 
   final ChatMessage message;
   final int index;

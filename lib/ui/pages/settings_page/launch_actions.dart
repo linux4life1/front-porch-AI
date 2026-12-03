@@ -110,9 +110,5 @@ Future<void> restartFromLaunchOptions(BuildContext ctx) async {
     await Future.delayed(const Duration(seconds: 1));
   }
   final result = await koboldService.launch(engine);
-  messenger.showSnackBar(
-    SnackBar(
-      content: Text(result.message ?? (wasRunning ? 'Restarting backend with new settings…' : 'Starting backend…')),
-    ),
-  );
+  messenger.showSnackBar(SnackBar(content: Text(result.message ?? (wasRunning ? 'Restarting backend with new settings…' : 'Starting backend…'))));
 }

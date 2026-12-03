@@ -24,12 +24,7 @@ import 'package:front_porch_ai/models/models.dart';
     final step = p.setupStep;
     const names = ['Idea', 'Cast', 'Shape', 'Engine'];
     final at = step == null || step >= names.length ? null : names[step];
-    return (
-      status: at == null ? 'Finish setup' : 'Stopped at step ${step! + 1} · $at',
-      fraction: 0,
-      done: false,
-      setup: true,
-    );
+    return (status: at == null ? 'Finish setup' : 'Stopped at step ${step! + 1} · $at', fraction: 0, done: false, setup: true);
   }
   final words = p.wordCount;
   final target = p.targetWords;
@@ -54,12 +49,7 @@ import 'package:front_porch_ai/models/models.dart';
   for (final s in p.orderedScenes) {
     if (p.beatsWritten(s.act, s.index) > 0) act = s.act;
   }
-  return (
-    status: 'Act ${romanAct(act + 1)} · ${thousands(words)} / ${thousands(target)}',
-    fraction: fraction,
-    done: false,
-    setup: false,
-  );
+  return (status: 'Act ${romanAct(act + 1)} · ${thousands(words)} / ${thousands(target)}', fraction: fraction, done: false, setup: false);
 }
 
 String thousands(int n) {

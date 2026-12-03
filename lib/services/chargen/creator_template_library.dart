@@ -27,9 +27,7 @@ class TemplateRefused implements Exception {
 TemplateRefused? templateNameRefusal(String name) {
   final problem = templateNameProblem(name);
   if (problem == null) return null;
-  return builtInTemplateName(templateSlug(name)) != null
-      ? TemplateRefused(409, problem, reason: 'builtIn')
-      : TemplateRefused(400, problem);
+  return builtInTemplateName(templateSlug(name)) != null ? TemplateRefused(409, problem, reason: 'builtIn') : TemplateRefused(400, problem);
 }
 
 const String _gone = 'This template is not there any more.';
@@ -39,8 +37,7 @@ class ChargenTemplateLibrary {
 
   final String dir;
 
-  static ChargenTemplateLibrary? under(String? root) =>
-      root == null || root.isEmpty ? null : ChargenTemplateLibrary(chargenTemplatesDir(root));
+  static ChargenTemplateLibrary? under(String? root) => root == null || root.isEmpty ? null : ChargenTemplateLibrary(chargenTemplatesDir(root));
 
   static final Map<String, Future<void>> _writes = {};
 
@@ -81,12 +78,7 @@ class ChargenTemplateLibrary {
     return _open(path, slug);
   }
 
-  Future<({CreatorTemplate template, bool replaced})> save(
-    String name,
-    Map<String, Object?> form, {
-    String? basedOn,
-    DateTime? now,
-  }) async {
+  Future<({CreatorTemplate template, bool replaced})> save(String name, Map<String, Object?> form, {String? basedOn, DateTime? now}) async {
     final refused = templateNameRefusal(name);
     if (refused != null) throw refused;
     final slug = templateSlug(name);
@@ -97,11 +89,7 @@ class ChargenTemplateLibrary {
         slug: slug,
         name: name.trim(),
         savedAt: (now ?? DateTime.now()).toUtc(),
-        form: mergeTemplateForms([
-          if (stored != null && !stored.broken) stored.form,
-          if (base != null && !base.broken) base.form,
-          form,
-        ]),
+        form: mergeTemplateForms([if (stored != null && !stored.broken) stored.form, if (base != null && !base.broken) base.form, form]),
       );
       await _write(template);
       return (template: template, replaced: stored != null);
@@ -152,8 +140,7 @@ class ChargenTemplateLibrary {
     return p.join(dir, '$slug.json');
   }
 
-  static Future<bool> _exists(String path) async =>
-      await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.notFound;
+  static Future<bool> _exists(String path) async => await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.notFound;
 
   static Future<CreatorTemplate> _open(String path, String slug) async {
     try {

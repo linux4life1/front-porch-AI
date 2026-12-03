@@ -56,18 +56,10 @@ class _EvaluationProgressShellState extends State<EvaluationProgressShell> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
-            ),
+            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context))),
             Text(widget.title, style: TextStyle(color: AppColors.textPrimary(context))),
             if (_seconds >= 30) ExcludeSemantics(child: Text('${_seconds}s elapsed')),
-            TextButton.icon(
-              onPressed: widget.onExpand,
-              icon: const Icon(Icons.open_in_full),
-              label: const Text('Show evaluation details'),
-            ),
+            TextButton.icon(onPressed: widget.onExpand, icon: const Icon(Icons.open_in_full), label: const Text('Show evaluation details')),
             if (widget.onStop != null) TextButton(onPressed: widget.onStop, child: Text(widget.stopLabel)),
           ],
         ),

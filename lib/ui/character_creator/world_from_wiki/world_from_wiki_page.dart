@@ -56,10 +56,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
     worldState.wizardSource = widget.source;
     if (widget.source.isCharacter) {
       worldState.characterPick
-          .load(
-            repo: Provider.of<CharacterRepository>(context, listen: false),
-            stories: Provider.of<StoryPipelineService?>(context, listen: false),
-          )
+          .load(repo: Provider.of<CharacterRepository>(context, listen: false), stories: Provider.of<StoryPipelineService?>(context, listen: false))
           .whenComplete(_tick);
     }
     creatorState.loadSavedState();
@@ -89,7 +86,9 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
         if (worldState.wikiUrl.isEmpty && saved.isNotEmpty) {
           worldState.wikiUrl = saved.first;
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       _readToolsGate();
     });
   }
@@ -205,10 +204,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
             worldState.currentStep = 3;
             worldState.notify();
           },
-          onSendBack: () => worldState.sendBackAround(
-            worldState.directionController.text,
-            wholeWorld: worldState.directionWholeWorld,
-          ),
+          onSendBack: () => worldState.sendBackAround(worldState.directionController.text, wholeWorld: worldState.directionWholeWorld),
           onMint: _saveAndFinish,
         );
     }
@@ -248,11 +244,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
       child: Row(
         children: [
           if (gate == WorldToolsGate.checking) ...[
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: StudioColors.amberOf(context)),
-            ),
+            SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: StudioColors.amberOf(context))),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -305,9 +297,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
       case 1:
         if (!worldState.lorebooksOn) return '';
         if (widget.source.isCharacter) {
-          return worldState.characterPick.hasChat
-              ? 'one pass per 50 messages, then the scout'
-              : 'the card goes straight onto the index, then the scout';
+          return worldState.characterPick.hasChat ? 'one pass per 50 messages, then the scout' : 'the card goes straight onto the index, then the scout';
         }
         return 'Full on a remote model: ${worldWizardDepth(storage).timeHint.replaceFirst('About ', 'about ')}, with every step shown';
       case 2:
@@ -339,9 +329,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
                 icon: Icon(worldState.writing || worldState.reviewing ? Icons.stop : Icons.arrow_back),
                 tooltip: worldState.writing || worldState.reviewing ? 'Stop' : 'Back',
                 color: StudioColors.proseOf(context),
-                onPressed: worldState.writing || worldState.reviewing
-                    ? worldState.abortWrite
-                    : () => Navigator.of(context).pop(),
+                onPressed: worldState.writing || worldState.reviewing ? worldState.abortWrite : () => Navigator.of(context).pop(),
               ),
             ),
             WorldIconBadge(icon: widget.source.icon, size: 36),
@@ -352,12 +340,7 @@ class _WorldFromWikiPageState extends State<WorldFromWikiPage> {
                 children: [
                   Text(
                     widget.source.title,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      height: 1.1,
-                      color: StudioColors.inkOf(context),
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, height: 1.1, color: StudioColors.inkOf(context)),
                   ),
                   Text(
                     _subtitle(context),

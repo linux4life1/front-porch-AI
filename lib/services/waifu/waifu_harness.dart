@@ -151,9 +151,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
     var text = task.trim();
     if (text.isEmpty && imagePng == null) return;
     if (session.running) {
-      session.queued.add(
-        WaifuQueuedFollowUp(text: text.isEmpty ? '(photo)' : text, imagePng: imagePng, imagePath: imagePath),
-      );
+      session.queued.add(WaifuQueuedFollowUp(text: text.isEmpty ? '(photo)' : text, imagePng: imagePng, imagePath: imagePath));
       _emit();
       return;
     }
@@ -267,19 +265,10 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   }
 
   @override
-  void onTool({
-    required String name,
-    required String detail,
-    required bool ok,
-    bool pending = false,
-    String callId = '',
-  }) {
+  void onTool({required String name, required String detail, required bool ok, bool pending = false, String callId = ''}) {
     waifuUpsertToolRow(session.transcript, name: name, detail: detail, ok: ok, pending: pending, callId: callId);
     final idx = _ensureLiveAssistant(thinking: false);
-    session.transcript[idx] = waifuWithToolChip(
-      session.transcript[idx],
-      WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId),
-    );
+    session.transcript[idx] = waifuWithToolChip(session.transcript[idx], WaifuToolChip(name: name, detail: detail, ok: ok, pending: pending, callId: callId));
     _emit();
   }
 
@@ -319,10 +308,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
   }
 
   int _ensureLiveAssistant({required bool thinking}) {
-    if (_liveIndex != null &&
-        _liveIndex! >= 0 &&
-        _liveIndex! < session.transcript.length &&
-        session.transcript[_liveIndex!].kind == WaifuMsgKind.assistant) {
+    if (_liveIndex != null && _liveIndex! >= 0 && _liveIndex! < session.transcript.length && session.transcript[_liveIndex!].kind == WaifuMsgKind.assistant) {
       return _liveIndex!;
     }
     for (var i = session.transcript.length - 1; i >= 0; i--) {
@@ -362,9 +348,7 @@ class WaifuHarness implements OpenCodeEventSink, OpenCodeToolMessageSink {
     if (session.mode == WaifuMode.yolo) {
       response = 'once';
     } else {
-      final decision =
-          await onAsk?.call(WaifuAskRequest(toolName: ask.permission, summary: ask.patterns.join('\n'))) ??
-          WaifuAskDecision.deny;
+      final decision = await onAsk?.call(WaifuAskRequest(toolName: ask.permission, summary: ask.patterns.join('\n'))) ?? WaifuAskDecision.deny;
       response = switch (decision) {
         WaifuAskDecision.allowOnce => 'once',
         WaifuAskDecision.allowAlways => 'always',

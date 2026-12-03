@@ -44,8 +44,7 @@ class CreatorGreetingWriter {
   void deleteAlternate(int index) {
     final box = _altBox(index);
     if (box == null || state.greetings.busy) return;
-    state.greetingSeeds = alignGreetingSeeds(state.greetingSeeds, state.altGreetingControllers.length)
-      ..removeAt(index - 1);
+    state.greetingSeeds = alignGreetingSeeds(state.greetingSeeds, state.altGreetingControllers.length)..removeAt(index - 1);
     state.altGreetingControllers = [...state.altGreetingControllers]..removeAt(index - 1);
     state.greetings.forgetSteer(box);
     if (state.greetings.errorIndex != null) state.greetings.clearError();
@@ -75,11 +74,7 @@ class CreatorGreetingWriter {
     final g = state.greetings;
     final card = state.generatedCard;
     g.recipe = g.recipe.withProfileFingerprint(
-      profileFingerprintOf(
-        state.descController.text,
-        state.personalityController.text,
-        name: state.profile.fingerprintName(card?.name ?? ''),
-      ),
+      profileFingerprintOf(state.descController.text, state.personalityController.text, name: state.profile.fingerprintName(card?.name ?? '')),
     );
     if (card != null) stampGreetingRecipe(card, g.recipe);
     state.notify();
@@ -208,8 +203,7 @@ class CreatorGreetingWriter {
     );
   }
 
-  TextEditingController? _altBox(int index) =>
-      index >= 1 && index <= state.altGreetingControllers.length ? state.altGreetingControllers[index - 1] : null;
+  TextEditingController? _altBox(int index) => index >= 1 && index <= state.altGreetingControllers.length ? state.altGreetingControllers[index - 1] : null;
 
   String _noModel(LLMProvider llmProvider) => llmProvider.hasManagedProcess
       ? 'The backend is not running. Start it, then try again.'

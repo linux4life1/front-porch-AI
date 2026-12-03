@@ -151,13 +151,7 @@ class PngMetadataUtils {
           final body = [...latin1.encode(keyword), 0, ...latin1.encode(text)];
           final typed = [...ascii.encode('tEXt'), ...body];
           final crc = getCrc32(typed);
-          return Uint8List.fromList([
-            ...bytes.sublist(0, offset),
-            ..._u32(body.length),
-            ...typed,
-            ..._u32(crc),
-            ...bytes.sublist(next),
-          ]);
+          return Uint8List.fromList([...bytes.sublist(0, offset), ..._u32(body.length), ...typed, ..._u32(crc), ...bytes.sublist(next)]);
         }
       }
       if (type == 'IEND') return null;

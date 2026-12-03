@@ -111,19 +111,12 @@ class StoryNarrationService {
         }
       }
       final voice = who?.voiceModel;
-      segments.add(
-        StoryVoiceSegment(text: spoken, voiceKey: (voice ?? '').isEmpty ? null : voice, characterName: who?.name),
-      );
+      segments.add(StoryVoiceSegment(text: spoken, voiceKey: (voice ?? '').isEmpty ? null : voice, characterName: who?.name));
     }
     return segments.isEmpty ? null : segments;
   }
 
-  static Future<File?> synthesizeStitchedWav(
-    String text,
-    List<StoryCastMember> cast,
-    TtsService tts, {
-    bool Function()? isCancelled,
-  }) async {
+  static Future<File?> synthesizeStitchedWav(String text, List<StoryCastMember> cast, TtsService tts, {bool Function()? isCancelled}) async {
     if (text.trim().isEmpty) return null;
 
     final hasVoiced = cast.any((c) => (c.voiceModel ?? '').isNotEmpty);

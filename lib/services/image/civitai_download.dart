@@ -67,12 +67,7 @@ String? safeDownloadBasename(String name) {
   return base;
 }
 
-String? civitaiSlotFolder({
-  required bool fromLoraSheet,
-  required String civitaiType,
-  required String filename,
-  String backend = 'comfyui',
-}) {
+String? civitaiSlotFolder({required bool fromLoraSheet, required String civitaiType, required String filename, String backend = 'comfyui'}) {
   final type = civitaiType.trim().toLowerCase();
   final gguf = filename.toLowerCase().endsWith('.gguf');
   final lora = type == 'lora' || type == 'locon' || type == 'dora';
@@ -132,12 +127,7 @@ String _comfyCheckpointFolder(String filename, {required bool gguf}) {
   }
 }
 
-String? civitaiDownloadPath({
-  required String root,
-  required String folder,
-  required String name,
-  Map<String, String> typeFolders = const {},
-}) {
+String? civitaiDownloadPath({required String root, required String folder, required String name, Map<String, String> typeFolders = const {}}) {
   if (!p.isAbsolute(root)) return null;
   if (folder.isNotEmpty && !kCivitaiFolders.contains(folder)) return null;
   final base = safeDownloadBasename(name);
@@ -188,22 +178,7 @@ List<String> civitaiSystemFolders() {
         if ((env[key] ?? '').isNotEmpty) env[key]!,
     ];
   }
-  return const [
-    '/etc',
-    '/usr',
-    '/bin',
-    '/sbin',
-    '/lib',
-    '/lib32',
-    '/lib64',
-    '/boot',
-    '/dev',
-    '/proc',
-    '/sys',
-    '/System',
-    '/Library',
-    '/private/etc',
-  ];
+  return const ['/etc', '/usr', '/bin', '/sbin', '/lib', '/lib32', '/lib64', '/boot', '/dev', '/proc', '/sys', '/System', '/Library', '/private/etc'];
 }
 
 Future<String?> _resolved(String path) async {
@@ -214,8 +189,7 @@ Future<String?> _resolved(String path) async {
   }
 }
 
-bool _hiddenBelow(String relative) =>
-    p.split(relative).any((part) => part.startsWith('.') && part != '.' && part != '..');
+bool _hiddenBelow(String relative) => p.split(relative).any((part) => part.startsWith('.') && part != '.' && part != '..');
 
 bool civitaiRealInRoots(String real, List<String> roots) {
   for (final root in roots) {
@@ -259,9 +233,7 @@ Future<bool> civitaiFolderIsSafe(
   if (homePath.isNotEmpty) {
     final realHome = await _resolved(homePath) ?? homePath;
     if (real == realHome) return false;
-    if (p.isWithin(realHome, real) &&
-        _hiddenBelow(p.relative(real, from: realHome)) &&
-        !civitaiRealInRoots(real, roots)) {
+    if (p.isWithin(realHome, real) && _hiddenBelow(p.relative(real, from: realHome)) && !civitaiRealInRoots(real, roots)) {
       return false;
     }
   }
@@ -295,11 +267,7 @@ String drawThingsVersionForBase(String baseModel) {
   return '';
 }
 
-Future<void> writeFileAtomically(
-  File target,
-  String contents, {
-  Future<void> Function(File temp, String contents)? writeTemp,
-}) async {
+Future<void> writeFileAtomically(File target, String contents, {Future<void> Function(File temp, String contents)? writeTemp}) async {
   final temp = File('${target.path}.${DateTime.now().microsecondsSinceEpoch}.tmp');
   try {
     if (writeTemp != null) {
@@ -317,7 +285,9 @@ Future<void> writeFileAtomically(
   } catch (_) {
     try {
       if (await temp.exists()) await temp.delete();
-    } on FileSystemException { /* no-op */ }
+    } on FileSystemException {
+      /* no-op */
+    }
     rethrow;
   }
 }
@@ -331,9 +301,7 @@ Future<void> rememberDrawThingsLora(
   Future<void> Function(File temp, String contents)? writeTemp,
 }) async {
   final key = p.join(modelsDir.path, 'custom_lora.json');
-  final turn = (_loraCatalogWrites[key] ?? Future<void>.value())
-      .catchError((Object _) {})
-      .then((_) => _addLoraRow(key, filename, baseModel, writeTemp));
+  final turn = (_loraCatalogWrites[key] ?? Future<void>.value()).catchError((Object _) {}).then((_) => _addLoraRow(key, filename, baseModel, writeTemp));
   _loraCatalogWrites[key] = turn;
   try {
     await turn;
@@ -344,12 +312,7 @@ Future<void> rememberDrawThingsLora(
   }
 }
 
-Future<void> _addLoraRow(
-  String path,
-  String filename,
-  String baseModel,
-  Future<void> Function(File temp, String contents)? writeTemp,
-) async {
+Future<void> _addLoraRow(String path, String filename, String baseModel, Future<void> Function(File temp, String contents)? writeTemp) async {
   final base = p.basename(filename);
   if (base.isEmpty) return;
   final catalog = File(path);

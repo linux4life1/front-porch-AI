@@ -24,13 +24,7 @@ abstract final class BogeyBeat {
 
   static const int kWindow = 4;
 
-  static String prompt({
-    required String charName,
-    required List<String> flaws,
-    required String recent,
-    String? stagedFlaw,
-    bool toolsMode = false,
-  }) {
+  static String prompt({required String charName, required List<String> flaws, required String recent, String? stagedFlaw, bool toolsMode = false}) {
     final roster = [for (var i = 0; i < flaws.length; i++) '${i + 1}. ${flaws[i].trim()}'].join('\n');
     final beat = stagedFlaw == null
         ? ''

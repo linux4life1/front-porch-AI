@@ -86,12 +86,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
   }
 
   Future<void> _pickAvatar() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImage,
-      type: FileType.image,
-      allowMultiple: false,
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, type: FileType.image, allowMultiple: false);
 
     if (result != null && result.files.isNotEmpty) {
       final path = await PickerPrefs.localPathOrTemp(result.files.single);
@@ -116,13 +111,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
         );
         await service.updatePersona(updated);
       } else {
-        await service.createPersona(
-          _titleController.text,
-          _nameController.text,
-          _personaController.text,
-          _avatarPath,
-          birthday: _birthday,
-        );
+        await service.createPersona(_titleController.text, _nameController.text, _personaController.text, _avatarPath, birthday: _birthday);
       }
 
       _cancelEditing();
@@ -192,20 +181,14 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
-                      color: isActive
-                          ? AppColors.formAccentOf(context).withValues(alpha: 0.1)
-                          : InkColors.washOf(context, 0.05, 0.03),
+                      color: isActive ? AppColors.formAccentOf(context).withValues(alpha: 0.1) : InkColors.washOf(context, 0.05, 0.03),
                       borderRadius: BorderRadius.circular(8),
                       border: isActive ? Border.all(color: AppColors.formAccentOf(context)) : null,
                     ),
                     child: Material(
                       color: Colors.transparent,
                       child: ListTile(
-                        leading: PersonaColors.buildPersonaAvatar(
-                          avatarPath: persona.avatarPath,
-                          personaId: persona.id,
-                          radius: 20,
-                        ),
+                        leading: PersonaColors.buildPersonaAvatar(avatarPath: persona.avatarPath, personaId: persona.id, radius: 20),
                         title: Text(
                           persona.displayLabel,
                           style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.bold),
@@ -214,9 +197,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                           persona.title.isNotEmpty
                               ? persona.name
                               : persona.persona.isNotEmpty
-                              ? (persona.persona.length > 40
-                                    ? '${persona.persona.substring(0, 37)}...'
-                                    : persona.persona)
+                              ? (persona.persona.length > 40 ? '${persona.persona.substring(0, 37)}...' : persona.persona)
                               : '',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -225,11 +206,7 @@ class _UserPersonaDialogState extends State<UserPersonaDialog> {
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (!isActive)
-                              TextButton(
-                                onPressed: () => _useInThisChat(context, service, persona.id),
-                                child: const Text('Use in this chat'),
-                              ),
+                            if (!isActive) TextButton(onPressed: () => _useInThisChat(context, service, persona.id), child: const Text('Use in this chat')),
                             IconButton(
                               icon: Icon(Icons.edit, size: 20, color: AppColors.textSecondary(context)),
                               onPressed: () => _startEditing(persona),

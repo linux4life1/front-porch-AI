@@ -63,12 +63,8 @@ class SendTurn {
   void _clearExitUndo() => _cast.guests.clearExitUndo();
   void _cancelIdleTimer() => _cast.idle.cancelIdleTimer();
   CharacterCard? _directAddressRoutedGuest(String promptText) => _cast.guests.directAddressRoutedGuest(promptText);
-  Future<bool> _bridgeLongSkip({
-    required DateTime from,
-    required int skipped,
-    required ChatMessage skipLine,
-    required String? token,
-  }) => _cast.stage.bridgeLongSkip(from: from, skipped: skipped, skipLine: skipLine, token: token);
+  Future<bool> _bridgeLongSkip({required DateTime from, required int skipped, required ChatMessage skipLine, required String? token}) =>
+      _cast.stage.bridgeLongSkip(from: from, skipped: skipped, skipLine: skipLine, token: token);
   bool checkAndTickChaosPressure() => _chance.checkAndTickChaosPressure();
   List<String> spinWheelEvents({GroupMemberRealism? memberBag}) => _chance.spinWheelEvents(memberBag: memberBag);
   String get chanceTimeSpeakerName => _s.chanceReveal.chanceTimeSpeakerName;
@@ -78,12 +74,7 @@ class SendTurn {
 
   Future<void> _maybeCheckTaskCompletionSync() => _s.objectives.completion.maybeCheckSync();
 
-  Future<void> run({
-    required String outbound,
-    required Uint8List? imageBytes,
-    required SkipTag skipTag,
-    required LookupForceParse lookup,
-  }) async {
+  Future<void> run({required String outbound, required Uint8List? imageBytes, required SkipTag skipTag, required LookupForceParse lookup}) async {
     await _commitPendingMemberExit();
     _clearExitUndo();
 
@@ -120,13 +111,7 @@ class SendTurn {
         if (dream != null) {
           _session.messages.insert(
             _session.messages.length - 1,
-            ChatMessage(
-              text: dream,
-              sender: parkedDream.ownerName,
-              isUser: false,
-              characterId: parkedDream.ownerCharacterId,
-              metadata: {'is_dream': true},
-            ),
+            ChatMessage(text: dream, sender: parkedDream.ownerName, isUser: false, characterId: parkedDream.ownerCharacterId, metadata: {'is_dream': true}),
           );
           notifyListeners();
           await _journalStore.addCard(

@@ -108,12 +108,7 @@ class ExpressionPackBoard extends ChangeNotifier {
       'done': run.session.doneCount,
       'kept': run.session.keptCount,
       'imported': run.imported,
-      'canImport':
-          run.origin == PackOrigin.phone &&
-          run.imported == null &&
-          !run.importing &&
-          !run.session.isRunning &&
-          run.session.keptCount > 0,
+      'canImport': run.origin == PackOrigin.phone && run.imported == null && !run.importing && !run.session.isRunning && run.session.keptCount > 0,
       'slots': [
         for (final (index, slot) in slots.indexed)
           {
@@ -125,12 +120,7 @@ class ExpressionPackBoard extends ChangeNotifier {
             'intensityOverride': slot.intensityOverride?.name,
             'customPrompt': slot.customPrompt != null,
             'prompt': run.session.effectivePromptFor(index),
-            if (slot.qc != null)
-              'verdict': {
-                'samePerson': slot.qc!.samePerson,
-                'expressionMatches': slot.qc!.expressionMatches,
-                'note': slot.qc!.note,
-              },
+            if (slot.qc != null) 'verdict': {'samePerson': slot.qc!.samePerson, 'expressionMatches': slot.qc!.expressionMatches, 'note': slot.qc!.note},
           },
       ],
     };

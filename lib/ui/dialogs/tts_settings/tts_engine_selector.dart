@@ -63,13 +63,7 @@ class TtsEngineSelector extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  color: selected ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-                  fontSize: 9,
-                ),
-              ),
+              Text(subtitle, style: TextStyle(color: selected ? AppColors.textSecondary(context) : AppColors.textTertiary(context), fontSize: 9)),
             ],
           ),
         ),

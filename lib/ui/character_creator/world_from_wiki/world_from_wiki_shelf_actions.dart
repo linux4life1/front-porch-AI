@@ -88,11 +88,7 @@ extension WorldFromWikiShelfActions on WorldFromWikiState {
     if (shelfNotes.isNotEmpty) {
       final first = shelfNotes.first;
       final short = first.contains(';') ? first.split(';').first : first;
-      parts.add(
-        shelfRevised
-            ? 'The reviewer sent this shelf back once and passed the revise: $short.'
-            : 'The reviewer noted: $short.',
-      );
+      parts.add(shelfRevised ? 'The reviewer sent this shelf back once and passed the revise: $short.' : 'The reviewer noted: $short.');
     } else if (proposed.isNotEmpty) {
       parts.add('The reviewer passed this shelf first time.');
     }

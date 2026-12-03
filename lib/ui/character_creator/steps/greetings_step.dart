@@ -93,10 +93,7 @@ class GreetingsStep extends StatelessWidget {
                     key: const ValueKey('greeting-add'),
                     onPressed: g.busy || atCap ? null : () => state.addGreeting(llmProvider: llm()),
                   ),
-                  Text(
-                    'Writes a new one right away',
-                    style: TextStyle(fontSize: 12, height: 1.5, color: StudioColors.mutedOf(context)),
-                  ),
+                  Text('Writes a new one right away', style: TextStyle(fontSize: 12, height: 1.5, color: StudioColors.mutedOf(context))),
                 ],
               ),
             ],
@@ -152,10 +149,7 @@ class GreetingsStep extends StatelessWidget {
         children: [
           Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
           const SizedBox(height: 16),
-          Text(
-            'Generation failed. The LLM did not produce valid output.',
-            style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16),
-          ),
+          Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: () {
@@ -164,10 +158,7 @@ class GreetingsStep extends StatelessWidget {
             },
             icon: const Icon(Icons.arrow_back),
             label: const Text('Try Again'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: StudioColors.amberOf(context),
-              foregroundColor: StudioColors.amberInkOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
           ),
         ],
       ),

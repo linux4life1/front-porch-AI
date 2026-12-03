@@ -90,10 +90,7 @@ class _ImagePromptReviewDialogState extends State<ImagePromptReviewDialog> {
           onPressed: () => Navigator.of(context).pop(_controller.text),
           icon: const Icon(Icons.auto_awesome, size: 16),
           label: const Text('Generate'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(context), foregroundColor: AppColors.onAccentOf(context)),
         ),
       ],
     );

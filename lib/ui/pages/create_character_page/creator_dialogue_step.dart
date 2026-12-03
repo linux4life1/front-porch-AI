@@ -75,14 +75,7 @@ class CreatorDialogueStep extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: CreatorExpandableField(
-                        'Greeting ${idx + 1}',
-                        ctrl,
-                        hint: 'Alternative opening message...',
-                        maxLines: 4,
-                      ),
-                    ),
+                    Expanded(child: CreatorExpandableField('Greeting ${idx + 1}', ctrl, hint: 'Alternative opening message...', maxLines: 4)),
                     const SizedBox(width: 8),
                     IconButton(
                       onPressed: () {
@@ -109,12 +102,7 @@ class CreatorDialogueStep extends StatelessWidget {
         }),
         const SizedBox(height: 20),
 
-        CreatorExpandableField(
-          'Example Dialogue',
-          draft.exampleDialogueController,
-          hint: '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*',
-          maxLines: 6,
-        ),
+        CreatorExpandableField('Example Dialogue', draft.exampleDialogueController, hint: '<START>\n{{user}}: Hello!\n{{char}}: *smiles warmly*', maxLines: 6),
 
         CreatorNavButtons(currentStep: 2, nameController: draft.nameController, onGoToStep: onGoToStep),
       ],

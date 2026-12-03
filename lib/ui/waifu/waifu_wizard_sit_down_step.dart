@@ -83,18 +83,14 @@ class WaifuWizardSitDownStep extends StatelessWidget {
           children: [
             Text(
               'Pull up a chair',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary(context), fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
-                gradient: LinearGradient(
-                  colors: [amber.withValues(alpha: 0.28), honey.withValues(alpha: 0.12), AppColors.cardOf(context)],
-                ),
+                gradient: LinearGradient(colors: [amber.withValues(alpha: 0.28), honey.withValues(alpha: 0.12), AppColors.cardOf(context)]),
                 border: Border.all(color: amber.withValues(alpha: 0.55)),
                 boxShadow: [BoxShadow(color: amber.withValues(alpha: 0.22), blurRadius: 16)],
               ),
@@ -148,14 +144,8 @@ class WaifuWizardSitDownStep extends StatelessWidget {
               const SizedBox(height: 8),
               Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context))),
             ],
-            if (isLocalBackend) ...[
-              const SizedBox(height: 12),
-              Text(kWaifuLocalModelWarning, style: TextStyle(color: AppColors.textSecondary(context))),
-            ],
-            if (!toolsSupported) ...[
-              const SizedBox(height: 12),
-              Text(kWaifuToolsUnsupported, style: TextStyle(color: AppColors.textPrimary(context))),
-            ],
+            if (isLocalBackend) ...[const SizedBox(height: 12), Text(kWaifuLocalModelWarning, style: TextStyle(color: AppColors.textSecondary(context)))],
+            if (!toolsSupported) ...[const SizedBox(height: 12), Text(kWaifuToolsUnsupported, style: TextStyle(color: AppColors.textPrimary(context)))],
             if (!hideHonesty) ...[
               const SizedBox(height: 20),
               WaifuHonestyText(text: waifuHonestyBody(pathMode)),
@@ -186,11 +176,7 @@ class WaifuWizardSitDownStep extends StatelessWidget {
                     ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(
-                          key: const Key('waifu-starting'),
-                          strokeWidth: 2,
-                          color: AppColors.textSecondary(context),
-                        ),
+                        child: CircularProgressIndicator(key: const Key('waifu-starting'), strokeWidth: 2, color: AppColors.textSecondary(context)),
                       )
                     : const Icon(Icons.bolt_rounded),
                 label: Text(starting ? 'Starting…' : 'Start'),

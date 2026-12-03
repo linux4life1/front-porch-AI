@@ -78,10 +78,7 @@ class AvatarTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: highlighted ? ring : AppColors.borderOf(context).withValues(alpha: 0.6),
-          width: highlighted ? 2 : 1,
-        ),
+        border: Border.all(color: highlighted ? ring : AppColors.borderOf(context).withValues(alpha: 0.6), width: highlighted ? 2 : 1),
         boxShadow: highlighted ? [BoxShadow(color: ring.withValues(alpha: 0.25), blurRadius: 10)] : null,
       ),
       child: ClipRRect(
@@ -126,13 +123,7 @@ class AvatarTile extends StatelessWidget {
               Positioned(
                 top: 5,
                 right: 5,
-                child: _circleButton(
-                  icon: Icons.close_rounded,
-                  tooltip: deleteTooltip,
-                  onTap: onDelete!,
-                  bg: scrim,
-                  fg: onScrim,
-                ),
+                child: _circleButton(icon: Icons.close_rounded, tooltip: deleteTooltip, onTap: onDelete!, bg: scrim, fg: onScrim),
               ),
 
             if (badge != null)
@@ -189,11 +180,7 @@ class AvatarTile extends StatelessWidget {
     final content = Container(
       padding: const EdgeInsets.fromLTRB(6, 16, 6, 5),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Colors.transparent, scrim],
-        ),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, scrim]),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -207,10 +194,7 @@ class AvatarTile extends StatelessWidget {
               style: TextStyle(color: onScrim, fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ),
-          if (onCaptionTap != null) ...[
-            const SizedBox(width: 3),
-            Icon(Icons.expand_more_rounded, size: 14, color: onScrim),
-          ],
+          if (onCaptionTap != null) ...[const SizedBox(width: 3), Icon(Icons.expand_more_rounded, size: 14, color: onScrim)],
         ],
       ),
     );
@@ -221,13 +205,7 @@ class AvatarTile extends StatelessWidget {
     );
   }
 
-  Widget _circleButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onTap,
-    required Color bg,
-    required Color fg,
-  }) {
+  Widget _circleButton({required IconData icon, required String tooltip, required VoidCallback onTap, required Color bg, required Color fg}) {
     return Material(
       color: bg,
       shape: const CircleBorder(),

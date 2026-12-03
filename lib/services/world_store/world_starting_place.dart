@@ -44,12 +44,7 @@ String? startingPlaceRejection(StartingPlaceChoice? choice, {required bool isNew
   return hasPlaces ? kWorldStartingPlacePick : null;
 }
 
-Future<model.World?> saveWorldWithStartingPlace(
-  WorldRepository repo,
-  model.World world,
-  StartingPlaceChoice? choice, {
-  required bool isNew,
-}) async {
+Future<model.World?> saveWorldWithStartingPlace(WorldRepository repo, model.World world, StartingPlaceChoice? choice, {required bool isNew}) async {
   final prior = world.defaultPlaceId;
   model.World? created;
   switch (choice) {

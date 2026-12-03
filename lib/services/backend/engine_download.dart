@@ -25,12 +25,7 @@ import 'engine_files.dart';
 
 typedef EngineDownloadStatus = void Function(String status, {double? progress});
 
-Future<int> downloadEngineBinary({
-  required String url,
-  required String savePath,
-  required EngineDownloadStatus onStatus,
-  String label = 'Downloading',
-}) async {
+Future<int> downloadEngineBinary({required String url, required String savePath, required EngineDownloadStatus onStatus, String label = 'Downloading'}) async {
   final partPath = '$savePath.part';
   print('AG_DEBUG: Download target: $savePath (staging at $partPath)');
   print('AG_DEBUG: Download URL: $url');
@@ -109,7 +104,9 @@ Future<int> downloadEngineBinary({
     if (streamFailed) {
       try {
         await file.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -117,7 +114,9 @@ Future<int> downloadEngineBinary({
     print('AG_DEBUG: Download incomplete! Expected $contentLength bytes but received $received bytes.');
     try {
       await file.delete();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     throw Exception('Download incomplete: received $received of $contentLength bytes. Please try again.');
   }
 
@@ -127,7 +126,9 @@ Future<int> downloadEngineBinary({
     print('AG_DEBUG: File suspiciously small ($fileSize bytes), deleting.');
     try {
       await file.delete();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     throw Exception('Downloaded file is too small ($fileSize bytes). The download may have failed.');
   }
 
@@ -148,12 +149,7 @@ Future<void> installEngineBuild({
     print('AG_DEBUG: Creating directory ${binDir.path}');
     await binDir.create(recursive: true);
   }
-  final fileSize = await downloadEngineBinary(
-    url: url,
-    savePath: path.join(binDir.path, exeName),
-    label: label,
-    onStatus: onStatus,
-  );
+  final fileSize = await downloadEngineBinary(url: url, savePath: path.join(binDir.path, exeName), label: label, onStatus: onStatus);
   await recordEngineVersion(binDir.path, version(), fileSize);
 }
 

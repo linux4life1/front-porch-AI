@@ -110,17 +110,10 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           children: [
                             Text(
                               'Context Budget',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary(context),
-                              ),
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                             ),
                             if (source.isNotEmpty)
-                              Text(
-                                at != null ? '$source · ${_fmtTime(at)}' : source,
-                                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-                              ),
+                              Text(at != null ? '$source · ${_fmtTime(at)}' : source, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
                           ],
                         ),
                       ),
@@ -129,14 +122,7 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                           tooltip: 'Refresh estimate from this chat',
                           onPressed: _estimating ? null : _refreshEstimate,
                           icon: _estimating
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.iconSecondary(context),
-                                  ),
-                                )
+                              ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.iconSecondary(context)))
                               : Icon(Icons.refresh, color: AppColors.iconSecondary(context), size: 20),
                         ),
                       IconButton(
@@ -181,10 +167,7 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                               'Total: $totalTokens / $contextLimit tokens',
                               style: TextStyle(color: usageColor, fontSize: 14, fontWeight: FontWeight.w600),
                             ),
-                            Text(
-                              '${(usage * 100).toStringAsFixed(1)}%',
-                              style: TextStyle(color: usageColor, fontSize: 13),
-                            ),
+                            Text('${(usage * 100).toStringAsFixed(1)}%', style: TextStyle(color: usageColor, fontSize: 13)),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -226,18 +209,12 @@ class _ContextViewerDialogState extends State<ContextViewerDialog> {
                 if (dropped > 0)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: Text(
-                      droppedMessagesNote(dropped),
-                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                    ),
+                    child: Text(droppedMessagesNote(dropped), style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   ),
                 if (textPruned)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-                    child: Text(
-                      'Only the token counts are kept for older replies.',
-                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                    ),
+                    child: Text('Only the token counts are kept for older replies.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   ),
                 const SizedBox(height: 12),
                 Flexible(

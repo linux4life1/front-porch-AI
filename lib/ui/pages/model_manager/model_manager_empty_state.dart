@@ -35,11 +35,7 @@ class ModelManagerEmptyState extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(color: InkColors.washOf(context, 0.03, 0.03), shape: BoxShape.circle),
-            child: Icon(
-              Icons.cloud_download_rounded,
-              size: 48,
-              color: AppColors.iconSecondary(context).withValues(alpha: 0.4),
-            ),
+            child: Icon(Icons.cloud_download_rounded, size: 48, color: AppColors.iconSecondary(context).withValues(alpha: 0.4)),
           ),
           const SizedBox(height: 16),
           Text(

@@ -35,20 +35,14 @@ class ForkedGroupSource {
 
   final String? hostName;
 
-  bool realismMissingFrom(GroupChat group) =>
-      realismOn && parseGroupRealismSeeds(group.defaultMemberRealismState).isEmpty;
+  bool realismMissingFrom(GroupChat group) => realismOn && parseGroupRealismSeeds(group.defaultMemberRealismState).isEmpty;
 
-  bool worldMissingFrom(GroupChat group) =>
-      worlds != null && group.worldIds.isEmpty && (group.loreWorldIds?.isEmpty ?? true);
+  bool worldMissingFrom(GroupChat group) => worlds != null && group.worldIds.isEmpty && (group.loreWorldIds?.isEmpty ?? true);
 
   bool differsFrom(GroupChat group) => realismMissingFrom(group) || worldMissingFrom(group);
 }
 
-Future<ForkedGroupSource?> findForkedGroupSource(
-  AppDatabase db,
-  GroupChat group, {
-  required World? Function(String id) lookup,
-}) async {
+Future<ForkedGroupSource?> findForkedGroupSource(AppDatabase db, GroupChat group, {required World? Function(String id) lookup}) async {
   final sessions = await db.getSessionsForGroup(group.id);
   if (sessions.isEmpty) return null;
   final first = sessions.last; // newest first

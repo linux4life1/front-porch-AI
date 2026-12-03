@@ -48,10 +48,7 @@ class GuidedVisionPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'AI generated this description from your details:',
-                  style: TextStyle(color: StudioColors.mutedOf(ctx), fontSize: 12),
-                ),
+                Text('AI generated this description from your details:', style: TextStyle(color: StudioColors.mutedOf(ctx), fontSize: 12)),
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(14),
@@ -60,16 +57,10 @@ class GuidedVisionPanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: amber.withValues(alpha: 0.3)),
                   ),
-                  child: SelectableText(
-                    result,
-                    style: TextStyle(color: StudioColors.proseOf(ctx), fontSize: 13, height: 1.5),
-                  ),
+                  child: SelectableText(result, style: TextStyle(color: StudioColors.proseOf(ctx), fontSize: 13, height: 1.5)),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'This will replace the current vision text. You can edit it after.',
-                  style: TextStyle(color: StudioColors.mutedOf(ctx), fontSize: 11),
-                ),
+                Text('This will replace the current vision text. You can edit it after.', style: TextStyle(color: StudioColors.mutedOf(ctx), fontSize: 11)),
               ],
             ),
           ),
@@ -167,9 +158,7 @@ class GuidedVisionPanel extends StatelessWidget {
                 onTap: () {
                   final current = state.guidedVisionController.text.trim();
                   state.guidedVisionController.text = current.isEmpty ? seed : '$current. $seed';
-                  state.guidedVisionController.selection = TextSelection.fromPosition(
-                    TextPosition(offset: state.guidedVisionController.text.length),
-                  );
+                  state.guidedVisionController.selection = TextSelection.fromPosition(TextPosition(offset: state.guidedVisionController.text.length));
                   _save();
                 },
                 borderRadius: BorderRadius.circular(16),

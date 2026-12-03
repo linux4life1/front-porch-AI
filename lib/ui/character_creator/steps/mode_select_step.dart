@@ -50,10 +50,7 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: StudioColors.inkOf(context)),
               ),
               const SizedBox(height: 6),
-              Text(
-                'Choose the creation mode that fits your workflow.',
-                style: TextStyle(fontSize: 14, color: StudioColors.mutedOf(context), height: 1.5),
-              ),
+              Text('Choose the creation mode that fits your workflow.', style: TextStyle(fontSize: 14, color: StudioColors.mutedOf(context), height: 1.5)),
               const SizedBox(height: 16),
 
               TemplatePickerCard(state: state),
@@ -72,11 +69,7 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                             'Best when you want to explore and discover. '
                             'Select from archetypes, appearance options, backstory presets, '
                             'and personality keywords. The AI handles the rest.',
-                        features: const [
-                          'Archetype presets',
-                          'Bubble selectors for every trait',
-                          'AI generates description from selections',
-                        ],
+                        features: const ['Archetype presets', 'Bubble selectors for every trait', 'AI generates description from selections'],
                         icon: Icons.auto_awesome,
                         accentColor: amber,
                         isSelected: state.creatorMode == CreatorMode.automated,
@@ -91,11 +84,7 @@ class _ModeSelectStepState extends State<ModeSelectStep> {
                             'Best when you already have a character in mind but need help '
                             'getting it on paper. Describe your idea in your own words — '
                             'guided prompts and suggestions help you express your vision.',
-                        features: const [
-                          'Free-form text with guided prompts',
-                          'Suggestion chips for inspiration',
-                          '"Help me expand this" AI assist',
-                        ],
+                        features: const ['Free-form text with guided prompts', 'Suggestion chips for inspiration', '"Help me expand this" AI assist'],
                         icon: Icons.edit_note,
                         accentColor: amber,
                         isSelected: state.creatorMode == CreatorMode.guided,

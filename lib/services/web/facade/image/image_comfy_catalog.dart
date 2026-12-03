@@ -23,19 +23,9 @@ import 'package:front_porch_ai/services/image/image.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/web/facade/image/phone_lora_facts.dart';
 
-Map<String, dynamic> _templateRow(ComfyTemplateEntry t) => {
-  'id': t.pickerId,
-  'name': t.name,
-  'title': t.title,
-  'source': t.source,
-};
+Map<String, dynamic> _templateRow(ComfyTemplateEntry t) => {'id': t.pickerId, 'name': t.name, 'title': t.title, 'source': t.source};
 
-Map<String, dynamic> _graphRow(DeskGraphChoice row) => {
-  'id': row.id,
-  'title': row.title,
-  'detail': row.detail,
-  'group': row.group,
-};
+Map<String, dynamic> _graphRow(DeskGraphChoice row) => {'id': row.id, 'title': row.title, 'detail': row.detail, 'group': row.group};
 
 class ImageComfyCatalog {
   ImageComfyCatalog(this._image, this._storage);
@@ -105,28 +95,22 @@ class ImageComfyCatalog {
     final img = _storage.imageGenSettings;
     final comfy = ComfyUiService(baseUrl: img.comfyUiUrl);
     final name = comfyTemplateNameFor(workflowId);
-    final live = name == null
-        ? null
-        : await comfy.fetchTemplateJson(name, preferUserdata: comfyTemplatePrefersUserdata(workflowId));
+    final live = name == null ? null : await comfy.fetchTemplateJson(name, preferUserdata: comfyTemplatePrefersUserdata(workflowId));
     Map<String, dynamic>? source;
     if (edit && workflowId == kComfyUploadedWorkflowId) {
       try {
         final decoded = jsonDecode(img.comfyEditUploadedWorkflow);
         if (decoded is Map) source = decoded.cast<String, dynamic>();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     } else if (edit) {
       source = live;
     } else {
-      source = loadComfyCreateSource(
-        workflowId: workflowId,
-        uploadedWorkflowJson: img.comfyCreateUploadedWorkflow,
-        liveTemplate: live,
-      );
+      source = loadComfyCreateSource(workflowId: workflowId, uploadedWorkflowJson: img.comfyCreateUploadedWorkflow, liveTemplate: live);
     }
     final graph = source == null ? null : ensureComfyApiGraph(source);
-    final presetSlots = edit
-        ? comfyEditPresetById(workflowId)?.modelSlots
-        : comfyCreatePresetById(workflowId)?.modelSlots;
+    final presetSlots = edit ? comfyEditPresetById(workflowId)?.modelSlots : comfyCreatePresetById(workflowId)?.modelSlots;
     final slots = presetSlots != null && presetSlots.isNotEmpty
         ? presetSlots
         : graph == null

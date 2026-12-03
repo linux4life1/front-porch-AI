@@ -102,12 +102,7 @@ class StudioRecentThumb extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: Image.file(
-                  File(entry.path),
-                  fit: BoxFit.cover,
-                  cacheWidth: 192,
-                  errorBuilder: (context, error, stack) => const SizedBox.shrink(),
-                ),
+                child: Image.file(File(entry.path), fit: BoxFit.cover, cacheWidth: 192, errorBuilder: (context, error, stack) => const SizedBox.shrink()),
               ),
               if (showMark)
                 Positioned(
@@ -117,12 +112,7 @@ class StudioRecentThumb extends StatelessWidget {
                     decoration: BoxDecoration(color: AppColors.backgroundOf(context), shape: BoxShape.circle),
                     child: Padding(
                       padding: const EdgeInsets.all(2),
-                      child: Icon(
-                        studioSourceIcon(entry.source),
-                        size: 12,
-                        color: AppColors.textPrimary(context),
-                        semanticLabel: 'From ${entry.source.label}',
-                      ),
+                      child: Icon(studioSourceIcon(entry.source), size: 12, color: AppColors.textPrimary(context), semanticLabel: 'From ${entry.source.label}'),
                     ),
                   ),
                 ),

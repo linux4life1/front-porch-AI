@@ -31,12 +31,7 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
         if (target == null) {
           throw StateError('no entry called "$name" on this shelf');
         }
-        final drafts = await reviewEngine!.rewriteWithNote(
-          entries: [target],
-          note: note,
-          worldName: _worldName,
-          premise: _premise,
-        );
+        final drafts = await reviewEngine!.rewriteWithNote(entries: [target], note: note, worldName: _worldName, premise: _premise);
         final updated = _applyDrafts(drafts);
         return {
           'updated': updated,
@@ -55,9 +50,7 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
     final note = body['note']?.toString().trim() ?? '';
     if (note.isEmpty) return {'ok': false, 'error': 'note is required'};
     final wholeWorld = body['wholeWorld'] == true;
-    final pinned = {
-      for (final p in (body['pinned'] is List ? body['pinned'] as List : [])) p.toString().trim().toLowerCase(),
-    };
+    final pinned = {for (final p in (body['pinned'] is List ? body['pinned'] as List : [])) p.toString().trim().toLowerCase()};
     unawaited(
       _run(() async {
         _takeEdits(body);
@@ -93,23 +86,13 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
         ];
         var updated = const <Map<String, dynamic>>[];
         if (targets.isNotEmpty) {
-          final drafts = await engine.rewriteWithNote(
-            entries: targets,
-            note: note,
-            worldName: _worldName,
-            premise: _premise,
-          );
+          final drafts = await engine.rewriteWithNote(entries: targets, note: note, worldName: _worldName, premise: _premise);
           updated = _applyDrafts(drafts);
         }
         final added = <Map<String, dynamic>>[];
         for (final add in direction.add) {
           if (engine.aborted) break;
-          final made = await engine.writeOneCard(
-            name: add.name,
-            place: add.place,
-            worldName: _worldName,
-            premise: _premise,
-          );
+          final made = await engine.writeOneCard(name: add.name, place: add.place, worldName: _worldName, premise: _premise);
           if (made == null) continue;
           reviewTree = worldTreeAdd(reviewTree!, add.place, made);
           added.add(_entryJson(made, add.place));
@@ -134,13 +117,7 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
     final page = body['page']?.toString().trim() ?? '';
     unawaited(
       _run(() async {
-        final made = await reviewEngine!.writeOneCard(
-          name: name,
-          place: place,
-          sourceTitle: page,
-          worldName: _worldName,
-          premise: _premise,
-        );
+        final made = await reviewEngine!.writeOneCard(name: name, place: place, sourceTitle: page, worldName: _worldName, premise: _premise);
         if (made == null) {
           throw StateError(reviewEngine!.source.missingPageCopy(name));
         }
@@ -242,12 +219,7 @@ extension WorldFromWikiReviewFacade on WorldFromWikiFacade {
       'name': e.name,
       'place': place,
       'entry': lorebookEntriesToJson(
-        Lorebook(
-          entries: [e],
-          recursiveScanning: true,
-          scanDepth: kWorldFromWikiScanDepth,
-          tokenBudget: kWorldFromWikiTokenBudget,
-        ),
+        Lorebook(entries: [e], recursiveScanning: true, scanDepth: kWorldFromWikiScanDepth, tokenBudget: kWorldFromWikiTokenBudget),
       ).first,
       if (note != null) 'note': note.toJson(),
     };

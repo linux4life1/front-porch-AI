@@ -33,11 +33,7 @@ class PendingProfile {
     final parsed = run is Map ? GenPausedRun.fromJson(Map<String, dynamic>.from(run)) : null;
     if (parsed == null) return null;
     final extras = j['extras'];
-    return PendingProfile(
-      parsed,
-      extras is Map ? Map<String, dynamic>.from(extras) : {},
-      j['mode']?.toString() ?? 'quick',
-    );
+    return PendingProfile(parsed, extras is Map ? Map<String, dynamic>.from(extras) : {}, j['mode']?.toString() ?? 'quick');
   }
 }
 
@@ -89,12 +85,7 @@ class PendingProfileStore {
   }
 }
 
-Future<Map<String, dynamic>> saveProfileToCard(
-  CharacterFacade characters,
-  String id,
-  GenPausedRun run,
-  IdentityFacts? facts,
-) async {
+Future<Map<String, dynamic>> saveProfileToCard(CharacterFacade characters, String id, GenPausedRun run, IdentityFacts? facts) async {
   final card = characters.cardByDbId(id);
   if (card == null) return chargenRefuse(404, 'character not found');
   card
@@ -151,10 +142,5 @@ GenPausedRun? savedProfileRun(CharacterFacade characters, ChargenCreate create, 
         interviewQuestions: readCreatorInputs(card)?.interviewQuestions,
       );
   final CharacterCard copy = GenPausedRun.copyCard(card.toJson()) ?? card;
-  return GenPausedRun(
-    inputs: inputs,
-    card: copy,
-    interviewTranscript: recipe.interviewTranscript,
-    facts: identityFactsOfCard(card),
-  );
+  return GenPausedRun(inputs: inputs, card: copy, interviewTranscript: recipe.interviewTranscript, facts: identityFactsOfCard(card));
 }

@@ -52,12 +52,7 @@ String buildRecapBlock({required String recap, String? asOf}) {
       'do not continue or restate it): $recap]\n';
 }
 
-String? recapAsOf({
-  required List<ChatMessage> messages,
-  required int cursor,
-  required DateTime startDate,
-  required int currentDay,
-}) {
+String? recapAsOf({required List<ChatMessage> messages, required int cursor, required DateTime startDate, required int currentDay}) {
   for (var i = cursor.clamp(0, messages.length) - 1; i >= 0; i--) {
     final m = messages[i];
     if (m.isUser) continue;

@@ -60,9 +60,7 @@ class ModelSearchController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final results = _options.isDefault
-          ? await modelManager.searchHFModels(query)
-          : await modelManager.searchHFModelsFiltered(query, options: _options);
+      final results = _options.isDefault ? await modelManager.searchHFModels(query) : await modelManager.searchHFModelsFiltered(query, options: _options);
       if (!current()) return;
 
       if (results.isEmpty) {

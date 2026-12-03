@@ -42,12 +42,7 @@ Future<String> insertGroupMemberRow({
   final avDir = Directory(path.join(groupsDir.path, groupId, 'avatars'));
   await avDir.create(recursive: true);
 
-  await characters.duplicateCharacter(
-    character,
-    targetDirOverride: avDir.path,
-    forcedBasename: mid,
-    skipLibraryInsert: true,
-  );
+  await characters.duplicateCharacter(character, targetDirOverride: avDir.path, forcedBasename: mid, skipLibraryInsert: true);
 
   await db.insertGroupMember(
     GroupMembersCompanion(
@@ -79,9 +74,7 @@ Future<String> insertGroupMemberRow({
         ),
       ),
       rawExtensions: drift.Value(character.rawExtensions != null ? jsonEncode(character.rawExtensions!) : null),
-      memberState: drift.Value(
-        GroupMember.encodeProvenance(originStableId: character.stableGroupId, originLibraryDbId: character.dbId),
-      ),
+      memberState: drift.Value(GroupMember.encodeProvenance(originStableId: character.stableGroupId, originLibraryDbId: character.dbId)),
     ),
   );
   return mid;

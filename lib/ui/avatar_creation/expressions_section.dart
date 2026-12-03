@@ -70,9 +70,7 @@ class ExpressionsSection extends StatelessWidget {
               if (packOn)
                 TextButton(
                   onPressed: c.running ? null : () => editCreatorPromptRules(context, c),
-                  style: TextButton.styleFrom(
-                    foregroundColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
-                  ),
+                  style: TextButton.styleFrom(foregroundColor: context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
                   child: const Text('Prompt rules…'),
                 ),
               if (packOn && c.qcVisible) ...[
@@ -82,10 +80,7 @@ class ExpressionsSection extends StatelessWidget {
                     ? SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
                       )
                     : Switch(
                         value: c.qcEnabled,
@@ -103,11 +98,7 @@ class ExpressionsSection extends StatelessWidget {
               'image-edit endpoint — pick a Nano/OpenRouter edit id '
               '(e.g. qwen-image-max-edit), not a leftover Comfy '
               '.ckpt, in the Edit model slot.',
-              style: TextStyle(
-                color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-                fontSize: 11,
-                height: 1.35,
-              ),
+              style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11, height: 1.35),
             ),
           ],
           const SizedBox(height: 10),
@@ -119,12 +110,7 @@ class ExpressionsSection extends StatelessWidget {
 
   Widget _label(BuildContext context, String text) => Text(
     text,
-    style: TextStyle(
-      fontSize: 10.5,
-      letterSpacing: 0.8,
-      fontWeight: FontWeight.w700,
-      color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-    ),
+    style: TextStyle(fontSize: 10.5, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
   );
 
   Widget _presetDropdown(BuildContext context, AvatarCreationController c) {
@@ -191,11 +177,7 @@ class ExpressionsSection extends StatelessWidget {
       return Text(
         'img2img fallback — this engine can\'t run instruction-edit models; '
         'the pack still works, identity anchored by the base portrait.',
-        style: TextStyle(
-          color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-          fontSize: 11,
-          height: 1.35,
-        ),
+        style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11, height: 1.35),
       );
     }
     return const SizedBox.shrink();
@@ -227,11 +209,7 @@ class ExpressionsSection extends StatelessWidget {
                     'gallery").'
               : 'Upload expression images instead: tag uploads above with an '
                     'emotion, or import an emotion-named ZIP sprite pack.',
-          style: TextStyle(
-            color: context.creatorPalette?.muted ?? AppColors.textTertiary(context),
-            fontSize: 11,
-            height: 1.4,
-          ),
+          style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11, height: 1.4),
         ),
         if (!packOn) ...[
           const SizedBox(height: 8),

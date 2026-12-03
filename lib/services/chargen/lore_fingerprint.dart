@@ -15,8 +15,7 @@ import 'package:front_porch_ai/models/models.dart';
 
 const kLoreGeneratedKey = 'fp_generated';
 
-String loreEntryFingerprint(LorebookEntry entry) =>
-    sha1.convert(utf8.encode(jsonEncode([entry.name, entry.keys, entry.content]))).toString();
+String loreEntryFingerprint(LorebookEntry entry) => sha1.convert(utf8.encode(jsonEncode([entry.name, entry.keys, entry.content]))).toString();
 
 void stampLoreFingerprints(Lorebook? book) {
   if (book == null) return;
@@ -31,9 +30,7 @@ Lorebook mergeRewrittenLorebook({required Lorebook current, required Lorebook ge
   final kept = current.entries.where(isHandEdited).toList();
   final keptNames = {for (final e in kept) e.name.trim().toLowerCase()};
   final keptAnchor = kept.any((e) => e.constant);
-  final fresh = generated.entries
-      .where((e) => !keptNames.contains(e.name.trim().toLowerCase()) && !(keptAnchor && e.constant))
-      .iterator;
+  final fresh = generated.entries.where((e) => !keptNames.contains(e.name.trim().toLowerCase()) && !(keptAnchor && e.constant)).iterator;
   final out = <LorebookEntry>[];
   for (final e in current.entries) {
     if (isHandEdited(e)) {

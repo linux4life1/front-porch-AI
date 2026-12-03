@@ -267,11 +267,11 @@ class StudioRecentStore extends ChangeNotifier {
       if (!isRecentName(name)) continue;
       try {
         out.add(await _entry(f, name));
-      } on FileSystemException { /* no-op */ }
+      } on FileSystemException {
+        /* no-op */
+      }
     }
-    out.sort(
-      (a, b) => b.name.length != a.name.length ? b.name.length.compareTo(a.name.length) : b.name.compareTo(a.name),
-    );
+    out.sort((a, b) => b.name.length != a.name.length ? b.name.length.compareTo(a.name.length) : b.name.compareTo(a.name));
     return out;
   }
 
@@ -306,13 +306,7 @@ class StudioRecentStore extends ChangeNotifier {
   }
 }
 
-Future<StudioRecentEntry?> rememberStudioResult(
-  StorageService storage,
-  Uint8List png, {
-  required String prompt,
-  required bool edit,
-  ImageSource? source,
-}) {
+Future<StudioRecentEntry?> rememberStudioResult(StorageService storage, Uint8List png, {required String prompt, required bool edit, ImageSource? source}) {
   final settings = storage.imageGenSettings;
   return StudioRecentStore.of(storage).add(
     png,
@@ -327,25 +321,14 @@ Future<StudioRecentEntry?> rememberStudioResult(
 
 final Expando<Future<StudioRecentEntry?>> _kept = Expando('studio_recent_kept');
 
-void keepGeneratedPicture(
-  StorageService storage,
-  Uint8List png, {
-  required String prompt,
-  required bool edit,
-  ImageSource? source,
-}) {
+void keepGeneratedPicture(StorageService storage, Uint8List png, {required String prompt, required bool edit, ImageSource? source}) {
   _kept[png] = rememberStudioResult(storage, png, prompt: prompt, edit: edit, source: source).catchError((Object e) {
     debugPrint('StudioRecentStore: could not keep a generated picture: $e');
     return null;
   });
 }
 
-Future<StudioRecentEntry?> claimStudioResult(
-  StorageService storage,
-  Uint8List png, {
-  required String prompt,
-  required bool edit,
-}) async {
+Future<StudioRecentEntry?> claimStudioResult(StorageService storage, Uint8List png, {required String prompt, required bool edit}) async {
   final kept = _kept[png];
   _kept[png] = null;
   final entry = kept == null ? null : await kept;

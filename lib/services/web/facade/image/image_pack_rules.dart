@@ -72,9 +72,7 @@ class ImageStudioPackRules {
     final intensity = readIntensity(f);
     final base = '${'${f['prompt'] ?? ''}'.trim()}, $kExpressionFraming';
     final settings = _storage.imageGenSettings;
-    final edit =
-        ImageGenBackend.fromKey(settings.imageGenBackend) == ImageGenBackend.comfyUi ||
-        ImageReferenceResolver.packEditMode(settings);
+    final edit = ImageGenBackend.fromKey(settings.imageGenBackend) == ImageGenBackend.comfyUi || ImageReferenceResolver.packEditMode(settings);
     final emotions = f['set'] == 'full' ? kFullExpressionSet : kCuratedExpressionSet;
     return {
       'previews': [
@@ -88,12 +86,7 @@ class ImageStudioPackRules {
                 (f['useIntensityPrompt'] == true ? null : active?.slots[i].customPrompt) ??
                 rules.apply(
                   active?.originalPromptFor(i, intensity: f.containsKey('intensity') ? intensity : null) ??
-                      originalExpressionPrompt(
-                        emotion: emotions[i],
-                        basePrompt: base,
-                        editMode: edit,
-                        intensity: intensity,
-                      ),
+                      originalExpressionPrompt(emotion: emotions[i], basePrompt: base, editMode: edit, intensity: intensity),
                 ),
           },
       ],

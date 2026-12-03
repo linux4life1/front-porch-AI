@@ -49,12 +49,7 @@ class AnimatedEvalPill extends StatelessWidget {
             const SizedBox(width: 5),
             Text(
               pill.label,
-              style: TextStyle(
-                fontSize: 11,
-                color: pill.color.withValues(alpha: 0.9),
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.3,
-              ),
+              style: TextStyle(fontSize: 11, color: pill.color.withValues(alpha: 0.9), fontWeight: FontWeight.w600, letterSpacing: 0.3),
             ),
           ],
         ),

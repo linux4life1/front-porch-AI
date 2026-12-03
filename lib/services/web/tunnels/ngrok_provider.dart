@@ -44,7 +44,9 @@ class NgrokProvider {
         if (r.exitCode == 0) {
           _exe = _cachedExe = 'ngrok';
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (!isInstalled) return null;
     if (isRunning) return _publicUrl;
@@ -87,7 +89,9 @@ class NgrokProvider {
           final url = parseTunnels(res.body);
           if (url != null) return url;
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     return null;
   }
@@ -117,13 +121,7 @@ class NgrokProvider {
   static String _findExe() {
     final cached = _cachedExe;
     if (cached != null) return cached;
-    const candidates = [
-      'ngrok',
-      '/usr/local/bin/ngrok',
-      '/usr/bin/ngrok',
-      '/opt/homebrew/bin/ngrok',
-      r'C:\Program Files\ngrok\ngrok.exe',
-    ];
+    const candidates = ['ngrok', '/usr/local/bin/ngrok', '/usr/bin/ngrok', '/opt/homebrew/bin/ngrok', r'C:\Program Files\ngrok\ngrok.exe'];
     for (final c in candidates) {
       if (c == 'ngrok') continue;
       if (File(c).existsSync()) return _cachedExe = c;

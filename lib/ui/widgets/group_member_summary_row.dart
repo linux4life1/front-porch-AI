@@ -32,14 +32,7 @@ String groupMemberSummaryDetail({GroupMemberStart? start, bool? afterglow, bool 
 ].join(' · ');
 
 class GroupMemberSummaryRow extends StatelessWidget {
-  const GroupMemberSummaryRow({
-    super.key,
-    required this.name,
-    required this.detail,
-    this.leading,
-    this.onEdit,
-    this.below,
-  });
+  const GroupMemberSummaryRow({super.key, required this.name, required this.detail, this.leading, this.onEdit, this.below});
 
   final String name;
 
@@ -71,14 +64,9 @@ class GroupMemberSummaryRow extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: 13),
                     ),
-                    if (detail.isNotEmpty)
-                      Text(' · $detail', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
+                    if (detail.isNotEmpty) Text(' · $detail', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
                   ],
                 ),
               ),

@@ -102,7 +102,9 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
         if (!llm.hasManagedProcess) {
           creatorState.loadAvailableModels(llm);
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       final chat = Provider.of<ChatService>(context, listen: false);
       chat.getSessionsForId(widget.character.stableGroupId).then((s) {
         if (!mounted) return;
@@ -273,11 +275,7 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
 
   Widget _buildInterviewStep() {
     if (_running) {
-      return EnhanceInterviewProgress(
-        characterName: widget.character.name,
-        statusText: _statusText,
-        previewText: _previewText,
-      );
+      return EnhanceInterviewProgress(characterName: widget.character.name, statusText: _statusText, previewText: _previewText);
     }
     return EnhanceInterviewChecklist(
       selection: _selection,
@@ -293,11 +291,7 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
     if (_running) return EnhanceWizardCancelBar(onCancel: _cancelInterview);
 
     final (String nextLabel, IconData nextIcon, VoidCallback? onNext) = switch (_currentStep) {
-      0 => (
-        'Next: Model',
-        Icons.arrow_forward,
-        (_sessions?.isNotEmpty ?? false) ? () => setState(() => _currentStep = 1) : null,
-      ),
+      0 => ('Next: Model', Icons.arrow_forward, (_sessions?.isNotEmpty ?? false) ? () => setState(() => _currentStep = 1) : null),
       1 => (
         backendReady ? 'Next: Chat' : 'Waiting for a ready backend...',
         Icons.arrow_forward,
@@ -370,13 +364,7 @@ class _EnhanceWizardPageState extends State<EnhanceWizardPage> {
                     onSelectSession: (id) => setState(() => _sessionId = id),
                   ),
                   3 => _buildInterviewStep(),
-                  4 => EnhanceReviewBody(
-                    key: _reviewKey,
-                    original: widget.character,
-                    enhanced: _enhanced!,
-                    selection: _ranSelection!,
-                    showIntimate: _nsfw,
-                  ),
+                  4 => EnhanceReviewBody(key: _reviewKey, original: widget.character, enhanced: _enhanced!, selection: _ranSelection!, showIntimate: _nsfw),
                   _ => EnhanceChatsCopyStep(
                     characterName: widget.character.name,
                     savedCopyName: _savedCopy?.name,

@@ -25,5 +25,4 @@ class SessionHistoryWindow {
 
 int persistMessagePosition({required int base, required int index}) => base + index;
 
-List<int> persistTipCite({required int base, required int length}) =>
-    length <= 0 ? const [] : [persistMessagePosition(base: base, index: length - 1)];
+List<int> persistTipCite({required int base, required int length}) => length <= 0 ? const [] : [persistMessagePosition(base: base, index: length - 1)];

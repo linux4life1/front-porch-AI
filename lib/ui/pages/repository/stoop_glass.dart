@@ -77,13 +77,7 @@ LinearGradient stoopCardGradient(BuildContext c) =>
     LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [stoopCard2(c), stoopCard(c)]);
 
 TextStyle stoopDisplay(BuildContext c, {double size = 20, FontWeight weight = FontWeight.w600, Color? color}) =>
-    GoogleFonts.fraunces(
-      fontSize: size,
-      fontWeight: weight,
-      letterSpacing: -0.3,
-      height: 1.16,
-      color: color ?? stoopCream(c),
-    );
+    GoogleFonts.fraunces(fontSize: size, fontWeight: weight, letterSpacing: -0.3, height: 1.16, color: color ?? stoopCream(c));
 
 BoxDecoration stoopPanel(BuildContext c, {double radius = 14, bool hi = false}) => BoxDecoration(
   gradient: stoopCardGradient(c),
@@ -204,15 +198,7 @@ class StoopAmberButton extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: stoopAmberGradient,
           borderRadius: BorderRadius.circular(9),
-          boxShadow: enabled
-              ? [
-                  BoxShadow(
-                    color: AppColors.stoopAmber.withValues(alpha: 0.25),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
+          boxShadow: enabled ? [BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 4))] : null,
         ),
         child: Material(
           type: MaterialType.transparency,
@@ -226,11 +212,7 @@ class StoopAmberButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (busy)
-                    const SizedBox(
-                      width: 15,
-                      height: 15,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk),
-                    )
+                    const SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.stoopAmberInk))
                   else if (icon != null)
                     Icon(icon, size: 17, color: AppColors.stoopAmberInk),
                   if (busy || icon != null) const SizedBox(width: 7),
@@ -257,8 +239,7 @@ class StoopLamp extends StatefulWidget {
 }
 
 class _StoopLampState extends State<StoopLamp> with SingleTickerProviderStateMixin {
-  late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))
-    ..repeat(reverse: true);
+  late final AnimationController _t = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600))..repeat(reverse: true);
 
   @override
   void dispose() {
@@ -284,22 +265,13 @@ class _StoopLampState extends State<StoopLamp> with SingleTickerProviderStateMix
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: AppColors.stoopAmberHi,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.stoopAmber.withValues(alpha: 0.25 + 0.3 * v),
-                        blurRadius: 18,
-                        spreadRadius: 5,
-                      ),
-                    ],
+                    boxShadow: [BoxShadow(color: AppColors.stoopAmber.withValues(alpha: 0.25 + 0.3 * v), blurRadius: 18, spreadRadius: 5)],
                   ),
                 ),
               );
             },
           ),
-          if (widget.caption != null) ...[
-            const SizedBox(height: 16),
-            Text(widget.caption!, style: TextStyle(color: stoopMute(context))),
-          ],
+          if (widget.caption != null) ...[const SizedBox(height: 16), Text(widget.caption!, style: TextStyle(color: stoopMute(context)))],
         ],
       ),
     );

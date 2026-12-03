@@ -105,11 +105,8 @@ class _EditViewState extends State<EditView> {
     widget.onResultImage?.call(bytes);
   }
 
-  Widget get _shelf => StudioRecentShelf(
-    onRestore: _restoreRecent,
-    onEditPicture: _useAsSource,
-    selectedName: _resultBytes == null ? null : _recent.shown?.name,
-  );
+  Widget get _shelf =>
+      StudioRecentShelf(onRestore: _restoreRecent, onEditPicture: _useAsSource, selectedName: _resultBytes == null ? null : _recent.shown?.name);
 
   Future<void> _seedInitialSource() async {
     final path = widget.initialSourcePath;
@@ -123,16 +120,13 @@ class _EditViewState extends State<EditView> {
           setState(() => _sourceBytes = bytes);
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> _pickSource() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImage,
-      dialogTitle: 'Select a photo to edit',
-      type: FileType.image,
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, dialogTitle: 'Select a photo to edit', type: FileType.image);
     final bytes = await result?.firstBytes();
     if (bytes != null && mounted) setState(() => _sourceBytes = bytes);
   }
@@ -151,12 +145,7 @@ class _EditViewState extends State<EditView> {
     });
     final service = Provider.of<ImageGenService>(context, listen: false);
     try {
-      final bytes = await service.generateImage(
-        prompt: instruction,
-        referenceImage: _sourceBytes,
-        intent: StudioIntent.edit,
-        editStrength: _strength,
-      );
+      final bytes = await service.generateImage(prompt: instruction, referenceImage: _sourceBytes, intent: StudioIntent.edit, editStrength: _strength);
       if (!mounted) return;
       if (bytes != null) widget.onResultImage?.call(bytes);
       setState(() {
@@ -167,13 +156,7 @@ class _EditViewState extends State<EditView> {
         }
       });
       if (bytes != null) {
-        await _recent.remember(
-          context,
-          bytes,
-          instruction,
-          edit: true,
-          onChanged: () => mounted ? setState(() {}) : null,
-        );
+        await _recent.remember(context, bytes, instruction, edit: true, onChanged: () => mounted ? setState(() {}) : null);
       }
     } catch (e) {
       if (mounted) {
@@ -200,12 +183,9 @@ class _EditViewState extends State<EditView> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (path != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Image saved to $path'),
-          backgroundColor: AppColors.resolve(context, AppColors.logReady, AppColors.lightBorder),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Image saved to $path'), backgroundColor: AppColors.resolve(context, AppColors.logReady, AppColors.lightBorder)));
     }
   }
 
@@ -286,14 +266,8 @@ class _EditViewState extends State<EditView> {
         picture: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!cap.supportsEdit)
-              _degradeBanner(context, cap.degradeReason ?? 'Editing isn’t available for the current image model.'),
-            EditSourceWell(
-              bytes: _sourceBytes,
-              busy: _busy,
-              onPick: _pickSource,
-              onClear: () => setState(() => _sourceBytes = null),
-            ),
+            if (!cap.supportsEdit) _degradeBanner(context, cap.degradeReason ?? 'Editing isn’t available for the current image model.'),
+            EditSourceWell(bytes: _sourceBytes, busy: _busy, onPick: _pickSource, onClear: () => setState(() => _sourceBytes = null)),
             if (backend != ImageGenBackend.remote) ...[const SizedBox(height: 12), _strengthSlider(context)],
             if (backend == ImageGenBackend.drawThings) ...[
               const SizedBox(height: 8),
@@ -301,11 +275,7 @@ class _EditViewState extends State<EditView> {
             ],
           ],
         ),
-        stove: StudioEditPane(
-          busy: _busy || genBusy,
-          errorText: _error,
-          onGenerate: (_busy || genBusy) ? null : _generate,
-        ),
+        stove: StudioEditPane(busy: _busy || genBusy, errorText: _error, onGenerate: (_busy || genBusy) ? null : _generate),
         below: _shelf,
       ),
     );

@@ -248,13 +248,7 @@ class PorchLifePresenceGroup extends StatelessWidget {
 }
 
 class PorchLifeAfterDarkGroup extends StatelessWidget {
-  const PorchLifeAfterDarkGroup({
-    super.key,
-    required this.storage,
-    required this.engineOn,
-    required this.expandDetailsSignal,
-    required this.onJumpTo,
-  });
+  const PorchLifeAfterDarkGroup({super.key, required this.storage, required this.engineOn, required this.expandDetailsSignal, required this.onJumpTo});
 
   final StorageService storage;
   final bool engineOn;

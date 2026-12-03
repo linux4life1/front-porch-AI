@@ -62,12 +62,7 @@ typedef StatsMessageRow = ({String sessionId, bool isUser, String? characterId, 
 
 final _wordRe = RegExp(r'\S+');
 
-CharacterStats countCharacterStats(
-  List<StatsMessageRow> rows, {
-  required int chats,
-  DateTime? firstChat,
-  DateTime? lastChat,
-}) {
+CharacterStats countCharacterStats(List<StatsMessageRow> rows, {required int chats, DateTime? firstChat, DateTime? lastChat}) {
   var theirMessages = 0, yourMessages = 0, theirWords = 0, yourWords = 0;
   final perChat = <String, int>{};
   for (final r in rows) {
@@ -110,8 +105,7 @@ String _shownSwipe(StatsMessageRow r) {
   }
 }
 
-Future<CharacterStats> loadCharacterStats(AppDatabase db, String characterId) =>
-    _loadStats(db, 'character_id', characterId);
+Future<CharacterStats> loadCharacterStats(AppDatabase db, String characterId) => _loadStats(db, 'character_id', characterId);
 
 Future<CharacterStats> loadGroupStats(AppDatabase db, String groupId) => _loadStats(db, 'group_id', groupId);
 

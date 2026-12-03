@@ -22,8 +22,7 @@ class _ProfileJob {
 }
 
 class ChargenProfile {
-  ChargenProfile(this._characters, this._hub, this._storage, this._create, {required String? Function() busyReason})
-    : _busyReason = busyReason;
+  ChargenProfile(this._characters, this._hub, this._storage, this._create, {required String? Function() busyReason}) : _busyReason = busyReason;
 
   final CharacterFacade _characters;
   final StreamHub? _hub;
@@ -71,8 +70,7 @@ class ChargenProfile {
     }
   }
 
-  Map<String, dynamic> _viewOf(GenPausedRun run, {required String mode, String? characterId}) =>
-      profileViewOf(run, mode: mode, characterId: characterId);
+  Map<String, dynamic> _viewOf(GenPausedRun run, {required String mode, String? characterId}) => profileViewOf(run, mode: mode, characterId: characterId);
 
   Map<String, dynamic> _view(PendingProfile pending) => _viewOf(pending.run, mode: pending.mode);
 
@@ -83,10 +81,7 @@ class ChargenProfile {
       final stamped = readCreatorInputs(run.card)?.mode ?? '';
       return {
         'ok': true,
-        'pending': {
-          ..._viewOf(run, mode: stamped.isEmpty ? 'saved' : stamped, characterId: characterId),
-          'writing': _writingFor(characterId),
-        },
+        'pending': {..._viewOf(run, mode: stamped.isEmpty ? 'saved' : stamped, characterId: characterId), 'writing': _writingFor(characterId)},
       };
     }
     await _store.load();
@@ -132,11 +127,7 @@ class ChargenProfile {
     return reason == null ? null : chargenRefuse(409, reason);
   }
 
-  ({_ProfileJob? job, Map<String, dynamic>? refusal}) _reserve(
-    String kind,
-    Map<String, dynamic> body, {
-    bool needsModel = true,
-  }) {
+  ({_ProfileJob? job, Map<String, dynamic>? refusal}) _reserve(String kind, Map<String, dynamic> body, {bool needsModel = true}) {
     final busy = _refuseBusy();
     if (busy != null) return (job: null, refusal: busy);
     final svc = needsModel ? _create.readyService : null;
@@ -245,11 +236,7 @@ class ChargenProfile {
     if ((job.characterId ?? '') != id) return false;
     _job = null;
     job.gen!.abort();
-    _hub?.broadcast({
-      'event': 'chargen_profile_stopped',
-      'characterId': ?job.characterId,
-      if (job.kind == 'complete') 'phase': 'complete',
-    });
+    _hub?.broadcast({'event': 'chargen_profile_stopped', 'characterId': ?job.characterId, if (job.kind == 'complete') 'phase': 'complete'});
     return true;
   }
 
@@ -269,12 +256,7 @@ class ChargenProfile {
     final idField = {if (job.characterId != null) 'characterId': job.characterId};
     IdentityFacts? read;
     try {
-      read = await job.gen!.rereadIdentityFacts(
-        paused: run,
-        description: run.card.description,
-        personality: run.card.personality,
-        scenario: run.card.scenario,
-      );
+      read = await job.gen!.rereadIdentityFacts(paused: run, description: run.card.description, personality: run.card.personality, scenario: run.card.scenario);
     } catch (e) {
       debugPrint('[chargen] facts re-read failed: $e');
     }
@@ -360,6 +342,5 @@ class ChargenProfile {
     }
   }
 
-  Future<Map<String, dynamic>> _saveProfile(String id, GenPausedRun run, IdentityFacts? facts) =>
-      saveProfileToCard(_characters, id, run, facts);
+  Future<Map<String, dynamic>> _saveProfile(String id, GenPausedRun run, IdentityFacts? facts) => saveProfileToCard(_characters, id, run, facts);
 }

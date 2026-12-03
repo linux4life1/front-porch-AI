@@ -52,14 +52,9 @@ class _DirectorPanelState extends State<DirectorPanel> {
         children: [
           Row(
             children: [
-              if (widget.dragHandle != null)
-                GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.dragHandle!),
+              if (widget.dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.dragHandle!),
               const SizedBox(width: 8),
-              Icon(
-                Icons.movie_creation_outlined,
-                size: 16,
-                color: directing ? amber : AppColors.iconSecondary(context),
-              ),
+              Icon(Icons.movie_creation_outlined, size: 16, color: directing ? amber : AppColors.iconSecondary(context)),
               const SizedBox(width: 8),
               Text('Director', style: TextStyle(color: secondary, fontSize: 13)),
               const Spacer(),
@@ -111,9 +106,7 @@ class _DirectorPanelState extends State<DirectorPanel> {
         ],
       ),
       SliderTheme(
-        data: SliderTheme.of(
-          context,
-        ).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
+        data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
         child: Slider(
           value: value.clamp(0.5, 60.0),
           min: 0.5,

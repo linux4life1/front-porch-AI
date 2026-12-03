@@ -23,10 +23,7 @@ Map<String, String> decodeModelRoots(String? raw) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is! Map) return const {};
-    return {
-      for (final entry in decoded.entries)
-        entry.key.toString(): entry.value.toString(),
-    };
+    return {for (final entry in decoded.entries) entry.key.toString(): entry.value.toString()};
   } on FormatException {
     return const {};
   }
@@ -43,14 +40,9 @@ String? modelRootFor(Map<String, String> roots, String backend) {
   return value;
 }
 
-const String kStudioSavedFolderGone =
-    'The models folder you saved is gone. Pick it again on this computer.';
+const String kStudioSavedFolderGone = 'The models folder you saved is gone. Pick it again on this computer.';
 
-String? civitaiBlockedDownload({
-  required String backend,
-  required String? savedRoot,
-  bool savedGone = false,
-}) {
+String? civitaiBlockedDownload({required String backend, required String? savedRoot, bool savedGone = false}) {
   if (backend != 'comfyui' && backend != 'a1111' && backend != 'drawthings') {
     return 'CivitAI downloads are for ComfyUI, Automatic1111, and Draw Things';
   }
@@ -75,17 +67,13 @@ Future<String> studioComfyUrl() async {
 Future<List<String>> studioSavedModelRoots() async {
   final prefs = await SharedPreferences.getInstance();
   final saved = decodeModelRoots(prefs.getString(kStudioModelRootsKey));
-  final resolved = decodeModelRoots(
-    prefs.getString(kStudioModelRootsResolvedKey),
-  );
+  final resolved = decodeModelRoots(prefs.getString(kStudioModelRootsResolvedKey));
   final out = <String>[];
   for (final entry in saved.entries) {
     final spelled = entry.value.trim();
     if (spelled.isEmpty) continue;
     final stored = resolved[entry.key]?.trim() ?? '';
-    out.add(
-      stored.isNotEmpty ? stored : await civitaiRealFolder(spelled) ?? spelled,
-    );
+    out.add(stored.isNotEmpty ? stored : await civitaiRealFolder(spelled) ?? spelled);
   }
   for (final row in _extraRoots(prefs)) {
     final resolvedPath = row['resolved']?.toString().trim() ?? '';
@@ -130,10 +118,7 @@ Future<bool> comfyStudioIsRemote() async {
 
 Future<String?> _savedFolder(String backend) async {
   final prefs = await SharedPreferences.getInstance();
-  return modelRootFor(
-    decodeModelRoots(prefs.getString(kStudioModelRootsKey)),
-    backend,
-  );
+  return modelRootFor(decodeModelRoots(prefs.getString(kStudioModelRootsKey)), backend);
 }
 
 Future<bool> studioSavedRootMissing(String backend) async {
@@ -147,10 +132,7 @@ Future<bool> studioSavedRootMissing(String backend) async {
   return saved != null && !await Directory(saved).exists();
 }
 
-Future<String?> savedStudioModelRoot(
-  String backend, {
-  Future<String?> Function(String backend)? discover,
-}) async {
+Future<String?> savedStudioModelRoot(String backend, {Future<String?> Function(String backend)? discover}) async {
   if (backend != 'comfyui' && backend != 'a1111' && backend != 'drawthings') {
     return null;
   }
@@ -165,9 +147,7 @@ Future<String?> savedStudioModelRoot(
 Future<String?> _discoverModelRoot(String backend) async {
   switch (backend) {
     case 'comfyui':
-      return discoverComfyModelsRoot(
-        preferPort: comfyUrlPort(await studioComfyUrl()),
-      );
+      return discoverComfyModelsRoot(preferPort: comfyUrlPort(await studioComfyUrl()));
     case 'a1111':
       return discoverAutomatic1111Root();
     case 'drawthings':
@@ -200,12 +180,7 @@ Future<void> rememberStudioModelRoot(String backend, String root) async {
   final roots = Map.of(decodeModelRoots(prefs.getString(kStudioModelRootsKey)));
   roots[backend] = root.trim();
   await prefs.setString(kStudioModelRootsKey, encodeModelRoots(roots));
-  final resolved = Map.of(
-    decodeModelRoots(prefs.getString(kStudioModelRootsResolvedKey)),
-  );
+  final resolved = Map.of(decodeModelRoots(prefs.getString(kStudioModelRootsResolvedKey)));
   resolved[backend] = await civitaiRealFolder(root.trim()) ?? root.trim();
-  await prefs.setString(
-    kStudioModelRootsResolvedKey,
-    encodeModelRoots(resolved),
-  );
+  await prefs.setString(kStudioModelRootsResolvedKey, encodeModelRoots(resolved));
 }

@@ -73,10 +73,7 @@ class DirectorTurnButtons extends StatelessWidget {
                       '${turnsLeft == null ? '' : ' ($turnsLeft turns left)'}'
                 : 'Start auto-chat',
             child: IconButton(
-              icon: Icon(
-                autoPlayActive ? Icons.pause_circle_filled : Icons.play_circle_filled,
-                color: autoPlayActive ? pauseColor : playColor,
-              ),
+              icon: Icon(autoPlayActive ? Icons.pause_circle_filled : Icons.play_circle_filled, color: autoPlayActive ? pauseColor : playColor),
               onPressed: onToggleAutoPlay,
             ),
           ),

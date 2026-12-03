@@ -29,13 +29,7 @@ import 'package:front_porch_ai/services/chat/realism_evals/realism_evals.dart';
 import 'package:front_porch_ai/services/chat/realism_verification.dart';
 
 export 'package:front_porch_ai/services/chat/realism_prompt_builder.dart'
-    show
-        kMinRelationshipDelta,
-        kMaxRelationshipDelta,
-        kMinTrustDelta,
-        kMaxTrustDelta,
-        kMinArousalDelta,
-        kMaxArousalDelta;
+    show kMinRelationshipDelta, kMaxRelationshipDelta, kMinTrustDelta, kMaxTrustDelta, kMinArousalDelta, kMaxArousalDelta;
 
 const String kFeelingsUnscoredMeta = 'feelings_unscored';
 
@@ -176,8 +170,7 @@ class RealismEvals {
   final bool Function()? isSideQuestCooldownActive;
   final int Function()? getSideQuestCap;
 
-  final Future<void> Function(String objectiveText, {bool isPrimary, bool autoGenerateTasks, String? servedAmbition})
-  setObjective;
+  final Future<void> Function(String objectiveText, {bool isPrimary, bool autoGenerateTasks, String? servedAmbition}) setObjective;
 
   RealismEvals({
     required this.fireLLMEval,
@@ -229,11 +222,9 @@ class RealismEvals {
     this.verifyRealismOutput,
   });
 
-  Future<void> evaluateRelationshipCall({void Function(String)? onChunk}) =>
-      _calls.evaluateRelationshipCall(onChunk: onChunk);
+  Future<void> evaluateRelationshipCall({void Function(String)? onChunk}) => _calls.evaluateRelationshipCall(onChunk: onChunk);
 
-  Future<void> evaluateEmotionalStateCall({void Function(String)? onChunk}) =>
-      _calls.evaluateEmotionalStateCall(onChunk: onChunk);
+  Future<void> evaluateEmotionalStateCall({void Function(String)? onChunk}) => _calls.evaluateEmotionalStateCall(onChunk: onChunk);
 
   Future<void> evaluatePhysicalStateCall({
     void Function(String)? onChunk,
@@ -251,8 +242,7 @@ class RealismEvals {
     sceneMovesAllowed: sceneMovesAllowed,
   );
 
-  Future<void> evaluateNarrativeCall({void Function(String)? onChunk}) =>
-      _calls.evaluateNarrativeCall(onChunk: onChunk);
+  Future<void> evaluateNarrativeCall({void Function(String)? onChunk}) => _calls.evaluateNarrativeCall(onChunk: onChunk);
 
   Future<void> evaluateOneShotCall({void Function(String)? onChunk}) => _oneShot.evaluateOneShotCall(onChunk: onChunk);
 }

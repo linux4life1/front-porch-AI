@@ -66,11 +66,7 @@ class MessageRealismChipLayout extends StatelessWidget {
       }
       return Padding(
         padding: const EdgeInsets.only(top: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [if (chips.isNotEmpty) classicBox, ...pills],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [if (chips.isNotEmpty) classicBox, ...pills]),
       );
     }
 
@@ -102,19 +98,13 @@ class MessageRealismChipLayout extends StatelessWidget {
 
   List<Widget> _reprocessPills(BuildContext context) {
     final chat = chatService;
-    if (chat == null ||
-        index != chat.messages.length - 1 ||
-        message.isUser ||
-        chat.isGenerating ||
-        chat.isEvaluatingRealism) {
+    if (chat == null || index != chat.messages.length - 1 || message.isUser || chat.isGenerating || chat.isEvaluatingRealism) {
       return const <Widget>[];
     }
     final meta = message.activeMetadata;
     final canReprocess = chat.reprocessNeedsTargetFor(index) != null || chat.reprocessFeelingsTargetFor(index) != null;
     final canRevert =
-        (chat.isGroupMode ? chat.reprocessNeedsTargetFor(index) != null : chat.needsActive) &&
-        meta != null &&
-        meta['needs_deltas_pre_reprocess'] is Map;
+        (chat.isGroupMode ? chat.reprocessNeedsTargetFor(index) != null : chat.needsActive) && meta != null && meta['needs_deltas_pre_reprocess'] is Map;
     if (!canReprocess && !canRevert) return const <Widget>[];
 
     return [
@@ -144,11 +134,7 @@ class MessageRealismChipLayout extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       'Manual Reprocess',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.optionalAccentOf(context),
-                      ),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.optionalAccentOf(context)),
                     ),
                   ],
                 ),
@@ -189,11 +175,7 @@ class MessageRealismChipLayout extends StatelessWidget {
                     SizedBox(width: 4),
                     Text(
                       'Revert reprocess',
-                      style: TextStyle(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.optionalAccentOf(context),
-                      ),
+                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.optionalAccentOf(context)),
                     ),
                   ],
                 ),

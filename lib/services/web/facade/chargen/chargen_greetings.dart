@@ -32,8 +32,7 @@ class _GreetingJob {
 }
 
 class ChargenGreetings {
-  ChargenGreetings(this._llm, this._characters, this._hub, {required String? Function() busyReason})
-    : _busyReason = busyReason;
+  ChargenGreetings(this._llm, this._characters, this._hub, {required String? Function() busyReason}) : _busyReason = busyReason;
 
   final LLMProvider _llm;
   final CharacterFacade _characters;
@@ -168,8 +167,7 @@ class ChargenGreetings {
     if (index < 1 || index > alts.length) {
       return _refuse(400, 'There is no alternate greeting $index.');
     }
-    final seeds = alignGreetingSeeds(card.frontPorchExtensions?.greetingSeeds ?? const [], alts.length)
-      ..removeAt(index - 1);
+    final seeds = alignGreetingSeeds(card.frontPorchExtensions?.greetingSeeds ?? const [], alts.length)..removeAt(index - 1);
     final ok = await _characters.update(characterId, {
       'alternateGreetings': [...alts]..removeAt(index - 1),
       'greetingSeeds': [for (final s in seeds) s?.toFields()],
@@ -178,8 +176,7 @@ class ChargenGreetings {
     return {'ok': true, ..._greetingsOf(characterId)};
   }
 
-  GreetingRecipe recipeFor(String characterId, CharacterCard card) =>
-      _recipes[characterId] ?? readGreetingRecipe(card) ?? const GreetingRecipe();
+  GreetingRecipe recipeFor(String characterId, CharacterCard card) => _recipes[characterId] ?? readGreetingRecipe(card) ?? const GreetingRecipe();
 
   void rememberRecipe(String? characterId, GreetingRecipe? recipe) {
     if (characterId == null || recipe == null) return;
@@ -204,12 +201,7 @@ class ChargenGreetings {
           final now = DateTime.now();
           if (now.difference(sentAt).inMilliseconds < 120) return;
           sentAt = now;
-          _hub?.broadcast({
-            'event': 'chargen_greeting_progress',
-            'characterId': job.characterId,
-            'index': job.index,
-            'text': s,
-          });
+          _hub?.broadcast({'event': 'chargen_greeting_progress', 'characterId': job.characterId, 'index': job.index, 'text': s});
         },
       );
     } catch (e) {
@@ -231,13 +223,7 @@ class ChargenGreetings {
     if (!await _saveGreeting(job.characterId, job.index, text)) {
       return _greetingError(job, 'The new greeting could not be saved.');
     }
-    _hub?.broadcast({
-      'event': 'chargen_greeting_done',
-      'characterId': job.characterId,
-      'index': job.index,
-      'text': text,
-      ..._greetingsOf(job.characterId),
-    });
+    _hub?.broadcast({'event': 'chargen_greeting_done', 'characterId': job.characterId, 'index': job.index, 'text': text, ..._greetingsOf(job.characterId)});
     await _advanceAll(job);
   }
 
@@ -261,20 +247,12 @@ class ChargenGreetings {
 
   Map<String, dynamic> _greetingsOf(String id) {
     final card = _characters.cardByDbId(id);
-    return {
-      'firstMessage': card?.firstMessage ?? '',
-      'alternateGreetings': card?.alternateGreetings ?? const <String>[],
-    };
+    return {'firstMessage': card?.firstMessage ?? '', 'alternateGreetings': card?.alternateGreetings ?? const <String>[]};
   }
 
   void _greetingError(_GreetingJob job, String error) {
     if (_all?.characterId == job.characterId) _all = null;
-    _hub?.broadcast({
-      'event': 'chargen_greeting_error',
-      'characterId': job.characterId,
-      'index': job.index,
-      'error': error,
-    });
+    _hub?.broadcast({'event': 'chargen_greeting_error', 'characterId': job.characterId, 'index': job.index, 'error': error});
   }
 
   Map<String, dynamic> _refuse(int status, String error) => {'ok': false, 'status': status, 'error': error};

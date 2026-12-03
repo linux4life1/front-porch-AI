@@ -13,8 +13,7 @@ String worldProgressCatalog(int pages, {required bool ranked}) => ranked
           'that matter…'
     : 'Found $pages pages. Picking the ones that matter…';
 
-String worldProgressScoutPart(int index, int total, int titles) =>
-    'Picking the ones that matter (part $index of $total, $titles pages)…';
+String worldProgressScoutPart(int index, int total, int titles) => 'Picking the ones that matter (part $index of $total, $titles pages)…';
 
 String worldProgressScoutPartsOut(int parts, int pages) =>
     'Picking the ones that matter: $parts parts of about $pages pages, '
@@ -24,13 +23,11 @@ String worldProgressScoutPartDone(int index, int total, int cards, int places) =
     'Part $index of $total answered: $cards cards'
     '${places > 0 ? ', $places places' : ''}.';
 
-String worldProgressShelfReady(int cards, int places) =>
-    'Shelf ready: $cards cards, $places places. Sign the ones to write.';
+String worldProgressShelfReady(int cards, int places) => 'Shelf ready: $cards cards, $places places. Sign the ones to write.';
 
 String worldProgressStagePassed(String stage) => '$stage — passed.';
 
-String worldProgressFillDone(String what, int added) =>
-    added == 0 ? 'Nothing new for $what.' : '$what: +$added card${added == 1 ? '' : 's'}.';
+String worldProgressFillDone(String what, int added) => added == 0 ? 'Nothing new for $what.' : '$what: +$added card${added == 1 ? '' : 's'}.';
 
 String worldProgressReviewed(int passed, int back, String why) =>
     back == 0 ? 'All $passed ${_entries(passed)} passed.' : '$passed passed, $back sent back: ${_clip(why, 110)}';
@@ -73,9 +70,8 @@ String worldProgressWriting(int from, int to, int of, {String book = ''}) {
   return book.isEmpty ? 'Writing $span of $of…' : 'Writing the $book book: $span of $of…';
 }
 
-String worldProgressEntriesReview(int n, {required int attempt, required int of}) => attempt == 1
-    ? 'Reading $n fresh ${_entries(n)} against the story…'
-    : 'Re-reading $n rewritten ${_entries(n)} (try $attempt of $of)…';
+String worldProgressEntriesReview(int n, {required int attempt, required int of}) =>
+    attempt == 1 ? 'Reading $n fresh ${_entries(n)} against the story…' : 'Re-reading $n rewritten ${_entries(n)} (try $attempt of $of)…';
 
 String worldProgressThin(int n, String firstProblem) =>
     '$n ${_entries(n)} came back thin ($firstProblem). Sending '
@@ -119,8 +115,7 @@ String _clip(String s, int max) {
 
 String worldProgressNoWeather() => 'No weather in the record; climate left off.';
 
-String worldProgressSkimPart(int index, int total, int from, int to) =>
-    'Skimming the chat · part $index of $total · messages $from to $to…';
+String worldProgressSkimPart(int index, int total, int from, int to) => 'Skimming the chat · part $index of $total · messages $from to $to…';
 
 String worldProgressSkimDone(int index, int total, int named, String first) =>
     'Part $index of $total · $named named thing${named == 1 ? '' : 's'}'
@@ -143,12 +138,7 @@ String worldProgressSkimReady(int named) =>
     'Index ready: $named named thing${named == 1 ? '' : 's'}. The scout '
     'reads the index, not the chat.';
 
-const List<String> kWorldCharacterScoutStages = [
-  'Skim the chat',
-  'Scout the index',
-  'Reviewer reads the shelf',
-  'Fill what it forgot',
-];
+const List<String> kWorldCharacterScoutStages = ['Skim the chat', 'Scout the index', 'Reviewer reads the shelf', 'Fill what it forgot'];
 
 int worldCharacterScoutStageOf(String line) {
   final l = line.toLowerCase();
@@ -172,10 +162,7 @@ int worldScoutStageOf(String line) {
   if (l.startsWith('hunting') || l.startsWith('nothing new') || l.contains(': +') || l.startsWith('shelf ready')) {
     return 2;
   }
-  if (l.startsWith('reading the shelf') ||
-      l.startsWith('sent back') ||
-      l.contains('reviewer is reading') ||
-      l.contains('— passed')) {
+  if (l.startsWith('reading the shelf') || l.startsWith('sent back') || l.contains('reviewer is reading') || l.contains('— passed')) {
     return 1;
   }
   return 0;
@@ -183,17 +170,10 @@ int worldScoutStageOf(String line) {
 
 int worldWriteStageOf(String line) {
   final l = line.toLowerCase();
-  if (l.startsWith('walking around') ||
-      l.startsWith('checking the weather') ||
-      l.startsWith('weather written') ||
-      l.contains('book is done')) {
+  if (l.startsWith('walking around') || l.startsWith('checking the weather') || l.startsWith('weather written') || l.contains('book is done')) {
     return 2;
   }
-  if (l.startsWith('reading ') ||
-      l.startsWith('re-reading') ||
-      l.startsWith('rewriting') ||
-      l.contains('sent back') ||
-      l.contains('passed')) {
+  if (l.startsWith('reading ') || l.startsWith('re-reading') || l.startsWith('rewriting') || l.contains('sent back') || l.contains('passed')) {
     return 1;
   }
   return 0;

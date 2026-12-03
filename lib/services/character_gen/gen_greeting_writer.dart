@@ -57,21 +57,12 @@ class GenGreetingWriter {
     return text.trim().isEmpty ? null : text;
   }
 
-  Future<PorchLifeIdentity?> rereadOpeningWardrobe({
-    required CharacterCard card,
-    required GreetingRecipe recipe,
-    required bool abortInFlight,
-  }) async {
+  Future<PorchLifeIdentity?> rereadOpeningWardrobe({required CharacterCard card, required GreetingRecipe recipe, required bool abortInFlight}) async {
     final epoch = _beginSingleRun(card, recipe, abortInFlight);
     final name = card.name;
     String expand(String s) => s.replaceAll('{{char}}', name);
     final identity = await _s.porchLife.readIdentity(
-      card: CharacterCard(
-        name: name,
-        description: expand(card.description),
-        personality: expand(card.personality),
-        firstMessage: expand(card.firstMessage),
-      ),
+      card: CharacterCard(name: name, description: expand(card.description), personality: expand(card.personality), firstMessage: expand(card.firstMessage)),
       name: name,
       interviewTranscript: recipe.interviewTranscript,
       nsfwEnabled: recipe.nsfwEnabled,
@@ -82,6 +73,5 @@ class GenGreetingWriter {
     return identity;
   }
 
-  int _beginSingleRun(CharacterCard card, GreetingRecipe recipe, bool abortInFlight) =>
-      _s.beginCardRun(card, recipe, abortInFlight: abortInFlight);
+  int _beginSingleRun(CharacterCard card, GreetingRecipe recipe, bool abortInFlight) => _s.beginCardRun(card, recipe, abortInFlight: abortInFlight);
 }

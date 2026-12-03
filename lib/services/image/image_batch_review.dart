@@ -110,34 +110,16 @@ class ImageBatchReview {
         }
         final bytes = await picture(target.id);
         if (target.kind == 'additional') {
-          await repository.batchMedia.addLook(
-            target.characterId,
-            card.name,
-            bytes,
-            bootstrapMissingPortrait: false,
-            mediaId: target.id,
-          );
+          await repository.batchMedia.addLook(target.characterId, card.name, bytes, bootstrapMissingPortrait: false, mediaId: target.id);
         } else if (target.kind == 'expressions') {
           final previous = await repository.getAvatarImages(target.characterId);
-          final added = await repository.batchMedia.addAvatar(
-            target.characterId,
-            card.name,
-            bytes,
-            target.label,
-            mediaId: target.id,
-          );
+          final added = await repository.batchMedia.addAvatar(target.characterId, card.name, bytes, target.label, mediaId: target.id);
           for (final old in previous.where((avatar) => avatar.label == target.label && avatar.id != added)) {
             await repository.removeAvatar(target.characterId, old.id);
           }
         } else if (target.kind == 'portrait') {
           final cachedPath = repository.characters.where((c) => c.dbId == target.characterId).firstOrNull?.imagePath;
-          final lookId = await repository.batchMedia.addLook(
-            target.characterId,
-            card.name,
-            bytes,
-            bootstrapMissingPortrait: false,
-            mediaId: target.id,
-          );
+          final lookId = await repository.batchMedia.addLook(target.characterId, card.name, bytes, bootstrapMissingPortrait: false, mediaId: target.id);
           card.avatarImages = await repository.getAvatarImages(target.characterId);
           await promoteLookOverPortrait(
             card: card,
@@ -146,8 +128,7 @@ class ImageBatchReview {
             preserveMetadata: true,
             updateCharacter: repository.updateCharacterImagePathOnly,
             removeAvatar: repository.removeAvatar,
-            addLook: (id, name, pixels) =>
-                repository.batchMedia.addLook(id, name, pixels, bootstrapMissingPortrait: false),
+            addLook: (id, name, pixels) => repository.batchMedia.addLook(id, name, pixels, bootstrapMissingPortrait: false),
           );
           if (cachedPath != null) await FileImage(File(cachedPath)).evict();
         } else {

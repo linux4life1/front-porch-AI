@@ -97,5 +97,4 @@ double _noise(Float64List lat, double x, double y, int period) {
 
 double mistBreath(int layer, double time) => 0.8 + 0.2 * math.sin(time * 0.21 + layer * 2.1);
 
-double mistShift(int layer, double time, double width) =>
-    (time * kSceneMistSpeed[layer] * width) % (width * kSceneMistSpan);
+double mistShift(int layer, double time, double width) => (time * kSceneMistSpeed[layer] * width) % (width * kSceneMistSpan);

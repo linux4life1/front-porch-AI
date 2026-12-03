@@ -35,15 +35,7 @@ Future<T?> showWarmDialog<T>(
   return showWarmDialogOf<T>(
     context,
     barrierDismissible: barrierDismissible,
-    builder: (_) => WarmDialog(
-      title: title,
-      content: content,
-      actions: actions,
-      icon: icon,
-      accent: accent,
-      destructive: destructive,
-      width: width,
-    ),
+    builder: (_) => WarmDialog(title: title, content: content, actions: actions, icon: icon, accent: accent, destructive: destructive, width: width),
   );
 }
 
@@ -52,16 +44,7 @@ Future<T?> showWarmDialogOf<T>(BuildContext context, {required WidgetBuilder bui
 }
 
 class WarmDialog extends StatelessWidget {
-  const WarmDialog({
-    super.key,
-    required this.title,
-    required this.content,
-    this.actions,
-    this.icon,
-    this.accent,
-    this.destructive = false,
-    this.width = 320,
-  });
+  const WarmDialog({super.key, required this.title, required this.content, this.actions, this.icon, this.accent, this.destructive = false, this.width = 320});
   final String title;
   final Widget content;
   final List<Widget>? actions;
@@ -85,18 +68,11 @@ class WarmDialog extends StatelessWidget {
       ),
       title: Row(
         children: [
-          if (icon != null) ...[
-            Icon(icon, color: tint ?? AppColors.iconSecondary(ctx), size: 22),
-            const SizedBox(width: 10),
-          ],
+          if (icon != null) ...[Icon(icon, color: tint ?? AppColors.iconSecondary(ctx), size: 22), const SizedBox(width: 10)],
           Expanded(
             child: Text(
               title,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: destructive ? AppColors.negativeAccentOf(ctx) : AppColors.textPrimary(ctx),
-              ),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: destructive ? AppColors.negativeAccentOf(ctx) : AppColors.textPrimary(ctx)),
             ),
           ),
         ],
@@ -126,13 +102,7 @@ class WarmDialog extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0,
-                height: 1.2,
-                color: destructive ? studio.bad : studio.ink,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 0, height: 1.2, color: destructive ? studio.bad : studio.ink),
             ),
           ),
         ],
@@ -185,14 +155,7 @@ Widget warmDialogCancel(BuildContext context, {String label = 'Cancel', Object? 
   );
 }
 
-Widget warmDialogConfirm(
-  BuildContext context, {
-  required String label,
-  required VoidCallback? onPressed,
-  bool destructive = false,
-  Color? accent,
-  Key? key,
-}) {
+Widget warmDialogConfirm(BuildContext context, {required String label, required VoidCallback? onPressed, bool destructive = false, Color? accent, Key? key}) {
   final studio = context.creatorPalette;
   if (studio != null) {
     final fill = destructive ? studio.bad : (accent ?? studio.amber);

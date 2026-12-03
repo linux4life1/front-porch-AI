@@ -103,12 +103,8 @@ class StoryWorldSummary {
     return star.id == placeId ? 'starts at $startName' : 'at $startName';
   }
 
-  String detail(StoryWorldBrief brief) => [
-    whereLine(brief),
-    '$placeCount place${placeCount == 1 ? '' : 's'}',
-    '$factCount fact${factCount == 1 ? '' : 's'}',
-    ?climate,
-  ].join(' · ');
+  String detail(StoryWorldBrief brief) =>
+      [whereLine(brief), '$placeCount place${placeCount == 1 ? '' : 's'}', '$factCount fact${factCount == 1 ? '' : 's'}', ?climate].join(' · ');
 
   String get briefLine =>
       'World brief: $placeCount place${placeCount == 1 ? '' : 's'} · '

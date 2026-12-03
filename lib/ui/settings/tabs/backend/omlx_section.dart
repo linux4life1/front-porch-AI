@@ -115,9 +115,7 @@ class _OmlxSectionState extends State<OmlxSection> {
                                 : 'Tap to select a model...',
                             style: TextStyle(
                               fontSize: 13,
-                              color: storageService.backendSettings.remoteModelName.isNotEmpty
-                                  ? null
-                                  : AppColors.textTertiary(context),
+                              color: storageService.backendSettings.remoteModelName.isNotEmpty ? null : AppColors.textTertiary(context),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),

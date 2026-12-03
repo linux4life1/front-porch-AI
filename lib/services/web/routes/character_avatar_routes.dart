@@ -77,10 +77,6 @@ class WebCharacterAvatarRoutes {
     if (result.tooLarge) {
       return JsonResponse.error(413, 'That ZIP unpacks to too much');
     }
-    return JsonResponse.ok({
-      'added': result.added,
-      'unrecognized': result.unrecognized,
-      'avatars': await _authoring.avatars(id),
-    });
+    return JsonResponse.ok({'added': result.added, 'unrecognized': result.unrecognized, 'avatars': await _authoring.avatars(id)});
   }
 }

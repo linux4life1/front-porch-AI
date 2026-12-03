@@ -30,11 +30,7 @@ class AmbientStageMount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector2<
-      ChatService,
-      StorageService,
-      (SceneTokens?, bool generating, bool sound, double volume, String? rootPath)
-    >(
+    return Selector2<ChatService, StorageService, (SceneTokens?, bool generating, bool sound, double volume, String? rootPath)>(
       selector: (_, chat, storage) => (
         sceneTokensFor(chat),
         chat.isGenerating || chat.isSettlingTurn,

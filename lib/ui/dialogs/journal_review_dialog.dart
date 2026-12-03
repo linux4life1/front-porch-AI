@@ -75,10 +75,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 30, bottom: 10),
-              child: Text(
-                'Uncheck anything you don\'t want kept, then apply.',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-              ),
+              child: Text('Uncheck anything you don\'t want kept, then apply.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ),
             Flexible(
               child: ListView(
@@ -90,12 +87,7 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                         padding: const EdgeInsets.only(top: 6, bottom: 4),
                         child: Text(
                           "${owner.ownerName.toUpperCase()}'S JOURNAL",
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.1,
-                            color: accent,
-                          ),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: accent),
                         ),
                       ),
                     for (final op in owner.ops)
@@ -205,23 +197,12 @@ class _JournalReviewDialogState extends State<JournalReviewDialog> {
                       const SizedBox(width: 5),
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondary(context),
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
                       ),
                     ],
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    body,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.35,
-                      color: checked ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
-                    ),
-                  ),
+                  Text(body, style: TextStyle(fontSize: 12, height: 1.35, color: checked ? AppColors.textPrimary(context) : AppColors.textTertiary(context))),
                 ],
               ),
             ),

@@ -24,10 +24,7 @@ typedef KoboldUpdateSnooze = ({DateTime? until, String? version});
 
 Future<KoboldUpdateSnooze> readKoboldUpdateSnooze(String Function(String key) k) async {
   final prefs = await SharedPreferences.getInstance();
-  return (
-    until: DateTime.tryParse(prefs.getString(k(kKoboldUpdateSnoozedUntilKey)) ?? ''),
-    version: prefs.getString(k(kKoboldUpdateSnoozedVersionKey)),
-  );
+  return (until: DateTime.tryParse(prefs.getString(k(kKoboldUpdateSnoozedUntilKey)) ?? ''), version: prefs.getString(k(kKoboldUpdateSnoozedVersionKey)));
 }
 
 Future<void> writeKoboldUpdateSnooze(String Function(String key) k, String remoteVersion, DateTime now) async {

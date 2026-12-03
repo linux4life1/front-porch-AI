@@ -75,8 +75,7 @@ EditsDoor buildEditsDoor(ChatWiring w) {
         greetingIndex: () => w.castDoor.greetings.greetingIndex,
         setGreetingIndex: (index) => w.castDoor.greetings.greetingIndex = index,
         greetingOwner: () => w.castDoor.greetings.greetingOwnerCard(),
-        firstMessage: (card, {greetingText}) =>
-            w.castDoor.greetings.buildFirstMessage(card, greetingText: greetingText),
+        firstMessage: (card, {greetingText}) => w.castDoor.greetings.buildFirstMessage(card, greetingText: greetingText),
         invalidateGreetingEval: () async {
           await w.castDoor.greetings.invalidateGreetingEval();
           w.turnEngine.greetingEval.clearEntered();
@@ -84,8 +83,7 @@ EditsDoor buildEditsDoor(ChatWiring w) {
         stampGreetingIndex: (i) => w.castDoor.greetings.stampGreetingIndex(i),
         isOpeningGreetingChat: () => w.castDoor.greetings.isOpeningGreetingChat,
         seedGroupGreeting: (i) => w.castDoor.greetings.applyGroupCustomGreetingSeed(i),
-        seedGreeting: ({required card, required index}) =>
-            w.castDoor.greetings.applyGreetingOpeningSeed(card: card, index: index),
+        seedGreeting: ({required card, required index}) => w.castDoor.greetings.applyGreetingOpeningSeed(card: card, index: index),
       ),
       sessions: () => w.sessionStore,
       prompts: () => w.promptAssembler,
@@ -161,7 +159,9 @@ Map<String, String> parseJsonMap(String? json) {
     if (decoded is Map) {
       return decoded.map((k, v) => MapEntry(k.toString(), v?.toString() ?? ''));
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return {};
 }
 
@@ -175,8 +175,7 @@ MediaDoor buildMediaDoor(ChatWiring w) => MediaDoor(
   craftLlm: () => w.bound.testMouth ?? w.bound.llmProvider?.activeService,
   saveChat: w.saveChat,
   isBusy: () => w.turnEngine.isTurnBusy || w.castDoor.guests.state.busy,
-  setStatus: (msg, {isError = false, sticky = false}) =>
-      w.castDoor.guests.setStatus(msg, isError: isError, sticky: sticky),
+  setStatus: (msg, {isError = false, sticky = false}) => w.castDoor.guests.setStatus(msg, isError: isError, sticky: sticky),
   sceneChanged: (token) => w.castDoor.sceneChanged(token),
   guestCards: () => w.castDoor.guests.state.cards,
   characterIdFor: w.session.characterIdFor,
@@ -315,8 +314,7 @@ SessionShellHooks _sessionHooks(ChatWiring w) => SessionShellHooks(
   endSessionLoad: () => w.entryDoor.cover.endSessionLoad(),
 );
 
-ChatImporter buildChatImporter(ChatWiring w) =>
-    ChatImporter(w.session, _transferHost(w), saveChat: w.saveChat, notify: w.notify);
+ChatImporter buildChatImporter(ChatWiring w) => ChatImporter(w.session, _transferHost(w), saveChat: w.saveChat, notify: w.notify);
 
 ChatPackager buildChatPackager(ChatWiring w) => ChatPackager(w.session, _transferHost(w), importer: w.chatImporter);
 

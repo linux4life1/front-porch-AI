@@ -100,15 +100,11 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
       final showRows = _query.isEmpty;
       final results = await Future.wait([
         _api.browse(accessToken: token, sort: _sort, type: _type, q: _query, page: 0),
-        showRows
-            ? _api.browse(accessToken: token, pick: true, take: 12)
-            : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
+        showRows ? _api.browse(accessToken: token, pick: true, take: 12) : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
         showRows
             ? _api.browse(accessToken: token, following: true, sort: 'newest', take: 12)
             : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
-        showRows
-            ? _api.browse(accessToken: token, type: 'group', sort: 'newest', take: 12)
-            : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
+        showRows ? _api.browse(accessToken: token, type: 'group', sort: 'newest', take: 12) : Future.value(const StoopBrowsePage(total: 0, page: 0, items: [])),
       ]);
       if (!mounted || gen != _reqGen) return;
       setState(() {
@@ -270,14 +266,8 @@ class _StoopBrowseViewState extends State<StoopBrowseView> {
             ),
             if (_picks.length > 1) _pickRow(_picks.skip(1).toList()),
           ],
-          if (_following.isNotEmpty) ...[
-            const SliverToBoxAdapter(child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW')),
-            _pickRow(_following),
-          ],
-          if (_groups.isNotEmpty) ...[
-            const SliverToBoxAdapter(child: StoopBrowseSectionHead('👥', 'GROUPS')),
-            _pickRow(_groups),
-          ],
+          if (_following.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('🪑', 'FROM CREATORS YOU FOLLOW')), _pickRow(_following)],
+          if (_groups.isNotEmpty) ...[const SliverToBoxAdapter(child: StoopBrowseSectionHead('👥', 'GROUPS')), _pickRow(_groups)],
           SliverToBoxAdapter(child: _browseHeader()),
           if (_grid.isEmpty)
             SliverFillRemaining(

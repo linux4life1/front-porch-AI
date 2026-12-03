@@ -174,13 +174,7 @@ class MessageRealismIndicator extends StatelessWidget {
             color = RealismColors.otherNeedOf(context);
         }
 
-        final chip = realismDeltaChip(
-          context,
-          icon: icon,
-          label: '$label ${delta > 0 ? '+$delta' : '$delta'}',
-          color: color,
-          hasReason: reason.isNotEmpty,
-        );
+        final chip = realismDeltaChip(context, icon: icon, label: '$label ${delta > 0 ? '+$delta' : '$delta'}', color: color, hasReason: reason.isNotEmpty);
 
         needsChipList.add(maybeTooltip(chip, reason));
       });
@@ -245,10 +239,7 @@ class MessageRealismIndicator extends StatelessWidget {
 
     if (emotionLabel.isNotEmpty) {
       final standing = MoodBaseline.fromJson(metadata['mood_context'])?.summary ?? '';
-      final moodTip = [
-        if (emotionCause.isNotEmpty) 'Because $emotionCause',
-        if (standing.isNotEmpty) 'Came in $standing',
-      ].join('\n');
+      final moodTip = [if (emotionCause.isNotEmpty) 'Because $emotionCause', if (standing.isNotEmpty) 'Came in $standing'].join('\n');
       chips.add(
         maybeTooltip(
           realismDeltaChip(

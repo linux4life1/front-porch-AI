@@ -94,10 +94,7 @@ Future<void> showAttachPlacePicker(
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     leading: Padding(
                       padding: EdgeInsets.only(left: 20.0 * depth),
-                      child: Icon(
-                        depth > 0 ? Icons.place_outlined : Icons.public,
-                        color: AppColors.formAccentOf(context),
-                      ),
+                      child: Icon(depth > 0 ? Icons.place_outlined : Icons.public, color: AppColors.formAccentOf(context)),
                     ),
                     title: Text(w.name, style: TextStyle(color: AppColors.textPrimary(ctx))),
                     subtitle: Text(

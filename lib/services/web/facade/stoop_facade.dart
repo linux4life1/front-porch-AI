@@ -37,17 +37,11 @@ class StoopProxyResult {
 }
 
 class StoopFacade {
-  StoopFacade(
-    this._storage,
-    this._db, {
-    CharacterRepository? characters,
-    GroupChatRepository? groups,
-    WorldRepository? worlds,
-    BackporchApi? api,
-  }) : _characters = characters,
-       _groups = groups,
-       _worlds = worlds,
-       _api = api ?? BackporchApi();
+  StoopFacade(this._storage, this._db, {CharacterRepository? characters, GroupChatRepository? groups, WorldRepository? worlds, BackporchApi? api})
+    : _characters = characters,
+      _groups = groups,
+      _worlds = worlds,
+      _api = api ?? BackporchApi();
 
   final StorageService _storage;
   final AppDatabase _db;
@@ -110,12 +104,7 @@ class StoopFacade {
     }
   }
 
-  Future<StoopProxyResult> forwardAvatarUpload({
-    required String token,
-    required Uint8List bytes,
-    required String contentType,
-    String? webSession,
-  }) async {
+  Future<StoopProxyResult> forwardAvatarUpload({required String token, required Uint8List bytes, required String contentType, String? webSession}) async {
     rememberAssetToken(webSession: webSession, token: token);
     final ext = contentType.contains('png')
         ? 'png'
@@ -129,12 +118,7 @@ class StoopFacade {
     return StoopProxyResult(res.statusCode, res.body);
   }
 
-  Future<(int status, Uint8List bytes, String contentType)?> assetBytes(
-    String assetId, {
-    String? token,
-    String? webSession,
-    bool thumb = false,
-  }) async {
+  Future<(int status, Uint8List bytes, String contentType)?> assetBytes(String assetId, {String? token, String? webSession, bool thumb = false}) async {
     final t = _tokenForAsset(headerToken: token, webSession: webSession);
     if (t == null || t.isEmpty) return null;
     final client = http.Client();
@@ -150,13 +134,7 @@ class StoopFacade {
 
   bool get canImport => _characters != null && _groups != null;
 
-  Future<Map<String, dynamic>> downloadAndImport(
-    String token,
-    String cardId, {
-    String? clientType,
-    String? listingName,
-    String? webSession,
-  }) async {
+  Future<Map<String, dynamic>> downloadAndImport(String token, String cardId, {String? clientType, String? listingName, String? webSession}) async {
     rememberAssetToken(webSession: webSession, token: token);
     final characters = _characters;
     final groups = _groups;

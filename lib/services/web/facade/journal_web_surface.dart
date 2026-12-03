@@ -89,11 +89,7 @@ class JournalWebSurface {
       case 'edit':
         final card = await _ownedCard(cardId, sessionId, owner.id);
         if (card != null) {
-          await chat.journalStore.reviseCard(
-            card,
-            content: body['text'] as String? ?? card.content,
-            feeling: body['feeling'] as String?,
-          );
+          await chat.journalStore.reviseCard(card, content: body['text'] as String? ?? card.content, feeling: body['feeling'] as String?);
         }
         break;
       case 'pin':
@@ -144,11 +140,7 @@ class JournalWebSurface {
     };
   }
 
-  Future<Map<String, dynamic>> settleReview({
-    required bool apply,
-    List<String> rejected = const [],
-    bool? recapAccepted,
-  }) async {
+  Future<Map<String, dynamic>> settleReview({required bool apply, List<String> rejected = const [], bool? recapAccepted}) async {
     if (!storage.memorySettings.journalEnabled) {
       return reviewBatch();
     }

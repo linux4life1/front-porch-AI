@@ -45,11 +45,7 @@ MemberBondBaseline bondSlidersFromMemberSeed(Map<String, dynamic> seed) {
 
 Map<String, int> bondSliderEdit(Map<String, dynamic> seed, {int? shortTerm, int? longTerm, int? trust}) {
   if (!_longTermInTrust(seed)) {
-    return {
-      GroupRealismKeys.affection: ?shortTerm,
-      GroupRealismKeys.longTermScore: ?longTerm,
-      GroupRealismKeys.trust: ?trust,
-    };
+    return {GroupRealismKeys.affection: ?shortTerm, GroupRealismKeys.longTermScore: ?longTerm, GroupRealismKeys.trust: ?trust};
   }
   final shown = bondSlidersFromMemberSeed(seed);
   return {

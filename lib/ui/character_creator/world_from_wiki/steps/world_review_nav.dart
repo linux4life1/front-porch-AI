@@ -7,13 +7,7 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/world_from_w
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 class WorldReviewNav extends StatelessWidget {
-  const WorldReviewNav({
-    super.key,
-    required this.state,
-    required this.onBack,
-    required this.onSendBack,
-    required this.onMint,
-  });
+  const WorldReviewNav({super.key, required this.state, required this.onBack, required this.onSendBack, required this.onMint});
 
   final WorldFromWikiState state;
   final VoidCallback onBack;

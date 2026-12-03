@@ -108,13 +108,8 @@ class ManagedKoboldLauncher {
         return const KoboldLaunchResult.refused(kKoboldNoModelWords);
       }
       final chat = resolveKoboldLaunch(_storage);
-      final chatKcpps = {
-        chat.kcppsPath ?? '',
-        _storage.backendSettings.activeKcppsPath?.trim() ?? '',
-      }.map(normalizeLocalModelPath);
-      final mouthPair =
-          normalizeLocalModelPath(requested) == normalizeLocalModelPath(chat.modelPath) &&
-          chatKcpps.contains(normalizeLocalModelPath(kcpps));
+      final chatKcpps = {chat.kcppsPath ?? '', _storage.backendSettings.activeKcppsPath?.trim() ?? ''}.map(normalizeLocalModelPath);
+      final mouthPair = normalizeLocalModelPath(requested) == normalizeLocalModelPath(chat.modelPath) && chatKcpps.contains(normalizeLocalModelPath(kcpps));
       final b = _storage.backendSettings;
       return await _kobold.startKobold(
         engine,

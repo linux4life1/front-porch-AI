@@ -40,8 +40,7 @@ class BogeyRoll {
 
   static const int kMasterFalterRun = 3;
 
-  static int cooldownAfterStaging(Random random) =>
-      PressureRoll.cooldownAfterFire(min: cooldownMin, max: cooldownMax, random: random);
+  static int cooldownAfterStaging(Random random) => PressureRoll.cooldownAfterFire(min: cooldownMin, max: cooldownMax, random: random);
 
   static bool mayStageWorn({required bool quiet, required bool highStakes}) => !quiet || highStakes;
 
@@ -66,10 +65,7 @@ class BogeyRoll {
     final after = [
       for (var i = 0; i < gauges.length; i++)
         i == staged
-            ? (
-                pressure: (gauges[i].pressure + heatPerBeat).clamp(0, pressureCap),
-                cooldown: cooldownAfterStaging(random),
-              )
+            ? (pressure: (gauges[i].pressure + heatPerBeat).clamp(0, pressureCap), cooldown: cooldownAfterStaging(random))
             : (pressure: gauges[i].pressure, cooldown: gauges[i].cooldown > 0 ? gauges[i].cooldown - 1 : 0),
     ];
     return (staged: staged, after: after);
@@ -95,9 +91,7 @@ class BogeyRoll {
       activeRings.where((r) => r.category == BoonsBogies.kCategoryBogey && !r.retired).toList(growable: false);
 
   static int advanceForOutcome(int advanceCount, {required BogeyOutcome outcome, int holdSteps = 1}) =>
-      outcome == BogeyOutcome.faltered
-      ? BoonsBogies.nextBogeyAdvance(advanceCount)
-      : BoonsBogies.fadedBogeyAdvance(advanceCount, steps: holdSteps);
+      outcome == BogeyOutcome.faltered ? BoonsBogies.nextBogeyAdvance(advanceCount) : BoonsBogies.fadedBogeyAdvance(advanceCount, steps: holdSteps);
 
   static int pressureForOutcome(int pressure, BogeyOutcome outcome) => outcome == BogeyOutcome.held ? 0 : pressure;
 

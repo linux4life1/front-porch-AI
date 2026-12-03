@@ -150,11 +150,7 @@ class StoopUploadPublisher {
     onStart();
     final auth = context.read<AuthState>();
     try {
-      final exporter = GroupCardExporter(
-        context.read<GroupChatRepository>(),
-        context.read<StorageService>(),
-        liveDatabase(context),
-      );
+      final exporter = GroupCardExporter(context.read<GroupChatRepository>(), context.read<StorageService>(), liveDatabase(context));
       final groupCard = await exporter.buildGroupCard(group);
       if (groupCard == null) {
         if (context.mounted) {
@@ -171,11 +167,7 @@ class StoopUploadPublisher {
       if (forcedAdult && !adult.value && context.mounted) {
         onAdultForced();
       }
-      final avatarPaths = groupCard.members
-          .map((c) => c.imagePath)
-          .whereType<String>()
-          .where((p) => p.isNotEmpty)
-          .toList();
+      final avatarPaths = groupCard.members.map((c) => c.imagePath).whereType<String>().where((p) => p.isNotEmpty).toList();
       if (avatarPaths.isEmpty) {
         if (context.mounted) {
           onError('This group’s members need avatars before it can be shared.');

@@ -80,27 +80,14 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
   }
 
   Widget _avatarLetter() {
-    return Text(
-      widget.character.name.isNotEmpty ? widget.character.name[0] : '?',
-      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-    );
+    return Text(widget.character.name.isNotEmpty ? widget.character.name[0] : '?', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13));
   }
 
-  Widget _moodRing(
-    BuildContext context,
-    bool isRealism,
-    int affection,
-    int trust,
-    Map<String, int> needs,
-    Widget avatar,
-  ) {
+  Widget _moodRing(BuildContext context, bool isRealism, int affection, int trust, Map<String, int> needs, Widget avatar) {
     if (!widget.moodLook.portraitOn || !isRealism) return avatar;
     final chat = widget.chatService;
     final mood = chat.getMoodForGroupCharacter(widget.character);
-    final need = firstNeedInTrouble(
-      needs,
-      enjoysLowHygiene: widget.character.frontPorchExtensions?.enjoysLowHygiene ?? false,
-    );
+    final need = firstNeedInTrouble(needs, enjoysLowHygiene: widget.character.frontPorchExtensions?.enjoysLowHygiene ?? false);
     return MoodRing(
       spec: MoodRingSpec(
         mood: mood == null ? MoodAtmosphere.none : MoodAtmosphere.of(mood, drama: widget.moodLook.drama),
@@ -126,12 +113,8 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
     final fixation = isRealism ? chat.getFixationForGroupCharacter(widget.character) : null;
     final fixationLife = isRealism ? chat.getFixationLifespanForGroupCharacter(widget.character) : null;
     final needsOn = isRealism && chat.needsActive;
-    final needs = needsOn
-        ? visibleNeedsFor(chat.getNeedsForGroupCharacter(widget.character), widget.character)
-        : const <String, int>{};
-    final topNeeds = needsOn
-        ? chat.getTopUrgentNeedsForGroupCharacter(widget.character, count: 2)
-        : const <(String, int)>[];
+    final needs = needsOn ? visibleNeedsFor(chat.getNeedsForGroupCharacter(widget.character), widget.character) : const <String, int>{};
+    final topNeeds = needsOn ? chat.getTopUrgentNeedsForGroupCharacter(widget.character, count: 2) : const <(String, int)>[];
     final ambitions = chat.ambitionsFor(widget.character);
     final memberObjectives = chat.getObjectivesForGroupCharacter(widget.character);
 
@@ -169,17 +152,12 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
       weekday: chat.timeService.clock.weekday,
       workDays: work.workDays,
       heldAway: chat.awayHeldForGroupCharacter(widget.character),
-      inScene: inSceneForPresence(
-        stance: chat.spatialStanceForGroupCharacter(widget.character),
-        withUser: chat.withUserForGroupCharacter(widget.character),
-      ),
+      inScene: inSceneForPresence(stance: chat.spatialStanceForGroupCharacter(widget.character), withUser: chat.withUserForGroupCharacter(widget.character)),
     );
     final presence = PresenceWord(
       where: where,
       padTop: false,
-      onToggle: chat.isTurnBusy
-          ? null
-          : () => chat.setGroupMemberAway(chat.characterIdFor(widget.character), away: where == PresenceWhere.withYou),
+      onToggle: chat.isTurnBusy ? null : () => chat.setGroupMemberAway(chat.characterIdFor(widget.character), away: where == PresenceWhere.withYou),
     );
     final isDirector = chat.observerMode;
     final opacity = presence.dimCard ? 0.45 : 1.0;
@@ -295,14 +273,8 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                                 if (widget.isNextSpeaker)
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                    decoration: BoxDecoration(
-                                      color: widget.avatarColor.withValues(alpha: 0.2),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: const Text(
-                                      'NEXT',
-                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
-                                    ),
+                                    decoration: BoxDecoration(color: widget.avatarColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
+                                    child: const Text('NEXT', style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold)),
                                   ),
                                 if (widget.ringCount > 0)
                                   Tooltip(
@@ -315,10 +287,7 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                                         color: AppColors.porchHoneyOf(context).withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: Text(
-                                        '🌱${widget.ringCount}',
-                                        style: TextStyle(fontSize: 9, color: AppColors.porchHoneyOf(context)),
-                                      ),
+                                      child: Text('🌱${widget.ringCount}', style: TextStyle(fontSize: 9, color: AppColors.porchHoneyOf(context))),
                                     ),
                                   ),
                                 if (widget.character.isLite)
@@ -330,11 +299,7 @@ class _GroupMemberCardState extends State<GroupMemberCard> {
                                     ),
                                     child: Text(
                                       'GUEST',
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppColors.porchAmberOf(context),
-                                      ),
+                                      style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: AppColors.porchAmberOf(context)),
                                     ),
                                   ),
                               ],

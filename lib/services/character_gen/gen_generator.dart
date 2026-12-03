@@ -27,22 +27,10 @@ class GenCharacterGenerator {
     required void Function(String error)? onError,
     required void Function(String status)? onStatus,
   }) async {
-    final started = await _profile(
-      inputs,
-      abortInFlight: abortInFlight,
-      onProgress: onProgress,
-      onError: onError,
-      onStatus: onStatus,
-    );
+    final started = await _profile(inputs, abortInFlight: abortInFlight, onProgress: onProgress, onError: onError, onStatus: onStatus);
     if (started == null) return null;
     final (paused, epoch) = started;
-    return _completion.finish(
-      paused: paused,
-      card: paused.card,
-      epoch: epoch,
-      onProgress: onProgress,
-      onStatus: onStatus,
-    );
+    return _completion.finish(paused: paused, card: paused.card, epoch: epoch, onProgress: onProgress, onStatus: onStatus);
   }
 
   Future<GenPausedRun?> generateProfile(
@@ -52,13 +40,7 @@ class GenCharacterGenerator {
     required void Function(String error)? onError,
     required void Function(String status)? onStatus,
   }) async {
-    final started = await _profile(
-      inputs,
-      abortInFlight: abortInFlight,
-      onProgress: onProgress,
-      onError: onError,
-      onStatus: onStatus,
-    );
+    final started = await _profile(inputs, abortInFlight: abortInFlight, onProgress: onProgress, onError: onError, onStatus: onStatus);
     if (started == null) return null;
     onStatus?.call('Profile ready');
     return started.$1;
@@ -70,13 +52,7 @@ class GenCharacterGenerator {
     required void Function(String accumulated)? onProgress,
     required void Function(String error)? onError,
     required void Function(String status)? onStatus,
-  }) => _completion.complete(
-    paused: paused,
-    abortInFlight: abortInFlight,
-    onProgress: onProgress,
-    onError: onError,
-    onStatus: onStatus,
-  );
+  }) => _completion.complete(paused: paused, abortInFlight: abortInFlight, onProgress: onProgress, onError: onError, onStatus: onStatus);
 
   Future<(GenPausedRun, int)?> _profile(
     GenRunInputs inputs, {
@@ -98,10 +74,7 @@ class GenCharacterGenerator {
     final nsfwEnabled = inputs.nsfwEnabled;
     final reasoningEnabled = inputs.reasoningEnabled;
 
-    _state.narrativeVoice = NarrativeVoice.parse(
-      perspective: inputs.narrativePerspective,
-      tense: inputs.narrativeTense,
-    );
+    _state.narrativeVoice = NarrativeVoice.parse(perspective: inputs.narrativePerspective, tense: inputs.narrativeTense);
     _state.narrativeSex = sex;
 
     onStatus?.call('Generating character profile...');
@@ -281,9 +254,6 @@ class GenCharacterGenerator {
       }
     }
 
-    return (
-      GenPausedRun(inputs: inputs, card: card, interviewTranscript: interviewTranscript, facts: facts),
-      currentEpoch,
-    );
+    return (GenPausedRun(inputs: inputs, card: card, interviewTranscript: interviewTranscript, facts: facts), currentEpoch);
   }
 }

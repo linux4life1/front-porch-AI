@@ -91,12 +91,7 @@ const Map<String, dynamic> kComfyStarterFlux = {
   },
   'clip': {
     'class_type': 'DualCLIPLoader',
-    'inputs': {
-      'clip_name1': 'clip_l.safetensors',
-      'clip_name2': 't5xxl_fp16.safetensors',
-      'type': 'flux',
-      'device': 'default',
-    },
+    'inputs': {'clip_name1': 'clip_l.safetensors', 'clip_name2': 't5xxl_fp16.safetensors', 'type': 'flux', 'device': 'default'},
   },
   'vae': {
     'class_type': 'VAELoader',

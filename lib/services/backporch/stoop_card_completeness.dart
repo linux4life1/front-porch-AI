@@ -16,13 +16,7 @@ class StoopFieldStatus {
   final int chars;
   final bool critical;
 
-  const StoopFieldStatus({
-    required this.key,
-    required this.label,
-    required this.present,
-    required this.chars,
-    required this.critical,
-  });
+  const StoopFieldStatus({required this.key, required this.label, required this.present, required this.chars, required this.critical});
 }
 
 class StoopCompleteness {
@@ -83,10 +77,7 @@ class StoopCardCompleteness {
     final data = cardJson['data'];
     if (data is Map) {
       final d = Map<String, dynamic>.from(data);
-      if (_present(d['first_mes']) ||
-          _present(d['description']) ||
-          _present(d['personality']) ||
-          _present(d['system_prompt'])) {
+      if (_present(d['first_mes']) || _present(d['description']) || _present(d['personality']) || _present(d['system_prompt'])) {
         return {...cardJson, ...d, 'extensions': d['extensions'] ?? cardJson['extensions']};
       }
     }
@@ -146,12 +137,7 @@ class StoopCardCompleteness {
       _field('scenario', 'Scenario', card['scenario'], critical: true),
       _field('mes_example', 'Example messages', card['mes_example'], critical: false),
       _field('system_prompt', 'System prompt', card['system_prompt'], critical: false),
-      _field(
-        'post_history_instructions',
-        'Post-history instructions',
-        card['post_history_instructions'],
-        critical: false,
-      ),
+      _field('post_history_instructions', 'Post-history instructions', card['post_history_instructions'], critical: false),
       _field('creator_notes', 'Creator notes', card['creator_notes'], critical: false),
       _field('alternate_greetings', 'Alternate greetings', card['alternate_greetings'], critical: false),
     ];

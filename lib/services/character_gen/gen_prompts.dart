@@ -52,16 +52,13 @@ String buildBaseCardPrompt({
 
   const sysSpec = '';
 
-  final fieldVoice =
-      cardFieldVoiceClause(voice: voice, pronouns: resolveNarrativePronouns(narrativeSex)) ?? 'third person';
+  final fieldVoice = cardFieldVoiceClause(voice: voice, pronouns: resolveNarrativePronouns(narrativeSex)) ?? 'third person';
 
   final descriptionSpec = generateDescription
       ? '- "description": (string) $descriptionDetail, $fieldVoice. Physical appearance ONLY: body type, height, skin tone, hair, eyes, clothing, distinguishing marks. Do NOT put these in description: personality/motives (those go in "personality"), scenario/setting (goes in "scenario"), NSFW/sexual details, backstory, or speech patterns. STRICTLY obey the word limit\n'
       : '';
 
-  final descriptionNote = generateDescription
-      ? ''
-      : 'Do NOT generate a "description" key — the description is handled separately. ';
+  final descriptionNote = generateDescription ? '' : 'Do NOT generate a "description" key — the description is handled separately. ';
 
   return '''Create a roleplay character card as a single JSON object following the Tavern V2 card format. Do NOT analyze, plan, or explain. Output ONLY the JSON object starting with { and ending with }. No markdown. No lists. Just raw JSON.
 
@@ -112,16 +109,14 @@ String buildGreetingPrompt({
   String lengthEnforcement;
   switch (length) {
     case 'Short (1-2 paragraphs)':
-      lengthEnforcement =
-          'Write at least 150 words. MINIMUM 2 paragraphs, each 3-5 sentences. Do NOT write a single paragraph.';
+      lengthEnforcement = 'Write at least 150 words. MINIMUM 2 paragraphs, each 3-5 sentences. Do NOT write a single paragraph.';
       break;
     case 'Long (4-6 paragraphs)':
       lengthEnforcement =
           'Write at least 600 words across 5-6 full paragraphs. Each paragraph MUST be 4-6 sentences. Include detailed scene-setting, inner monologue, environmental descriptions, and character mannerisms. DO NOT stop early or summarize. Fill the space with vivid, immersive prose.';
       break;
     default:
-      lengthEnforcement =
-          'Write at least 350 words across 3-4 paragraphs. MINIMUM 3 paragraphs, each 4+ sentences. Do NOT compress into fewer paragraphs.';
+      lengthEnforcement = 'Write at least 350 words across 3-4 paragraphs. MINIMUM 3 paragraphs, each 4+ sentences. Do NOT compress into fewer paragraphs.';
   }
 
   String toneSpec = '';

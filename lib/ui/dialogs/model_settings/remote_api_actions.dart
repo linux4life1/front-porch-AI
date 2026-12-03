@@ -20,8 +20,7 @@ import 'package:front_porch_ai/services/services.dart';
 
 const kModelSettingsOmlxUrl = 'http://localhost:8000/v1';
 
-String remoteProbeUrl(BackendType activeBackend, String apiUrl) =>
-    activeBackend == BackendType.omlx ? kModelSettingsOmlxUrl : apiUrl.trim();
+String remoteProbeUrl(BackendType activeBackend, String apiUrl) => activeBackend == BackendType.omlx ? kModelSettingsOmlxUrl : apiUrl.trim();
 
 String remoteProbeKey(StorageService storage, {required String typedKey, required String apiUrl}) {
   final typed = typedKey.trim();

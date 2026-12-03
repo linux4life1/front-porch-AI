@@ -71,9 +71,7 @@ class ModelSelector extends StatelessWidget {
           hint: Text('Choose a model', style: TextStyle(color: AppColors.textSecondary(context))),
           isExpanded: true,
           dropdownColor: colors,
-          style:
-              textTheme.bodyMedium?.apply(color: AppColors.textPrimary(context)) ??
-              TextStyle(color: AppColors.textPrimary(context)),
+          style: textTheme.bodyMedium?.apply(color: AppColors.textPrimary(context)) ?? TextStyle(color: AppColors.textPrimary(context)),
           icon: Icon(Icons.arrow_drop_down, color: AppColors.textSecondary(context)),
           items: items,
           onChanged: (val) {

@@ -27,13 +27,7 @@ class WeatherInjection {
 
   final Biome Function()? getBiome;
 
-  WeatherInjection({
-    required this.getWeather,
-    required this.getPreviousSegment,
-    required this.getUpcoming,
-    this.suppressForeshadow,
-    this.getBiome,
-  });
+  WeatherInjection({required this.getWeather, required this.getPreviousSegment, required this.getUpcoming, this.suppressForeshadow, this.getBiome});
 
   String buildWeatherInjection() {
     final w = getWeather();

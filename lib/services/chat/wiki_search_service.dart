@@ -86,12 +86,7 @@ class WikiSearchService {
       return const WikiStudioCatalog(backend: WikiBackend.unknown, titles: []);
     }
     final kind = await _ensureBackend(base, honorSendCap: false);
-    return _studio.listStudioTitles(
-      base,
-      kind,
-      tiddlyIndex: kind == WikiBackend.tiddly ? _tiddly[_cacheKey(base)] : null,
-      seedQuery: seedQuery,
-    );
+    return _studio.listStudioTitles(base, kind, tiddlyIndex: kind == WikiBackend.tiddly ? _tiddly[_cacheKey(base)] : null, seedQuery: seedQuery);
   }
 
   Future<WebSearchResult> _run(String rawIn, {required bool page, int? clipChars, bool honorSendCap = true}) async {
@@ -229,9 +224,7 @@ class WikiSearchService {
 
   Future<bool> _apiPhpWorks(Uri wikiBase) async {
     if (_httpThisSend >= 6) return false;
-    final uri = mediawikiActionApiUri(
-      wikiBase,
-    ).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'format': 'json'});
+    final uri = mediawikiActionApiUri(wikiBase).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'format': 'json'});
     httpCalls++;
     _httpThisSend++;
     try {
@@ -286,12 +279,7 @@ class WikiSearchService {
     }
   }
 
-  Future<String> _mediawikiPage(
-    Uri wikiBase,
-    String title, {
-    int clipChars = kWikiExtractCharCap,
-    bool honorSendCap = true,
-  }) async {
+  Future<String> _mediawikiPage(Uri wikiBase, String title, {int clipChars = kWikiExtractCharCap, bool honorSendCap = true}) async {
     if (honorSendCap && _httpThisSend >= 6) {
       debugPrint('[WikiPage] miss/fail reason=cap title="$title"');
       return '';

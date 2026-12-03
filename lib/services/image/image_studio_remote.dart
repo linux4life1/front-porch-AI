@@ -30,13 +30,7 @@ const kImageStudioRemoteHosts = <ImageStudioRemoteHost>[
     model: 'google/gemini-2.5-flash-image',
     editModel: 'google/gemini-2.5-flash-image',
   ),
-  ImageStudioRemoteHost(
-    id: 'xai',
-    label: 'xAI',
-    url: kXaiApiV1,
-    model: 'grok-imagine-image',
-    editModel: 'grok-imagine-image',
-  ),
+  ImageStudioRemoteHost(id: 'xai', label: 'xAI', url: kXaiApiV1, model: 'grok-imagine-image', editModel: 'grok-imagine-image'),
 ];
 
 ImageStudioRemoteHost? imageRemoteHostFor(String url) {
@@ -46,13 +40,7 @@ ImageStudioRemoteHost? imageRemoteHostFor(String url) {
 }
 
 class ImageStudioRemoteHost {
-  const ImageStudioRemoteHost({
-    required this.id,
-    required this.label,
-    required this.url,
-    this.model = '',
-    this.editModel = '',
-  });
+  const ImageStudioRemoteHost({required this.id, required this.label, required this.url, this.model = '', this.editModel = ''});
 
   final String id;
   final String label;
@@ -96,9 +84,7 @@ String imageModelListLabel(ImageModelInfo m) {
 bool imageModelMatchesQuery(ImageModelInfo m, String query) {
   final q = query.trim().toLowerCase();
   if (q.isEmpty) return true;
-  return m.displayName.toLowerCase().contains(q) ||
-      m.id.toLowerCase().contains(q) ||
-      imageModelListLabel(m).toLowerCase().contains(q);
+  return m.displayName.toLowerCase().contains(q) || m.id.toLowerCase().contains(q) || imageModelListLabel(m).toLowerCase().contains(q);
 }
 
 List<ImageModelInfo> filterImageModels(Iterable<ImageModelInfo> models, String query) => [
@@ -123,12 +109,7 @@ String formatRemoteImageTimeoutMessage([Duration timeout = kRemoteImageHttpTimeo
       'try again or a faster model';
 }
 
-String? pickRemoteImageModelId({
-  String? explicit,
-  required String slotModel,
-  required String hostModel,
-  Iterable<String>? catalogIds,
-}) {
+String? pickRemoteImageModelId({String? explicit, required String slotModel, required String hostModel, Iterable<String>? catalogIds}) {
   final catalog = catalogIds == null
       ? null
       : {

@@ -53,7 +53,9 @@ class StoopMessageSocket {
     if (t.isEmpty) return;
     try {
       unread.value = await _api.unreadMessageCount(t);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> _connect() async {
@@ -111,7 +113,9 @@ class StoopMessageSocket {
   void sendTyping(bool isTyping) {
     try {
       _ws?.add(jsonEncode({'type': 'typing', 'isTyping': isTyping}));
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void setInboxOpen(bool open) {

@@ -48,7 +48,9 @@ Map<String, dynamic>? _tryDecodeMap(String? raw) {
   try {
     final decoded = jsonDecode(raw);
     if (decoded is Map) return Map<String, dynamic>.from(decoded);
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return null;
 }
 

@@ -123,13 +123,7 @@ Widget characterInGroupsNote(String character, List<String> groups) => groups.is
       );
 
 class GroupMemberSection extends StatefulWidget {
-  const GroupMemberSection({
-    super.key,
-    required this.mode,
-    required this.memberName,
-    required this.values,
-    required this.onChanged,
-  });
+  const GroupMemberSection({super.key, required this.mode, required this.memberName, required this.values, required this.onChanged});
 
   final GroupMemberMode mode;
   final String memberName;

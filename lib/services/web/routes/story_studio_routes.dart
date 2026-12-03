@@ -82,11 +82,7 @@ class WebStoryStudioRoutes {
 
   Future<shelf.Response> _hostKey(shelf.Request r) async {
     final body = await _json(r);
-    await _facade.saveHostKey(
-      body['type']?.toString() ?? '',
-      body['url']?.toString() ?? '',
-      body['key']?.toString() ?? '',
-    );
+    await _facade.saveHostKey(body['type']?.toString() ?? '', body['url']?.toString() ?? '', body['key']?.toString() ?? '');
     return JsonResponse.ok({'ok': true});
   }
 
@@ -134,9 +130,8 @@ class WebStoryStudioRoutes {
     return ok ? JsonResponse.ok({'status': 'ok'}) : _notFound();
   }
 
-  Future<shelf.Response> _world(shelf.Request r) async => JsonResponse.ok(
-    await _facade.worldSummary(place: r.url.queryParameters['place'], session: r.url.queryParameters['session']),
-  );
+  Future<shelf.Response> _world(shelf.Request r) async =>
+      JsonResponse.ok(await _facade.worldSummary(place: r.url.queryParameters['place'], session: r.url.queryParameters['session']));
 
   Future<shelf.Response> _refreshWorld(shelf.Request r, String id) async {
     final result = await _facade.refreshWorld(id);
@@ -147,11 +142,7 @@ class WebStoryStudioRoutes {
     final body = await _json(r);
     final text = body['text']?.toString() ?? '';
     if (text.trim().isEmpty) return JsonResponse.badRequest('text is required');
-    final added = await _facade.addLore(
-      id,
-      body['name']?.toString().trim().isNotEmpty == true ? body['name'].toString() : 'lore.txt',
-      text,
-    );
+    final added = await _facade.addLore(id, body['name']?.toString().trim().isNotEmpty == true ? body['name'].toString() : 'lore.txt', text);
     return added == null ? _notFound() : JsonResponse.ok({'added': added});
   }
 
@@ -169,10 +160,7 @@ class WebStoryStudioRoutes {
   Future<shelf.Response> _portrait(shelf.Request r, String id) async {
     final file = await _facade.portraitFile(id, r.url.queryParameters['name'] ?? '');
     if (file == null) return shelf.Response.notFound('No portrait');
-    return shelf.Response.ok(
-      await file.readAsBytes(),
-      headers: {'content-type': 'image/png', 'cache-control': 'public, max-age=3600'},
-    );
+    return shelf.Response.ok(await file.readAsBytes(), headers: {'content-type': 'image/png', 'cache-control': 'public, max-age=3600'});
   }
 
   Future<shelf.Response> _paintPortrait(shelf.Request r, String id) async {
@@ -187,8 +175,7 @@ class WebStoryStudioRoutes {
     }
   }
 
-  Future<shelf.Response> _log(shelf.Request r, String id) async =>
-      JsonResponse.ok({'entries': await _facade.runLog(id)});
+  Future<shelf.Response> _log(shelf.Request r, String id) async => JsonResponse.ok({'entries': await _facade.runLog(id)});
 
   Future<shelf.Response> _clearLog(shelf.Request r, String id) async {
     await _facade.clearRunLog(id);

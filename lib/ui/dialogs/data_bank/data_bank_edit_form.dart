@@ -93,10 +93,7 @@ class DataBankEditForm extends StatelessWidget {
               const SizedBox(width: 12),
               ElevatedButton(
                 onPressed: onSave,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.porchAmberOf(context),
-                  foregroundColor: AppColors.onAccentOf(context),
-                ),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
                 child: const Text('Save'),
               ),
             ],

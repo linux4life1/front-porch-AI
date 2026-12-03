@@ -115,9 +115,7 @@ class LorebookImportSummary {
 
     return LorebookImportSummary(
       format: detectLorebookFormat(rawJson),
-      suggestedName: rawJson['name']?.toString().trim().isNotEmpty == true
-          ? rawJson['name'].toString().trim()
-          : 'Imported Lorebook',
+      suggestedName: rawJson['name']?.toString().trim().isNotEmpty == true ? rawJson['name'].toString().trim() : 'Imported Lorebook',
       suggestedDescription: rawJson['description']?.toString() ?? '',
       entryCount: book.entries.length,
       enabledCount: enabled,

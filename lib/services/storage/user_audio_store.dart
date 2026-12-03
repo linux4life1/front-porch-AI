@@ -38,10 +38,7 @@ class UserAudioStore {
   @visibleForTesting
   static Future<List<({String name, int bytes, int modifiedMs})>> Function()? testListOverride;
 
-  static Future<({String? name, String? error, String? note})> storeUserAudioPath(
-    String path,
-    StorageService storage,
-  ) async {
+  static Future<({String? name, String? error, String? note})> storeUserAudioPath(String path, StorageService storage) async {
     final name = p.basename(path);
     if (!name.toLowerCase().endsWith('.mp3')) {
       return (name: null, error: 'Only MP3 files are supported.', note: null);
@@ -78,17 +75,15 @@ class UserAudioStore {
     if (!load.ok) {
       try {
         if (wrote && await dest.exists()) await dest.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       return (name: null, error: 'That file could not be loaded here.', note: null);
     }
     return (name: unique, error: null, note: load.note);
   }
 
-  static Future<({String? name, String? error, String? note})> storeUserAudioBytes(
-    Uint8List bytes,
-    String fileName,
-    StorageService storage,
-  ) async {
+  static Future<({String? name, String? error, String? note})> storeUserAudioBytes(Uint8List bytes, String fileName, StorageService storage) async {
     final name = _safeName(fileName);
     if (!name.toLowerCase().endsWith('.mp3')) {
       return (name: null, error: 'Only MP3 files are supported.', note: null);
@@ -123,7 +118,9 @@ class UserAudioStore {
       if (!load.ok) {
         try {
           if (await dest.exists()) await dest.delete();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
         return (name: null, error: 'That file could not be loaded here.', note: null);
       }
       return (name: unique, error: null, note: load.note);
@@ -151,7 +148,9 @@ class UserAudioStore {
       try {
         final stat = await entry.stat();
         found.add((name: p.basename(entry.path), bytes: stat.size, modifiedMs: stat.modified.millisecondsSinceEpoch));
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     found.sort((a, b) => b.modifiedMs.compareTo(a.modifiedMs));
     return found;

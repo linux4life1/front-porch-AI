@@ -106,8 +106,7 @@ class _ReviewLorebookSectionState extends State<ReviewLorebookSection> {
                         }
                       : null,
                 ),
-              if (more > 0)
-                Text('and $more more', style: TextStyle(fontSize: 12, color: StudioColors.faintOf(context))),
+              if (more > 0) Text('and $more more', style: TextStyle(fontSize: 12, color: StudioColors.faintOf(context))),
             ],
           ),
         ),

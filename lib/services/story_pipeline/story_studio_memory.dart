@@ -125,11 +125,8 @@ class StoryStudioMemory {
     return entries.length;
   }
 
-  Future<List<LoreHit>> searchLore(StoryProject project, String query, {int? act, int? index}) => _ctx.loreIndex.search(
-    query,
-    act == null || index == null ? project.lore : StoryLoreIndex.knownAt(project, act, index),
-    limit: 6,
-  );
+  Future<List<LoreHit>> searchLore(StoryProject project, String query, {int? act, int? index}) =>
+      _ctx.loreIndex.search(query, act == null || index == null ? project.lore : StoryLoreIndex.knownAt(project, act, index), limit: 6);
 
   bool get loreSearchIsSemantic => _ctx.loreIndex.semantic;
 }

@@ -31,9 +31,7 @@ class CivitaiCredentialStore {
   CivitaiCredentialStore({required this.readKey, required this.writeKey, required this.deleteKey});
 
   factory CivitaiCredentialStore.secure([
-    FlutterSecureStorage storage = const FlutterSecureStorage(
-      mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-    ),
+    FlutterSecureStorage storage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false)),
   ]) {
     return CivitaiCredentialStore(
       readKey: (key) => storage.read(key: key),

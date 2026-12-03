@@ -96,11 +96,7 @@ class _HfReadmeViewState extends State<HfReadmeView> {
             Row(
               children: [
                 if (_trail.length > 1)
-                  IconButton(
-                    tooltip: 'Back to ${_trail[_trail.length - 2]}',
-                    icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                    onPressed: _back,
-                  ),
+                  IconButton(tooltip: 'Back to ${_trail[_trail.length - 2]}', icon: const Icon(Icons.arrow_back_rounded, size: 18), onPressed: _back),
                 Expanded(
                   child: SelectableText(
                     repoId,
@@ -161,9 +157,7 @@ class _HfReadmeViewState extends State<HfReadmeView> {
   }
 
   Widget _body(BuildContext context, HfReadme card) {
-    final note = card.problem != null
-        ? _problemText(card.problem!)
-        : (card.markdown.isEmpty ? 'This repo has no model card.' : null);
+    final note = card.problem != null ? _problemText(card.problem!) : (card.markdown.isEmpty ? 'This repo has no model card.' : null);
     if (note != null) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
@@ -191,10 +185,7 @@ class _HfReadmeViewState extends State<HfReadmeView> {
             h3: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
             a: TextStyle(color: AppColors.porchAmberOf(context), decoration: TextDecoration.underline),
             code: TextStyle(color: AppColors.textPrimary(context), fontFamily: 'monospace', fontSize: 12),
-            codeblockDecoration: BoxDecoration(
-              color: AppColors.cardOf(context),
-              borderRadius: BorderRadius.circular(6),
-            ),
+            codeblockDecoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(6)),
             listBullet: TextStyle(color: AppColors.textSecondary(context)),
             tableBody: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
           ),

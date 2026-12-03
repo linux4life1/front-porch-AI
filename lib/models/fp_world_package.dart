@@ -46,21 +46,14 @@ Map<String, dynamic> encodeFpWorld({
 }
 
 String encodeFpWorldString({required World world, Map<String, dynamic>? biome, String? author, String? appVersion}) =>
-    const JsonEncoder.withIndent(
-      '  ',
-    ).convert(encodeFpWorld(world: world, biome: biome, author: author, appVersion: appVersion));
+    const JsonEncoder.withIndent('  ').convert(encodeFpWorld(world: world, biome: biome, author: author, appVersion: appVersion));
 
 class FpWorldPackage {
   final World world;
   final Map<String, dynamic>? biome;
   final int formatVersion;
 
-  const FpWorldPackage({
-    required this.world,
-    this.biome,
-    this.formatVersion = kFpWorldFormatVersion,
-    this.locations = const [],
-  });
+  const FpWorldPackage({required this.world, this.biome, this.formatVersion = kFpWorldFormatVersion, this.locations = const []});
 
   final List<Map<String, dynamic>> locations;
 }
@@ -68,9 +61,7 @@ class FpWorldPackage {
 FpWorldPackage decodeFpWorld(Map<String, dynamic> json) {
   final isEnvelope =
       json.containsKey('formatVersion') ||
-      (json.containsKey('id') &&
-          json.containsKey('name') &&
-          (json.containsKey('lorebook') || json.containsKey('lorebooks')));
+      (json.containsKey('id') && json.containsKey('name') && (json.containsKey('lorebook') || json.containsKey('lorebooks')));
 
   if (!isEnvelope) {
     final world = World.fromJson(json);

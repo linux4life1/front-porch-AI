@@ -181,12 +181,7 @@ mixin KoboldLaunchFields on SettingsBase {
             for (final s in (e.value as Map<String, dynamic>).entries)
               s.key: [
                 for (final r in s.value as List)
-                  (
-                    read: (r as List)[0] as int,
-                    readSeconds: (r[1] as num).toDouble(),
-                    written: r[2] as int,
-                    writeSeconds: (r[3] as num).toDouble(),
-                  ),
+                  (read: (r as List)[0] as int, readSeconds: (r[1] as num).toDouble(), written: r[2] as int, writeSeconds: (r[3] as num).toDouble()),
               ],
           },
       };
@@ -237,8 +232,7 @@ mixin KoboldLaunchFields on SettingsBase {
     _kvQuantNamed = named == null ? null : KvQuant.parse(named);
     _rocmFlashAttentionFailed = prefs?.getBool(k('rocm_flash_attention_failed')) ?? false;
     _gemma4VulkanFlashAttention = prefs?.getBool(k('gemma4_vulkan_flash_attention')) ?? false;
-    _batchAutomatic =
-        prefs?.getBool(k('kobold_batch_automatic')) ?? !(prefs?.containsKey(k('blas_batch_size')) ?? false);
+    _batchAutomatic = prefs?.getBool(k('kobold_batch_automatic')) ?? !(prefs?.containsKey(k('blas_batch_size')) ?? false);
     _presetGateSkipped = prefs?.getBool(k('kobold_preset_gate_skipped')) ?? false;
     final idle = prefs?.getInt(k('kobold_idle_unload_minutes')) ?? 0;
     _idleUnloadMinutes = kKoboldIdleUnloadChoices.contains(idle) ? idle : 0;

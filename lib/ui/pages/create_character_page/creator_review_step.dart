@@ -25,13 +25,7 @@ import 'creator_form_fields.dart';
 import 'creator_review_summary.dart';
 
 class CreatorReviewStep extends StatelessWidget {
-  const CreatorReviewStep({
-    super.key,
-    required this.draft,
-    required this.onChanged,
-    required this.onCreate,
-    required this.onBackToEdit,
-  });
+  const CreatorReviewStep({super.key, required this.draft, required this.onChanged, required this.onCreate, required this.onBackToEdit});
 
   final CreateCharacterDraft draft;
   final VoidCallback onChanged;
@@ -67,12 +61,9 @@ class CreatorReviewStep extends StatelessWidget {
                 CreatorReviewField('Personality', d.personalityController, maxLines: 3),
                 CreatorReviewField('Scenario', d.scenarioController, maxLines: 3),
                 CreatorReviewField('First Message', d.firstMessageController, maxLines: 5),
-                if (d.exampleDialogueController.text.isNotEmpty)
-                  CreatorReviewField('Example Dialogue', d.exampleDialogueController, maxLines: 4),
-                if (d.systemPromptController.text.isNotEmpty)
-                  CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
-                if (d.postHistoryController.text.isNotEmpty)
-                  CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
+                if (d.exampleDialogueController.text.isNotEmpty) CreatorReviewField('Example Dialogue', d.exampleDialogueController, maxLines: 4),
+                if (d.systemPromptController.text.isNotEmpty) CreatorReviewField('System Prompt', d.systemPromptController, maxLines: 3),
+                if (d.postHistoryController.text.isNotEmpty) CreatorReviewField('Post-History Instructions', d.postHistoryController, maxLines: 3),
 
                 ...d.altGreetingControllers.asMap().entries.map((entry) {
                   final idx = entry.key;
@@ -101,17 +92,10 @@ class CreatorReviewStep extends StatelessWidget {
                       const SizedBox(width: 8),
                       Text(
                         'Lorebook Entries',
-                        style: TextStyle(
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 15, fontWeight: FontWeight.w600),
                       ),
                       const Spacer(),
-                      Text(
-                        '${d.lorebookEntries.length} entries',
-                        style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                      ),
+                      Text('${d.lorebookEntries.length} entries', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -129,25 +113,15 @@ class CreatorReviewStep extends StatelessWidget {
                         children: [
                           Text(
                             entry.displayName,
-                            style: TextStyle(
-                              color: AppColors.textPrimary(context),
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
                           ),
                           if (entry.key.isNotEmpty) ...[
                             const SizedBox(height: 2),
-                            Text(
-                              'Keys: ${entry.key}',
-                              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11),
-                            ),
+                            Text('Keys: ${entry.key}', style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 11)),
                           ],
                           if (entry.content.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            Text(
-                              entry.content,
-                              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.4),
-                            ),
+                            Text(entry.content, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, height: 1.4)),
                           ],
                         ],
                       ),

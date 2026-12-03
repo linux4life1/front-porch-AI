@@ -18,8 +18,7 @@ class WorldProgressLog {
 
   List<WorldProgressLine> get lines => List.unmodifiable(_lines);
 
-  List<WorldProgressLine> get earlier =>
-      _lines.length < 2 ? const [] : _lines.sublist(0, _lines.length - 1).reversed.toList();
+  List<WorldProgressLine> get earlier => _lines.length < 2 ? const [] : _lines.sublist(0, _lines.length - 1).reversed.toList();
 
   String get current => _lines.isEmpty ? '' : _lines.last.text;
 

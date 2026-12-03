@@ -64,10 +64,7 @@ class BookWikiSection extends StatelessWidget {
                 ),
                 child: const Text('+ Add a wiki', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
-              Text(
-                'Saved wikis are the same list as Porch Life\'s web search.',
-                style: TextStyle(fontSize: 12, color: muted),
-              ),
+              Text('Saved wikis are the same list as Porch Life\'s web search.', style: TextStyle(fontSize: 12, color: muted)),
             ],
           ),
         ],
@@ -151,10 +148,7 @@ class BookWikiSection extends StatelessWidget {
       state.notify();
       return;
     }
-    state.wikiUrl = storage.webSearchSettings.savedWikiUrls.firstWhere(
-      (u) => u.contains(wikiHostLabel(url.trim())),
-      orElse: () => url.trim(),
-    );
+    state.wikiUrl = storage.webSearchSettings.savedWikiUrls.firstWhere((u) => u.contains(wikiHostLabel(url.trim())), orElse: () => url.trim());
     state.notify();
   }
 }

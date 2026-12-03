@@ -33,9 +33,7 @@ class CreatorModeAssemblers {
     final concept = state.conceptController.text.trim().isNotEmpty
         ? state.conceptController.text.trim()
         : 'Create an interesting, unique character for roleplay.';
-    final quickConcept = state.quickNsfwEnabled
-        ? '$concept. Adult content enabled: include explicit personality traits and sensual details.'
-        : concept;
+    final quickConcept = state.quickNsfwEnabled ? '$concept. Adult content enabled: include explicit personality traits and sensual details.' : concept;
 
     return _core.run(
       llmProvider: llmProvider,
@@ -158,8 +156,7 @@ class CreatorModeAssemblers {
         backstory: [
           if (state.guidedOriginController.text.trim().isNotEmpty) state.guidedOriginController.text.trim(),
           if (state.guidedToneController.text.trim().isNotEmpty) '${state.guidedToneController.text.trim()} tone',
-          if (state.guidedSettingController.text.trim().isNotEmpty)
-            '${state.guidedSettingController.text.trim()} setting',
+          if (state.guidedSettingController.text.trim().isNotEmpty) '${state.guidedSettingController.text.trim()} setting',
         ].join(', '),
         characterContext: contextParts.join('\n'),
         userPersonaContext: persona,
@@ -175,9 +172,7 @@ class CreatorModeAssemblers {
   Future<void> automated(LLMProvider llmProvider, StorageService storage, UserPersonaService personaService) {
     final concept = state.conceptController.text.trim();
     final keywords = state.keywordsController.text.trim();
-    final effectiveRace = state.customRaceController.text.trim().isNotEmpty
-        ? state.customRaceController.text.trim()
-        : state.race;
+    final effectiveRace = state.customRaceController.text.trim().isNotEmpty ? state.customRaceController.text.trim() : state.race;
 
     final appearance = <String>[];
     if (effectiveRace.isNotEmpty) appearance.add('$effectiveRace race/species');
@@ -277,8 +272,7 @@ class CreatorModeAssemblers {
           if (state.backstoryOrigin.isNotEmpty) 'Backstory origin: ${state.backstoryOrigin}',
           if (state.backstoryTone.isNotEmpty) 'Story tone: ${state.backstoryTone}',
           if (state.backstoryEra.isNotEmpty) 'Era/setting: ${state.backstoryEra}',
-          if (state.backstoryNotesController.text.trim().isNotEmpty)
-            'Backstory: ${state.backstoryNotesController.text.trim()}',
+          if (state.backstoryNotesController.text.trim().isNotEmpty) 'Backstory: ${state.backstoryNotesController.text.trim()}',
           if (state.nsfwEnabled && nsfwParts.isNotEmpty) nsfwParts.join(', '),
         ].join('\n'),
         userPersonaContext: persona,

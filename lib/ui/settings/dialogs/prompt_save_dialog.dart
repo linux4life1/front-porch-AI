@@ -22,12 +22,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-void showSavePromptDialog(
-  BuildContext context,
-  StorageService storageService, {
-  required String content,
-  void Function(String name)? onSaved,
-}) {
+void showSavePromptDialog(BuildContext context, StorageService storageService, {required String content, void Function(String name)? onSaved}) {
   final controller = TextEditingController();
   final error = ValueNotifier<String?>(null);
   var done = false;
@@ -75,10 +70,7 @@ void showSavePromptDialog(
       ),
       Builder(
         builder: (ctx) => ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.formAccentOf(ctx),
-            foregroundColor: AppColors.onAccentOf(ctx),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.formAccentOf(ctx), foregroundColor: AppColors.onAccentOf(ctx)),
           onPressed: () => submit(ctx),
           child: const Text('Save'),
         ),

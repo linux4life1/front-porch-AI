@@ -27,8 +27,7 @@ extension ChatServicePrompts on ChatService {
   Future<void> applyPromptSourceChoice({String? preset, bool remember = false, bool askEveryChat = false}) =>
       promptAssembler.source.applyPromptSourceChoice(preset: preset, remember: remember, askEveryChat: askEveryChat);
 
-  Future<bool> setPromptSource({String? source, bool? amendments}) =>
-      promptAssembler.source.setPromptSource(source: source, amendments: amendments);
+  Future<bool> setPromptSource({String? source, bool? amendments}) => promptAssembler.source.setPromptSource(source: source, amendments: amendments);
 
   Map<String, Object?>? get promptSourceJson => promptAssembler.source.promptSourceJson;
 

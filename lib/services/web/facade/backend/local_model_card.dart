@@ -55,11 +55,7 @@ class LocalModelCard {
         'name': kcppsPresetName(active),
         'line': kcppsShortLine(read),
         'words': switch (read) {
-          KcppsOk(:final config) => kcppsPlainWords(
-            config,
-            machineCards: _hardware?.hardwareInfo?.cardCount,
-            swaLeftToKobold: swaLeft,
-          ),
+          KcppsOk(:final config) => kcppsPlainWords(config, machineCards: _hardware?.hardwareInfo?.cardCount, swaLeftToKobold: swaLeft),
           KcppsBroken(:final reason) => 'This preset cannot be read: $reason',
         },
       };
@@ -154,12 +150,11 @@ class LocalModelCard {
 
   void cancelSpeedTest() => _llm.koboldSpeedTest?.cancel();
 
-  Future<Map<String, dynamic>?> _templateWarning(Map<String, dynamic> preset, String model) async =>
-      (await koboldTemplateWarning(
-        engineDir: _storage.binDir.path,
-        templatePath: kcppsChatTemplateFile(preset, _storage.binDir.path),
-        modelPath: model,
-      ))?.toJson(koboldModelName(model));
+  Future<Map<String, dynamic>?> _templateWarning(Map<String, dynamic> preset, String model) async => (await koboldTemplateWarning(
+    engineDir: _storage.binDir.path,
+    templatePath: kcppsChatTemplateFile(preset, _storage.binDir.path),
+    modelPath: model,
+  ))?.toJson(koboldModelName(model));
 
   Future<bool> _hasSlidingWindow(String model) async {
     if (model.isEmpty) return false;

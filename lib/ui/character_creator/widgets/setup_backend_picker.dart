@@ -28,10 +28,7 @@ class SetupBackendPicker extends StatelessWidget {
     final isKobold = activeBackend == BackendType.kobold;
     final isRemote = activeBackend == BackendType.openRouter;
     final isAppleSiliconMac = Platform.isMacOS && Abi.current() == Abi.macosArm64;
-    final remoteKind = resolveRemoteProviderKind(
-      backendType: storage.backendSettings.backendType,
-      url: storage.backendSettings.remoteApiUrl,
-    );
+    final remoteKind = resolveRemoteProviderKind(backendType: storage.backendSettings.backendType, url: storage.backendSettings.remoteApiUrl);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -102,10 +99,7 @@ class SetupBackendPicker extends StatelessWidget {
               state.notify();
             },
           ),
-          if (remoteKind == RemoteProviderKind.custom) ...[
-            const SizedBox(height: 10),
-            _CustomUrlField(state: state, storage: storage, llm: llmProvider),
-          ],
+          if (remoteKind == RemoteProviderKind.custom) ...[const SizedBox(height: 10), _CustomUrlField(state: state, storage: storage, llm: llmProvider)],
           const SizedBox(height: 6),
           Text(
             remoteKind == RemoteProviderKind.custom
@@ -138,9 +132,7 @@ class _CustomUrlField extends StatefulWidget {
 }
 
 class _CustomUrlFieldState extends State<_CustomUrlField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.storage.backendSettings.remoteApiUrl,
-  );
+  late final TextEditingController _controller = TextEditingController(text: widget.storage.backendSettings.remoteApiUrl);
   final FocusNode _focus = FocusNode();
 
   @override

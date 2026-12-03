@@ -36,9 +36,7 @@ Map<String, dynamic>? normalizeLorebookJson(String? raw) {
     }
     final entries = (parsed['entries'] as List).map((e) {
       if (e is! Map<String, dynamic>) return e;
-      final keyStr = e['keys'] is List
-          ? (e['keys'] as List).map((k) => k.toString()).join(', ')
-          : (e['key']?.toString() ?? '');
+      final keyStr = e['keys'] is List ? (e['keys'] as List).map((k) => k.toString()).join(', ') : (e['key']?.toString() ?? '');
       return {
         'name': e['comment']?.toString() ?? e['name']?.toString() ?? '',
         'key': keyStr,

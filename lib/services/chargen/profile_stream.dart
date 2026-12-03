@@ -25,11 +25,7 @@ class ProfileStreamView {
   bool started(ProfileField f) => texts.containsKey(f);
 }
 
-const _keys = {
-  'description': ProfileField.description,
-  'personality': ProfileField.personality,
-  'scenario': ProfileField.scenario,
-};
+const _keys = {'description': ProfileField.description, 'personality': ProfileField.personality, 'scenario': ProfileField.scenario};
 
 ProfileStreamView parseProfileStream(String partialJson) {
   final s = partialJson;

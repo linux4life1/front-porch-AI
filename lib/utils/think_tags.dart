@@ -94,8 +94,5 @@ String stripThinkBlocks(String raw) {
   raw = canonicalizeReasoning(raw);
   const open = r'<(?:think|thinking|thnk|thik|tink|thin|hink|ink)>';
   const close = r'</(?:think|thinking|thnk|thik|tink|thin|hink|ink)>';
-  return raw
-      .replaceAll(RegExp('$open[\\s\\S]*?$close', caseSensitive: false), '')
-      .replaceAll(RegExp('$open[\\s\\S]*\$', caseSensitive: false), '')
-      .trim();
+  return raw.replaceAll(RegExp('$open[\\s\\S]*?$close', caseSensitive: false), '').replaceAll(RegExp('$open[\\s\\S]*\$', caseSensitive: false), '').trim();
 }

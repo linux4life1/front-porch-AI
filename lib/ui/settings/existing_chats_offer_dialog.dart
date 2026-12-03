@@ -28,8 +28,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 Future<void> offerAfterglowInExistingChats(BuildContext context, {required bool wasAllowed}) =>
     _offer(context, ExistingChatsFeature.afterglow, wasAllowed: wasAllowed);
 
-Future<void> offerNeedsInExistingChats(BuildContext context, {required bool wasAllowed}) =>
-    _offer(context, ExistingChatsFeature.needs, wasAllowed: wasAllowed);
+Future<void> offerNeedsInExistingChats(BuildContext context, {required bool wasAllowed}) => _offer(context, ExistingChatsFeature.needs, wasAllowed: wasAllowed);
 
 Future<void> offerRealismInExistingChats(BuildContext context, {required bool wasAllowed}) =>
     _offer(context, ExistingChatsFeature.realism, wasAllowed: wasAllowed);
@@ -43,8 +42,7 @@ List<CharacterCard> _libraryOf(BuildContext context) {
   }
 }
 
-bool _allowed(StorageService storage, ExistingChatsFeature feature) =>
-    existingChatsFeatureAllowed(storage.realismSettings, feature);
+bool _allowed(StorageService storage, ExistingChatsFeature feature) => existingChatsFeatureAllowed(storage.realismSettings, feature);
 
 Future<void> _offer(BuildContext context, ExistingChatsFeature feature, {required bool wasAllowed}) async {
   final storage = Provider.of<StorageService>(context, listen: false);
@@ -136,10 +134,7 @@ class _ExistingChatsOfferBodyState extends State<ExistingChatsOfferBody> {
           value: _turnOn,
           activeThumbColor: accent,
           onChanged: (v) => setState(() => _turnOn = v),
-          title: Text(
-            n == 1 ? 'Turn it on in that chat too' : 'Turn it on in those $n chats too',
-            style: TextStyle(color: AppColors.textPrimary(context)),
-          ),
+          title: Text(n == 1 ? 'Turn it on in that chat too' : 'Turn it on in those $n chats too', style: TextStyle(color: AppColors.textPrimary(context))),
           subtitle: Text(
             "Only each chat's $name switch changes. Cards stay as they are, "
             'and any chat can switch it off again.$firstOpen',

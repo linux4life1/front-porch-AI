@@ -22,13 +22,10 @@ import 'package:front_porch_ai/services/world_repository.dart';
 import 'package:front_porch_ai/utils/utils.dart' show stableGroupIdFrom;
 
 class CharacterCardWriter {
-  CharacterCardWriter({
-    required AppDatabase Function() db,
-    required CharacterMediaStore media,
-    required String Function(String stored) resolveImagePath,
-  }) : _db = db,
-       _media = media,
-       _resolveImagePath = resolveImagePath;
+  CharacterCardWriter({required AppDatabase Function() db, required CharacterMediaStore media, required String Function(String stored) resolveImagePath})
+    : _db = db,
+      _media = media,
+      _resolveImagePath = resolveImagePath;
 
   final AppDatabase Function() _db;
   final CharacterMediaStore _media;
@@ -84,12 +81,7 @@ class CharacterCardWriter {
     final fromId = stableGroupIdFrom(oldImagePath, oldNameForMove ?? card.name);
     final toId = stableGroupIdFrom(dbImagePath, card.name);
     await db.transaction(() async {
-      await db.updateCharacter(
-        characterCompanion(
-          card,
-          dbImagePath: dbImagePath,
-        ).copyWith(id: Value(card.dbId!), updatedAt: Value(DateTime.now())),
-      );
+      await db.updateCharacter(characterCompanion(card, dbImagePath: dbImagePath).copyWith(id: Value(card.dbId!), updatedAt: Value(DateTime.now())));
       if (inLibrary && fromId != toId && fromId.isNotEmpty && toId.isNotEmpty) {
         await db.rekeyStableCharacterId(fromId, toId);
       }
@@ -158,9 +150,7 @@ class CharacterCardWriter {
 
   Future<void> setMemorySources(String characterDbId, List<String> sources) async {
     try {
-      await _db().updateCharacter(
-        CharactersCompanion(id: Value(characterDbId), memorySources: Value(jsonEncode(sources))),
-      );
+      await _db().updateCharacter(CharactersCompanion(id: Value(characterDbId), memorySources: Value(jsonEncode(sources))));
     } catch (e) {
       debugPrint('[CharacterRepository] Failed to set memorySources: $e');
       rethrow;

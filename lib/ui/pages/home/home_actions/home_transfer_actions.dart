@@ -88,9 +88,7 @@ Future<void> importHomeGroupCard(BuildContext context, File file, GroupCard grou
   final result = await GroupCardImporter(groups, storage, db).importCard(groupCard);
   if (!context.mounted) return;
   if (!result.created) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Group import failed — no members could be created.')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Group import failed — no members could be created.')));
     return;
   }
   final msg = result.failCount > 0
@@ -124,9 +122,7 @@ Future<void> extractHomeGroupCharacters(BuildContext context, GroupChat group) a
   final extracted = await GroupMemberExtractor(groupRepo, storage, charRepo, folders).extract(group.id);
 
   if (context.mounted) {
-    final msg = extracted == 1
-        ? 'Extracted 1 character as an individual.'
-        : 'Extracted $extracted characters as individuals.';
+    final msg = extracted == 1 ? 'Extracted 1 character as an individual.' : 'Extracted $extracted characters as individuals.';
     ScaffoldMessenger.of(context).showSnackBar(porchSnackBar(context, msg));
   }
 }
@@ -153,12 +149,7 @@ Future<void> exportHomeGroupCard(BuildContext context, GroupChat group) async {
     fileName: '$safeName.group.png',
     type: FileType.custom,
     allowedExtensions: ['png'],
-    writeTemp: (path) => GroupCardExporter(
-      groupRepo,
-      storage,
-      db,
-      Provider.of<WorldRepository>(context, listen: false),
-    ).exportToFile(group, path),
+    writeTemp: (path) => GroupCardExporter(groupRepo, storage, db, Provider.of<WorldRepository>(context, listen: false)).exportToFile(group, path),
   );
 
   if (outputFile != null) {

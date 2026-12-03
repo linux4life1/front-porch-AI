@@ -66,20 +66,16 @@ class ControlsDoor {
   bool get pocketsChatSwitch => _pocketsChatSwitch;
   void setChatPockets(bool on) => _pocketsChatSwitch = on;
 
-  bool get realismEnabled =>
-      permission.allowed &&
-      (_activeGroup == null ? _realismChatSwitch : _g.groups.realismOnFor(_g.groups.currentSpeakerId()));
+  bool get realismEnabled => permission.allowed && (_activeGroup == null ? _realismChatSwitch : _g.groups.realismOnFor(_g.groups.currentSpeakerId()));
 
-  bool realismEnabledFor(String? id) =>
-      permission.allowed && (_activeGroup == null ? chatRealism : _g.groups.realismOnFor(id));
+  bool realismEnabledFor(String? id) => permission.allowed && (_activeGroup == null ? chatRealism : _g.groups.realismOnFor(id));
 
   bool bbEnabledFor(String? id) => memberSwitches.bbEnabledFor(id);
   bool get bbChatSwitch => memberSwitches.chatBbSwitch;
   void setChatBb(bool on) => memberSwitches.chatBbSwitch = on;
 
   bool get objectivesActive =>
-      (_activeGroup == null ? objectivesEnabled : _g.groups.objectivesOnFor(_g.groups.currentSpeakerId())) &&
-      _storage.realismSettings.objectivesEnabled;
+      (_activeGroup == null ? objectivesEnabled : _g.groups.objectivesOnFor(_g.groups.currentSpeakerId())) && _storage.realismSettings.objectivesEnabled;
 
   bool get clockRunning => StoryClock.isRunning(passageOfTimeEnabled: _storage.realismSettings.passageOfTimeDefault);
 
@@ -184,15 +180,7 @@ class ControlsDoor {
     final needs = _g.needs;
     if (enabled && needs.vector.isEmpty) {
       if (_activeGroup != null) {
-        needs.initializeFreshWithDefaults(const {
-          'hunger': 80,
-          'bladder': 80,
-          'energy': 80,
-          'social': 80,
-          'fun': 80,
-          'hygiene': 80,
-          'comfort': 80,
-        });
+        needs.initializeFreshWithDefaults(const {'hunger': 80, 'bladder': 80, 'energy': 80, 'social': 80, 'fun': 80, 'hygiene': 80, 'comfort': 80});
       } else {
         final ext = _session.activeCharacter?.frontPorchExtensions;
         if (ext != null) {
@@ -272,8 +260,7 @@ class ControlsDoor {
 
   bool get afterglowChatSwitch => _activeGroup == null ? _g.nsfw.storedNsfwCooldownEnabled : _g.groups.afterglowOn;
 
-  bool get afterglowSwitchForLoaded =>
-      _activeGroup == null ? _g.nsfw.storedNsfwCooldownEnabled : _g.groups.afterglowOnFor(_g.nsfw.loadedMemberId);
+  bool get afterglowSwitchForLoaded => _activeGroup == null ? _g.nsfw.storedNsfwCooldownEnabled : _g.groups.afterglowOnFor(_g.nsfw.loadedMemberId);
 
   Future<void> setAfterglowEnabled(bool enabled) async {
     if (_activeGroup == null) {

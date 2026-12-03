@@ -116,13 +116,7 @@ class ImageStudioPacks {
 
     try {
       for (final emotion in emotions) {
-        composeExpressionPrompt(
-          emotion: emotion,
-          basePrompt: '$prompt, $kExpressionFraming',
-          editMode: plan.edit,
-          rules: rules,
-          intensity: intensity,
-        );
+        composeExpressionPrompt(emotion: emotion, basePrompt: '$prompt, $kExpressionFraming', editMode: plan.edit, rules: rules, intensity: intensity);
       }
     } on FormatException catch (e) {
       throw DeskRefused('bad_prompt_rules', e.message);
@@ -242,8 +236,7 @@ class ImageStudioPacks {
     if (f.containsKey('followPackIntensity') && f['followPackIntensity'] is! bool) {
       throw const DeskRefused('bad_iteration', 'Follow pack must be boolean.');
     }
-    if (f.containsKey('newSeed') && f['newSeed'] is! bool ||
-        f.containsKey('useIntensityPrompt') && f['useIntensityPrompt'] is! bool) {
+    if (f.containsKey('newSeed') && f['newSeed'] is! bool || f.containsKey('useIntensityPrompt') && f['useIntensityPrompt'] is! bool) {
       throw const DeskRefused('bad_iteration', 'Seed and prompt options must be boolean.');
     }
     final prompt = f['promptOverride'];

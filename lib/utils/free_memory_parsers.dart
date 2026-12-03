@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 int? nvidiaFreeMb(String out, {int? gpuId}) {
-  final cards = [
-    for (final line in out.trim().split('\n')) int.tryParse(RegExp(r'\d+').firstMatch(line)?.group(0) ?? ''),
-  ].whereType<int>().toList();
+  final cards = [for (final line in out.trim().split('\n')) int.tryParse(RegExp(r'\d+').firstMatch(line)?.group(0) ?? '')].whereType<int>().toList();
   if (cards.isEmpty) return null;
   if (gpuId != null && gpuId >= 0 && gpuId < cards.length) return cards[gpuId];
   return cards.reduce((a, b) => a > b ? a : b);
@@ -18,8 +16,7 @@ int? meminfoAvailableMb(String text) {
 int? vmStatAvailableMb(String text) {
   final page = int.tryParse(RegExp(r'page size of (\d+) bytes').firstMatch(text)?.group(1) ?? '');
   if (page == null) return null;
-  int pages(String name) =>
-      int.tryParse(RegExp('^Pages $name:\\s+(\\d+)', multiLine: true).firstMatch(text)?.group(1) ?? '') ?? 0;
+  int pages(String name) => int.tryParse(RegExp('^Pages $name:\\s+(\\d+)', multiLine: true).firstMatch(text)?.group(1) ?? '') ?? 0;
   final available = pages('free') + pages('inactive') + pages('speculative') + pages('purgeable');
   return available * page ~/ (1024 * 1024);
 }

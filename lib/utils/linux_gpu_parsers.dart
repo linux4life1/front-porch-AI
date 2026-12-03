@@ -38,10 +38,7 @@ final _lspciClass = RegExp(
 
 ({String name, String vendor}) _lspciCard(String text) {
   final ids = RegExp(r'\[([0-9a-f]{4}):[0-9a-f]{4}\]').firstMatch(text);
-  var rest = text
-      .replaceAll(RegExp(r'\s*\(rev [0-9a-f]+\)\s*$'), '')
-      .replaceAll(RegExp(r'\s*\[[0-9a-f]{4}:[0-9a-f]{4}\]'), '')
-      .trim();
+  var rest = text.replaceAll(RegExp(r'\s*\(rev [0-9a-f]+\)\s*$'), '').replaceAll(RegExp(r'\s*\[[0-9a-f]{4}:[0-9a-f]{4}\]'), '').trim();
   final lower = rest.toLowerCase();
   var vendor = ids == null ? 'Unknown' : vendorFromPciId(ids.group(1)!);
   if (vendor == 'Unknown') {

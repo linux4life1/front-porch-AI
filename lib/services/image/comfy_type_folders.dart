@@ -14,11 +14,7 @@ const Map<String, String> _kTypeKeys = {
   'embeddings': 'embeddings',
 };
 
-Map<String, String> comfyTypeFolders({
-  required ComfyModelConfig config,
-  required String yamlDir,
-  required String home,
-}) {
+Map<String, String> comfyTypeFolders({required ComfyModelConfig config, required String yamlDir, required String home}) {
   final base = resolveComfyYamlPath(config.basePath, '', yamlDir, home);
   final out = <String, String>{};
   final fromAlias = <String>{};

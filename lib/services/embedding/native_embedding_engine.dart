@@ -50,7 +50,9 @@ class NativeEmbeddingEngine {
             return (model: model.path, vocab: vocab.path);
           }
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (appRoot != null) {
       final dir = p.join(appRoot, 'models', 'embeddings', 'nomic-v1_5');
@@ -67,12 +69,7 @@ class NativeEmbeddingEngine {
     final home = Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'] ?? '';
     return [
       if (Platform.isMacOS && home.isNotEmpty) p.join(home, 'Library', 'Caches', 'front-porch-ai', 'embeddings'),
-      if (Platform.isLinux)
-        p.join(
-          Platform.environment['XDG_CACHE_HOME'] ?? (home.isEmpty ? '' : p.join(home, '.cache')),
-          'front-porch-ai',
-          'embeddings',
-        ),
+      if (Platform.isLinux) p.join(Platform.environment['XDG_CACHE_HOME'] ?? (home.isEmpty ? '' : p.join(home, '.cache')), 'front-porch-ai', 'embeddings'),
       if (Platform.isWindows && (Platform.environment['LOCALAPPDATA'] ?? '').isNotEmpty)
         p.join(Platform.environment['LOCALAPPDATA']!, 'front-porch-ai', 'embeddings'),
     ].where((e) => e.isNotEmpty).toList();

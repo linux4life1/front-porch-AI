@@ -42,10 +42,7 @@ class NeedsRewinds {
     final preTurn = msg.activeMetadata?['needs_pre_turn_vector'];
     if (preTurn is Map && preTurn.isNotEmpty) {
       final carry = msg.activeMetadata?[kNeedsPreTurnCarry];
-      _needsSimulation.restoreFromSnapshot({
-        'vector': Map<String, int>.from(preTurn),
-        if (carry is Map) kNeedsWearCarryKey: carry,
-      });
+      _needsSimulation.restoreFromSnapshot({'vector': Map<String, int>.from(preTurn), if (carry is Map) kNeedsWearCarryKey: carry});
       return;
     }
     restorePresentBodiesForReplay(msg);
@@ -74,10 +71,7 @@ class NeedsRewinds {
     }
   }
 
-  void _restoreLiveHostFromBodyMap(
-    Map<String, Map<String, int>> bodies, {
-    Map<String, Map<String, double>> carries = const {},
-  }) {
+  void _restoreLiveHostFromBodyMap(Map<String, Map<String, int>> bodies, {Map<String, Map<String, double>> carries = const {}}) {
     if (bodies.isEmpty) return;
     final hostId = _activeCharacter != null ? _getCharacterIdFromCard(_activeCharacter!) : '';
     final snap = bodies[hostId] ?? (bodies.length == 1 ? bodies.values.first : null);
@@ -86,11 +80,7 @@ class NeedsRewinds {
     _needsSimulation.restoreFromSnapshot({'vector': Map<String, int>.from(snap), kNeedsWearCarryKey: ?carry});
   }
 
-  void _refundPresentWearExcept(
-    ChatMessage deleted,
-    String? speakerId,
-    Map<String, Map<String, int>> capturedBeforeRestore,
-  ) {
+  void _refundPresentWearExcept(ChatMessage deleted, String? speakerId, Map<String, Map<String, int>> capturedBeforeRestore) {
     if (_activeGroup == null && !_needsSimEnabled) return;
     final refunded = refundCoPresentWear(
       captured: capturedBeforeRestore,

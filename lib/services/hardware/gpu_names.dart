@@ -26,8 +26,7 @@ bool gpuNamesMatch(String a, String b) {
   return smaller.every(larger.contains);
 }
 
-Set<String> _gpuNameTokens(String name) =>
-    name.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((t) => t.isNotEmpty && t != 'tm' && t != 'r').toSet();
+Set<String> _gpuNameTokens(String name) => name.toLowerCase().split(RegExp(r'[^a-z0-9]+')).where((t) => t.isNotEmpty && t != 'tm' && t != 'r').toSet();
 
 String vendorFromGpuName(String name) {
   final lower = name.toLowerCase();
@@ -39,11 +38,7 @@ String vendorFromGpuName(String name) {
       lower.contains('tesla ')) {
     return 'Nvidia';
   }
-  if (lower.contains('amd') ||
-      lower.contains('radeon') ||
-      lower.contains('ati ') ||
-      lower.contains('firepro') ||
-      lower.contains('instinct')) {
+  if (lower.contains('amd') || lower.contains('radeon') || lower.contains('ati ') || lower.contains('firepro') || lower.contains('instinct')) {
     return 'AMD';
   }
   if (lower.contains('intel') || lower.contains('iris') || lower.contains('uhd') || lower.contains('arc ')) {

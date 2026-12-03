@@ -84,9 +84,7 @@ class GroupMemberEdit {
       'worlds': ?characterWorldsJson(c, _worlds),
       'lorebook': normalizeLorebookJson(c.lorebook == null ? null : jsonEncode(c.lorebook!.toJson())),
       'ttsVoice': c.ttsVoice,
-      'realism': ext != null
-          ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault)
-          : null,
+      'realism': ext != null ? frontPorchToJson(ext, needsSimWhenSilent: _storage.realismSettings.needsSimDefault) : null,
       'narrativePerspective': voice.perspective,
       'narrativeTense': voice.tense,
       'sex': voice.sex,
@@ -103,13 +101,7 @@ class GroupMemberEdit {
         ],
         'groupValues': () {
           final v = groupMemberValuesOf(definition, memberId);
-          return {
-            'systemPrompt': v.systemPrompt,
-            'note': v.note,
-            'strength': v.strength,
-            'noteEnabled': v.noteEnabled,
-            'feelings': v.feelings,
-          };
+          return {'systemPrompt': v.systemPrompt, 'note': v.note, 'strength': v.strength, 'noteEnabled': v.noteEnabled, 'feelings': v.feelings};
         }(),
       },
       'lite': c.isLite,

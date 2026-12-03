@@ -71,9 +71,7 @@ FrontPorchExtensions extensionsForManualDraft(CreateCharacterDraft draft) {
     needsBaselineComfort: draft.needsBaselineComfort,
     needsPace: draft.needsPace,
     needsOff: draft.needsOff,
-    greetingSeeds: compactGreetingPairs([
-      for (final c in draft.altGreetingControllers) c.text,
-    ], draft.altGreetingSeeds).seeds,
+    greetingSeeds: compactGreetingPairs([for (final c in draft.altGreetingControllers) c.text], draft.altGreetingSeeds).seeds,
   );
   fpExt.ensureStableId();
   return fpExt;
@@ -97,9 +95,7 @@ class CreateCharacterSaver {
       mesExample: draft.exampleDialogueController.text,
       systemPrompt: draft.systemPromptController.text,
       postHistoryInstructions: draft.postHistoryController.text,
-      alternateGreetings: compactGreetingPairs([
-        for (final c in draft.altGreetingControllers) c.text,
-      ], draft.altGreetingSeeds).greetings,
+      alternateGreetings: compactGreetingPairs([for (final c in draft.altGreetingControllers) c.text], draft.altGreetingSeeds).greetings,
       tags: List.from(draft.tags),
       lorebook: draft.lorebookEntries.isNotEmpty ? Lorebook(entries: List.from(draft.lorebookEntries)) : null,
       frontPorchExtensions: fpExt,

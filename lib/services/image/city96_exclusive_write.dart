@@ -20,12 +20,8 @@ void writeNewFileExclusive(String path, List<int> bytes, {required int mode, voi
     throw UnsupportedError('exclusive writes are not supported here');
   }
   final libc = DynamicLibrary.process();
-  final open = libc
-      .lookupFunction<Int32 Function(Pointer<Utf8>, Int32, VarArgs<(Int32,)>), int Function(Pointer<Utf8>, int, int)>(
-        'open',
-      );
-  final write = libc
-      .lookupFunction<IntPtr Function(Int32, Pointer<Uint8>, IntPtr), int Function(int, Pointer<Uint8>, int)>('write');
+  final open = libc.lookupFunction<Int32 Function(Pointer<Utf8>, Int32, VarArgs<(Int32,)>), int Function(Pointer<Utf8>, int, int)>('open');
+  final write = libc.lookupFunction<IntPtr Function(Int32, Pointer<Uint8>, IntPtr), int Function(int, Pointer<Uint8>, int)>('write');
   final fchmod = libc.lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>('fchmod');
   final fsync = libc.lookupFunction<Int32 Function(Int32), int Function(int)>('fsync');
   final close = libc.lookupFunction<Int32 Function(Int32), int Function(int)>('close');
@@ -71,12 +67,8 @@ Uint8List readFileNoFollow(String path, {void Function(String path)? afterOpen, 
     throw UnsupportedError('no-follow reads are not supported here');
   }
   final libc = DynamicLibrary.process();
-  final open = libc
-      .lookupFunction<Int32 Function(Pointer<Utf8>, Int32, VarArgs<(Int32,)>), int Function(Pointer<Utf8>, int, int)>(
-        'open',
-      );
-  final read = libc
-      .lookupFunction<IntPtr Function(Int32, Pointer<Uint8>, IntPtr), int Function(int, Pointer<Uint8>, int)>('read');
+  final open = libc.lookupFunction<Int32 Function(Pointer<Utf8>, Int32, VarArgs<(Int32,)>), int Function(Pointer<Utf8>, int, int)>('open');
+  final read = libc.lookupFunction<IntPtr Function(Int32, Pointer<Uint8>, IntPtr), int Function(int, Pointer<Uint8>, int)>('read');
   final close = libc.lookupFunction<Int32 Function(Int32), int Function(int)>('close');
   final name = path.toNativeUtf8();
   int fd;
@@ -122,9 +114,7 @@ int _descriptorMode(DynamicLibrary libc, int fd, String path) {
   if (abi != Abi.macosArm64 && abi != Abi.macosX64) {
     return File('/dev/fd/$fd').statSync().mode & 0xFFF;
   }
-  final fstat = libc.lookupFunction<Int32 Function(Int32, Pointer<Uint8>), int Function(int, Pointer<Uint8>)>(
-    abi == Abi.macosX64 ? r'fstat$INODE64' : 'fstat',
-  );
+  final fstat = libc.lookupFunction<Int32 Function(Int32, Pointer<Uint8>), int Function(int, Pointer<Uint8>)>(abi == Abi.macosX64 ? r'fstat$INODE64' : 'fstat');
   final stat = calloc<Uint8>(256); // struct stat is 144 bytes
   try {
     if (fstat(fd, stat) != 0) {

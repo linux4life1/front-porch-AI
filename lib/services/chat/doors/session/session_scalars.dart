@@ -103,9 +103,7 @@ class SessionScalars {
         '[Clock] migrate leftover=$leftover ignored '
         'source=${_timeService.clockGateSource}',
       );
-      unawaited(
-        _db.patchSession(SessionsCompanion(id: drift.Value(s.id), passageOfTimeGateMigrated: const drift.Value(true))),
-      );
+      unawaited(_db.patchSession(SessionsCompanion(id: drift.Value(s.id), passageOfTimeGateMigrated: const drift.Value(true))));
     } else {
       _timeService.markClockGateSource('porch_life');
     }
@@ -135,10 +133,7 @@ class SessionScalars {
             RefractoryKeys.soft: s.refractorySoft,
             RefractoryKeys.peaks: _peakStampsFromColumn(s.refractoryPeaks),
             if (s.refractoryTailMinutes != null)
-              RefractoryKeys.tail: {
-                RefractoryKeys.minutes: s.refractoryTailMinutes,
-                RefractoryKeys.total: s.refractoryTailTotal ?? s.refractoryTailMinutes,
-              },
+              RefractoryKeys.tail: {RefractoryKeys.minutes: s.refractoryTailMinutes, RefractoryKeys.total: s.refractoryTailTotal ?? s.refractoryTailMinutes},
             RefractoryKeys.legacyTurns: s.cooldownTurnsRemaining,
             RefractoryKeys.legacyTotal: s.cooldownTurnsTotal,
           }) ??
@@ -148,9 +143,7 @@ class SessionScalars {
     final hasSavedNeeds = nv is String && nv.isNotEmpty;
     final savedKit = hasSavedNeeds ? jsonDecode(nv) : null;
     final hasKit = savedKit is Map && savedKit.isNotEmpty;
-    final cardWantsNeeds =
-        _activeGroup == null &&
-        _s.needsPass().seedNeedsSim(_session.activeCharacter?.frontPorchExtensions?.needsSimChoice);
+    final cardWantsNeeds = _activeGroup == null && _s.needsPass().seedNeedsSim(_session.activeCharacter?.frontPorchExtensions?.needsSimChoice);
     _needsSimEnabled = needsSimAfterHydrate(
       sessionEnabled: s.needsSimEnabled,
       cardEnabled: cardWantsNeeds,
@@ -195,11 +188,7 @@ class SessionScalars {
     }
 
     _needsSimulation.resetBuffers();
-    _s.chaos().loadScalars(
-      modeEnabled: s.chaosModeEnabled,
-      pressure: s.chaosPressure,
-      nsfwEnabled: _activeGroup == null ? s.chaosNsfwEnabled : null,
-    );
+    _s.chaos().loadScalars(modeEnabled: s.chaosModeEnabled, pressure: s.chaosPressure, nsfwEnabled: _activeGroup == null ? s.chaosNsfwEnabled : null);
     debugPrint(
       '[Chat] session scalars hydrated: arousal=${_nsfwService.arousalLevel}, fixation=${_relationshipService.activeFixation}/${_relationshipService.fixationLifespan}',
     );
@@ -228,10 +217,7 @@ class SessionScalars {
 
     final repo = _s.groupRepository();
     if (repo == null) {
-      return [
-        for (final c in _session.groupCharacters)
-          PorchDiaryTarget(libraryStableGroupId: idFor(c), diaryCharacterId: idFor(c)),
-      ];
+      return [for (final c in _session.groupCharacters) PorchDiaryTarget(libraryStableGroupId: idFor(c), diaryCharacterId: idFor(c))];
     }
 
     final rows = await repo.getMembersForGroup(_activeGroup!.id);
@@ -244,12 +230,7 @@ class SessionScalars {
       final origin = m.originStableId;
       final matchId = (origin != null && origin.isNotEmpty)
           ? origin
-          : (MemberOriginResolver.resolve(
-                  stampedOriginStableId: null,
-                  memberName: m.name,
-                  libraryCharacters: library,
-                )?.stableGroupId ??
-                diaryId);
+          : (MemberOriginResolver.resolve(stampedOriginStableId: null, memberName: m.name, libraryCharacters: library)?.stableGroupId ?? diaryId);
       targets.add(PorchDiaryTarget(libraryStableGroupId: matchId, diaryCharacterId: diaryId));
     }
     return targets;

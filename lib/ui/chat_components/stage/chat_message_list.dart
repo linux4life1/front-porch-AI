@@ -156,22 +156,8 @@ class _ChatMessageListState extends State<ChatMessageList> {
     final head = transcriptHeadKey(widget.messages);
     final opened = widget.sessionId != _spanSession || _trackedFull == 0;
     final prepended =
-        !opened &&
-        isTranscriptPrepend(
-          prevLen: _trackedFull,
-          prevTip: _spanTip,
-          nextLen: next,
-          nextTip: tip,
-          prevHead: _spanHead,
-          nextHead: head,
-        );
-    _window.apply(
-      previousLength: _trackedFull,
-      nextLength: next,
-      opened: opened,
-      prepended: prepended,
-      nearTop: _openSettled && _nearTop,
-    );
+        !opened && isTranscriptPrepend(prevLen: _trackedFull, prevTip: _spanTip, nextLen: next, nextTip: tip, prevHead: _spanHead, nextHead: head);
+    _window.apply(previousLength: _trackedFull, nextLength: next, opened: opened, prepended: prepended, nearTop: _openSettled && _nearTop);
     if (opened) {
       _stickToLatest = true;
       _openSettled = false;
@@ -239,12 +225,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
       } else if (pending == null || pending == TranscriptGrowth.other) {
         _selfJump = true;
         try {
-          followTranscriptWhileStreaming(
-            c,
-            followEnabled: widget.followStreamingReplies,
-            generating: widget.replyStreaming,
-            previousMax: _maxAtLastFrame,
-          );
+          followTranscriptWhileStreaming(c, followEnabled: widget.followStreamingReplies, generating: widget.replyStreaming, previousMax: _maxAtLastFrame);
         } finally {
           _selfJump = false;
         }
@@ -322,8 +303,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
   void _onScroll(ScrollNotification notification) {
     if (notification.depth == 0 &&
         !_selfJump &&
-        (notification is ScrollUpdateNotification ||
-            (notification is UserScrollNotification && notification.direction != ScrollDirection.idle))) {
+        (notification is ScrollUpdateNotification || (notification is UserScrollNotification && notification.direction != ScrollDirection.idle))) {
       _stickToLatest = false;
       _anchors.cancel();
     }
@@ -406,9 +386,7 @@ class _ChatMessageListState extends State<ChatMessageList> {
     );
   }
 
-  int get _latestReply => widget.moodLook.bubblesOn
-      ? widget.messages.lastIndexWhere((m) => !m.isUser && m.characterId != '__director__')
-      : -1;
+  int get _latestReply => widget.moodLook.bubblesOn ? widget.messages.lastIndexWhere((m) => !m.isUser && m.characterId != '__director__') : -1;
 
   Widget _row(ChatMessage msg, int index) {
     final (senderImage, senderColor) = widget.resolveSpeaker(msg);

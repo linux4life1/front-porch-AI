@@ -65,13 +65,9 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
   Future<void> _createAndAdvance() async {
     final name = _draft.nameController.text.trim();
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Character name is required'),
-          backgroundColor: StatusColors.alertFill,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Character name is required'), backgroundColor: StatusColors.alertFill, behavior: SnackBarBehavior.floating));
       return;
     }
 
@@ -90,13 +86,9 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to save character: $e'),
-            backgroundColor: StatusColors.failFill,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to save character: $e'), backgroundColor: StatusColors.failFill, behavior: SnackBarBehavior.floating));
       }
     }
   }
@@ -125,35 +117,15 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
   Widget _buildStep() {
     switch (_currentStep) {
       case 0:
-        return CreatorIdentityStep(
-          key: const ValueKey('identity'),
-          draft: _draft,
-          onChanged: _onDraftChanged,
-          onGoToStep: _goToStep,
-        );
+        return CreatorIdentityStep(key: const ValueKey('identity'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep);
       case 1:
         return CreatorPersonalityStep(key: const ValueKey('personality'), draft: _draft, onGoToStep: _goToStep);
       case 2:
-        return CreatorDialogueStep(
-          key: const ValueKey('dialogue'),
-          draft: _draft,
-          onChanged: _onDraftChanged,
-          onGoToStep: _goToStep,
-        );
+        return CreatorDialogueStep(key: const ValueKey('dialogue'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep);
       case 3:
-        return CreatorLorebookStep(
-          key: const ValueKey('lorebook'),
-          draft: _draft,
-          onChanged: _onDraftChanged,
-          onGoToStep: _goToStep,
-        );
+        return CreatorLorebookStep(key: const ValueKey('lorebook'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep);
       case 4:
-        return CreatorRealismStep(
-          key: const ValueKey('realism'),
-          draft: _draft,
-          onChanged: _onDraftChanged,
-          onGoToStep: _goToStep,
-        );
+        return CreatorRealismStep(key: const ValueKey('realism'), draft: _draft, onChanged: _onDraftChanged, onGoToStep: _goToStep);
       case 5:
         return CreatorReviewStep(
           key: const ValueKey('review'),
@@ -194,10 +166,7 @@ class _CreateCharacterPageState extends State<CreateCharacterPage> {
       backgroundColor: AppColors.backgroundOf(context),
       appBar: AppBar(
         backgroundColor: AppColors.surfaceOf(context),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: _pushed ? () => Navigator.of(context).maybePop() : _backToHome,
-        ),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _pushed ? () => Navigator.of(context).maybePop() : _backToHome),
         title: Row(
           children: [
             Icon(Icons.person_add, color: AppColors.formAccentOf(context), size: 22),

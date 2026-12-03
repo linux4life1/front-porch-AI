@@ -109,13 +109,7 @@ class DownloadTransfer {
     return client.send(request);
   }
 
-  Future<TransferOutcome> _segmented(
-    DownloadTask task,
-    SegmentPlan plan,
-    http.Client client,
-    void Function() onProgress,
-    http.StreamedResponse? first,
-  ) async {
+  Future<TransferOutcome> _segmented(DownloadTask task, SegmentPlan plan, http.Client client, void Function() onProgress, http.StreamedResponse? first) async {
     final finished = await SegmentedTransfer(
       task: task,
       plan: plan,
@@ -156,15 +150,7 @@ class DownloadTransfer {
     final sink = File(task.tempPath).openWrite(mode: startOffset > 0 ? FileMode.append : FileMode.write);
     final int received;
     try {
-      final pumped = await pumpBytes(
-        task,
-        response.stream,
-        sink,
-        startOffset: startOffset,
-        totalSize: totalSize,
-        onProgress: onProgress,
-        every: progressEvery,
-      );
+      final pumped = await pumpBytes(task, response.stream, sink, startOffset: startOffset, totalSize: totalSize, onProgress: onProgress, every: progressEvery);
       if (pumped == null) return TransferOutcome.stopped;
       received = pumped;
       await sink.flush();

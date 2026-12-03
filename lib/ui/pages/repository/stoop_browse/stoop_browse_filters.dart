@@ -62,10 +62,7 @@ class StoopBrowseTypeChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const types = [('all', 'All'), ('solo', 'Singles'), ('group', 'Groups'), ('world', 'Worlds')];
-    return Wrap(
-      spacing: 6,
-      children: [for (final (value, label) in types) _chip(context, label, type == value, () => onSelected(value))],
-    );
+    return Wrap(spacing: 6, children: [for (final (value, label) in types) _chip(context, label, type == value, () => onSelected(value))]);
   }
 
   Widget _chip(BuildContext context, String label, bool on, VoidCallback onTap) {
@@ -82,11 +79,7 @@ class StoopBrowseTypeChips extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: on ? AppColors.stoopAmberInk : stoopCream2(context),
-            fontSize: 13,
-            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-          ),
+          style: TextStyle(color: on ? AppColors.stoopAmberInk : stoopCream2(context), fontSize: 13, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
         ),
       ),
     );

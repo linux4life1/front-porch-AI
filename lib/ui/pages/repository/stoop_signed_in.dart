@@ -48,13 +48,7 @@ class StoopSignedIn extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Flexible(
-                          child: Text(
-                            displayName.isEmpty ? 'Mine' : '@$displayName',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
+                        Flexible(child: Text(displayName.isEmpty ? 'Mine' : '@$displayName', maxLines: 1, overflow: TextOverflow.ellipsis)),
                         StoopVerifiedBadge(verification: verification, size: 13),
                       ],
                     ),

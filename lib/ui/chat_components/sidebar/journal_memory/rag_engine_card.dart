@@ -44,9 +44,7 @@ class RagEngineCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.sunkenSurfaceOf(context),
         borderRadius: BorderRadius.circular(SidebarTokens.wellRadius),
-        border: Border.all(
-          color: failed ? AppColors.bondLowOf(context).withValues(alpha: 0.45) : AppColors.borderOf(context),
-        ),
+        border: Border.all(color: failed ? AppColors.bondLowOf(context).withValues(alpha: 0.45) : AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,14 +70,7 @@ class RagEngineCard extends StatelessWidget {
           ),
           if (detail != null) ...[
             const SizedBox(height: 4),
-            Text(
-              detail,
-              style: TextStyle(
-                fontSize: 10,
-                height: 1.35,
-                color: failed ? AppColors.bondLowOf(context) : AppColors.textTertiary(context),
-              ),
-            ),
+            Text(detail, style: TextStyle(fontSize: 10, height: 1.35, color: failed ? AppColors.bondLowOf(context) : AppColors.textTertiary(context))),
           ],
           if (downloading) ...[
             const SizedBox(height: 8),
@@ -94,10 +85,7 @@ class RagEngineCard extends StatelessWidget {
             ),
             if (hasProgress) ...[
               const SizedBox(height: 4),
-              Text(
-                '${(progress * 100).round()}%',
-                style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
-              ),
+              Text('${(progress * 100).round()}%', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
             ],
           ],
           if (needsDownload || failed) ...[
@@ -112,10 +100,7 @@ class RagEngineCard extends StatelessWidget {
                         emb.runSetup();
                       },
                 icon: Icon(failed ? Icons.refresh : Icons.download, size: 14, color: AppColors.onAccentOf(context)),
-                label: Text(
-                  failed ? 'Retry setup' : 'Download model (~550 MB)',
-                  style: TextStyle(fontSize: 11, color: AppColors.onAccentOf(context)),
-                ),
+                label: Text(failed ? 'Retry setup' : 'Download model (~550 MB)', style: TextStyle(fontSize: 11, color: AppColors.onAccentOf(context))),
                 style: TextButton.styleFrom(
                   backgroundColor: AppColors.formAccentOf(context),
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -152,11 +137,7 @@ class RagEngineCard extends StatelessWidget {
       }
       return (amber, 'Starting memory engine…', 'Loading the local model.');
     }
-    return (
-      amber,
-      'Memory model not installed',
-      'One free download (~550 MB). Nothing leaves your machine after that.',
-    );
+    return (amber, 'Memory model not installed', 'One free download (~550 MB). Nothing leaves your machine after that.');
   }
 
   String _friendlyError(String raw) {

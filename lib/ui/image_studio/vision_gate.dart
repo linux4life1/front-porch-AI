@@ -29,10 +29,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 Future<VisionEvalFn?> resolveVisionFireWithExplainer(BuildContext context) async {
   final llmProvider = Provider.of<LLMProvider>(context, listen: false);
   final storage = Provider.of<StorageService>(context, listen: false);
-  final support = await VisionSupportResolver.instance.resolveForActiveLlm(
-    backend: llmProvider.activeBackend,
-    storage: storage,
-  );
+  final support = await VisionSupportResolver.instance.resolveForActiveLlm(backend: llmProvider.activeBackend, storage: storage);
   if (!context.mounted) return null;
   if (!support.supported) {
     final unknown = support.source == VisionSource.unknown;
@@ -56,6 +53,5 @@ Future<VisionEvalFn?> resolveVisionFireWithExplainer(BuildContext context) async
     return null;
   }
   final llm = llmProvider.activeService;
-  return ({required String prompt, required List<String> imagesB64}) =>
-      fireVisionEval(llm: llm, prompt: prompt, imagesB64: imagesB64);
+  return ({required String prompt, required List<String> imagesB64}) => fireVisionEval(llm: llm, prompt: prompt, imagesB64: imagesB64);
 }

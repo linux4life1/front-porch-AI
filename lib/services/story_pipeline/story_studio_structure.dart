@@ -40,8 +40,7 @@ class StoryStudioStructure {
         tool: StoryTools.acts,
         status: 'Dividing the story into three acts…',
         validate: StudioParse.checkActs,
-        prompt: (previous, feedback) =>
-            StudioStructurePrompts.acts(project, canon: canon, previous: previous, feedback: feedback),
+        prompt: (previous, feedback) => StudioStructurePrompts.acts(project, canon: canon, previous: previous, feedback: feedback),
         review: (output) => StudioStructurePrompts.actsReview(project, output),
       );
       StudioParse.applyActs(project, acts);
@@ -53,8 +52,7 @@ class StoryStudioStructure {
         tool: StoryTools.sequences,
         status: 'Breaking the acts into eight sequences…',
         validate: StudioParse.checkSequences,
-        prompt: (previous, feedback) =>
-            StudioStructurePrompts.sequences(project, canon: canon, previous: previous, feedback: feedback),
+        prompt: (previous, feedback) => StudioStructurePrompts.sequences(project, canon: canon, previous: previous, feedback: feedback),
         review: (output) => StudioStructurePrompts.sequencesReview(project, output),
       );
       StudioParse.applySequences(project, sequences);
@@ -101,13 +99,7 @@ class StoryStudioStructure {
         ),
         review: (output) => StudioStructurePrompts.scenesReview(project, sequence, output),
       );
-      final scenes = StudioParse.scenes(
-        project,
-        text,
-        sequence: number,
-        max: budget.max + 1,
-        world: world.isEmpty ? null : world,
-      );
+      final scenes = StudioParse.scenes(project, text, sequence: number, max: budget.max + 1, world: world.isEmpty ? null : world);
       StoryStructure.replaceSequenceScenes(project, number, scenes);
       sequence.summary = '';
       await _ctx.repository.saveProject(project);
@@ -138,15 +130,8 @@ class StoryStudioStructure {
         tool: StoryTools.beats,
         maxLength: 6144,
         validate: (output) => StudioParseProse.checkBeats(output, min: pacing.beatsMin),
-        prompt: (previous, feedback) => StudioProsePrompts.beats(
-          project,
-          act,
-          index,
-          previousTail: tail,
-          settingNow: settingNow,
-          previous: previous,
-          feedback: feedback,
-        ),
+        prompt: (previous, feedback) =>
+            StudioProsePrompts.beats(project, act, index, previousTail: tail, settingNow: settingNow, previous: previous, feedback: feedback),
         review: (output) => StudioProsePrompts.beatsReview(project, act, index, output),
       );
       final key = StoryProjectShape.sceneKey(act, index);

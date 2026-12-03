@@ -44,11 +44,7 @@ class GroupLoreStep extends StatelessWidget {
             Expanded(
               child: Text('Group Lorebook', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             ),
-            ElevatedButton.icon(
-              onPressed: () => _showLoreEntryEditor(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Add Entry'),
-            ),
+            ElevatedButton.icon(onPressed: () => _showLoreEntryEditor(context), icon: const Icon(Icons.add), label: const Text('Add Entry')),
           ],
         ),
         const SizedBox(height: 8),
@@ -101,26 +97,16 @@ class GroupLoreStep extends StatelessWidget {
                       if (entry.constant)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AccentColors.amberOf(context).withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                          decoration: BoxDecoration(color: AccentColors.amberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                           child: Text(
                             'Always Active',
-                            style: TextStyle(
-                              color: AccentColors.amberOf(context),
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(color: AccentColors.amberOf(context), fontSize: 9, fontWeight: FontWeight.w600),
                           ),
                         ),
                       if (!entry.constant)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: loreEnabledAccent.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+                          decoration: BoxDecoration(color: loreEnabledAccent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                           child: Text(
                             'Depth ${entry.stickyDepth}',
                             style: TextStyle(color: loreEnabledAccent, fontSize: 9, fontWeight: FontWeight.w600),
@@ -128,9 +114,7 @@ class GroupLoreStep extends StatelessWidget {
                         ),
                       const SizedBox(width: 4),
                       Tooltip(
-                        message: entry.enabled
-                            ? 'Disable — entry won\'t be matched'
-                            : 'Enable — entry will match on its keys',
+                        message: entry.enabled ? 'Disable — entry won\'t be matched' : 'Enable — entry will match on its keys',
                         child: Switch(
                           value: entry.enabled,
                           onChanged: (val) {
@@ -169,14 +153,8 @@ class GroupLoreStep extends StatelessWidget {
                           .map(
                             (k) => Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                              decoration: BoxDecoration(
-                                color: InkColors.washOf(context, 0.05, 0.04),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                k.trim(),
-                                style: TextStyle(color: InkColors.mutedTextOf(context, 0.54), fontSize: 10),
-                              ),
+                              decoration: BoxDecoration(color: InkColors.washOf(context, 0.05, 0.04), borderRadius: BorderRadius.circular(4)),
+                              child: Text(k.trim(), style: TextStyle(color: InkColors.mutedTextOf(context, 0.54), fontSize: 10)),
                             ),
                           )
                           .toList(),
@@ -189,9 +167,7 @@ class GroupLoreStep extends StatelessWidget {
         const SizedBox(height: 24),
         SwitchListTile(
           title: const Text('Inherit character & world lorebooks'),
-          subtitle: const Text(
-            'When on, member cards and their attached worlds contribute lore in addition to the group lorebook above.',
-          ),
+          subtitle: const Text('When on, member cards and their attached worlds contribute lore in addition to the group lorebook above.'),
           value: draft.inheritCharacterLorebooks,
           onChanged: (v) => draft.update(() => draft.inheritCharacterLorebooks = v),
         ),

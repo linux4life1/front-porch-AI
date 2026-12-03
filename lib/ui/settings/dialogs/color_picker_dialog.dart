@@ -50,11 +50,7 @@ Future<void> showColorPicker(BuildContext context, Color initialColor, void Func
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     'Quick Select',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary(context),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context), fontWeight: FontWeight.w500),
                   ),
                 ),
                 Wrap(
@@ -70,16 +66,9 @@ Future<void> showColorPicker(BuildContext context, Color initialColor, void Func
                             decoration: BoxDecoration(
                               color: color,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: color == selectedColor
-                                    ? AppColors.porchAmberOf(context)
-                                    : AppColors.borderOf(context),
-                                width: 2,
-                              ),
+                              border: Border.all(color: color == selectedColor ? AppColors.porchAmberOf(context) : AppColors.borderOf(context), width: 2),
                             ),
-                            child: color == selectedColor
-                                ? Icon(Icons.check, size: 18, color: swatchInkOn(color))
-                                : null,
+                            child: color == selectedColor ? Icon(Icons.check, size: 18, color: swatchInkOn(color)) : null,
                           ),
                         ),
                       )

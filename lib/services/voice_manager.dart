@@ -194,7 +194,9 @@ class VoiceManager extends ChangeNotifier {
         try {
           final response = await http.get(Uri.parse(_catalogUrl));
           if (response.statusCode == 200) body = response.body;
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       final cacheFile = File(p.join((await voicesDir).path, 'catalog.json'));
       if (body != null) {
@@ -202,7 +204,9 @@ class VoiceManager extends ChangeNotifier {
         if (_catalog.isNotEmpty) {
           try {
             await cacheFile.writeAsString(body);
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
       }
       if (_catalog.isEmpty && cacheFile.existsSync()) {
@@ -238,9 +242,7 @@ class VoiceManager extends ChangeNotifier {
           final data = e.value as Map<String, dynamic>;
           final lang = data['language'] as Map<String, dynamic>;
           final filesRaw = data['files'] as Map<String, dynamic>;
-          final files = filesRaw.map(
-            (k, v) => MapEntry(k, PiperVoiceFile(sizeBytes: v['size_bytes'] ?? 0, md5Digest: v['md5_digest'] ?? '')),
-          );
+          final files = filesRaw.map((k, v) => MapEntry(k, PiperVoiceFile(sizeBytes: v['size_bytes'] ?? 0, md5Digest: v['md5_digest'] ?? '')));
 
           voices.add(
             PiperVoice(
@@ -254,7 +256,9 @@ class VoiceManager extends ChangeNotifier {
               files: files,
             ),
           );
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       return voices;
     } catch (_) {
@@ -299,8 +303,7 @@ class VoiceManager extends ChangeNotifier {
 
   Future<bool> isVoiceInstalled(String voiceKey) async {
     final dir = await voicesDir;
-    return File(p.join(dir.path, '$voiceKey.onnx.json')).existsSync() ||
-        File(p.join(dir.path, '$voiceKey.onnx')).existsSync();
+    return File(p.join(dir.path, '$voiceKey.onnx.json')).existsSync() || File(p.join(dir.path, '$voiceKey.onnx')).existsSync();
   }
 
   Future<bool> downloadVoice(String voiceKey) async {

@@ -141,31 +141,20 @@ class WebStoopRoutes {
   }
 
   shelf.Handler _tokenCall(String method, String upstreamPath) =>
-      (shelf.Request request) =>
-          _relay(request, method, upstreamPath, query: method == 'GET' ? request.url.query : null);
+      (shelf.Request request) => _relay(request, method, upstreamPath, query: method == 'GET' ? request.url.query : null);
 
   Future<shelf.Response> Function(shelf.Request, String) _cardCall(String method, String suffix) =>
-      (shelf.Request request, String id) => _relay(
-        request,
-        method,
-        '/characters/${Uri.encodeComponent(id)}$suffix',
-        query: method == 'GET' ? request.url.query : null,
-      );
+      (shelf.Request request, String id) =>
+          _relay(request, method, '/characters/${Uri.encodeComponent(id)}$suffix', query: method == 'GET' ? request.url.query : null);
 
   Future<shelf.Response> Function(shelf.Request, String, String) _commentCall(String method, String suffix) =>
-      (request, id, cid) =>
-          _relay(request, method, '/characters/${Uri.encodeComponent(id)}/comments/${Uri.encodeComponent(cid)}$suffix');
+      (request, id, cid) => _relay(request, method, '/characters/${Uri.encodeComponent(id)}/comments/${Uri.encodeComponent(cid)}$suffix');
 
-  Future<shelf.Response> _commentFlags(shelf.Request request, String id) =>
-      _relay(request, 'PATCH', '/characters/${Uri.encodeComponent(id)}');
+  Future<shelf.Response> _commentFlags(shelf.Request request, String id) => _relay(request, 'PATCH', '/characters/${Uri.encodeComponent(id)}');
 
   Future<shelf.Response> Function(shelf.Request, String) _creatorCall(String method, String suffix) =>
-      (shelf.Request request, String id) => _relay(
-        request,
-        method,
-        '/creators/${Uri.encodeComponent(id)}$suffix',
-        query: method == 'GET' ? request.url.query : null,
-      );
+      (shelf.Request request, String id) =>
+          _relay(request, method, '/creators/${Uri.encodeComponent(id)}$suffix', query: method == 'GET' ? request.url.query : null);
 
   shelf.Response _aup(shelf.Request request) => JsonResponse.ok({
     'id': kStoopAupId,
@@ -175,8 +164,7 @@ class WebStoopRoutes {
     ],
   });
 
-  Future<shelf.Response> _browse(shelf.Request request) =>
-      _relay(request, 'GET', '/characters', query: request.url.query);
+  Future<shelf.Response> _browse(shelf.Request request) => _relay(request, 'GET', '/characters', query: request.url.query);
 
   Future<shelf.Response> _download(shelf.Request request, String id) async {
     final token = _token(request);
@@ -213,12 +201,7 @@ class WebStoopRoutes {
     if (!stoopReportReasonOk(reason)) {
       return JsonResponse.error(400, 'reason_required');
     }
-    return _relay(
-      request,
-      'POST',
-      '/reports',
-      bodyOverride: {'characterId': id, 'category': '${body['category'] ?? 'OTHER'}', 'reason': reason},
-    );
+    return _relay(request, 'POST', '/reports', bodyOverride: {'characterId': id, 'category': '${body['category'] ?? 'OTHER'}', 'reason': reason});
   }
 
   Future<shelf.Response> _avatarUpload(shelf.Request request) async {
@@ -251,12 +234,7 @@ class WebStoopRoutes {
     final body = await _jsonBody(request);
     if (body == null) return JsonResponse.badRequest('Invalid JSON body');
     final want = body['follow'] == true;
-    return _relay(
-      request,
-      want ? 'POST' : 'DELETE',
-      '/creators/${Uri.encodeComponent(id)}/follow',
-      bodyOverride: const {},
-    );
+    return _relay(request, want ? 'POST' : 'DELETE', '/creators/${Uri.encodeComponent(id)}/follow', bodyOverride: const {});
   }
 
   Future<shelf.Response> _asset(shelf.Request request, String id) async {
@@ -316,7 +294,9 @@ class WebStoopRoutes {
             token = '${decoded['token'] ?? ''}';
             thread = '${decoded['thread'] ?? ''}'.trim();
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
         if (token.isEmpty) {
           shutDown();
           return;

@@ -101,13 +101,7 @@ Map<String, dynamic> buildOpenCodeConfigMap({
       },
     },
     'agent': {
-      'waifu': {
-        'description': 'Sit-down coworker',
-        'mode': 'primary',
-        'model': porchModel,
-        'prompt': agentPrompt,
-        'permission': permission,
-      },
+      'waifu': {'description': 'Sit-down coworker', 'mode': 'primary', 'model': porchModel, 'prompt': agentPrompt, 'permission': permission},
       'plan': {
         'description': 'Read-only planning',
         'mode': 'primary',
@@ -116,13 +110,7 @@ Map<String, dynamic> buildOpenCodeConfigMap({
         'permission': planPermission ?? permission,
       },
       if (voicePrompt != null && voicePrompt.isNotEmpty)
-        'voice': {
-          'description': 'In-character wrap-up after tools',
-          'mode': 'primary',
-          'model': porchModel,
-          'prompt': voicePrompt,
-          'permission': voice,
-        },
+        'voice': {'description': 'In-character wrap-up after tools', 'mode': 'primary', 'model': porchModel, 'prompt': voicePrompt, 'permission': voice},
     },
     'permission': permission,
     if (mcp != null && mcp.isNotEmpty) 'mcp': mcp,
@@ -150,16 +138,7 @@ Map<String, dynamic> openCodePermissionMap({required bool folderJail, required b
   };
 }
 
-const kOpenCodeBashDeny = [
-  'rm -rf *',
-  'rm -fr *',
-  'rm -r -f *',
-  'sudo *',
-  'git push --force*',
-  'git push -f*',
-  'git reset --hard*',
-  'git clean -f*',
-];
+const kOpenCodeBashDeny = ['rm -rf *', 'rm -fr *', 'rm -r -f *', 'sudo *', 'git push --force*', 'git push -f*', 'git reset --hard*', 'git clean -f*'];
 
 Map<String, dynamic> openCodePlanPermissionMap({required bool folderJail}) {
   return {

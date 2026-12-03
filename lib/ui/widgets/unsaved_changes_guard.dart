@@ -57,13 +57,7 @@ Future<bool> confirmDiscardChanges(BuildContext context) async {
       ),
       actions: [
         warmDialogCancel(ctx, label: 'Keep editing', value: false),
-        warmDialogConfirm(
-          ctx,
-          key: const ValueKey('unsaved-discard'),
-          label: 'Discard',
-          destructive: true,
-          onPressed: () => Navigator.of(ctx).pop(true),
-        ),
+        warmDialogConfirm(ctx, key: const ValueKey('unsaved-discard'), label: 'Discard', destructive: true, onPressed: () => Navigator.of(ctx).pop(true)),
       ],
     ),
   );
@@ -105,6 +99,5 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      PopScope<Object?>(canPop: false, onPopInvokedWithResult: _onPop, child: widget.child);
+  Widget build(BuildContext context) => PopScope<Object?>(canPop: false, onPopInvokedWithResult: _onPop, child: widget.child);
 }

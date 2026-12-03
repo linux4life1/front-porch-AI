@@ -81,10 +81,7 @@ class ImageGenLocalAdmin {
         final response = await client.get(uri).timeout(const Duration(seconds: 15));
         if (response.statusCode != 200) return [];
         final list = jsonDecode(response.body) as List<dynamic>;
-        return list
-            .map((m) => (m as Map<String, dynamic>)['title']?.toString() ?? '')
-            .where((s) => s.isNotEmpty)
-            .toList();
+        return list.map((m) => (m as Map<String, dynamic>)['title']?.toString() ?? '').where((s) => s.isNotEmpty).toList();
       } catch (_) {
         return [];
       } finally {
@@ -125,9 +122,7 @@ class ImageGenLocalAdmin {
     try {
       final uri = Uri.parse('${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/unload-checkpoint');
       debugPrint('ImageGen: Requesting model unload at $uri');
-      final response = await client
-          .post(uri, headers: {'Content-Type': 'application/json'})
-          .timeout(const Duration(seconds: 30));
+      final response = await client.post(uri, headers: {'Content-Type': 'application/json'}).timeout(const Duration(seconds: 30));
       final ok = response.statusCode == 200;
       debugPrint('ImageGen: Unload ${ok ? "accepted" : "rejected (${response.statusCode}) — may not be supported"}');
       return ok;
@@ -156,11 +151,7 @@ class ImageGenLocalAdmin {
       final uri = Uri.parse('${ComfyUiService.ensureHttpScheme(baseUrl)}/sdapi/v1/options');
       debugPrint('ImageGen: Switching checkpoint → $modelName');
       final response = await client
-          .post(
-            uri,
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'sd_model_checkpoint': modelName}),
-          )
+          .post(uri, headers: {'Content-Type': 'application/json'}, body: jsonEncode({'sd_model_checkpoint': modelName}))
           .timeout(const Duration(seconds: 120)); // model loads can be slow
       final ok = response.statusCode == 200;
       debugPrint('ImageGen: Checkpoint switch ${ok ? "accepted" : "rejected (${response.statusCode})"}');
@@ -266,11 +257,7 @@ class ImageGenLocalAdmin {
       final grpcService = _clients.drawThingsGrpc;
       final rows = await grpcService.fetchLoras();
       return [
-        for (final row in rows)
-          ImageModelFamily.classifyLora(
-            row.file,
-            metadata: row.version.isEmpty ? null : {'dt_base_model': row.version},
-          ),
+        for (final row in rows) ImageModelFamily.classifyLora(row.file, metadata: row.version.isEmpty ? null : {'dt_base_model': row.version}),
       ];
     } catch (e) {
       debugPrint('ImageGen: fetchDrawThingsLoras failed: $e');

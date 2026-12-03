@@ -31,12 +31,11 @@ class KoboldUpdateDialog extends StatefulWidget {
   final BackendManager manager;
   final KoboldUpdateGate gate;
 
-  static Future<void> show(BuildContext context, BackendManager manager, KoboldUpdateGate gate) =>
-      showWarmDialogOf<void>(
-        context,
-        barrierDismissible: false,
-        builder: (_) => KoboldUpdateDialog(manager: manager, gate: gate),
-      );
+  static Future<void> show(BuildContext context, BackendManager manager, KoboldUpdateGate gate) => showWarmDialogOf<void>(
+    context,
+    barrierDismissible: false,
+    builder: (_) => KoboldUpdateDialog(manager: manager, gate: gate),
+  );
 
   @override
   State<KoboldUpdateDialog> createState() => _KoboldUpdateDialogState();
@@ -141,9 +140,7 @@ class _KoboldUpdateDialogState extends State<KoboldUpdateDialog> {
         );
       case _Phase.done:
         final v = _manager.localVersion;
-        return WarmDialogText(
-          v == null ? 'The new KoboldCpp is installed and ready.' : 'KoboldCpp $v is installed and ready.',
-        );
+        return WarmDialogText(v == null ? 'The new KoboldCpp is installed and ready.' : 'KoboldCpp $v is installed and ready.');
       case _Phase.failed:
         return WarmDialogText(
           'The download did not finish: $_problem\n\n'

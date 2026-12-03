@@ -148,12 +148,7 @@ class CharacterChatWorldSource extends WorldSource {
 
   @override
   Future<WikiStudioCatalog> catalog({String? seedQuery}) async {
-    _onProgress?.call(
-      worldProgressCardRead(
-        sections.where((s) => s.tag == 'card').length,
-        sections.where((s) => s.tag == 'card-lore').length,
-      ),
-    );
+    _onProgress?.call(worldProgressCardRead(sections.where((s) => s.tag == 'card').length, sections.where((s) => s.tag == 'card-lore').length));
     final result = await ensureSkim();
     final titles = <String>[];
     final tags = <String, List<String>>{};
@@ -168,14 +163,7 @@ class CharacterChatWorldSource extends WorldSource {
       titles.add(s.title);
       tags[s.title] = [s.tag];
     }
-    return WikiStudioCatalog(
-      backend: WikiBackend.unknown,
-      titles: titles,
-      parsed: titles.length,
-      articleCount: titles.length,
-      tagsByTitle: tags,
-      ranked: true,
-    );
+    return WikiStudioCatalog(backend: WikiBackend.unknown, titles: titles, parsed: titles.length, articleCount: titles.length, tagsByTitle: tags, ranked: true);
   }
 
   @override

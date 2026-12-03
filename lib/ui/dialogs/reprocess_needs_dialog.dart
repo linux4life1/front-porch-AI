@@ -24,8 +24,7 @@ import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-const kReprocessNeedsIntro =
-    'Enter your critique to correct the Needs Simulation deltas. The Realism Director will re-evaluate the scene based on this input.';
+const kReprocessNeedsIntro = 'Enter your critique to correct the Needs Simulation deltas. The Realism Director will re-evaluate the scene based on this input.';
 const kReprocessNeedsHint = 'e.g., They rested on the sofa — energy should have improved.';
 const kReprocessNeedsEmptyHelper = 'Nothing selected — every need shown here is re-evaluated.';
 const kReprocessNeedsSomeHelper = 'Only the selected needs change. The others keep their current deltas.';
@@ -77,9 +76,7 @@ void showReprocessNeedsDialog(BuildContext context, int index) {
         }
         say(
           success
-              ? (scope.isEmpty
-                    ? 'Needs deltas reprocessed with your critique.'
-                    : 'Reprocessed ${scope.join(', ')} with your critique.')
+              ? (scope.isEmpty ? 'Needs deltas reprocessed with your critique.' : 'Reprocessed ${scope.join(', ')} with your critique.')
               : 'Reprocess received no response from the model. Original deltas preserved.',
         );
       },
@@ -169,10 +166,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
                   children: [
                     if (needsOk && feelingsOk) _choiceRow(context, choice),
                     if (feelings)
-                      Text(
-                        reprocessFeelingsIntro(feelingsName!),
-                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-                      )
+                      Text(reprocessFeelingsIntro(feelingsName!), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13))
                     else
                       _enabledBody(context, target!.enabled, target.speaker),
                   ],
@@ -186,10 +180,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
         ),
         if (choice != null)
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.porchAmberOf(context),
-              foregroundColor: AppColors.onAccentOf(context),
-            ),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
             onPressed: () => feelings ? _submitFeelings() : _submit(),
             child: Text(feelings ? kReprocessFeelingsButton : 'Reprocess'),
           ),
@@ -201,10 +192,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
     Widget option(ReprocessChoice value, String label) {
       final on = choice == value;
       return ChoiceChip(
-        label: Text(
-          label,
-          style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
-        ),
+        label: Text(label, style: TextStyle(fontSize: 12, color: on ? AppColors.onAccentOf(context) : AppColors.textSecondary(context))),
         selected: on,
         showCheckmark: false,
         backgroundColor: AppColors.surfaceContainerOf(context),
@@ -227,10 +215,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              option(ReprocessChoice.needs, kReprocessChoiceNeeds),
-              option(ReprocessChoice.feelings, kReprocessChoiceFeelings),
-            ],
+            children: [option(ReprocessChoice.needs, kReprocessChoiceNeeds), option(ReprocessChoice.feelings, kReprocessChoiceFeelings)],
           ),
         ],
       ),
@@ -260,10 +245,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
         ),
         if (one) ...[
           const SizedBox(height: 16),
-          Text(
-            reprocessNeedsOneEnabledLine(enabled.first, speaker),
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-          ),
+          Text(reprocessNeedsOneEnabledLine(enabled.first, speaker), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
         ] else ...[
           const SizedBox(height: 16),
           Text(
@@ -284,12 +266,7 @@ class _ReprocessNeedsDialogState extends State<ReprocessNeedsDialog> {
                 FilterChip(
                   label: Text(
                     needTitle(need),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: _selected.contains(need)
-                          ? AppColors.onAccentOf(context)
-                          : AppColors.textSecondary(context),
-                    ),
+                    style: TextStyle(fontSize: 12, color: _selected.contains(need) ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
                   ),
                   selected: _selected.contains(need),
                   showCheckmark: false,

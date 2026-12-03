@@ -62,9 +62,7 @@ class CharacterNameInput extends StatelessWidget {
             border: outline(line),
             enabledBorder: outline(line),
             focusedBorder: outline(p?.amber ?? AppColors.formAccentOf(context)),
-            contentPadding: p == null
-                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            contentPadding: p == null ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14) : const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           ),
           maxLines: 1,
         ),
@@ -74,9 +72,7 @@ class CharacterNameInput extends StatelessWidget {
 }
 
 Widget _inputLabel(BuildContext context, CreatorPalette? p, String text, {bool required = false}) {
-  final style = p != null
-      ? p.labelStyle
-      : TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600);
+  final style = p != null ? p.labelStyle : TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600);
   return Row(
     mainAxisSize: MainAxisSize.min,
     children: [

@@ -25,11 +25,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/waifu/waifu.dart';
 
-CharacterCard? waifuLibraryCard(
-  BuildContext context,
-  CharacterCard coworker, {
-  bool listen = false,
-}) {
+CharacterCard? waifuLibraryCard(BuildContext context, CharacterCard coworker, {bool listen = false}) {
   try {
     final repo = Provider.of<CharacterRepository>(context, listen: listen);
     return waifuFindCard(repo.characters, coworker);
@@ -50,10 +46,7 @@ File? waifuCoworkerFace(BuildContext context, CharacterCard coworker) {
   final path = card.imagePath ?? coworker.imagePath;
   if (path == null || path.isEmpty) return null;
   try {
-    return Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).resolveCharacterImage(path);
+    return Provider.of<StorageService>(context, listen: false).resolveCharacterImage(path);
   } on ProviderNotFoundException {
     return File(path);
   }

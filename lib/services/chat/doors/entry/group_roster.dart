@@ -46,20 +46,9 @@ class GroupRoster {
   bool get _needsSimEnabled => _s.realism().needsSimEnabled();
 
   Future<String> createGroupMember(String groupId, CharacterCard character, {bool asLite = false}) =>
-      insertGroupMemberRow(
-        db: _db,
-        groupsDir: _s.storage.groupsDir,
-        characters: _s.characters()!,
-        groupId: groupId,
-        character: character,
-        asLite: asLite,
-      );
+      insertGroupMemberRow(db: _db, groupsDir: _s.storage.groupsDir, characters: _s.characters()!, groupId: groupId, character: character, asLite: asLite);
 
-  Future<bool> addCharacterToGroup(
-    CharacterCard character,
-    GroupChatRepository groupRepo, {
-    bool asLite = false,
-  }) async {
+  Future<bool> addCharacterToGroup(CharacterCard character, GroupChatRepository groupRepo, {bool asLite = false}) async {
     if (_activeGroup == null || _s.characters() == null) return false;
     if (_isTurnBusy) return false;
 

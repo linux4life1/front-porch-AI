@@ -68,9 +68,7 @@ String stripMediaWikiCategoryNamespace(String title) {
 }
 
 Uri mediawikiStatisticsUri(Uri wikiBase) {
-  return mediawikiActionApiUri(
-    wikiBase,
-  ).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'siprop': 'statistics', 'format': 'json'});
+  return mediawikiActionApiUri(wikiBase).replace(queryParameters: {'action': 'query', 'meta': 'siteinfo', 'siprop': 'statistics', 'format': 'json'});
 }
 
 int? parseMediaWikiArticleCount(String body) {
@@ -90,15 +88,9 @@ int? parseMediaWikiArticleCount(String body) {
 }
 
 Uri mediawikiMostLinkedUri(Uri wikiBase) {
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'query',
-      'list': 'querypage',
-      'qppage': 'Mostlinked',
-      'qplimit': 'max',
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'query', 'list': 'querypage', 'qppage': 'Mostlinked', 'qplimit': 'max', 'format': 'json'});
 }
 
 List<String> parseMediaWikiQueryPageTitles(String body) {
@@ -120,19 +112,14 @@ List<String> parseMediaWikiQueryPageTitles(String body) {
       if (title.isEmpty || skipWikiStudioTitle(title)) continue;
       out.add(title);
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return out;
 }
 
 Uri mediawikiCategoriesForTitlesUri(Uri wikiBase, List<String> titles) {
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'query',
-      'prop': 'categories',
-      'clshow': '!hidden',
-      'cllimit': 'max',
-      'titles': titles.join('|'),
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'query', 'prop': 'categories', 'clshow': '!hidden', 'cllimit': 'max', 'titles': titles.join('|'), 'format': 'json'});
 }

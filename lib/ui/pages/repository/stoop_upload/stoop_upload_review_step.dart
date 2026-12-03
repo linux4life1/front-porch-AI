@@ -22,10 +22,7 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_world_share.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 String? stoopWorldShareNote(Map<String, dynamic> envelope, {required bool ridesUpstream}) {
-  int count(List list) => list.fold<int>(
-    0,
-    (n, item) => n + 1 + (item is Map && item['locations'] is List ? count(item['locations'] as List) : 0),
-  );
+  int count(List list) => list.fold<int>(0, (n, item) => n + 1 + (item is Map && item['locations'] is List ? count(item['locations'] as List) : 0));
   final places = count(envelope['locations'] as List? ?? const []);
   if (ridesUpstream) {
     final rootName = envelope['name']?.toString() ?? 'its world';
@@ -104,10 +101,7 @@ class StoopUploadReviewStep extends StatelessWidget {
                   Text(name, style: stoopDisplay(context, size: 21)),
                   const SizedBox(height: 4),
                   Text(summary, style: TextStyle(color: stoopCream2(context))),
-                  if (shareNote != null) ...[
-                    const SizedBox(height: 4),
-                    Text(shareNote!, style: TextStyle(color: stoopFaint(context), fontSize: 12)),
-                  ],
+                  if (shareNote != null) ...[const SizedBox(height: 4), Text(shareNote!, style: TextStyle(color: stoopFaint(context), fontSize: 12))],
                   if (originalCreator.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     Text(
@@ -136,10 +130,7 @@ class StoopUploadReviewStep extends StatelessWidget {
           'if changes are needed.',
           style: TextStyle(color: stoopMute(context), height: 1.5),
         ),
-        if (error != null) ...[
-          const SizedBox(height: 16),
-          Text(error!, style: TextStyle(color: stoopEmberText(context))),
-        ],
+        if (error != null) ...[const SizedBox(height: 16), Text(error!, style: TextStyle(color: stoopEmberText(context)))],
       ],
     );
   }

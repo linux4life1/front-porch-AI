@@ -38,5 +38,4 @@ String? worldFromWikiToolsCopy(WorldToolsGate gate, {bool onPhone = false}) {
   }
 }
 
-bool worldFromWikiToolsCanRetest(WorldToolsGate gate) =>
-    gate == WorldToolsGate.notChecked || gate == WorldToolsGate.failed;
+bool worldFromWikiToolsCanRetest(WorldToolsGate gate) => gate == WorldToolsGate.notChecked || gate == WorldToolsGate.failed;

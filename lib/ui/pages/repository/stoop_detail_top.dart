@@ -17,13 +17,7 @@ import 'package:front_porch_ai/ui/pages/repository/stoop_verified_badge.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class StoopDetailTop extends StatelessWidget {
-  const StoopDetailTop({
-    super.key,
-    required this.detail,
-    required this.downloadCount,
-    required this.onClose,
-    this.onCreatorTap,
-  });
+  const StoopDetailTop({super.key, required this.detail, required this.downloadCount, required this.onClose, this.onCreatorTap});
 
   final StoopCardDetail detail;
   final int downloadCount;
@@ -177,8 +171,7 @@ class StoopDetailTop extends StatelessWidget {
           children: [
             Text('⬇ $downloadCount', style: TextStyle(color: stoopMute(context))),
             if (d.version >= 2) Text('v${d.version}', style: TextStyle(color: stoopMute(context))),
-            if (stoopTokenLabel(d.tokenCount) case final tl?)
-              Text('~$tl tokens', style: TextStyle(color: stoopMute(context))),
+            if (stoopTokenLabel(d.tokenCount) case final tl?) Text('~$tl tokens', style: TextStyle(color: stoopMute(context))),
           ],
         ),
       ],

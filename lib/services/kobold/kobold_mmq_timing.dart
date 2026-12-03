@@ -14,12 +14,7 @@ final RegExp _speedLine = RegExp(
 KoboldSpeed? parseKoboldSpeed(String line) {
   final m = _speedLine.firstMatch(line);
   if (m == null) return null;
-  return (
-    read: int.parse(m.group(1)!),
-    readSeconds: double.parse(m.group(2)!),
-    written: int.parse(m.group(3)!),
-    writeSeconds: double.parse(m.group(4)!),
-  );
+  return (read: int.parse(m.group(1)!), readSeconds: double.parse(m.group(2)!), written: int.parse(m.group(3)!), writeSeconds: double.parse(m.group(4)!));
 }
 
 bool koboldReadCounts(KoboldSpeed r) => r.read >= 512 && r.readSeconds > 0;
@@ -39,8 +34,7 @@ double? koboldTurnSeconds(List<KoboldSpeed> replies) {
   return _turn(read[read.length ~/ 2], write[write.length ~/ 2]);
 }
 
-double? koboldTurnSecondsOf(KoboldSpeed r) =>
-    koboldReadCounts(r) && koboldWriteCounts(r) ? _turn(r.read / r.readSeconds, r.written / r.writeSeconds) : null;
+double? koboldTurnSecondsOf(KoboldSpeed r) => koboldReadCounts(r) && koboldWriteCounts(r) ? _turn(r.read / r.readSeconds, r.written / r.writeSeconds) : null;
 
 double _turn(double readPerSecond, double writePerSecond) => 1000 / readPerSecond + 200 / writePerSecond;
 
@@ -98,13 +92,7 @@ Future<Duration> timeKoboldPrompt(String baseUrl, int round, {int write = 48, bo
     final request = await client.postUrl(Uri.parse('$baseUrl/api/v1/generate'));
     request.headers.contentType = ContentType.json;
     request.write(
-      jsonEncode({
-        'prompt': koboldTimingPrompt(round),
-        'max_length': write,
-        'temperature': 0.7,
-        'quiet': true,
-        if (fullLength) 'ban_eos_token': true,
-      }),
+      jsonEncode({'prompt': koboldTimingPrompt(round), 'max_length': write, 'temperature': 0.7, 'quiet': true, if (fullLength) 'ban_eos_token': true}),
     );
     final response = await request.close().timeout(const Duration(minutes: 15));
     await response.drain<void>();

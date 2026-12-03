@@ -16,9 +16,7 @@ class ContextSizeWarnings extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = contextSize;
     final low = c != null && c > 0 && c < kKoboldContextFloor;
-    final fills = c == null || maxOutput == null
-        ? null
-        : koboldReplyFillsContextWarning(context: c, maxOutput: maxOutput!);
+    final fills = c == null || maxOutput == null ? null : koboldReplyFillsContextWarning(context: c, maxOutput: maxOutput!);
     if (!low && fills == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 6),

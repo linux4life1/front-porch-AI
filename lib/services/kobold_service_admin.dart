@@ -19,10 +19,7 @@
 part of 'kobold_service.dart';
 
 extension KoboldServiceAdmin on KoboldService {
-  static final RegExp _readyPattern = RegExp(
-    r'(please connect|server listen|starting server|ready to)',
-    caseSensitive: false,
-  );
+  static final RegExp _readyPattern = RegExp(r'(please connect|server listen|starting server|ready to)', caseSensitive: false);
   static final RegExp _loadModelPattern = RegExp(r'loading (the )?model', caseSensitive: false);
   static final RegExp _loadFilePattern = RegExp(r'loading (hf|gguf|safetensors|model file)', caseSensitive: false);
   static final RegExp _mappingPattern = RegExp(r'(mapping model|ggml_backend|allocat)', caseSensitive: false);
@@ -158,10 +155,7 @@ extension KoboldServiceAdmin on KoboldService {
     since: since,
   );
 
-  Future<void> waitUntilReadyAfterSwap({
-    required int attempts,
-    Duration delay = const Duration(milliseconds: 250),
-  }) async {
+  Future<void> waitUntilReadyAfterSwap({required int attempts, Duration delay = const Duration(milliseconds: 250)}) async {
     final n = attempts < 1 ? 1 : attempts;
     for (var i = 0; i < n; i++) {
       final ready = await probeKoboldGenerationReady(baseUrl: _baseUrl);
@@ -210,7 +204,9 @@ extension KoboldServiceAdmin on KoboldService {
         _markModelReady();
         await _syncVersionFromResponse(response);
       }
-    } catch (_) { /* no-op */ } finally {
+    } catch (_) {
+      /* no-op */
+    } finally {
       client.close();
     }
   }
@@ -244,13 +240,11 @@ extension KoboldServiceAdmin on KoboldService {
     try {
       final v = jsonDecode(response.body)['version'] as String?;
       if (v != null && v.isNotEmpty) {
-        await KoboldBinaryVersion.write(
-          path.dirname(_executablePath!),
-          version: v,
-          size: File(_executablePath!).lengthSync(),
-        );
+        await KoboldBinaryVersion.write(path.dirname(_executablePath!), version: v, size: File(_executablePath!).lengthSync());
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<Map<String, dynamic>?> fetchPerf() async {
@@ -261,7 +255,9 @@ extension KoboldServiceAdmin on KoboldService {
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }
-    } catch (_) { /* no-op */ } finally {
+    } catch (_) {
+      /* no-op */
+    } finally {
       client.close();
     }
     return null;

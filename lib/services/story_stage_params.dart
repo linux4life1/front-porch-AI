@@ -22,12 +22,7 @@ class StoryStageParams {
   final double minP;
   final double repeatPenalty;
 
-  const StoryStageParams({
-    required this.temperature,
-    required this.topP,
-    required this.minP,
-    required this.repeatPenalty,
-  });
+  const StoryStageParams({required this.temperature, required this.topP, required this.minP, required this.repeatPenalty});
 
   static const planning = StoryStageParams(temperature: 0.35, topP: 0.9, minP: 0.05, repeatPenalty: 1.05);
 

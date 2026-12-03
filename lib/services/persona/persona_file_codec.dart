@@ -22,9 +22,7 @@ class PersonaFileCodec {
     final Map<String, dynamic> descriptionsMap = {};
 
     for (final p in selected) {
-      String key = p.avatarPath != null
-          ? p.avatarPath!.split('/').last
-          : '${p.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}.png';
+      String key = p.avatarPath != null ? p.avatarPath!.split('/').last : '${p.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_')}.png';
 
       if (personasMap.containsKey(key)) {
         key = '${p.id}_$key';
@@ -37,15 +35,8 @@ class PersonaFileCodec {
     return {'personas': personasMap, 'persona_descriptions': descriptionsMap};
   }
 
-  static Future<UserPersona?> importAll(
-    Map<String, dynamic> json, {
-    required Future<void> Function(UserPersona persona) add,
-    String? avatarSaveDir,
-  }) async {
-    if (json.containsKey('personas') &&
-        json['personas'] is Map &&
-        json.containsKey('persona_descriptions') &&
-        json['persona_descriptions'] is Map) {
+  static Future<UserPersona?> importAll(Map<String, dynamic> json, {required Future<void> Function(UserPersona persona) add, String? avatarSaveDir}) async {
+    if (json.containsKey('personas') && json['personas'] is Map && json.containsKey('persona_descriptions') && json['persona_descriptions'] is Map) {
       debugPrint('[Persona:Import] Detected SillyTavern export format');
       final personasMap = json['personas'] as Map<String, dynamic>;
       final descriptionsMap = json['persona_descriptions'] as Map<String, dynamic>;
@@ -57,13 +48,7 @@ class PersonaFileCodec {
         final descEntry = descriptionsMap[avatarKey] as Map<String, dynamic>?;
         final personaText = descEntry?['description'] as String? ?? '';
         final title = descEntry?['title'] as String? ?? '';
-        final persona = UserPersona(
-          id: newPersonaId(),
-          title: title,
-          name: name,
-          persona: personaText,
-          avatarPath: null,
-        );
+        final persona = UserPersona(id: newPersonaId(), title: title, name: name, persona: personaText, avatarPath: null);
         await add(persona);
         first ??= persona;
       }
@@ -94,10 +79,7 @@ class PersonaFileCodec {
     String personaText = '';
     String? avatarPath;
 
-    if (json.containsKey('first_mes') ||
-        json.containsKey('mes_example') ||
-        json.containsKey('personality') ||
-        json.containsKey('scenario')) {
+    if (json.containsKey('first_mes') || json.containsKey('mes_example') || json.containsKey('personality') || json.containsKey('scenario')) {
       name = json['name'] as String? ?? '';
       personaText = json['user_persona'] as String? ?? json['description'] as String? ?? '';
       title = json['creator_notes'] as String? ?? '';

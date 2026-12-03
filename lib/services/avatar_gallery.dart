@@ -21,11 +21,9 @@ import 'dart:convert';
 import 'package:front_porch_ai/models/models.dart';
 
 List<AvatarImage> looksFrom(List<AvatarImage>? avatarImages) =>
-    (avatarImages ?? const <AvatarImage>[]).where((a) => a.isLook).toList()
-      ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+    (avatarImages ?? const <AvatarImage>[]).where((a) => a.isLook).toList()..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
 
-List<AvatarImage> expressionsFrom(List<AvatarImage>? avatarImages) =>
-    (avatarImages ?? const <AvatarImage>[]).where((a) => !a.isLook).toList();
+List<AvatarImage> expressionsFrom(List<AvatarImage>? avatarImages) => (avatarImages ?? const <AvatarImage>[]).where((a) => !a.isLook).toList();
 
 const String kPortraitFaceId = '__portrait__';
 
@@ -69,11 +67,7 @@ class FaceDisplay {
   static const FaceDisplay empty = FaceDisplay(image: null, position: 0, total: 0, showChevrons: false);
 }
 
-FaceDisplay resolveFaceDisplay({
-  required List<String> ring,
-  required List<AvatarImage> allImages,
-  String? selectedFaceId,
-}) {
+FaceDisplay resolveFaceDisplay({required List<String> ring, required List<AvatarImage> allImages, String? selectedFaceId}) {
   if (ring.isEmpty) return FaceDisplay.empty;
   final current = (selectedFaceId != null && ring.contains(selectedFaceId)) ? selectedFaceId : ring.first;
   AvatarImage? image;
@@ -85,12 +79,7 @@ FaceDisplay resolveFaceDisplay({
       }
     }
   }
-  return FaceDisplay(
-    image: image,
-    position: ring.indexOf(current) + 1,
-    total: ring.length,
-    showChevrons: ring.length > 1,
-  );
+  return FaceDisplay(image: image, position: ring.indexOf(current) + 1, total: ring.length, showChevrons: ring.length > 1);
 }
 
 Map<String, String> decodeSelectedLooks(String? raw) {

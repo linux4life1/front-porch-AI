@@ -58,13 +58,7 @@ Future<void> saveGroupMemberExtensions(AppDatabase db, CharacterCard card) {
   if (id == null || id.isEmpty || ext == null) {
     throw ArgumentError.value(card.name, 'card', 'a group member\'s extensions are saved by its row id');
   }
-  return db.updateGroupMember(
-    GroupMembersCompanion(
-      id: Value(id),
-      frontPorchExtensions: Value(jsonEncode(ext.toJson())),
-      updatedAt: Value(DateTime.now()),
-    ),
-  );
+  return db.updateGroupMember(GroupMembersCompanion(id: Value(id), frontPorchExtensions: Value(jsonEncode(ext.toJson())), updatedAt: Value(DateTime.now())));
 }
 
 bool liveMemberAfterglow(ChatService chat, CharacterCard card, bool opened) {
@@ -88,16 +82,12 @@ Future<void> settleMemberAfterglow(ChatService chat, CharacterCard saved, bool b
   if (!isOpenGroupMember(chat, saved)) return;
   final edited = saved.frontPorchExtensions?.afterglowEnabled ?? true;
   if (edited == before) return;
-  saved.frontPorchExtensions = (saved.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(
-    afterglowEnabled: before,
-  );
+  saved.frontPorchExtensions = (saved.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(afterglowEnabled: before);
   await chat.setMemberAfterglowEnabled(saved, edited);
 }
 
 Future<bool> groupMemberExtensionsUnreadable(AppDatabase db, String id) async {
-  final row = await db
-      .customSelect('SELECT front_porch_extensions AS e FROM group_members WHERE id = ?', variables: [Variable(id)])
-      .getSingleOrNull();
+  final row = await db.customSelect('SELECT front_porch_extensions AS e FROM group_members WHERE id = ?', variables: [Variable(id)]).getSingleOrNull();
   final raw = row?.data['e'] as String?;
   if (raw == null || raw.trim().isEmpty) return false;
   try {

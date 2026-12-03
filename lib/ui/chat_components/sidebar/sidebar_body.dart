@@ -334,9 +334,7 @@ class _SidebarBodyState extends State<SidebarBody> {
           initiallyExpanded: ui.sidebarGroupExpanded('objectives', fallback: false),
           onExpansionChanged: (v) => ui.setSidebarGroupExpanded('objectives', v),
           dragHandle: grip,
-          child: isGroup
-              ? GroupObjectivesPanel(chatService: chat, member: widget.focused.card)
-              : ObjectivePanel(chatService: chat),
+          child: isGroup ? GroupObjectivesPanel(chatService: chat, member: widget.focused.card) : ObjectivePanel(chatService: chat),
         );
       case 'story_tools':
         return StoryToolsGroup(

@@ -14,8 +14,7 @@ class ImageGenLoraSlot {
 
   bool get isEmpty => file.trim().isEmpty;
 
-  ImageGenLoraSlot copyWith({String? file, double? weight}) =>
-      ImageGenLoraSlot(file: file ?? this.file, weight: weight ?? this.weight);
+  ImageGenLoraSlot copyWith({String? file, double? weight}) => ImageGenLoraSlot(file: file ?? this.file, weight: weight ?? this.weight);
 
   static List<ImageGenLoraSlot> blank() => List.filled(kImageGenLoraSlotCount, const ImageGenLoraSlot());
 
@@ -39,14 +38,12 @@ class ImageGenLoraSlot {
         if (decoded is List) {
           return fit([
             for (final row in decoded)
-              if (row is Map)
-                ImageGenLoraSlot(
-                  file: row['file']?.toString() ?? '',
-                  weight: (row['weight'] as num?)?.toDouble() ?? 0.8,
-                ),
+              if (row is Map) ImageGenLoraSlot(file: row['file']?.toString() ?? '', weight: (row['weight'] as num?)?.toDouble() ?? 0.8),
           ]);
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     final out = blank();
     if (legacyFile.trim().isNotEmpty) {

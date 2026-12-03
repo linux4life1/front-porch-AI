@@ -82,11 +82,7 @@ class HomeDropZoneState extends State<HomeDropZone> {
       }
       await _handle([
         for (final file in files)
-          HomeDropSource(
-            label: file.name.isEmpty ? homeDropFileName(file.path) : file.name,
-            path: file.path,
-            isDirectory: file is DropItemDirectory,
-          ),
+          HomeDropSource(label: file.name.isEmpty ? homeDropFileName(file.path) : file.name, path: file.path, isDirectory: file is DropItemDirectory),
       ]);
     } finally {
       for (final mark in marks) {

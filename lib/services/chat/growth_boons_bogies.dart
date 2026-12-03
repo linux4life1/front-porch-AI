@@ -132,8 +132,7 @@ class BoonsBogies {
 
   static int fadedBogeyAdvance(int current, {int steps = 1}) => (current - steps).clamp(0, 999);
 
-  static double bogeyStrength(int advanceCount) =>
-      (kBogeyBaseStrength + kBogeyStrengthPerFire * advanceCount).clamp(kBogeyBaseStrength, kBogeyMaxStrength);
+  static double bogeyStrength(int advanceCount) => (kBogeyBaseStrength + kBogeyStrengthPerFire * advanceCount).clamp(kBogeyBaseStrength, kBogeyMaxStrength);
 
   static int falterRunOf(GrowthRingData ring) {
     final raw = bbOf(ring)[kFalterRunKey];
@@ -195,12 +194,7 @@ class BoonsBogies {
     final advance = raw['advance'];
     final text = raw['text'];
     if (strength is! num || advance is! num || text is! String) return null;
-    return BbUndo(
-      strength: strength.toDouble(),
-      advance: advance.toInt(),
-      text: text,
-      at: raw['at'] is num ? (raw['at'] as num).toInt() : 0,
-    );
+    return BbUndo(strength: strength.toDouble(), advance: advance.toInt(), text: text, at: raw['at'] is num ? (raw['at'] as num).toInt() : 0);
   }
 
   static String metadataWithoutUndo(GrowthRingData ring) {

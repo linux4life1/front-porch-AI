@@ -21,19 +21,13 @@ mixin WorldWizardGate on ChangeNotifier {
   void notify();
 
   void refreshToolsGate({required ChatService chat, required LLMProvider llm, required CreatorState creator}) {
-    final next = worldFromWikiToolsGate(
-      chat.toolCheckFor(via: _wizardLlm(llm, creator), remoteModel: _wizardRemoteModel(llm, creator), autoAsk: false),
-    );
+    final next = worldFromWikiToolsGate(chat.toolCheckFor(via: _wizardLlm(llm, creator), remoteModel: _wizardRemoteModel(llm, creator), autoAsk: false));
     if (next == toolsGate) return;
     toolsGate = next;
     notify();
   }
 
-  Future<bool> ensureToolsChecked({
-    required ChatService chat,
-    required LLMProvider llm,
-    required CreatorState creator,
-  }) async {
+  Future<bool> ensureToolsChecked({required ChatService chat, required LLMProvider llm, required CreatorState creator}) async {
     refreshToolsGate(chat: chat, llm: llm, creator: creator);
     if (toolsGate == WorldToolsGate.notChecked || toolsGate == WorldToolsGate.failed) {
       toolsGate = WorldToolsGate.checking;
@@ -59,8 +53,7 @@ mixin WorldWizardGate on ChangeNotifier {
     return pick == llm.openRouterService.modelName ? '' : pick;
   }
 
-  LLMService? _wizardLlm(LLMProvider llm, CreatorState creator) =>
-      _wizardRemoteModel(llm, creator).isEmpty ? null : llmFor(llm, creator);
+  LLMService? _wizardLlm(LLMProvider llm, CreatorState creator) => _wizardRemoteModel(llm, creator).isEmpty ? null : llmFor(llm, creator);
 
   LLMService? llmFor(LLMProvider llm, CreatorState creator) {
     return llmOverride ?? llm.serviceForModel(creator.selectedModelId);

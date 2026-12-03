@@ -85,9 +85,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     final storage = Provider.of<StorageService>(context, listen: false);
     await chooseKoboldPreset(storage, path);
     if (!mounted) return;
-    if (path != null &&
-        storage.backendSettings.kcppsHasModel &&
-        _kcppsModelExists.of(storage.backendSettings.kcppsModelPath)) {
+    if (path != null && storage.backendSettings.kcppsHasModel && _kcppsModelExists.of(storage.backendSettings.kcppsModelPath)) {
       setState(() {
         _selectedModelPath = null;
       });
@@ -116,11 +114,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     }
   }
 
-  String _probeKeyFor(String apiUrl) => remoteProbeKey(
-    Provider.of<StorageService>(context, listen: false),
-    typedKey: _apiKeyController.text,
-    apiUrl: apiUrl,
-  );
+  String _probeKeyFor(String apiUrl) => remoteProbeKey(Provider.of<StorageService>(context, listen: false), typedKey: _apiKeyController.text, apiUrl: apiUrl);
 
   Future<void> _testConnection() async {
     setState(() {
@@ -143,12 +137,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
   Future<void> _showModelPicker() async {
     final llmProvider = Provider.of<LLMProvider>(context, listen: false);
     final apiUrl = remoteProbeUrl(llmProvider.activeBackend, _apiUrlController.text);
-    final selected = await pickRemoteModel(
-      context,
-      apiUrl: apiUrl,
-      apiKey: _probeKeyFor(apiUrl),
-      currentModel: _modelNameController.text,
-    );
+    final selected = await pickRemoteModel(context, apiUrl: apiUrl, apiKey: _probeKeyFor(apiUrl), currentModel: _modelNameController.text);
     if (selected != null && mounted) {
       setState(() {
         _modelNameController.text = selected;
@@ -234,9 +223,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    backend == BackendType.kobold
-                        ? _localSettings()
-                        : _remoteSettings(isOmLx: backend == BackendType.omlx),
+                    backend == BackendType.kobold ? _localSettings() : _remoteSettings(isOmLx: backend == BackendType.omlx),
                     const ModelGenPresetPicker(padding: EdgeInsets.only(top: 12, bottom: 12)),
                     WorkerBackendSection(kcppsPresets: _localPresets, compact: true),
                   ],
@@ -254,8 +241,7 @@ class _ModelSettingsDialogState extends State<ModelSettingsDialog> {
     final modelManager = Provider.of<ModelManager>(context);
     final hardwareService = Provider.of<HardwareService>(context);
     final koboldService = Provider.of<KoboldService>(context);
-    final kcppsModelExists =
-        storage.backendSettings.kcppsHasModel && _kcppsModelExists.of(storage.backendSettings.kcppsModelPath);
+    final kcppsModelExists = storage.backendSettings.kcppsHasModel && _kcppsModelExists.of(storage.backendSettings.kcppsModelPath);
     if (_selectedModelPath == null && modelManager.models.isNotEmpty && !kcppsModelExists) {
       _selectedModelPath = modelListStart(modelManager.models, storage.backendSettings.lastUsedModelPath);
     }

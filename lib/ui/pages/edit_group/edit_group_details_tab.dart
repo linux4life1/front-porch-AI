@@ -53,13 +53,7 @@ class EditGroupDetailsTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EditGroupIdentityCard(
-                draft: draft,
-                members: members,
-                onEditMember: onEditMember,
-                cast: cast,
-                onChanged: onChanged,
-              ),
+              EditGroupIdentityCard(draft: draft, members: members, onEditMember: onEditMember, cast: cast, onChanged: onChanged),
               gap,
               EditGroupTurnsCard(draft: draft, onChanged: onChanged),
               gap,

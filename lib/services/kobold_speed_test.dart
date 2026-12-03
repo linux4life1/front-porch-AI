@@ -174,9 +174,7 @@ class KoboldSpeedTest extends ChangeNotifier {
         onTry: (run, _) {
           step = run.tried.length + 1;
           if (!_stop) {
-            doing = step == 1
-                ? 'Timing how fast replies come now…'
-                : 'Loading the model with other settings, then timing it…';
+            doing = step == 1 ? 'Timing how fast replies come now…' : 'Loading the model with other settings, then timing it…';
           }
           _notify();
         },

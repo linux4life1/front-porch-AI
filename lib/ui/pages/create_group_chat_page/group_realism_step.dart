@@ -57,16 +57,9 @@ class GroupRealismStep extends StatelessWidget {
                   Icon(Icons.casino, size: 18, color: _chaosAccent(context)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
-                      'Group Chaos (Chance Time)',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
+                    child: Text('Group Chaos (Chance Time)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
-                  Switch(
-                    value: d.chaosModeEnabled,
-                    activeThumbColor: _chaosAccent(context),
-                    onChanged: (v) => d.update(() => d.chaosModeEnabled = v),
-                  ),
+                  Switch(value: d.chaosModeEnabled, activeThumbColor: _chaosAccent(context), onChanged: (v) => d.update(() => d.chaosModeEnabled = v)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -80,11 +73,7 @@ class GroupRealismStep extends StatelessWidget {
                   children: [
                     const Text('Include NSFW events', style: TextStyle(fontSize: 13)),
                     const Spacer(),
-                    Switch(
-                      value: d.chaosNsfwEnabled,
-                      activeThumbColor: _chaosAccent(context),
-                      onChanged: (v) => d.update(() => d.chaosNsfwEnabled = v),
-                    ),
+                    Switch(value: d.chaosNsfwEnabled, activeThumbColor: _chaosAccent(context), onChanged: (v) => d.update(() => d.chaosNsfwEnabled = v)),
                   ],
                 ),
               ],
@@ -108,16 +97,9 @@ class GroupRealismStep extends StatelessWidget {
                   Icon(Icons.auto_awesome, size: 18, color: _tealAccent(context)),
                   const SizedBox(width: 8),
                   const Expanded(
-                    child: Text(
-                      'Realism Engine for this group',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-                    ),
+                    child: Text('Realism Engine for this group', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                   ),
-                  Switch(
-                    value: d.realismEnabled,
-                    activeTrackColor: AppColors.porchAmberOf(context),
-                    onChanged: (v) => d.update(() => d.realismEnabled = v),
-                  ),
+                  Switch(value: d.realismEnabled, activeTrackColor: AppColors.porchAmberOf(context), onChanged: (v) => d.update(() => d.realismEnabled = v)),
                 ],
               ),
               const SizedBox(height: 6),
@@ -240,10 +222,7 @@ class GroupRealismStep extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  'Initial Realism State per Member',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-                ),
+                child: Text('Initial Realism State per Member', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               ),
               TextButton(onPressed: () => d.bulkSeedRealism('neutral'), child: const Text('Neutral')),
               TextButton(onPressed: () => d.bulkSeedRealism('highBond'), child: const Text('High Bond')),
@@ -253,9 +232,7 @@ class GroupRealismStep extends StatelessWidget {
           if (d.members.isEmpty)
             const Text('Add members first to configure their starting realism values.')
           else
-            ...d.members.map(
-              (c) => GroupMemberRealismCard(key: ValueKey('realism-card-${d.stableId(c)}'), draft: d, member: c),
-            ),
+            ...d.members.map((c) => GroupMemberRealismCard(key: ValueKey('realism-card-${d.stableId(c)}'), draft: d, member: c)),
         ] else ...[
           const SizedBox(height: 8),
           Container(
@@ -330,10 +307,7 @@ class GroupRealismStep extends StatelessWidget {
                       d.update(() => d.globalDayCount = n);
                     }
                   },
-                  decoration: const InputDecoration(
-                    border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  ),
+                  decoration: const InputDecoration(border: OutlineInputBorder(), contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                 ),
               ],
             ),

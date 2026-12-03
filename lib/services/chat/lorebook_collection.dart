@@ -29,13 +29,7 @@ class LoreEntryRef {
 
   final int? placeRank;
 
-  const LoreEntryRef({
-    required this.entry,
-    required this.book,
-    required this.sourceLabel,
-    this.chainId,
-    this.placeRank,
-  });
+  const LoreEntryRef({required this.entry, required this.book, required this.sourceLabel, this.chainId, this.placeRank});
 }
 
 List<LoreEntryRef> collectLoreEntryRefs({
@@ -80,15 +74,7 @@ List<LoreEntryRef> collectLoreEntryRefs({
       if (!seenWorldIds.add(key)) continue;
       final rank = rankOf[w.id];
       for (final e in w.lorebook.entries) {
-        refs.add(
-          LoreEntryRef(
-            entry: e,
-            book: w.lorebook,
-            sourceLabel: 'world:${w.name}',
-            chainId: rank == null ? null : settingChainKey,
-            placeRank: rank,
-          ),
-        );
+        refs.add(LoreEntryRef(entry: e, book: w.lorebook, sourceLabel: 'world:${w.name}', chainId: rank == null ? null : settingChainKey, placeRank: rank));
       }
     }
   }

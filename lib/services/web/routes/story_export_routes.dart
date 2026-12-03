@@ -41,11 +41,7 @@ class WebStoryExportRoutes {
     }
     return shelf.Response.ok(
       bytes,
-      headers: {
-        'Content-Type': 'application/epub+zip',
-        'Content-Disposition': 'attachment; filename="story.epub"',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'application/epub+zip', 'Content-Disposition': 'attachment; filename="story.epub"', 'Cache-Control': 'no-store'},
     );
   }
 
@@ -75,11 +71,7 @@ class WebStoryExportRoutes {
     final bytes = await file.readAsBytes();
     return shelf.Response.ok(
       bytes,
-      headers: {
-        'Content-Type': 'audio/wav',
-        'Content-Disposition': 'attachment; filename="audiobook.wav"',
-        'Cache-Control': 'no-store',
-      },
+      headers: {'Content-Type': 'audio/wav', 'Content-Disposition': 'attachment; filename="audiobook.wav"', 'Cache-Control': 'no-store'},
     );
   }
 

@@ -23,11 +23,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 typedef PocketItemAdd = ({String name, PocketSection section, bool gift, bool correction});
 
-Future<PocketItemAdd?> showPocketItemDialog(
-  BuildContext context, {
-  required String characterName,
-  PocketSection initialSection = PocketSection.carrying,
-}) {
+Future<PocketItemAdd?> showPocketItemDialog(BuildContext context, {required String characterName, PocketSection initialSection = PocketSection.carrying}) {
   return showDialog<PocketItemAdd>(
     context: context,
     builder: (context) => _PocketItemDialog(characterName: characterName, initialSection: initialSection),
@@ -59,12 +55,7 @@ class _PocketItemDialogState extends State<_PocketItemDialog> {
   void _submit({required bool gift, bool correction = false}) {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
-    Navigator.of(context).pop((
-      name: name,
-      section: correction ? PocketSection.worn : _section,
-      gift: correction ? false : gift,
-      correction: correction,
-    ));
+    Navigator.of(context).pop((name: name, section: correction ? PocketSection.worn : _section, gift: correction ? false : gift, correction: correction));
   }
 
   @override

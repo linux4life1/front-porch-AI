@@ -157,11 +157,7 @@ class ExpressionService {
   AvatarImage? resolveExpressionAvatar(CharacterCard character, {bool rerollIfSame = false}) =>
       resolveExpressionAvatarFor(character, labelOf: () => currentExpressionLabel, rerollIfSame: rerollIfSame);
 
-  AvatarImage? resolveExpressionAvatarFor(
-    CharacterCard character, {
-    required String? Function() labelOf,
-    bool rerollIfSame = false,
-  }) {
+  AvatarImage? resolveExpressionAvatarFor(CharacterCard character, {required String? Function() labelOf, bool rerollIfSame = false}) {
     final avatars = expressionsFrom(character.avatarImages);
     if (avatars.isEmpty) {
       return null;

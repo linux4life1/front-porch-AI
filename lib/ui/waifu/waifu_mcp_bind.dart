@@ -27,12 +27,7 @@ import 'package:front_porch_ai/services/waifu/waifu.dart';
 
 Map<String, dynamic> openCodeMcpFromServers(Iterable<Object> _) => const {};
 
-Future<Map<String, dynamic>> waifuOpenCodeMcpMap(
-  BuildContext? context, {
-  required bool optIn,
-  Directory? toolsDir,
-  PorchToolsMcpHost? host,
-}) async {
+Future<Map<String, dynamic>> waifuOpenCodeMcpMap(BuildContext? context, {required bool optIn, Directory? toolsDir, PorchToolsMcpHost? host}) async {
   if (!optIn) {
     await releasePorchToolsMcp(host: host);
     return const {};

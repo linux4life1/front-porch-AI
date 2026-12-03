@@ -121,9 +121,7 @@ class CreatorFieldTools {
         state.engineError = 'No LLM available — configure a model first';
         return;
       }
-      final archetypeHint = state.selectedArchetype.isNotEmpty
-          ? ' The name should suit a "${state.selectedArchetype}" character.'
-          : '';
+      final archetypeHint = state.selectedArchetype.isNotEmpty ? ' The name should suit a "${state.selectedArchetype}" character.' : '';
       String accumulated = '';
       await for (final token in llmService.generateStream(
         GenerationParams(
@@ -184,15 +182,11 @@ class CreatorFieldTools {
       if (state.sexController.text.trim().isNotEmpty) {
         ctx.add('Sex: ${state.sexController.text.trim()}');
       }
-      final effectiveRace = state.customRaceController.text.trim().isNotEmpty
-          ? state.customRaceController.text.trim()
-          : state.race;
+      final effectiveRace = state.customRaceController.text.trim().isNotEmpty ? state.customRaceController.text.trim() : state.race;
       if (effectiveRace.isNotEmpty) ctx.add('Race/species: $effectiveRace');
       if (state.bodyType.isNotEmpty) ctx.add('Body type: ${state.bodyType}');
       if (state.hairLength.isNotEmpty || state.hairStyle.isNotEmpty) {
-        ctx.add(
-          'Hair: ${[if (state.hairLength.isNotEmpty) state.hairLength, if (state.hairStyle.isNotEmpty) state.hairStyle].join(", ")}',
-        );
+        ctx.add('Hair: ${[if (state.hairLength.isNotEmpty) state.hairLength, if (state.hairStyle.isNotEmpty) state.hairStyle].join(", ")}');
       }
       if (state.skinTone.isNotEmpty) ctx.add('Skin tone: ${state.skinTone}');
       if (state.notableFeatures.isNotEmpty) {
@@ -230,8 +224,7 @@ class CreatorFieldTools {
 
       final contextStr = ctx.isNotEmpty ? ' Use these character details as inspiration: ${ctx.join("; ")}.' : '';
       final descLength = CreatorState.generationDetailOptions[state.generationDetail] ?? '2-3 paragraphs';
-      final maxTokens =
-          const {'Brief': 256, 'Standard': 512, 'Detailed': 1024, 'Comprehensive': 2048}[state.generationDetail] ?? 512;
+      final maxTokens = const {'Brief': 256, 'Standard': 512, 'Detailed': 1024, 'Comprehensive': 2048}[state.generationDetail] ?? 512;
 
       String accumulated = '';
       int tokenCount = 0;

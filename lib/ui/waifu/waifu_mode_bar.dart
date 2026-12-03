@@ -56,10 +56,7 @@ class WaifuModeBar extends StatelessWidget {
           const SizedBox(height: 6),
           WaifuScopeChips(pathMode: pathMode, onChanged: onPathMode, enabled: pathEnabled),
           const SizedBox(height: 6),
-          Text(
-            waifuPathModeSessionLine(pathMode),
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-          ),
+          Text(waifuPathModeSessionLine(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           if (mode == WaifuMode.yolo) ...[
             const SizedBox(height: 6),
             Text(waifuYoloWarning(pathMode), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),

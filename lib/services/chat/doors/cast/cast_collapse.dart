@@ -95,7 +95,9 @@ class CastCollapse {
         soleLegacyPers = _h.parseJsonMap(sessRow.groupEvolvedPersonalities)[soleId] ?? '';
         soleLegacyScen = _h.parseJsonMap(sessRow.groupEvolvedScenarios)[soleId] ?? '';
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     final reHomed = await _d.db.patchSession(
       SessionsCompanion(
@@ -154,12 +156,7 @@ class CastCollapse {
     return true;
   }
 
-  Future<void> carryHostStateIntoForkedGroup(
-    String hostName,
-    String originalCharId,
-    String? hostSessionId,
-    Map<String, dynamic> state,
-  ) async {
+  Future<void> carryHostStateIntoForkedGroup(String hostName, String originalCharId, String? hostSessionId, Map<String, dynamic> state) async {
     if (_session.activeGroup == null) return;
     CharacterCard? hostMember;
     for (final c in _session.groupCharacters) {

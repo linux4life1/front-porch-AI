@@ -117,10 +117,7 @@ class _AvatarGenerationPanelState extends State<AvatarGenerationPanel> {
           ExpressionsSection(controller: _c),
           const SizedBox(height: 16),
           if (_c.ctaLabel != null && !_c.running) _cta(context),
-          if (_c.stage != AvatarRunStage.idle && _c.stage != AvatarRunStage.portraitReview) ...[
-            const SizedBox(height: 14),
-            AvatarRunProgress(controller: _c),
-          ],
+          if (_c.stage != AvatarRunStage.idle && _c.stage != AvatarRunStage.portraitReview) ...[const SizedBox(height: 14), AvatarRunProgress(controller: _c)],
         ],
       ),
     );

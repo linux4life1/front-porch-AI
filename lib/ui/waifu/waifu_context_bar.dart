@@ -59,23 +59,14 @@ class WaifuContextBar extends StatelessWidget {
               const Spacer(),
               Text(
                 waifuContextBarLabel(used: used, budget: budget, fromApi: session.tokensFromApi),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: hot ? danger : AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: hot ? danger : AppColors.textSecondary(context)),
               ),
             ],
           ),
           const SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(
-              value: fill,
-              minHeight: 8,
-              color: bar,
-              backgroundColor: AppColors.surfaceContainerOf(context),
-            ),
+            child: LinearProgressIndicator(value: fill, minHeight: 8, color: bar, backgroundColor: AppColors.surfaceContainerOf(context)),
           ),
         ],
       ),

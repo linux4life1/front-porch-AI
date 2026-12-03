@@ -54,8 +54,7 @@ Future<KcppsOk> readKoboldPreset(String kcppsPath) async {
   return read;
 }
 
-String? kcppsPresetProblem(Map<String, dynamic> preset) =>
-    kcppsRiskyPresetProblem(preset) ?? kcppsOldNamesProblem(preset);
+String? kcppsPresetProblem(Map<String, dynamic> preset) => kcppsRiskyPresetProblem(preset) ?? kcppsOldNamesProblem(preset);
 
 Future<String?> koboldPresetProblem(String? kcppsPath) async {
   if (kcppsPath == null || kcppsPath.isEmpty) return null;

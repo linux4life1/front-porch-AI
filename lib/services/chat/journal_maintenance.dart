@@ -164,14 +164,7 @@ class JournalMaintenance {
         if (ownerId.isEmpty) continue;
 
         final cards = await store.cardsFor(sessionToken, ownerId);
-        final exchange = await _exchange.run(
-          owner: owner,
-          cards: cards,
-          window: window,
-          windowStart: start,
-          includeRecap: recapOwed,
-          startedEpoch: epoch,
-        );
+        final exchange = await _exchange.run(owner: owner, cards: cards, window: window, windowStart: start, includeRecap: recapOwed, startedEpoch: epoch);
         if (exchange == null || getPassEpoch() != epoch) {
           debugPrint('[Journal] ✗ ${owner.name}: empty eval response');
           continue;
@@ -223,14 +216,7 @@ class JournalMaintenance {
         final parking = reviewMode && (parked.isNotEmpty || parkedRecap != null);
         if (parking) {
           if (getSessionId() == sessionToken) {
-            review.park(
-              JournalReviewBatch(
-                sessionId: sessionToken,
-                cursorTarget: cursorTarget,
-                owners: parked,
-                recap: parkedRecap,
-              ),
-            );
+            review.park(JournalReviewBatch(sessionId: sessionToken, cursorTarget: cursorTarget, owners: parked, recap: parkedRecap));
           }
         } else {
           await store.persistCursor(sessionToken, cursorTarget);

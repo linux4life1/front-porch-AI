@@ -173,7 +173,9 @@ class RealismDance {
       _evalChunkTimer = Timer(const Duration(milliseconds: 150), () {
         try {
           notifyListeners();
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       });
     }
 

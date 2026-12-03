@@ -12,15 +12,7 @@ import 'studio_desk/studio_desk.dart';
 import 'studio_widgets.dart';
 
 class StudioDesk extends StatefulWidget {
-  const StudioDesk({
-    super.key,
-    this.onGenerate,
-    this.onReadyChanged,
-    this.showGenerate = true,
-    this.errorText = '',
-    this.generating = false,
-    this.editMode,
-  });
+  const StudioDesk({super.key, this.onGenerate, this.onReadyChanged, this.showGenerate = true, this.errorText = '', this.generating = false, this.editMode});
 
   final bool? editMode;
 
@@ -193,9 +185,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
             : null,
         reachable: _catalog.reachable(backend, report),
         checkedDown: (_catalog.catalogUrl ?? '').startsWith('down:'),
-        diffusionCount: backend == 'drawthings' || backend == 'remote'
-            ? _catalog.models.length
-            : _catalog.unet.length + _catalog.gguf.length,
+        diffusionCount: backend == 'drawthings' || backend == 'remote' ? _catalog.models.length : _catalog.unet.length + _catalog.gguf.length,
         loraCount: _catalog.loras.length,
         familyLabel: primary.isEmpty ? 'No model chosen' : (family == ModelFamily.unknown ? 'Model' : family.label),
         primaryFile: primary,
@@ -208,10 +198,7 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
         onChangeSupport: (token) => _actions.openModels(settings, token: token),
         loras: [
           for (final row in loraChecks)
-            StudioStoveLora(
-              row.file,
-              studioLoraBadge(ImageModelFamily.compatibility(row.family, family, metadataBacked: row.metadataBacked)),
-            ),
+            StudioStoveLora(row.file, studioLoraBadge(ImageModelFamily.compatibility(row.family, family, metadataBacked: row.metadataBacked))),
         ],
         loraBlocked: ready?.kind == StudioReady.loraMismatch,
         onAddLora: () => _actions.openLoras(settings, primary),
@@ -266,19 +253,12 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
           canWrite: () => !configurationLocked,
           settings: settings,
           edit: editing,
-          comfyShiftGraph: (ready?.tokens.contains(ComfyEditTokens.shift) ?? false)
-              ? _actions.workflowId(settings)
-              : null,
+          comfyShiftGraph: (ready?.tokens.contains(ComfyEditTokens.shift) ?? false) ? _actions.workflowId(settings) : null,
           comfyOwnShift: ready?.ownShift ?? kEditRecommendedShift,
         ),
         readyLine: ready == null
             ? 'Checking…'
-            : studioNotReadyLine(
-                readiness: ready,
-                backendName: studioBackendName(backend),
-                primaryFile: primary,
-                loaderNoteShown: true,
-              ),
+            : studioNotReadyLine(readiness: ready, backendName: studioBackendName(backend), primaryFile: primary, loaderNoteShown: true),
         generateEnabled: enabled,
         onGenerate: widget.onGenerate,
         showGenerate: widget.showGenerate,
@@ -293,21 +273,13 @@ class _StudioDeskState extends State<StudioDesk> implements StudioDeskHost {
         },
         status: studioReadyStatus(ready),
         loaderSupportAction:
-            backend == 'comfyui' &&
-                (ready?.kind == StudioReady.needsLoaderUpdate ||
-                    City96Gate.instance.hasExistingSupport(settings.comfyUiUrl))
+            backend == 'comfyui' && (ready?.kind == StudioReady.needsLoaderUpdate || City96Gate.instance.hasExistingSupport(settings.comfyUiUrl))
             ? TextButton(
                 onPressed: widget.generating ? null : () => _actions.useExistingLoaderSupport(settings),
-                child: Text(
-                  City96Gate.instance.hasExistingSupport(settings.comfyUiUrl)
-                      ? 'Recheck GGUF support'
-                      : 'Use existing GGUF support…',
-                ),
+                child: Text(City96Gate.instance.hasExistingSupport(settings.comfyUiUrl) ? 'Recheck GGUF support' : 'Use existing GGUF support…'),
               )
             : null,
-        onUpdateLoader: ready?.kind == StudioReady.needsLoaderUpdate && ready!.canUpdateLoader
-            ? () => _actions.updateLoader(settings)
-            : null,
+        onUpdateLoader: ready?.kind == StudioReady.needsLoaderUpdate && ready!.canUpdateLoader ? () => _actions.updateLoader(settings) : null,
       ),
     );
   }

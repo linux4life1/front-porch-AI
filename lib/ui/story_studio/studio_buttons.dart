@@ -31,8 +31,7 @@ class StoryButton extends StatelessWidget {
 
   const StoryButton(this.label, {super.key, this.icon, required this.onPressed, this.kind = StoryButtonKind.quiet});
 
-  const StoryButton.primary(this.label, {super.key, this.icon, required this.onPressed})
-    : kind = StoryButtonKind.primary;
+  const StoryButton.primary(this.label, {super.key, this.icon, required this.onPressed}) : kind = StoryButtonKind.primary;
 
   const StoryButton.ghost(this.label, {super.key, this.icon, required this.onPressed}) : kind = StoryButtonKind.ghost;
 
@@ -47,11 +46,7 @@ class StoryButton extends StatelessWidget {
       StoryButtonKind.primary => (amber, StudioColors.amberInkOf(context), amber),
       StoryButtonKind.quiet => (StudioColors.raiseOf(context), StudioColors.inkOf(context), line),
       StoryButtonKind.ghost => (null, StudioColors.inkOf(context), line),
-      StoryButtonKind.danger => (
-        null,
-        StudioColors.badOf(context),
-        StudioColors.badOf(context).withValues(alpha: 0.45),
-      ),
+      StoryButtonKind.danger => (null, StudioColors.badOf(context), StudioColors.badOf(context).withValues(alpha: 0.45)),
     };
     return _SwallowWhenDisabled(
       enabled: enabled,
@@ -113,11 +108,7 @@ class StoryIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.all(7),
-          child: Icon(
-            icon,
-            size: 16,
-            color: onPressed == null ? StudioColors.faintOf(context) : color ?? StudioColors.mutedOf(context),
-          ),
+          child: Icon(icon, size: 16, color: onPressed == null ? StudioColors.faintOf(context) : color ?? StudioColors.mutedOf(context)),
         ),
       ),
     ),
@@ -131,8 +122,7 @@ class _SwallowWhenDisabled extends StatelessWidget {
   const _SwallowWhenDisabled({required this.enabled, required this.child});
 
   @override
-  Widget build(BuildContext context) =>
-      GestureDetector(onTap: enabled ? null : () {}, excludeFromSemantics: true, child: child);
+  Widget build(BuildContext context) => GestureDetector(onTap: enabled ? null : () {}, excludeFromSemantics: true, child: child);
 }
 
 class StoryMenuEntry {
@@ -142,13 +132,7 @@ class StoryMenuEntry {
   final bool divider;
   final bool enabled;
 
-  const StoryMenuEntry(
-    this.label, {
-    required this.onSelect,
-    this.danger = false,
-    this.divider = false,
-    this.enabled = true,
-  });
+  const StoryMenuEntry(this.label, {required this.onSelect, this.danger = false, this.divider = false, this.enabled = true});
 }
 
 class StoryMenuButton extends StatelessWidget {
@@ -173,11 +157,7 @@ class StoryMenuButton extends StatelessWidget {
           enabled: entries[i].enabled,
           child: Text(
             entries[i].label,
-            style: StudioType.ui(
-              context,
-              size: 12.5,
-              color: entries[i].danger ? StudioColors.badOf(context) : StudioColors.inkOf(context),
-            ),
+            style: StudioType.ui(context, size: 12.5, color: entries[i].danger ? StudioColors.badOf(context) : StudioColors.inkOf(context)),
           ),
         ),
       ],

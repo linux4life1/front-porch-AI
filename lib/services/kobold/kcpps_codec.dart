@@ -123,9 +123,7 @@ KcppsRead _readKcpps(String text) {
     moreGpuIds = ids.skip(1).toList();
   }
 
-  final mode = kcppsHasSwaOn(map) && map['nofastforward'] == true
-      ? ContextManagementMode.slidingWindowAttention
-      : ContextManagementMode.fastForwardSmartCache;
+  final mode = kcppsHasSwaOn(map) && map['nofastforward'] == true ? ContextManagementMode.slidingWindowAttention : ContextManagementMode.fastForwardSmartCache;
 
   final flashOff = map.containsKey('noflashattention')
       ? map['noflashattention'] == true
@@ -208,12 +206,9 @@ String kcppsModelOf(Map<String, dynamic> map, {String? engineDir}) {
 }
 
 String kcppsPathIn(String path, String? engineDir) =>
-    path.isEmpty || p.isAbsolute(path) || engineDir == null || engineDir.isEmpty
-    ? path
-    : p.normalize(p.join(engineDir, path));
+    path.isEmpty || p.isAbsolute(path) || engineDir == null || engineDir.isEmpty ? path : p.normalize(p.join(engineDir, path));
 
-bool kcppsHasSwaOn(Map<String, dynamic> map) =>
-    map.containsKey('noswa') ? map['noswa'] == false : map['useswa'] == true;
+bool kcppsHasSwaOn(Map<String, dynamic> map) => map.containsKey('noswa') ? map['noswa'] == false : map['useswa'] == true;
 
 bool kcppsLeavesSwaToKobold(Map<String, dynamic> map) => !map.containsKey('noswa') && !map.containsKey('useswa');
 
@@ -299,11 +294,7 @@ Map<String, dynamic> kcppsMap(KoboldLaunchConfig config) {
 
 String encodeKcpps(Map<String, dynamic> map) => const JsonEncoder.withIndent('  ').convert(map);
 
-Map<String, dynamic> kcppsMergeEdits(
-  Map<String, dynamic> raw,
-  Map<String, dynamic> before,
-  Map<String, dynamic> after,
-) {
+Map<String, dynamic> kcppsMergeEdits(Map<String, dynamic> raw, Map<String, dynamic> before, Map<String, dynamic> after) {
   const groups = <Set<String>>[
     {'usecuda', 'usecublas', 'usehipblas', 'usevulkan', 'nommq'},
     {'model', 'model_param'},

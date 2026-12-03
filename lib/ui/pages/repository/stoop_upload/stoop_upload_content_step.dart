@@ -51,19 +51,9 @@ class StoopUploadContentStep extends StatelessWidget {
       children: [
         if (completeness != null) ...[StoopCompletenessPanel(completeness: completeness), const SizedBox(height: 16)],
         if (forcedAdult) ...[const StoopAdultLockBanner(), const SizedBox(height: 16)],
-        StoopAdultSwitch(
-          key: const Key('stoop-adult-switch'),
-          value: adultValue,
-          locked: forcedAdult,
-          pending: castPending,
-          onChanged: onAdultChanged,
-        ),
+        StoopAdultSwitch(key: const Key('stoop-adult-switch'), value: adultValue, locked: forcedAdult, pending: castPending, onChanged: onAdultChanged),
         const SizedBox(height: 12),
-        StoopCommentsSwitch(
-          key: const Key('stoop-comments-opt-in'),
-          value: commentsEnabled,
-          onChanged: onCommentsChanged,
-        ),
+        StoopCommentsSwitch(key: const Key('stoop-comments-opt-in'), value: commentsEnabled, onChanged: onCommentsChanged),
         const SizedBox(height: 20),
         StoopStandardsCard(
           footer: CheckboxListTile(

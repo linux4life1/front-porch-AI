@@ -104,13 +104,7 @@ class _MoodRingState extends State<MoodRing> with SingleTickerProviderStateMixin
 }
 
 class _MoodRingPainter extends CustomPainter {
-  _MoodRingPainter({
-    required this.spec,
-    required this.time,
-    required this.burstAt,
-    required this.radius,
-    required this.haloColour,
-  });
+  _MoodRingPainter({required this.spec, required this.time, required this.burstAt, required this.radius, required this.haloColour});
 
   final MoodRingSpec spec;
   final double time;
@@ -190,11 +184,7 @@ class _MoodRingPainter extends CustomPainter {
         final alpha = (p.alpha * a).clamp(0.0, 1.0);
         if (alpha <= 0) continue;
         motePaint.color = hue.withValues(alpha: alpha);
-        canvas.drawCircle(
-          rect.center + Offset(p.x * r, p.y * r),
-          m.size * r * (tone == MoodTone.warm ? 2.5 : 1),
-          motePaint,
-        );
+        canvas.drawCircle(rect.center + Offset(p.x * r, p.y * r), m.size * r * (tone == MoodTone.warm ? 2.5 : 1), motePaint);
       }
       final since = time - burstAt;
       if (since >= 0 && since < 0.7) {
@@ -230,8 +220,7 @@ class _MoodRingPainter extends CustomPainter {
     return radius == null ? (Path()..addOval(rect)) : (Path()..addRRect(radius.toRRect(rect)));
   }
 
-  void _stroke(Canvas canvas, Rect rect, double inflate, Paint paint) =>
-      canvas.drawPath(_path(rect.inflate(inflate)), paint);
+  void _stroke(Canvas canvas, Rect rect, double inflate, Paint paint) => canvas.drawPath(_path(rect.inflate(inflate)), paint);
 
   void _dashed(Canvas canvas, Path path, Paint paint, {required double dash, required double gap}) {
     for (final metric in path.computeMetrics()) {
@@ -245,9 +234,5 @@ class _MoodRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MoodRingPainter old) =>
-      old.spec != spec ||
-      old.time != time ||
-      old.burstAt != burstAt ||
-      old.radius != radius ||
-      old.haloColour != haloColour;
+      old.spec != spec || old.time != time || old.burstAt != burstAt || old.radius != radius || old.haloColour != haloColour;
 }

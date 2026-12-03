@@ -30,12 +30,7 @@ class MoodRegisters {
 
   final bool Function()? _isTurnBusy;
 
-  MoodState get state => MoodState(
-    label: _scope.emotion(),
-    intensity: _scope.intensity(),
-    cause: _scope.cause(),
-    held: _scope.heldTurns(),
-  );
+  MoodState get state => MoodState(label: _scope.emotion(), intensity: _scope.intensity(), cause: _scope.cause(), held: _scope.heldTurns());
 
   void _write(MoodState next) {
     _scope.setEmotion(next.label);
@@ -102,12 +97,8 @@ class MoodRegisters {
 
   void writeStamp(Map<String, dynamic> stamp) => stamp.addAll(state.toStamp());
 
-  static MoodState memberMood(GroupMemberRealism member) => MoodState(
-    label: member.emotion ?? '',
-    intensity: member.emotionIntensity ?? '',
-    cause: member.emotionCause ?? '',
-    held: member.emotionHeldTurns ?? 0,
-  );
+  static MoodState memberMood(GroupMemberRealism member) =>
+      MoodState(label: member.emotion ?? '', intensity: member.emotionIntensity ?? '', cause: member.emotionCause ?? '', held: member.emotionHeldTurns ?? 0);
 
   static void _writeMember(GroupMemberRealism member, MoodState next) {
     member

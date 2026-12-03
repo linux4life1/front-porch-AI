@@ -88,11 +88,7 @@ CpuTopology probeCpuTopology() {
     debugPrint('[cpu] core probe said $physical cores of $logical threads');
     physical = null;
   }
-  return CpuTopology(
-    logical: logical,
-    physical: physical,
-    performance: Platform.isMacOS ? probeMacPerformanceCores() : null,
-  );
+  return CpuTopology(logical: logical, physical: physical, performance: Platform.isMacOS ? probeMacPerformanceCores() : null);
 }
 
 @visibleForTesting

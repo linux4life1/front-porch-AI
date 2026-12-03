@@ -75,8 +75,7 @@ KoboldLoad koboldLoad({
     metal: backend == KoboldMemoryBackend.metal,
   );
 
-  final cacheLayers =
-      info.kvLayers ?? [GGUFKvLayer(info.kvBytesPerToken ~/ 2, info.kvBytesPerToken - info.kvBytesPerToken ~/ 2)];
+  final cacheLayers = info.kvLayers ?? [GGUFKvLayer(info.kvBytesPerToken ~/ 2, info.kvBytesPerToken - info.kvBytesPerToken ~/ 2)];
   bool onCard(GGUFKvLayer l) => l.block == null || l.block! >= firstOnCard;
   double cache(bool Function(GGUFKvLayer) include) => koboldKvCacheBytes(
     layers: cacheLayers,

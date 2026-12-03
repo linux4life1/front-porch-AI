@@ -86,7 +86,9 @@ class LocalCaptionService extends ChangeNotifier {
       if (f.lengthSync() >= minBytesFor(e.value)) continue;
       try {
         f.deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -113,7 +115,9 @@ class LocalCaptionService extends ChangeNotifier {
         if (target.existsSync()) {
           try {
             target.deleteSync();
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
         final part = File('${target.path}.part');
         final client = http.Client();
@@ -140,11 +144,7 @@ class LocalCaptionService extends ChangeNotifier {
           } finally {
             await sink.close();
           }
-          final invalid = ModelFetch.validateDownload(
-            receivedBytes: received,
-            expectedBytes: response.contentLength ?? 0,
-            minBytes: minBytes,
-          );
+          final invalid = ModelFetch.validateDownload(receivedBytes: received, expectedBytes: response.contentLength ?? 0, minBytes: minBytes);
           if (invalid != null) {
             throw HttpException('$invalid for ${entry.key}');
           }
@@ -155,7 +155,9 @@ class LocalCaptionService extends ChangeNotifier {
           if (part.existsSync()) {
             try {
               part.deleteSync();
-            } catch (_) { /* no-op */ }
+            } catch (_) {
+              /* no-op */
+            }
           }
         }
       }

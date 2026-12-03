@@ -142,9 +142,7 @@ class MilestoneCard extends StatelessWidget {
 
   Widget _ringBox(BuildContext context, Color accent) {
     final card = AppColors.cardOf(context);
-    final pillInk = Theme.of(context).brightness == Brightness.light
-        ? Color.lerp(accent, AppColors.textPrimary(context), 0.7)!
-        : accent;
+    final pillInk = Theme.of(context).brightness == Brightness.light ? Color.lerp(accent, AppColors.textPrimary(context), 0.7)! : accent;
     final box = Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
@@ -160,10 +158,7 @@ class MilestoneCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+                decoration: BoxDecoration(color: accent.withValues(alpha: 0.22), borderRadius: BorderRadius.circular(6)),
                 child: Text(
                   view.pill,
                   style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: pillInk),

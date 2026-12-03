@@ -7,11 +7,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class LoreExtractionService {
-  static Future<String> extractAll({
-    required List<String> urls,
-    required List<PlatformFile> files,
-    void Function(String)? onProgress,
-  }) async {
+  static Future<String> extractAll({required List<String> urls, required List<PlatformFile> files, void Function(String)? onProgress}) async {
     final buffer = StringBuffer();
 
     for (int i = 0; i < urls.length; i++) {
@@ -60,18 +56,7 @@ class LoreExtractionService {
 
       final document = html_parser.parse(response.body);
 
-      final extraneousTags = [
-        'script',
-        'style',
-        'nav',
-        'header',
-        'footer',
-        'aside',
-        'iframe',
-        'noscript',
-        'form',
-        'button',
-      ];
+      final extraneousTags = ['script', 'style', 'nav', 'header', 'footer', 'aside', 'iframe', 'noscript', 'form', 'button'];
       for (final tag in extraneousTags) {
         document.querySelectorAll(tag).forEach((el) => el.remove());
       }

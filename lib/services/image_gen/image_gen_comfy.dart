@@ -50,9 +50,7 @@ Future<Uint8List> generateViaComfy({
   final available = await comfy.fetchSamplers();
   final storedSampler = settings.imageGenSampler;
   final storedScheduler = settings.imageGenScheduler;
-  final scheduler = (storedScheduler.isNotEmpty && storedScheduler != 'Automatic')
-      ? storedScheduler
-      : ComfyUiService.schedulerFor(storedSampler);
+  final scheduler = (storedScheduler.isNotEmpty && storedScheduler != 'Automatic') ? storedScheduler : ComfyUiService.schedulerFor(storedSampler);
   final sampler = ComfyUiService.normalizeSampler(storedSampler, available);
   final effectiveSeed = seed ?? settings.imageGenSeed;
 
@@ -146,13 +144,7 @@ Future<Uint8List> generateViaComfy({
   }
   final loraChain = [for (final slot in settings.activeImageGenLoras) (name: slot.file, weight: slot.weight)];
   if (loraChain.isNotEmpty) {
-    template = spliceComfyLoraChain(
-      template,
-      loras: loraChain,
-      modelNodeId: req.modelNodeId,
-      clipNodeId: req.clipNodeId,
-      clipOutputIndex: req.clipOutputIndex,
-    );
+    template = spliceComfyLoraChain(template, loras: loraChain, modelNodeId: req.modelNodeId, clipNodeId: req.clipNodeId, clipOutputIndex: req.clipOutputIndex);
   }
   final graph = substituteComfyWorkflow(template, values);
   final leftover = unresolvedComfyTokens(graph);

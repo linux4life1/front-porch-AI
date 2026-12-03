@@ -16,5 +16,4 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-String stripQuotedSpeech(String text) =>
-    text.replaceAll(RegExp(r'["“][^"”]*["”]'), ' ').replaceAll(RegExp(r'\s{2,}'), ' ').trim();
+String stripQuotedSpeech(String text) => text.replaceAll(RegExp(r'["“][^"”]*["”]'), ' ').replaceAll(RegExp(r'\s{2,}'), ' ').trim();

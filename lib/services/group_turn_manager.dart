@@ -167,8 +167,7 @@ class GroupTurnManager extends ChangeNotifier {
     restoreRotation((index: hold.index, forcedId: hold.forcedId, previewId: _previewId, queuedId: hold.queuedId));
   }
 
-  TurnRotation get rotation =>
-      (index: _turnIndex, forcedId: _forcedNextSpeakerId, previewId: _previewId, queuedId: _queuedSpeakerId);
+  TurnRotation get rotation => (index: _turnIndex, forcedId: _forcedNextSpeakerId, previewId: _previewId, queuedId: _queuedSpeakerId);
 
   void restoreRotation(TurnRotation r) {
     _turnIndex = _characters.isEmpty ? 0 : r.index % _characters.length;

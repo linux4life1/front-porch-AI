@@ -59,12 +59,7 @@ class WorldParentSection extends StatelessWidget {
       children: [
         Text(
           'Part of',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.3),
         ),
         const SizedBox(height: 6),
         DropdownButtonFormField<String?>(
@@ -77,9 +72,7 @@ class WorldParentSection extends StatelessWidget {
             fillColor: AppColors.surfaceContainerOf(context),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(
-                color: draft.parentError != null ? StatusColors.alertFill : AppColors.borderOf(context),
-              ),
+              borderSide: BorderSide(color: draft.parentError != null ? StatusColors.alertFill : AppColors.borderOf(context)),
             ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             errorText: draft.parentError,
@@ -119,10 +112,7 @@ class WorldParentSection extends StatelessWidget {
         if (parent != null) ...[
           const SizedBox(height: 12),
           _climatePair(context, parent),
-          if (draft.willReparent && draftEditingId.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _impactNote(context, parent),
-          ],
+          if (draft.willReparent && draftEditingId.isNotEmpty) ...[const SizedBox(height: 12), _impactNote(context, parent)],
           const SizedBox(height: 12),
           _prosePreview(context),
         ],
@@ -143,12 +133,7 @@ class WorldParentSection extends StatelessWidget {
       children: [
         Text(
           'CLIMATE',
-          style: TextStyle(
-            color: AppColors.textSecondary(context),
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-          ),
+          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6),
         ),
         const SizedBox(height: 6),
         if (wording.isWeatherOff) ...[
@@ -243,10 +228,7 @@ class WorldParentSection extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.surfaceContainerOf(context).withValues(alpha: selected ? 0.9 : 0.4),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? AppColors.formAccentOf(context) : AppColors.borderOf(context).withValues(alpha: 0.4),
-            width: selected ? 1.5 : 1,
-          ),
+          border: Border.all(color: selected ? AppColors.formAccentOf(context) : AppColors.borderOf(context).withValues(alpha: 0.4), width: selected ? 1.5 : 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,24 +244,13 @@ class WorldParentSection extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              body,
-              style: TextStyle(
-                color: strongBody ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
-                fontSize: 11,
-                height: 1.35,
-              ),
-            ),
+            Text(body, style: TextStyle(color: strongBody ? AppColors.textPrimary(context) : AppColors.textSecondary(context), fontSize: 11, height: 1.35)),
             if (tag != null) ...[const SizedBox(height: 6), _tag(context, tag)],
           ],
         ),
@@ -300,10 +271,7 @@ class WorldParentSection extends StatelessWidget {
     final inheritClause = draft.climateEnabled ? '' : ', and its weather if this place inherits';
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.formAccentOf(context).withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: AppColors.formAccentOf(context).withValues(alpha: 0.08), borderRadius: BorderRadius.circular(8)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -323,9 +291,7 @@ class WorldParentSection extends StatelessWidget {
   Widget _prosePreview(BuildContext context) {
     final chain = [_draftWorld(), ...repo.chainFor(draft.parentWorldId ?? '')];
     final text = buildWorldInjection(chain);
-    final body = text.startsWith('Setting — where you are:\n')
-        ? text.substring('Setting — where you are:\n'.length)
-        : text;
+    final body = text.startsWith('Setting — where you are:\n') ? text.substring('Setting — where you are:\n'.length) : text;
     final count = body.length;
     return Container(
       width: double.infinity,
@@ -343,31 +309,18 @@ class WorldParentSection extends StatelessWidget {
             children: [
               Text(
                 'SETTING PROSE PREVIEW',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6),
               ),
               Text(
                 '$count / $kWorldInjectionMaxChars characters',
-                style: TextStyle(
-                  color: count > kWorldInjectionMaxChars ? StatusColors.alertFill : AppColors.textTertiary(context),
-                  fontSize: 11,
-                ),
+                style: TextStyle(color: count > kWorldInjectionMaxChars ? StatusColors.alertFill : AppColors.textTertiary(context), fontSize: 11),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             body.isEmpty ? 'Nothing injected yet — write the place first.' : body,
-            style: TextStyle(
-              color: AppColors.textSecondary(context),
-              fontSize: 11.5,
-              height: 1.45,
-              fontFamily: 'monospace',
-            ),
+            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11.5, height: 1.45, fontFamily: 'monospace'),
           ),
           const SizedBox(height: 8),
           Text(

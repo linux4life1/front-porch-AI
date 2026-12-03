@@ -111,10 +111,7 @@ class GroupMemberCardLook {
             children: [
               Icon(Icons.pause_circle_outline, size: 12, color: GroupMemberCardPalette.directorPaused),
               const SizedBox(width: 6),
-              Text(
-                'Feelings toward you held',
-                style: TextStyle(fontSize: 11, color: GroupMemberCardPalette.directorPaused),
-              ),
+              Text('Feelings toward you held', style: TextStyle(fontSize: 11, color: GroupMemberCardPalette.directorPaused)),
             ],
           ),
         ),
@@ -169,19 +166,12 @@ class GroupMemberCardLook {
               : Icons.favorite_border,
           maxValue: 100,
         ),
-        if (chat.nsfwService.heatOn) ...[
-          const SizedBox(height: 8),
-          HeatRow(heat: chat.entryDoor.reads.getHeatForGroupCharacter(character)),
-        ],
-        if (refractory case final r? when r.chip.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          RefractoryLine(chip: r.chip, soft: r.soft),
-        ],
+        if (chat.nsfwService.heatOn) ...[const SizedBox(height: 8), HeatRow(heat: chat.entryDoor.reads.getHeatForGroupCharacter(character))],
+        if (refractory case final r? when r.chip.isNotEmpty) ...[const SizedBox(height: 4), RefractoryLine(chip: r.chip, soft: r.soft)],
         const SizedBox(height: 8),
       ],
 
-      if (fixation != null && fixation.isNotEmpty)
-        FixationChip(topic: fixation, lifespan: fixationLife, compact: false),
+      if (fixation != null && fixation.isNotEmpty) FixationChip(topic: fixation, lifespan: fixationLife, compact: false),
 
       if (needs.isNotEmpty) ...[
         const SizedBox(height: 6),
@@ -219,22 +209,11 @@ class GroupMemberCardLook {
                   PocketsRow(
                     pockets: chat.pocketsFor(id) ?? Pockets(),
                     day: chat.storyDayCount,
-                    onRemove: ({required section, required index}) =>
-                        chat.removePocketItem(id, section: section, index: index),
+                    onRemove: ({required section, required index}) => chat.removePocketItem(id, section: section, index: index),
                     onAdd: ({section}) async {
-                      final add = await showPocketItemDialog(
-                        context,
-                        characterName: character.name,
-                        initialSection: section ?? PocketSection.carrying,
-                      );
+                      final add = await showPocketItemDialog(context, characterName: character.name, initialSection: section ?? PocketSection.carrying);
                       if (add == null) return;
-                      await chat.addPocketItem(
-                        id,
-                        section: add.section,
-                        name: add.name,
-                        gift: add.gift,
-                        correction: add.correction,
-                      );
+                      await chat.addPocketItem(id, section: add.section, name: add.name, gift: add.gift, correction: add.correction);
                     },
                   ),
                 ],
@@ -254,10 +233,7 @@ class GroupMemberCardLook {
           children: [
             const Icon(Icons.flag, size: 13, color: AppColors.taskAccent),
             const SizedBox(width: 4),
-            Text(
-              '${memberObjectives.where((o) => o.active).length} active objectives',
-              style: const TextStyle(fontSize: 11, color: AppColors.taskAccent),
-            ),
+            Text('${memberObjectives.where((o) => o.active).length} active objectives', style: const TextStyle(fontSize: 11, color: AppColors.taskAccent)),
             const Spacer(),
             TextButton(
               onPressed: onOpenObjectives,

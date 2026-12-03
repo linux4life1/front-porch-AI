@@ -33,12 +33,7 @@ class RealismPromptBuilder {
   static const int _personalityCap = 900;
   static const int _growthCap = 400;
 
-  static String characterDossier({
-    required String name,
-    required String personality,
-    required String description,
-    String growth = '',
-  }) {
+  static String characterDossier({required String name, required String personality, required String description, String growth = ''}) {
     final p = personality.trim();
     final d = description.trim();
     final g = growth.trim();
@@ -64,9 +59,7 @@ class RealismPromptBuilder {
     }
 
     if (growthPart.isNotEmpty) {
-      parts.add(
-        'How $name has genuinely changed through recent interactions (this builds on, not replaces, who they are):\n$growthPart',
-      );
+      parts.add('How $name has genuinely changed through recent interactions (this builds on, not replaces, who they are):\n$growthPart');
     }
 
     return 'Who $name is — judge every reaction through this; it outranks any generic norm:\n'
@@ -104,9 +97,8 @@ class RealismPromptBuilder {
         'from a near-stranger, and a guarded character thaws in inches, not leaps.\n\n';
   }
 
-  static String emotionLabelConstraint(List<String> labels) => labels.isEmpty
-      ? ''
-      : 'You MUST choose EXACTLY ONE of these labels: ${labels.join(", ")}. No other words allowed.';
+  static String emotionLabelConstraint(List<String> labels) =>
+      labels.isEmpty ? '' : 'You MUST choose EXACTLY ONE of these labels: ${labels.join(", ")}. No other words allowed.';
 
   static String preferencesBlock({
     required String charName,

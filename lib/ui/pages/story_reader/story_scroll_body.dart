@@ -114,26 +114,15 @@ class StoryScrollBody extends StatelessWidget {
                           Text(
                             'CHAPTER ${_chapterWord(i + 1)}',
                             textAlign: TextAlign.center,
-                            style: StudioType.prose(
-                              context,
-                              size: 12,
-                              color: StudioColors.honeyOf(context),
-                            ).copyWith(letterSpacing: 2.5),
+                            style: StudioType.prose(context, size: 12, color: StudioColors.honeyOf(context)).copyWith(letterSpacing: 2.5),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            ref.scene.title,
-                            textAlign: TextAlign.center,
-                            style: StudioType.prose(context, size: 22),
-                          ),
+                          Text(ref.scene.title, textAlign: TextAlign.center, style: StudioType.prose(context, size: 22)),
                           const SizedBox(height: 18),
                           for (final para in text.split(RegExp(r'\n\s*\n')))
                             Padding(
                               padding: const EdgeInsets.only(bottom: 14),
-                              child: SelectableText(
-                                para.trim(),
-                                style: StudioType.prose(context, size: 17, height: 1.75),
-                              ),
+                              child: SelectableText(para.trim(), style: StudioType.prose(context, size: 17, height: 1.75)),
                             ),
                         ],
                       );

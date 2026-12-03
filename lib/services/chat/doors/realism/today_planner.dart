@@ -61,9 +61,7 @@ class TodayPlanner {
     final listed = _objectives.activeObjectives.where((o) => o.id == id).firstOrNull;
     if (listed != null || sid == null) return listed;
     try {
-      return await (_db.select(
-        _db.objectives,
-      )..where((o) => o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true))).getSingleOrNull();
+      return await (_db.select(_db.objectives)..where((o) => o.id.equals(id) & o.chatId.equals(sid) & o.active.equals(true))).getSingleOrNull();
     } catch (e) {
       debugPrint('[Planner] Could not read the held today row: $e');
       return null;
@@ -81,12 +79,7 @@ class TodayPlanner {
 
   void recordTodayPointerOp() {
     if (!_objectives.inObjectiveTurn) return;
-    _objectives.turnOps.record({
-      'op': 'today',
-      'id': _today.todayObjectiveId,
-      'text': _today.todayObjectiveText,
-      'sentence': _today.todaySentence,
-    });
+    _objectives.turnOps.record({'op': 'today', 'id': _today.todayObjectiveId, 'text': _today.todayObjectiveText, 'sentence': _today.todaySentence});
   }
 
   Future<void> revertTodayPointer(Map entry) async {
@@ -175,8 +168,7 @@ class TodayPlanner {
     final sessionId = _g.session.currentSessionId;
     final card = _g.session.activeCharacter;
     final mood = _g.registers.emotion;
-    final owner =
-        ownerId ?? (await _heldTodayRow())?.characterId ?? (card == null ? null : _g.session.characterIdFor(card));
+    final owner = ownerId ?? (await _heldTodayRow())?.characterId ?? (card == null ? null : _g.session.characterIdFor(card));
     if (sessionId == null || owner == null) return;
     await _g.journalStore.addCard(
       sessionId: sessionId,

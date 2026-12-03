@@ -4,21 +4,14 @@
 import 'package:flutter/material.dart';
 
 class ComposerDraftScope extends InheritedWidget {
-  const ComposerDraftScope({
-    super.key,
-    required this.controller,
-    required this.focusNode,
-    required this.onSend,
-    required super.child,
-  });
+  const ComposerDraftScope({super.key, required this.controller, required this.focusNode, required this.onSend, required super.child});
 
   final TextEditingController controller;
   final FocusNode focusNode;
 
   final void Function(String text) onSend;
 
-  static ComposerDraftScope? maybeOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<ComposerDraftScope>();
+  static ComposerDraftScope? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<ComposerDraftScope>();
 
   void put(String text) {
     final draft = controller.text.trimRight();
@@ -48,6 +41,5 @@ class ComposerDraftScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(ComposerDraftScope oldWidget) =>
-      controller != oldWidget.controller || focusNode != oldWidget.focusNode || onSend != oldWidget.onSend;
+  bool updateShouldNotify(ComposerDraftScope oldWidget) => controller != oldWidget.controller || focusNode != oldWidget.focusNode || onSend != oldWidget.onSend;
 }

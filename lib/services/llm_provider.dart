@@ -36,16 +36,7 @@ import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 import 'package:front_porch_ai/services/xai/xai.dart';
 
 export 'package:front_porch_ai/services/llm_provider/llm_provider.dart'
-    show
-        BackendType,
-        LLMProviderLaneApi,
-        LaneHost,
-        SamplerKnob,
-        kKoboldChatRole,
-        kKoboldTrialRole,
-        kKoboldWorkerRole,
-        remoteProviderLabel,
-        samplerKnobsFor;
+    show BackendType, LLMProviderLaneApi, LaneHost, SamplerKnob, kKoboldChatRole, kKoboldTrialRole, kKoboldWorkerRole, remoteProviderLabel, samplerKnobsFor;
 
 class LLMProvider extends ChangeNotifier {
   final KoboldService _koboldService;
@@ -85,12 +76,7 @@ class LLMProvider extends ChangeNotifier {
     build: _hosts.workerOccupancy,
   );
 
-  late final KoboldChatReload _reload = KoboldChatReload(
-    kobold: _koboldService,
-    storage: _storageService,
-    hosts: _hosts,
-    ensureKobold: _launcher.ensure,
-  );
+  late final KoboldChatReload _reload = KoboldChatReload(kobold: _koboldService, storage: _storageService, hosts: _hosts, ensureKobold: _launcher.ensure);
 
   late final StoryLaneHosts _storyLanes = StoryLaneHosts(
     kobold: _koboldService,
@@ -168,8 +154,7 @@ class LLMProvider extends ChangeNotifier {
 
   String get workerEvalIdentity => workerEvalIdentityNamed();
 
-  String workerEvalIdentityNamed({String? modelKey}) =>
-      _worker.evalIdentity(service: workerService ?? _worker.remote, modelKey: modelKey);
+  String workerEvalIdentityNamed({String? modelKey}) => _worker.evalIdentity(service: workerService ?? _worker.remote, modelKey: modelKey);
 
   @visibleForTesting
   bool get debugOmlxPollerStarted => _live.omlxStarted;
@@ -223,11 +208,8 @@ class LLMProvider extends ChangeNotifier {
 
   bool get hasAnyManagedProcessRunning => _koboldService.isRunning;
 
-  Future<KoboldLaunchResult?> ensureManagedBackendIsRunning({
-    bool forGpuSwap = false,
-    String? modelPath,
-    String? kcppsPath,
-  }) => _launcher.ensure(forGpuSwap: forGpuSwap, modelPath: modelPath, kcppsPath: kcppsPath);
+  Future<KoboldLaunchResult?> ensureManagedBackendIsRunning({bool forGpuSwap = false, String? modelPath, String? kcppsPath}) =>
+      _launcher.ensure(forGpuSwap: forGpuSwap, modelPath: modelPath, kcppsPath: kcppsPath);
 
   Future<KoboldLaunchResult?> reloadChatKobold() => _reload.reloadChat();
 
@@ -282,9 +264,7 @@ class LLMProvider extends ChangeNotifier {
     final newType = backendTypeFromStored(typeStr);
     final cfgChanged = _configureMouth(newType);
     _maybePingRemote(newType, configChanged: cfgChanged);
-    debugPrint(
-      '[LLMProvider] Synced from storage: backend=$typeStr, URL=${_storageService.backendSettings.remoteApiUrl}',
-    );
+    debugPrint('[LLMProvider] Synced from storage: backend=$typeStr, URL=${_storageService.backendSettings.remoteApiUrl}');
 
     final identity =
         '$typeStr|${_storageService.backendSettings.remoteApiUrl}|'
@@ -311,11 +291,7 @@ class LLMProvider extends ChangeNotifier {
 
   bool _configureMouth(BackendType type) {
     final b = _storageService.backendSettings;
-    return _openRouterService.configure(
-      apiUrl: type == BackendType.omlx ? kOmlxApiUrl : b.remoteApiUrl,
-      apiKey: b.remoteApiKey,
-      modelName: b.remoteModelName,
-    );
+    return _openRouterService.configure(apiUrl: type == BackendType.omlx ? kOmlxApiUrl : b.remoteApiUrl, apiKey: b.remoteApiKey, modelName: b.remoteModelName);
   }
 
   bool _syncWorkerFromStorage() {

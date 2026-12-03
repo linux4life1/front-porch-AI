@@ -18,12 +18,7 @@ class StoopDetailFirstMessage extends StatelessWidget {
   final int index;
   final ValueChanged<int> onIndexChanged;
 
-  const StoopDetailFirstMessage({
-    super.key,
-    required this.greetings,
-    required this.index,
-    required this.onIndexChanged,
-  });
+  const StoopDetailFirstMessage({super.key, required this.greetings, required this.index, required this.onIndexChanged});
 
   @override
   Widget build(BuildContext context) {

@@ -15,15 +15,12 @@ extension ChatServiceImages on ChatService {
   String? get pendingImagePromptReview => mediaDoor.pendingImagePromptReview;
   bool get isGeneratingChatImage => mediaDoor.isGeneratingChatImage;
   void resolveImagePromptReview(String? prompt) => mediaDoor.resolveImagePromptReview(prompt);
-  Future<String?> craftStudioPrompt(String subject, String instruction) =>
-      mediaDoor.craftStudioPrompt(subject, instruction);
+  Future<String?> craftStudioPrompt(String subject, String instruction) => mediaDoor.craftStudioPrompt(subject, instruction);
 }
 
 extension ChatServicePhoto on ChatService {
-  Future<bool> runBlindPhotoCaption(ChatMessage userMsg, String imagePath, String? token) =>
-      mediaDoor.runBlindPhotoCaption(userMsg, imagePath, token);
-  Future<void> runVisionPhotoCaption(ChatMessage userMsg, String imagePath, String? token) =>
-      mediaDoor.runVisionPhotoCaption(userMsg, imagePath, token);
+  Future<bool> runBlindPhotoCaption(ChatMessage userMsg, String imagePath, String? token) => mediaDoor.runBlindPhotoCaption(userMsg, imagePath, token);
+  Future<void> runVisionPhotoCaption(ChatMessage userMsg, String imagePath, String? token) => mediaDoor.runVisionPhotoCaption(userMsg, imagePath, token);
   Future<List<String>?> buildTurnImages(GenerationMode mode) => mediaDoor.buildTurnImages(mode);
 
   bool get isPhotoTurnInFlight => mediaDoor.photoTurnInFlight;

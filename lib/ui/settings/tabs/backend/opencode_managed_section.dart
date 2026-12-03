@@ -60,16 +60,8 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
   Widget build(BuildContext context) {
     final mgr = context.watch<OpenCodeManager>();
     final amber = AppColors.porchAmberOf(context);
-    final honesty = openCodeUpgradeHonesty(
-      installed: mgr.installedVersion,
-      remote: mgr.remoteVersion,
-      megabytes: mgr.downloadMegabytes,
-    );
-    final label = openCodeUpgradeButtonLabel(
-      installed: mgr.installedVersion,
-      remote: mgr.remoteVersion,
-      versionError: mgr.versionError,
-    );
+    final honesty = openCodeUpgradeHonesty(installed: mgr.installedVersion, remote: mgr.remoteVersion, megabytes: mgr.downloadMegabytes);
+    final label = openCodeUpgradeButtonLabel(installed: mgr.installedVersion, remote: mgr.remoteVersion, versionError: mgr.versionError);
     return Column(
       key: const Key('opencode-managed-section'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,11 +83,7 @@ class _OpenCodeManagedSectionState extends State<OpenCodeManagedSection> {
         Row(
           children: [
             Expanded(
-              child: Text(
-                mgr.closet.binaryPath,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10),
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(mgr.closet.binaryPath, style: Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 10), overflow: TextOverflow.ellipsis),
             ),
             if (mgr.isDownloading || mgr.isCheckingVersion)
               const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

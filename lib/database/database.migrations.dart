@@ -28,18 +28,24 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
     if (from < 69) {
       try {
         await customStatement('ALTER TABLE growth_state ADD COLUMN kit_seed_state INTEGER NOT NULL DEFAULT 0');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 70) {
       try {
         await customStatement('ALTER TABLE sessions ADD COLUMN bb_enabled INTEGER NOT NULL DEFAULT 1');
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     if (from < 68) {
       for (final c in kGrowthBogeyColumnsV68) {
         try {
           await customStatement('ALTER TABLE growth_rings ADD COLUMN $c');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       try {
         await customStatement(
@@ -63,7 +69,9 @@ extension _AppDatabaseMigrationLadder on AppDatabase {
       for (final c in kGrowthMomentColumnsV71) {
         try {
           await customStatement('ALTER TABLE growth_moments ADD COLUMN $c');
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     if (from < 72) {

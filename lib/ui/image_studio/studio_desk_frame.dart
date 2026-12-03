@@ -105,10 +105,7 @@ class StudioDeskFrame extends StatelessWidget {
                 children: [rail, const SizedBox(height: 16), stove, ...narrowOutput],
               );
         if (below == null) return body;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [body, const SizedBox(height: 16), below!],
-        );
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [body, const SizedBox(height: 16), below!]);
       },
     );
   }
@@ -160,8 +157,7 @@ class _StudioRail extends StatelessWidget {
               style: TextStyle(color: secondary, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const Spacer(),
-            if (onCraft != null)
-              TextButton(onPressed: crafting ? null : onCraft, child: Text(crafting ? 'Writing…' : 'Write it for me')),
+            if (onCraft != null) TextButton(onPressed: crafting ? null : onCraft, child: Text(crafting ? 'Writing…' : 'Write it for me')),
           ],
         ),
         _PromptBox(prompt: prompt, controller: promptController, onChanged: onPromptChanged, hint: promptHint),
@@ -179,10 +175,7 @@ class _StudioRail extends StatelessWidget {
             ],
           ),
         ],
-        if (output != null) ...[
-          const SizedBox(height: 12),
-          KeyedSubtree(key: const Key('studio-desk-output'), child: output!),
-        ],
+        if (output != null) ...[const SizedBox(height: 12), KeyedSubtree(key: const Key('studio-desk-output'), child: output!)],
       ],
     );
   }

@@ -35,13 +35,7 @@ class StoryPacing {
   final int beatsMin;
   final int beatsMax;
 
-  const StoryPacing._({
-    required this.targetWords,
-    required this.scenesMin,
-    required this.scenesMax,
-    required this.beatsMin,
-    required this.beatsMax,
-  });
+  const StoryPacing._({required this.targetWords, required this.scenesMin, required this.scenesMax, required this.beatsMin, required this.beatsMax});
 
   static const wordsPerBeat = 400;
 
@@ -75,26 +69,9 @@ class StoryPacing {
           'changes the game.',
       tentpole: true,
     ),
-    SequenceSlot(
-      5,
-      2,
-      'Midpoint Fallout & Counter-Moves',
-      'Everyone reacts to the midpoint: a pivot, a counter-move, new friction.',
-    ),
-    SequenceSlot(
-      6,
-      2,
-      'Tightening Net & Dark Night',
-      'The approach collapses under pressure and ends at the lowest point.',
-      tentpole: true,
-    ),
-    SequenceSlot(
-      7,
-      3,
-      'Climax & Decisive Confrontation',
-      'What the protagonist has learned meets the central conflict head on.',
-      tentpole: true,
-    ),
+    SequenceSlot(5, 2, 'Midpoint Fallout & Counter-Moves', 'Everyone reacts to the midpoint: a pivot, a counter-move, new friction.'),
+    SequenceSlot(6, 2, 'Tightening Net & Dark Night', 'The approach collapses under pressure and ends at the lowest point.', tentpole: true),
+    SequenceSlot(7, 3, 'Climax & Decisive Confrontation', 'What the protagonist has learned meets the central conflict head on.', tentpole: true),
     SequenceSlot(8, 3, 'Resolution & New Equilibrium', 'Aftermath, the theme made plain, and the new normal.'),
   ];
 
@@ -109,13 +86,7 @@ class StoryPacing {
     final perSequence = words / (wordsPerBeat * beatAvg) / sequenceSlots.length;
     final scenesMin = max(2, perSequence.floor());
     final scenesMax = max(scenesMin + 1, perSequence.ceil());
-    return StoryPacing._(
-      targetWords: words,
-      scenesMin: scenesMin,
-      scenesMax: scenesMax,
-      beatsMin: beatsMin,
-      beatsMax: beatsMax,
-    );
+    return StoryPacing._(targetWords: words, scenesMin: scenesMin, scenesMax: scenesMax, beatsMin: beatsMin, beatsMax: beatsMax);
   }
 
   ({int min, int max}) scenesFor(int sequenceNumber) {

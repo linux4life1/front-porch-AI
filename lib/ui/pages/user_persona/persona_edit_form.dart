@@ -81,20 +81,9 @@ class PersonaEditForm extends StatelessWidget {
                           decoration: BoxDecoration(
                             color: InkColors.washOf(context, 0.04, 0.03),
                             shape: BoxShape.circle,
-                            image: avatarPath != null
-                                ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover)
-                                : null,
-                            border: Border.all(
-                              color: AppColors.porchAmberOf(context).withValues(alpha: 0.25),
-                              width: 2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.porchAmberOf(context).withValues(alpha: 0.08),
-                                blurRadius: 16,
-                                spreadRadius: -2,
-                              ),
-                            ],
+                            image: avatarPath != null ? DecorationImage(image: FileImage(File(avatarPath!)), fit: BoxFit.cover) : null,
+                            border: Border.all(color: AppColors.porchAmberOf(context).withValues(alpha: 0.25), width: 2),
+                            boxShadow: [BoxShadow(color: AppColors.porchAmberOf(context).withValues(alpha: 0.08), blurRadius: 16, spreadRadius: -2)],
                           ),
                           child: avatarPath == null
                               ? Column(
@@ -102,10 +91,7 @@ class PersonaEditForm extends StatelessWidget {
                                   children: [
                                     Icon(Icons.add_a_photo, size: 28, color: AppColors.textTertiary(context)),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      'Avatar',
-                                      style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
-                                    ),
+                                    Text('Avatar', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
                                   ],
                                 )
                               : null,
@@ -116,12 +102,7 @@ class PersonaEditForm extends StatelessWidget {
                     Expanded(
                       child: Column(
                         children: [
-                          _buildFormField(
-                            context: context,
-                            controller: titleController,
-                            label: 'Title',
-                            hint: 'Label to distinguish this persona (optional)',
-                          ),
+                          _buildFormField(context: context, controller: titleController, label: 'Title', hint: 'Label to distinguish this persona (optional)'),
                           const SizedBox(height: 14),
                           _buildFormField(
                             context: context,
@@ -237,14 +218,7 @@ class PersonaEditForm extends StatelessWidget {
   }) {
     return Stack(
       children: [
-        _buildFormField(
-          context: context,
-          controller: controller,
-          label: label,
-          hint: hint,
-          maxLines: 5,
-          helperText: helperText,
-        ),
+        _buildFormField(context: context, controller: controller, label: label, hint: hint, maxLines: 5, helperText: helperText),
         Positioned(
           top: 4,
           right: 4,
@@ -255,10 +229,7 @@ class PersonaEditForm extends StatelessWidget {
               borderRadius: BorderRadius.circular(6),
               child: Container(
                 padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+                decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
                 child: Icon(Icons.open_in_full, size: 16, color: AppColors.porchAmberOf(context)),
               ),
             ),

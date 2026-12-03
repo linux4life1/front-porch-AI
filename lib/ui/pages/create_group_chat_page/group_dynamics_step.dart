@@ -123,10 +123,7 @@ class GroupDynamicsStep extends StatelessWidget {
               children: [
                 groupMemberAvatar(context, source, radius: 20),
                 const SizedBox(width: 12),
-                Text(
-                  'How ${source.name} feels about others',
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                ),
+                Text('How ${source.name} feels about others', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
               ],
             ),
             const SizedBox(height: 16),
@@ -188,11 +185,7 @@ class GroupDynamicsStep extends StatelessWidget {
                 'Starting hidden feeling of ${source.name} toward ${target.name}. Matches the Long-Term Bond tier system used in the 1:1 Realism creator and runtime evaluations. These scores only affect groups of 4 or fewer and drive realistic intra-group behavior when Realism is enabled.',
             child: Text(
               relationshipTierName(currentValue),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: relationshipScaleColor(context, currentValue),
-              ),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: relationshipScaleColor(context, currentValue)),
             ),
           ),
         ],

@@ -37,11 +37,7 @@ const List<TemplateField> kTemplateFields = [
   TemplateField('nsfw', false),
   TemplateField('age', ''),
   TemplateField('sex', ''),
-  TemplateField(
-    'greetingLength',
-    'Medium (2-4 paragraphs)',
-    options: ['Short (1-2 paragraphs)', 'Medium (2-4 paragraphs)', 'Long (4-6 paragraphs)'],
-  ),
+  TemplateField('greetingLength', 'Medium (2-4 paragraphs)', options: ['Short (1-2 paragraphs)', 'Medium (2-4 paragraphs)', 'Long (4-6 paragraphs)']),
   TemplateField('altGreetingCount', 2),
   TemplateField('greetingTones', <String>['Neutral']),
   TemplateField('generationDetail', 'Standard', options: ['Brief', 'Standard', 'Detailed', 'Comprehensive']),

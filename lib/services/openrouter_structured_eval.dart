@@ -26,11 +26,7 @@ bool isOpenRouterApiUrl(String apiUrl) {
 
 const int kOpenRouterStructuredEvalMinTokens = 4000;
 
-bool shouldApplyOpenRouterEvalToolRouting({
-  required bool reasoningEnabled,
-  int? reasoningMaxTokens,
-  String? toolChoice,
-}) {
+bool shouldApplyOpenRouterEvalToolRouting({required bool reasoningEnabled, int? reasoningMaxTokens, String? toolChoice}) {
   if (askedToDisableThinking(reasoningEnabled: reasoningEnabled, reasoningMaxTokens: reasoningMaxTokens)) {
     return true;
   }

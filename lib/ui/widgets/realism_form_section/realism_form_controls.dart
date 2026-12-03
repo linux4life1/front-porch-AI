@@ -47,20 +47,11 @@ Widget buildRealismToggleRow({
                 fontWeight: FontWeight.w500,
               ),
             ),
-            if (subtitle.isNotEmpty)
-              Text(
-                subtitle,
-                style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11),
-              ),
+            if (subtitle.isNotEmpty) Text(subtitle, style: TextStyle(color: context.creatorPalette?.muted ?? AppColors.textTertiary(context), fontSize: 11)),
           ],
         ),
       ),
-      Switch(
-        value: value,
-        onChanged: onChanged,
-        activeTrackColor: onColor.withValues(alpha: 0.5),
-        activeThumbColor: onColor,
-      ),
+      Switch(value: value, onChanged: onChanged, activeTrackColor: onColor.withValues(alpha: 0.5), activeThumbColor: onColor),
     ],
   );
 }

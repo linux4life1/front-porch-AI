@@ -92,7 +92,9 @@ class _SceneSoundHostState extends State<SceneSoundHost> with WidgetsBindingObse
     TtsService? tts;
     try {
       tts = Provider.of<TtsService>(context, listen: false);
-    } on ProviderNotFoundException { /* no-op */ }
+    } on ProviderNotFoundException {
+      /* no-op */
+    }
     if (identical(tts, _tts)) return;
     _tts?.removeListener(_onVoice);
     _tts = tts?..addListener(_onVoice);
@@ -127,7 +129,9 @@ class _SceneSoundHostState extends State<SceneSoundHost> with WidgetsBindingObse
       if (!mounted || focused == _focused) return;
       _focused = focused;
       _onVisibility();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   Future<void> _checkFrame() async {

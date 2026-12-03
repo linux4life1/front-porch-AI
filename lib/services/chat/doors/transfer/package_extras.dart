@@ -54,7 +54,9 @@ class PackageExtras {
             if (decoded is List) {
               sources = decoded.map((e) => (e as num).toInt()).toList();
             }
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
         Map<String, dynamic>? metaMap;
         final rawMeta = c.metadata;
@@ -64,7 +66,9 @@ class PackageExtras {
             if (decoded is Map) {
               metaMap = Map<String, dynamic>.from(decoded);
             }
-          } catch (_) { /* no-op */ }
+          } catch (_) {
+            /* no-op */
+          }
         }
         out.add({
           'character_id': c.characterId,
@@ -157,9 +161,7 @@ class PackageExtras {
         heat: heat,
         pinned: pinned,
         maxCards: maxCards,
-        extraMetadata: m['metadata'] is String
-            ? null
-            : (m['metadata'] is Map ? Map<String, dynamic>.from(m['metadata'] as Map) : null),
+        extraMetadata: m['metadata'] is String ? null : (m['metadata'] is Map ? Map<String, dynamic>.from(m['metadata'] as Map) : null),
       );
     }
   }
@@ -186,11 +188,7 @@ class PackageExtras {
           pinned: drift.Value(m['pinned'] == true),
           retired: drift.Value(m['retired'] == true),
           sourceMessageIds: drift.Value(sources.isEmpty ? null : jsonEncode(sources)),
-          metadata: drift.Value(
-            m['metadata'] is String
-                ? m['metadata'] as String
-                : (m['metadata'] is Map ? jsonEncode(m['metadata']) : null),
-          ),
+          metadata: drift.Value(m['metadata'] is String ? m['metadata'] as String : (m['metadata'] is Map ? jsonEncode(m['metadata']) : null)),
         ),
       );
     }
@@ -237,7 +235,9 @@ class PackageExtras {
     try {
       final d = jsonDecode(raw);
       if (d is List) return d.map((e) => (e as num).toInt()).toList();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return const [];
   }
 }

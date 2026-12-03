@@ -81,11 +81,7 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Icon(
-                  _expanded ? Icons.expand_less : Icons.expand_more,
-                  color: AppColors.iconSecondary(context),
-                  size: 18,
-                ),
+                Icon(_expanded ? Icons.expand_less : Icons.expand_more, color: AppColors.iconSecondary(context), size: 18),
               ],
             ),
           ),
@@ -113,9 +109,7 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
                       ? null
                       : () {
                           Clipboard.setData(ClipboardData(text: widget.rawText));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Section text copied.'), duration: Duration(seconds: 2)),
-                          );
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Section text copied.'), duration: Duration(seconds: 2)));
                         },
                 ),
                 Flexible(
@@ -125,11 +119,7 @@ class _ContextSectionRowState extends State<ContextSectionRow> {
                       width: double.infinity,
                       child: SelectableText(
                         widget.rawText.isEmpty ? widget.emptyText : widget.rawText,
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 11,
-                          fontFamily: 'monospace',
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontFamily: 'monospace'),
                       ),
                     ),
                   ),

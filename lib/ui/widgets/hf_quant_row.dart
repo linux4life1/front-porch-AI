@@ -60,9 +60,7 @@ class HFQuantRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vramNeeded = VramEstimator.estimateForHfFile(file: file, contextSize: contextSize);
-    final VramFitStatus? fitStatus = availableVramMb > 0
-        ? VramEstimator.getFitStatus(neededMb: vramNeeded, availableMb: availableVramMb)
-        : null;
+    final VramFitStatus? fitStatus = availableVramMb > 0 ? VramEstimator.getFitStatus(neededMb: vramNeeded, availableMb: availableVramMb) : null;
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -79,17 +77,11 @@ class HFQuantRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: ModelColors.quantOf(context, file.quantType.colorCategory).withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                color: ModelColors.quantOf(context, file.quantType.colorCategory).withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: ModelColors.quantOf(context, file.quantType.colorCategory).withValues(alpha: 0.3)),
             ),
             child: Text(
               file.quantType.label,
-              style: TextStyle(
-                color: ModelColors.quantOf(context, file.quantType.colorCategory),
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(color: ModelColors.quantOf(context, file.quantType.colorCategory), fontSize: 11, fontWeight: FontWeight.w600),
             ),
           ),
           const SizedBox(width: 12),
@@ -103,11 +95,7 @@ class HFQuantRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         title ?? file.filename,
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w500),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -126,12 +114,7 @@ class HFQuantRow extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: _getFitStatusColor(context, fitStatus),
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: _getFitStatusColor(context, fitStatus).withValues(alpha: 0.4),
-                            blurRadius: 4,
-                          ),
-                        ],
+                        boxShadow: [BoxShadow(color: _getFitStatusColor(context, fitStatus).withValues(alpha: 0.4), blurRadius: 4)],
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -139,10 +122,7 @@ class HFQuantRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         '${file.sizeDisplay} | VRAM: ${VramEstimator.formatVramEstimate(vramNeeded)} | ${fitStatus?.description(vramNeeded, availableVramMb) ?? 'VRAM not detected — fit unknown'}',
-                        style: TextStyle(
-                          color: _getFitStatusColor(context, fitStatus).withValues(alpha: 0.8),
-                          fontSize: 11,
-                        ),
+                        style: TextStyle(color: _getFitStatusColor(context, fitStatus).withValues(alpha: 0.8), fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -153,10 +133,7 @@ class HFQuantRow extends StatelessWidget {
                 if (downloadTask != null)
                   progressTicks == null
                       ? _buildProgress(context, fitStatus)
-                      : ListenableBuilder(
-                          listenable: progressTicks!,
-                          builder: (context, _) => _buildProgress(context, fitStatus),
-                        ),
+                      : ListenableBuilder(listenable: progressTicks!, builder: (context, _) => _buildProgress(context, fitStatus)),
               ],
             ),
           ),
@@ -205,12 +182,7 @@ class HFQuantRow extends StatelessWidget {
     if (unavailableReason != null && !isDownloaded && downloadTask == null) {
       return Tooltip(
         message: unavailableReason!,
-        child: Icon(
-          Icons.block_rounded,
-          color: AppColors.iconSecondary(context),
-          size: 20,
-          semanticLabel: unavailableReason,
-        ),
+        child: Icon(Icons.block_rounded, color: AppColors.iconSecondary(context), size: 20, semanticLabel: unavailableReason),
       );
     }
     if (isDownloaded) {
@@ -247,9 +219,7 @@ class HFQuantRow extends StatelessWidget {
   }
 
   Future<void> _confirmOversizeDownload(BuildContext context) async {
-    final needed = VramEstimator.formatVramEstimate(
-      VramEstimator.estimateForHfFile(file: file, contextSize: contextSize),
-    );
+    final needed = VramEstimator.formatVramEstimate(VramEstimator.estimateForHfFile(file: file, contextSize: contextSize));
     final available = VramEstimator.formatVramEstimate(availableVramMb);
     final proceed = await showWarmDialog<bool>(
       context,

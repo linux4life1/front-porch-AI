@@ -25,9 +25,7 @@ import 'package:front_porch_ai/services/worker_backend.dart';
 import 'package:front_porch_ai/utils/utils.dart' show LocalModelKeys;
 
 class WorkerLaneConfig {
-  WorkerLaneConfig({required StorageService storage, required KoboldService kobold})
-    : _storage = storage,
-      _kobold = kobold;
+  WorkerLaneConfig({required StorageService storage, required KoboldService kobold}) : _storage = storage, _kobold = kobold;
 
   final StorageService _storage;
   final KoboldService _kobold;
@@ -64,13 +62,7 @@ class WorkerLaneConfig {
       backendName: service.backendName,
       remoteApiUrl: url,
       remoteModelName: local ? '' : _storage.workerRemoteModelName,
-      modelPath: local
-          ? modelKey ??
-                (_modelKeys ??= LocalModelKeys()).of(
-                  _storage.resolvedWorkerKoboldModelPath(),
-                  stamp: _kobold.residentGeneration,
-                )
-          : null,
+      modelPath: local ? modelKey ?? (_modelKeys ??= LocalModelKeys()).of(_storage.resolvedWorkerKoboldModelPath(), stamp: _kobold.residentGeneration) : null,
     );
   }
 }

@@ -31,21 +31,14 @@ class StoryLaneChoice {
   String model;
   String kcpps;
 
-  StoryLaneChoice({
-    this.lane = StoryModelLane.main,
-    this.backendType = '',
-    this.apiUrl = '',
-    this.model = '',
-    this.kcpps = '',
-  });
+  StoryLaneChoice({this.lane = StoryModelLane.main, this.backendType = '', this.apiUrl = '', this.model = '', this.kcpps = ''});
 
   static StoryLaneChoice chat() => StoryLaneChoice();
   static StoryLaneChoice worker() => StoryLaneChoice(lane: StoryModelLane.worker);
 
   bool get isHost => lane == StoryModelLane.host && model.trim().isNotEmpty;
 
-  StoryLaneChoice copy() =>
-      StoryLaneChoice(lane: lane, backendType: backendType, apiUrl: apiUrl, model: model, kcpps: kcpps);
+  StoryLaneChoice copy() => StoryLaneChoice(lane: lane, backendType: backendType, apiUrl: apiUrl, model: model, kcpps: kcpps);
 
   Map<String, dynamic> toJson() => {
     'lane': lane.name,
@@ -132,12 +125,8 @@ class RelationshipShift {
 
   Map<String, dynamic> toJson() => {'scene_id': sceneId, 'from': from, 'to': to, 'reason': reason};
 
-  factory RelationshipShift.fromJson(Map<String, dynamic> json) => RelationshipShift(
-    sceneId: storyStr(json['scene_id']),
-    from: storyStr(json['from']),
-    to: storyStr(json['to']),
-    reason: storyStr(json['reason']),
-  );
+  factory RelationshipShift.fromJson(Map<String, dynamic> json) =>
+      RelationshipShift(sceneId: storyStr(json['scene_id']), from: storyStr(json['from']), to: storyStr(json['to']), reason: storyStr(json['reason']));
 }
 
 class StoryRelationship {
@@ -192,14 +181,7 @@ class ContinuityFact {
   String sceneId;
   String retiredSceneId;
 
-  ContinuityFact({
-    this.category = 'Fact',
-    required this.key,
-    this.value = '',
-    this.entity = '',
-    this.sceneId = '',
-    this.retiredSceneId = '',
-  });
+  ContinuityFact({this.category = 'Fact', required this.key, this.value = '', this.entity = '', this.sceneId = '', this.retiredSceneId = ''});
 
   bool get isRetired => retiredSceneId.isNotEmpty;
 
@@ -232,12 +214,8 @@ class StoryLens {
 
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'context': context, 'prompt': prompt};
 
-  factory StoryLens.fromJson(Map<String, dynamic> json) => StoryLens(
-    id: storyStr(json['id']),
-    name: storyStr(json['name']),
-    context: storyStr(json['context']),
-    prompt: storyStr(json['prompt']),
-  );
+  factory StoryLens.fromJson(Map<String, dynamic> json) =>
+      StoryLens(id: storyStr(json['id']), name: storyStr(json['name']), context: storyStr(json['context']), prompt: storyStr(json['prompt']));
 }
 
 class ProseEdit {
@@ -248,8 +226,7 @@ class ProseEdit {
 
   Map<String, dynamic> toJson() => {'find': find, 'replace': replace};
 
-  factory ProseEdit.fromJson(Map<String, dynamic> json) =>
-      ProseEdit(find: storyStr(json['find']), replace: storyStr(json['replace']));
+  factory ProseEdit.fromJson(Map<String, dynamic> json) => ProseEdit(find: storyStr(json['find']), replace: storyStr(json['replace']));
 }
 
 class ContinuityFix {

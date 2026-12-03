@@ -47,11 +47,7 @@ class ImageGenSettingsDialog extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Image Generation Settings',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                     ),
                   ),
                   IconButton(
@@ -62,10 +58,7 @@ class ImageGenSettingsDialog extends StatelessWidget {
               ),
             ),
             Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: const StudioDesk(showGenerate: false),
-              ),
+              child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: const StudioDesk(showGenerate: false)),
             ),
           ],
         ),

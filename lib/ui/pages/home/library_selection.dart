@@ -159,12 +159,7 @@ class LibrarySelection extends ChangeNotifier {
     return moved;
   }
 
-  Future<int?> drop(
-    Object item,
-    String? folderId, {
-    required FolderService folders,
-    required List<CharacterCard> library,
-  }) async {
+  Future<int?> drop(Object item, String? folderId, {required FolderService folders, required List<CharacterCard> library}) async {
     final calledOff = _dragCalledOff;
     endDrag();
     if (calledOff) return null;
@@ -182,21 +177,11 @@ class LibrarySelection extends ChangeNotifier {
     }
   }
 
-  Future<int> _move(
-    Set<String> characters,
-    Set<String> groups,
-    String? folderId,
-    FolderService folders,
-    List<CharacterCard> library,
-  ) {
+  Future<int> _move(Set<String> characters, Set<String> groups, String? folderId, FolderService folders, List<CharacterCard> library) {
     final byKey = <String, CharacterCard>{};
     for (final c in library) {
       byKey.putIfAbsent(c.stableGroupId, () => c);
     }
-    return folders.moveMany(
-      folderId: folderId,
-      characterPaths: [for (final key in characters) ?byKey[key]?.imagePath],
-      groupIds: {...groups},
-    );
+    return folders.moveMany(folderId: folderId, characterPaths: [for (final key in characters) ?byKey[key]?.imagePath], groupIds: {...groups});
   }
 }

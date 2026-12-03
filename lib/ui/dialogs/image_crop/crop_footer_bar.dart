@@ -58,11 +58,7 @@ class CropFooterBar extends StatelessWidget {
           const SizedBox(width: 12),
           Text(
             sizeReadout,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.textTertiary(context),
-              fontFeatures: const [ui.FontFeature.tabularFigures()],
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context), fontFeatures: const [ui.FontFeature.tabularFigures()]),
           ),
           const Spacer(),
           TextButton(
@@ -73,11 +69,7 @@ class CropFooterBar extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: (isCropping || !ready) ? null : onCropAndSave,
             icon: isCropping
-                ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)),
-                  )
+                ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onAccentOf(context)))
                 : const Icon(Icons.crop_sharp, size: 18),
             label: Text(isCropping ? 'Cropping...' : 'Crop & Save'),
             style: ElevatedButton.styleFrom(

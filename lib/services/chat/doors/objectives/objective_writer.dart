@@ -36,8 +36,7 @@ class ObjectiveWriter {
 
   ChatSessionState get _session => _d.session;
 
-  bool _isGroupMember(CharacterCard? card) =>
-      card != null && _session.groupCharacters.any((c) => _d.characterIdFor(c) == _d.characterIdFor(card));
+  bool _isGroupMember(CharacterCard? card) => card != null && _session.groupCharacters.any((c) => _d.characterIdFor(c) == _d.characterIdFor(card));
 
   Future<void> setObjective(
     String goal, {
@@ -72,9 +71,7 @@ class ObjectiveWriter {
       final existing = await _d.db.getObjectivesForCharacter(charId, chatId: _session.currentSessionId);
       for (final obj in existing) {
         if (obj.active && obj.isPrimary) {
-          await _d.db.updateObjective(
-            ObjectivesCompanion(id: drift.Value(obj.id), isPrimary: const drift.Value(false)),
-          );
+          await _d.db.updateObjective(ObjectivesCompanion(id: drift.Value(obj.id), isPrimary: const drift.Value(false)));
           if (recordTurnOps) {
             ops.record({'op': 'demoted', 'id': obj.id, 'charId': charId});
           }
@@ -86,9 +83,7 @@ class ObjectiveWriter {
       if (currentSecondaries.length >= cap) {
         final drop = currentSecondaries.length - (cap - 1);
         for (var i = 0; i < drop; i++) {
-          await _d.db.updateObjective(
-            ObjectivesCompanion(id: drift.Value(currentSecondaries[i].id), active: const drift.Value(false)),
-          );
+          await _d.db.updateObjective(ObjectivesCompanion(id: drift.Value(currentSecondaries[i].id), active: const drift.Value(false)));
           if (recordTurnOps) {
             ops.record({'op': 'evicted', 'id': currentSecondaries[i].id});
           }
@@ -124,7 +119,9 @@ class ObjectiveWriter {
         if (addedObj != null) {
           unawaited(_door.tasks.generate(addedObj, taskCount: isPrimary ? 5 : 3, nsfw: false));
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -132,16 +129,11 @@ class ObjectiveWriter {
     if (goal.trim().isEmpty || _session.currentSessionId == null) return null;
     CharacterCard? target;
     if (_session.activeGroup != null) {
-      final replyId = _session.messages.reversed
-          .where((m) => !m.isUser && m.sender != 'System')
-          .firstOrNull
-          ?.characterId;
+      final replyId = _session.messages.reversed.where((m) => !m.isUser && m.sender != 'System').firstOrNull?.characterId;
       final groupCharacters = _session.groupCharacters;
       target =
           groupCharacters.where((c) => _d.characterIdFor(c) == replyId).firstOrNull ??
-          (_isGroupMember(_session.activeCharacter)
-              ? _session.activeCharacter
-              : (_d.hooks.nextSpeaker() ?? groupCharacters.firstOrNull));
+          (_isGroupMember(_session.activeCharacter) ? _session.activeCharacter : (_d.hooks.nextSpeaker() ?? groupCharacters.firstOrNull));
     } else {
       target = _session.activeCharacter;
     }

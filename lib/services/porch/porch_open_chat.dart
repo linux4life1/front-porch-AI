@@ -50,10 +50,7 @@ Future<T> _restoringOpenChat<T>(ChatService chat, Future<T> Function() body) asy
   } on ChatImportBusy {
     throw const PorchRefused(kPorchBusyWords);
   } finally {
-    final moved =
-        chat.currentSessionId != session ||
-        !identical(chat.activeCharacter, character) ||
-        !identical(chat.activeGroup, group);
+    final moved = chat.currentSessionId != session || !identical(chat.activeCharacter, character) || !identical(chat.activeGroup, group);
     if (moved && (group != null || character != null)) {
       try {
         if (group != null) {

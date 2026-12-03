@@ -17,13 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/services/chat/chat.dart'
-    show
-        kFeelingsUnscoredLabel,
-        kFeelingsUnscoredMeta,
-        kFeelingsUnscoredTip,
-        kNeedsUnaffectedMeta,
-        MoodBaseline,
-        RealismVerification;
+    show kFeelingsUnscoredLabel, kFeelingsUnscoredMeta, kFeelingsUnscoredTip, kNeedsUnaffectedMeta, MoodBaseline, RealismVerification;
 import 'package:front_porch_ai/services/services.dart';
 
 Map<String, dynamic>? webMessageChips(ChatService chat, Map<String, dynamic>? md, int index) {

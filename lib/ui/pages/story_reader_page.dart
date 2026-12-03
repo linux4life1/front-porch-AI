@@ -92,7 +92,9 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     if (_isAudioMuted) return;
     try {
       await _sfxPlayer?.play(AssetSource('audio/page_turn.wav'), volume: 0.5);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _toggleAudio() {
@@ -112,7 +114,9 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         Provider.of<TtsService>(context, listen: false).stop();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     });
     _ambientPlayer?.dispose();
     _sfxPlayer?.dispose();
@@ -265,13 +269,8 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
     }
   }
 
-  Widget _tocDrawer(StoryProject? project, bool isTwoPageSpread) => StoryTocDrawer(
-    project: project,
-    pages: _pages,
-    isTwoPageSpread: isTwoPageSpread,
-    currentPage: _currentPage,
-    onSelect: _onTocSelect,
-  );
+  Widget _tocDrawer(StoryProject? project, bool isTwoPageSpread) =>
+      StoryTocDrawer(project: project, pages: _pages, isTwoPageSpread: isTwoPageSpread, currentPage: _currentPage, onSelect: _onTocSelect);
 
   PreferredSizeWidget _studioBar(StoryProject project, String where) => StoryReaderBar(
     project: project,
@@ -359,17 +358,13 @@ class _StoryReaderPageState extends State<StoryReaderPage> {
           _lastIsTwoPageSpread = isTwoPageSpread;
         }
 
-        final logicalPageLabel = isTwoPageSpread
-            ? '${(_currentPage * 2) + 1}-${((_currentPage * 2) + 2).clamp(1, _pages!.length)}'
-            : '${_currentPage + 1}';
+        final logicalPageLabel = isTwoPageSpread ? '${(_currentPage * 2) + 1}-${((_currentPage * 2) + 2).clamp(1, _pages!.length)}' : '${_currentPage + 1}';
 
         return BookReaderView(
           scaffoldKey: _scaffoldKey,
           flipKey: _flipKey,
           endDrawer: _tocDrawer(scrollProject, isTwoPageSpread),
-          appBar: scrollProject == null
-              ? null
-              : _studioBar(scrollProject, 'Page $logicalPageLabel of ${_pages!.length}'),
+          appBar: scrollProject == null ? null : _studioBar(scrollProject, 'Page $logicalPageLabel of ${_pages!.length}'),
           pages: _pages!,
           isTwoPageSpread: isTwoPageSpread,
           flipCount: flipCount,

@@ -16,12 +16,7 @@ class ProfileRewrite {
 
   final IdentityFacts? facts;
 
-  Map<String, dynamic> toJson() => {
-    'description': description,
-    'personality': personality,
-    'scenario': scenario,
-    'facts': facts?.toJson(),
-  };
+  Map<String, dynamic> toJson() => {'description': description, 'personality': personality, 'scenario': scenario, 'facts': facts?.toJson()};
 }
 
 class GenProfileWriter {
@@ -41,12 +36,7 @@ class GenProfileWriter {
   }) async {
     final inputs = paused.inputs;
     final epoch = _begin(paused, abortInFlight);
-    final work = CharacterCard(
-      name: inputs.name,
-      description: description,
-      personality: personality,
-      scenario: scenario,
-    );
+    final work = CharacterCard(name: inputs.name, description: description, personality: personality, scenario: scenario);
     await _s.interview.enrichCardFromInterview(
       card: work,
       name: inputs.name,
@@ -62,12 +52,7 @@ class GenProfileWriter {
     }
     final facts = await _readFacts(paused, work);
     if (_state.isStale(epoch)) return null;
-    return ProfileRewrite(
-      description: work.description,
-      personality: work.personality,
-      scenario: work.scenario,
-      facts: facts,
-    );
+    return ProfileRewrite(description: work.description, personality: work.personality, scenario: work.scenario, facts: facts);
   }
 
   Future<IdentityFacts?> rereadIdentityFacts({
@@ -78,10 +63,7 @@ class GenProfileWriter {
     bool abortInFlight = true,
   }) async {
     final epoch = _begin(paused, abortInFlight);
-    final facts = await _readFacts(
-      paused,
-      CharacterCard(name: paused.inputs.name, description: description, personality: personality, scenario: scenario),
-    );
+    final facts = await _readFacts(paused, CharacterCard(name: paused.inputs.name, description: description, personality: personality, scenario: scenario));
     return _state.isStale(epoch) ? null : facts;
   }
 
@@ -102,15 +84,8 @@ class GenProfileWriter {
 
   int _begin(GenPausedRun paused, bool abortInFlight) {
     final inputs = paused.inputs;
-    _state.narrativeVoice = NarrativeVoice.parse(
-      perspective: inputs.narrativePerspective,
-      tense: inputs.narrativeTense,
-    );
+    _state.narrativeVoice = NarrativeVoice.parse(perspective: inputs.narrativePerspective, tense: inputs.narrativeTense);
     _state.narrativeSex = inputs.sex;
-    return _state.beginRun(
-      abortInFlight: abortInFlight,
-      reasoningEnabled: inputs.reasoningEnabled,
-      includeDynamicMacros: inputs.includeDynamicMacros,
-    );
+    return _state.beginRun(abortInFlight: abortInFlight, reasoningEnabled: inputs.reasoningEnabled, includeDynamicMacros: inputs.includeDynamicMacros);
   }
 }

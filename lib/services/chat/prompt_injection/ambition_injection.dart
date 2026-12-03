@@ -57,10 +57,7 @@ class AmbitionInjection with SpeakerCardResolver {
 
     final parts = [
       for (final a in ambitions.take(2))
-        if ((progress[a] ?? 0) >= 100)
-          '$a (achieved — carry the quiet pride of it)'
-        else
-          '$a (${AmbitionService.stageWord(progress[a] ?? 0)})',
+        if ((progress[a] ?? 0) >= 100) '$a (achieved — carry the quiet pride of it)' else '$a (${AmbitionService.stageWord(progress[a] ?? 0)})',
     ];
     if (parts.isEmpty) return '';
     return 'Long-term ambition${parts.length > 1 ? 's' : ''}: '

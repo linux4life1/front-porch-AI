@@ -231,8 +231,7 @@ class EmbeddingService extends ChangeNotifier {
     return null;
   }
 
-  Future<List<double>> _nativeEmbed(String text) =>
-      _native.embed(modelPath: _files!.model, vocabPath: _files!.vocab, text: text);
+  Future<List<double>> _nativeEmbed(String text) => _native.embed(modelPath: _files!.model, vocabPath: _files!.vocab, text: text);
 
   @override
   void dispose() {

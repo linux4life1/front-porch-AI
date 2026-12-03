@@ -47,13 +47,7 @@ Future<void> writeCity96LoaderWindows(
 
     final original = _readChecked(api, loader.path);
 
-    final (bh, bErr) = api.createFile(
-      bakPath,
-      kGenericWrite | kDelete | kReadControl,
-      0,
-      kCreateNew,
-      kFlagOpenReparsePoint | kFlagWriteThrough,
-    );
+    final (bh, bErr) = api.createFile(bakPath, kGenericWrite | kDelete | kReadControl, 0, kCreateNew, kFlagOpenReparsePoint | kFlagWriteThrough);
     if (bh == kInvalidHandle) {
       if (!_nameTaken(api, bakPath, bErr)) {
         throw _failed('create the backup', bErr);
@@ -72,13 +66,7 @@ Future<void> writeCity96LoaderWindows(
       }
     }
 
-    final (th, tErr) = api.createFile(
-      tempPath,
-      kGenericWrite | kDelete | kReadControl,
-      0,
-      kCreateNew,
-      kFlagOpenReparsePoint | kFlagWriteThrough,
-    );
+    final (th, tErr) = api.createFile(tempPath, kGenericWrite | kDelete | kReadControl, 0, kCreateNew, kFlagOpenReparsePoint | kFlagWriteThrough);
     if (th == kInvalidHandle) throw _failed('create the new file', tErr);
     temp = th;
     afterCreate?.call(tempPath);
@@ -108,9 +96,7 @@ Future<void> writeCity96LoaderWindows(
       if (err == 0 && !_holds(api, loader.path, patchedBytes)) err = _nothing;
     }
     if (err == _nothing) {
-      throw const City96WriteRefused(
-        '$_kNotWritten (replacing loader.py reported success, but loader.py did not change)',
-      );
+      throw const City96WriteRefused('$_kNotWritten (replacing loader.py reported success, but loader.py did not change)');
     }
     if (err != 0) throw _failed('replace loader.py', err);
     done = true;
@@ -124,8 +110,7 @@ Future<void> writeCity96LoaderWindows(
   }
 }
 
-bool _nameTaken(Win32Api api, String path, int err) =>
-    err == kErrorFileExists || (err == 0 && api.pathAttributes(path) != null);
+bool _nameTaken(Win32Api api, String path, int err) => err == kErrorFileExists || (err == 0 && api.pathAttributes(path) != null);
 
 void _requirePlain(Win32Api api, int handle, String path, String what) {
   _requireNotReparse(api, handle, what);
@@ -159,19 +144,8 @@ Uint8List _readChecked(Win32Api api, String path) {
   }
 }
 
-void writeNewFileExclusiveWindows(
-  String path,
-  List<int> bytes, {
-  void Function(String path)? afterCreate,
-  Win32Api api = kWin32,
-}) {
-  final (h, err) = api.createFile(
-    path,
-    kGenericWrite | kDelete | kReadControl,
-    0,
-    kCreateNew,
-    kFlagOpenReparsePoint | kFlagWriteThrough,
-  );
+void writeNewFileExclusiveWindows(String path, List<int> bytes, {void Function(String path)? afterCreate, Win32Api api = kWin32}) {
+  final (h, err) = api.createFile(path, kGenericWrite | kDelete | kReadControl, 0, kCreateNew, kFlagOpenReparsePoint | kFlagWriteThrough);
   if (h == kInvalidHandle) {
     if (_nameTaken(api, path, err)) {
       throw PathExistsException(path, const OSError('File exists', kErrorFileExists));

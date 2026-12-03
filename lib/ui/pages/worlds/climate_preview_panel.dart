@@ -67,10 +67,7 @@ class ClimatePreviewPanel extends StatelessWidget {
         ClimateSectionHeader('A sample week', hint: 'winter · midday'),
         Row(
           children: [
-            for (final (i, d) in preview.sampleWeek.indexed) ...[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(child: _dayTile(context, d)),
-            ],
+            for (final (i, d) in preview.sampleWeek.indexed) ...[if (i > 0) const SizedBox(width: 6), Expanded(child: _dayTile(context, d))],
           ],
         ),
         if (preview.errors.isNotEmpty || preview.warnings.isNotEmpty) ...[
@@ -87,18 +84,10 @@ class ClimatePreviewPanel extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Text(
                 '“Outside it is ${WeatherSegments.dressCue(b)}.”',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.45,
-                  fontStyle: FontStyle.italic,
-                  color: AppColors.textSecondary(context),
-                ),
+                style: TextStyle(fontSize: 12, height: 1.45, fontStyle: FontStyle.italic, color: AppColors.textSecondary(context)),
               ),
             ),
-          Text(
-            '— code-owned survival prose, written by the app, not the author',
-            style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context)),
-          ),
+          Text('— code-owned survival prose, written by the app, not the author', style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context))),
         ],
       ],
     );
@@ -112,10 +101,7 @@ class ClimatePreviewPanel extends StatelessWidget {
         children: [
           SizedBox(
             width: 58,
-            child: Text(
-              seasonDisplayName(s.season, biome.seasonLabels),
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context)),
-            ),
+            child: Text(seasonDisplayName(s.season, biome.seasonLabels), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary(context))),
           ),
           Expanded(
             child: ClipRRect(
@@ -127,9 +113,7 @@ class ClimatePreviewPanel extends StatelessWidget {
                     for (final e in entries)
                       Expanded(
                         flex: (e.value * 1000).round().clamp(1, 1000),
-                        child: ColoredBox(
-                          color: kConditionLegendColors[e.key] ?? AppColors.surfaceContainerOf(context),
-                        ),
+                        child: ColoredBox(color: kConditionLegendColors[e.key] ?? AppColors.surfaceContainerOf(context)),
                       ),
                   ],
                 ),
@@ -142,12 +126,7 @@ class ClimatePreviewPanel extends StatelessWidget {
             child: Text(
               '~${WeatherSegments.formatTemp(s.typicalTempC, fahrenheit: fahrenheit)}',
               textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 11.5,
-                color: AppColors.porchAmberOf(context),
-                fontFamily: kMonoFallback.first,
-                fontFamilyFallback: kMonoFallback,
-              ),
+              style: TextStyle(fontSize: 11.5, color: AppColors.porchAmberOf(context), fontFamily: kMonoFallback.first, fontFamilyFallback: kMonoFallback),
             ),
           ),
         ],
@@ -171,12 +150,7 @@ class ClimatePreviewPanel extends StatelessWidget {
           Text(
             WeatherSegments.formatTemp(d.tempC, fahrenheit: fahrenheit),
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 10,
-              color: AppColors.textSecondary(context),
-              fontFamily: kMonoFallback.first,
-              fontFamilyFallback: kMonoFallback,
-            ),
+            style: TextStyle(fontSize: 10, color: AppColors.textSecondary(context), fontFamily: kMonoFallback.first, fontFamilyFallback: kMonoFallback),
           ),
         ],
       ),
@@ -223,11 +197,7 @@ class ClimatePreviewPanel extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 11.5,
-                height: 1.45,
-                color: isError ? StatusColors.noticeDangerOf(context) : StatusColors.noticeWarnOf(context),
-              ),
+              style: TextStyle(fontSize: 11.5, height: 1.45, color: isError ? StatusColors.noticeDangerOf(context) : StatusColors.noticeWarnOf(context)),
             ),
           ),
         ],
@@ -236,5 +206,4 @@ class ClimatePreviewPanel extends StatelessWidget {
   }
 }
 
-String displayUnitError(String error, bool fahrenheit) =>
-    fahrenheit ? error.replaceAll('set a display °C', 'set a display °F') : error;
+String displayUnitError(String error, bool fahrenheit) => fahrenheit ? error.replaceAll('set a display °C', 'set a display °F') : error;

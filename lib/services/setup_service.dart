@@ -73,9 +73,7 @@ class SetupService extends ChangeNotifier {
 
       await Future.delayed(const Duration(seconds: 5));
 
-      if (_storageService.backendSettings.autostartBackend &&
-          !_koboldService.isRunning &&
-          resolveKoboldLaunch(_storageService).canLaunch) {
+      if (_storageService.backendSettings.autostartBackend && !_koboldService.isRunning && resolveKoboldLaunch(_storageService).canLaunch) {
         _currentStep = SetupStep.startingBackend;
         notifyListeners();
 

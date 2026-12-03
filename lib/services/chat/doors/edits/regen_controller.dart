@@ -41,8 +41,7 @@ class RegenController {
   TimeService get _timeService => _scope.time();
 
   String _getCharacterIdFromCard(CharacterCard c) => _d.characterIdFor(c);
-  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) =>
-      resolveGroupSpeakerForMessage(_groupCharacters, msg);
+  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) => resolveGroupSpeakerForMessage(_groupCharacters, msg);
   bool _isGuestAuthoredMessage(ChatMessage m) => _d.cast.isGuestAuthored(m);
   void _restoreRealismStateForSpeaker(ChatMessage msg) => _s.graph().restores.forSpeaker(msg);
   Future<void> _saveChat({bool replaceAll = false}) => _d.saveChat(replaceAll: replaceAll);
@@ -170,12 +169,7 @@ class RegenController {
 
       _s.graph().clockWriter.rewindClockToPreReply(lastMsg);
 
-      if (!_s.graph().regenBaseline.revert(
-        lastMsg: lastMsg,
-        regenGuest: regenGuest,
-        regenSpeakerCard: regenSpeakerCard,
-        regenSpeakerSid: regenSpeakerSid,
-      )) {
+      if (!_s.graph().regenBaseline.revert(lastMsg: lastMsg, regenGuest: regenGuest, regenSpeakerCard: regenSpeakerCard, regenSpeakerSid: regenSpeakerSid)) {
         _session.messages.add(lastMsg);
         _s.graph().clockWriter.restoreCapturedThroughReader();
         _restoreRealismStateForSpeaker(lastMsg);
@@ -186,9 +180,7 @@ class RegenController {
       final longSkip = (skipMeta[kLongSkipMinutesMeta] as num?)?.toInt() ?? 0;
       if (longSkip > 0) LongSkipSettle(_s.graph().scope).settle();
 
-      _s.graph().timeline.invalidateFrom(
-        persistMessagePosition(base: _s.history().basePosition, index: _session.messages.length),
-      );
+      _s.graph().timeline.invalidateFrom(persistMessagePosition(base: _s.history().basePosition, index: _session.messages.length));
 
       if (_realismEnabled && _activeGroup == null && regenGuest == null) {
         if (!await _d.engine().replay.replayRegenJudges(lastMsg)) return;
@@ -219,23 +211,17 @@ class RegenController {
 
       _s.graph().expression.invalidateOnnxCacheForNewResponse();
 
-      final skipTo =
-          lastMsg.activeMetadata?['time_skip_to'] as String? ?? preservedRejectedMeta?['time_skip_to'] as String?;
+      final skipTo = lastMsg.activeMetadata?['time_skip_to'] as String? ?? preservedRejectedMeta?['time_skip_to'] as String?;
       if (skipTo != null && skipTo.isNotEmpty) {
         _pendingRealismMetadata ??= {};
         _pendingRealismMetadata!['time_skip_to'] = skipTo;
-        final passed =
-            lastMsg.activeMetadata?['time_passed'] as String? ??
-            preservedRejectedMeta?['time_passed'] as String? ??
-            _timeService.bodyTimeLabel;
+        final passed = lastMsg.activeMetadata?['time_passed'] as String? ?? preservedRejectedMeta?['time_passed'] as String? ?? _timeService.bodyTimeLabel;
         if (passed != null && passed.isNotEmpty) {
           _pendingRealismMetadata!['time_passed'] = passed;
         }
         _timeService.reclaimSkipOwnership();
       }
-      final skipped = longSkip > 0 || (skipTo ?? '').isEmpty
-          ? longSkip
-          : (skipMeta[kSkipMinutesMeta] as num?)?.toInt() ?? 0;
+      final skipped = longSkip > 0 || (skipTo ?? '').isEmpty ? longSkip : (skipMeta[kSkipMinutesMeta] as num?)?.toInt() ?? 0;
       if (skipped > 0) {
         final slept = skipMeta[kSkipSleptMeta] == true;
         _timeService.renoteSkip(skipped, to: skipTo, slept: slept);
@@ -259,11 +245,7 @@ class RegenController {
         preGenLen: preGenLen,
       );
     } else if (_session.messages.last.isUser) {
-      await _d.send().tryAgain.answerTrailingUserLine(
-        webQuery: webQuery,
-        wikiQuery: wikiQuery,
-        forceSpeaker: failedSpeaker,
-      );
+      await _d.send().tryAgain.answerTrailingUserLine(webQuery: webQuery, wikiQuery: wikiQuery, forceSpeaker: failedSpeaker);
     }
   }
 }

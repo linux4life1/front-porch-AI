@@ -19,10 +19,7 @@ class KcppsFitPanel extends StatelessWidget {
   void _place(bool manual) {
     if (manual && !c.draft.manual) {
       final load = c.view?.load;
-      c.edit(
-        (d) =>
-            d.copyWith(manual: true, gpuLayers: load?.gpuLayers ?? c.layerCount, moeCpuLayers: load?.moeCpuBlocks ?? 0),
-      );
+      c.edit((d) => d.copyWith(manual: true, gpuLayers: load?.gpuLayers ?? c.layerCount, moeCpuLayers: load?.moeCpuBlocks ?? 0));
     } else {
       c.edit((d) => d.copyWith(manual: manual));
     }
@@ -50,10 +47,7 @@ class KcppsFitPanel extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  'How this loads on ${c.cardName}',
-                  style: keText(context, size: 17, weight: FontWeight.w600),
-                ),
+                child: Text('How this loads on ${c.cardName}', style: keText(context, size: 17, weight: FontWeight.w600)),
               ),
               Text(c.freeLine, style: keText(context, size: 13, color: AppColors.slateMutedOf(context))),
             ],
@@ -197,16 +191,12 @@ class KcppsFitPanel extends StatelessWidget {
             Text(trailing, style: keText(context, size: 13, color: AppColors.slateFaintOf(context))),
           ],
         ),
-        if (problem != null) ...[
-          const SizedBox(height: 4),
-          Text(problem, style: keText(context, size: 12, color: AppColors.alertRedOf(context))),
-        ],
+        if (problem != null) ...[const SizedBox(height: 4), Text(problem, style: keText(context, size: 12, color: AppColors.alertRedOf(context)))],
       ],
     ),
   );
 
-  Widget _note(BuildContext context, String text) =>
-      Text(text, style: keText(context, size: 14, color: AppColors.slateMutedOf(context)));
+  Widget _note(BuildContext context, String text) => Text(text, style: keText(context, size: 14, color: AppColors.slateMutedOf(context)));
 
   Widget _verdict(BuildContext context, KoboldFitView view) {
     final over = view.kind == KoboldFitKind.over;
@@ -249,12 +239,7 @@ class KcppsFitPanel extends StatelessWidget {
           Expanded(child: words),
           if (over && view.fix != null) ...[
             const SizedBox(width: 12),
-            KeButton(
-              'Use the largest that fits',
-              kind: KeButtonKind.amber,
-              padding: 14,
-              onPressed: c.useLargestThatFits,
-            ),
+            KeButton('Use the largest that fits', kind: KeButtonKind.amber, padding: 14, onPressed: c.useLargestThatFits),
           ],
         ],
       ),

@@ -37,13 +37,7 @@ class PorchImportReport {
     return lines.isEmpty ? 'Those files held no characters.' : lines.join('\n');
   }
 
-  Map<String, dynamic> toJson() => {
-    'imported': imported,
-    'skipped': skipped,
-    'refused': refused,
-    'chats': chats,
-    'message': message,
-  };
+  Map<String, dynamic> toJson() => {'imported': imported, 'skipped': skipped, 'refused': refused, 'chats': chats, 'message': message};
 }
 
 String _names(List<String> names) {

@@ -40,13 +40,7 @@ class XaiOAuthException implements Exception {
 }
 
 class XaiDeviceCode {
-  const XaiDeviceCode({
-    required this.deviceCode,
-    required this.userCode,
-    required this.verificationUri,
-    required this.interval,
-    required this.expiresAt,
-  });
+  const XaiDeviceCode({required this.deviceCode, required this.userCode, required this.verificationUri, required this.interval, required this.expiresAt});
 
   final String deviceCode;
   final String userCode;
@@ -71,9 +65,7 @@ class XaiOAuthClient {
   Future<(int, Map<String, dynamic>)> _post(String url, Map<String, String> form) async {
     final client = _clientFactory();
     try {
-      final res = await client
-          .post(Uri.parse(url), headers: _formHeaders, body: form)
-          .timeout(const Duration(seconds: 20));
+      final res = await client.post(Uri.parse(url), headers: _formHeaders, body: form).timeout(const Duration(seconds: 20));
       Map<String, dynamic> body = const {};
       try {
         final decoded = jsonDecode(res.body);
@@ -105,11 +97,7 @@ class XaiOAuthClient {
   }
 
   Future<XaiPollResult> poll(XaiDeviceCode code) async {
-    final (status, body) = await _post(kXaiTokenUrl, {
-      'grant_type': _deviceGrant,
-      'client_id': kGrokCliClientId,
-      'device_code': code.deviceCode,
-    });
+    final (status, body) = await _post(kXaiTokenUrl, {'grant_type': _deviceGrant, 'client_id': kGrokCliClientId, 'device_code': code.deviceCode});
     if (body['access_token'] != null) {
       return XaiPollResult.approved(XaiTokens.fromTokenResponse(body));
     }
@@ -127,11 +115,7 @@ class XaiOAuthClient {
   }
 
   Future<XaiTokens> refresh(XaiTokens current) async {
-    final (status, body) = await _post(kXaiTokenUrl, {
-      'grant_type': 'refresh_token',
-      'client_id': kGrokCliClientId,
-      'refresh_token': current.refreshToken,
-    });
+    final (status, body) = await _post(kXaiTokenUrl, {'grant_type': 'refresh_token', 'client_id': kGrokCliClientId, 'refresh_token': current.refreshToken});
     if (body['access_token'] != null) {
       return XaiTokens.fromTokenResponse(body, previous: current);
     }

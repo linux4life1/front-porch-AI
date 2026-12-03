@@ -29,9 +29,7 @@ class SceneGuestState {
   String? pendingDeparture;
 
   void queueHold(CharacterCard card, {String? hostDbId}) {
-    nextQueuedSpeakerId = card.dbId != null && card.dbId != hostDbId && cards.any((c) => c.dbId == card.dbId)
-        ? card.dbId
-        : null;
+    nextQueuedSpeakerId = card.dbId != null && card.dbId != hostDbId && cards.any((c) => c.dbId == card.dbId) ? card.dbId : null;
   }
 
   CharacterCard? resolveHold() {

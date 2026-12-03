@@ -54,26 +54,17 @@ class StoopProfileHeader extends StatelessWidget {
                     ),
                     if (c.createdAt != null) ...[
                       const SizedBox(height: 3),
-                      Text(
-                        'On the porch since ${_monthYear(c.createdAt!)}',
-                        style: TextStyle(color: stoopFaint(context), fontSize: 12.5),
-                      ),
+                      Text('On the porch since ${_monthYear(c.createdAt!)}', style: TextStyle(color: stoopFaint(context), fontSize: 12.5)),
                     ],
                     const SizedBox(height: 8),
                     _statLine(context),
                   ],
                 ),
               ),
-              if (actions.isNotEmpty) ...[
-                const SizedBox(width: 12),
-                Wrap(spacing: 10, runSpacing: 8, children: actions),
-              ],
+              if (actions.isNotEmpty) ...[const SizedBox(width: 12), Wrap(spacing: 10, runSpacing: 8, children: actions)],
             ],
           ),
-          if (c.bio.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(c.bio, style: TextStyle(color: stoopCream2(context), fontSize: 14, height: 1.55)),
-          ],
+          if (c.bio.isNotEmpty) ...[const SizedBox(height: 12), Text(c.bio, style: TextStyle(color: stoopCream2(context), fontSize: 14, height: 1.55))],
           if (c.links.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [for (final url in c.links) _linkChip(context, url)]),
@@ -115,20 +106,7 @@ class StoopProfileHeader extends StatelessWidget {
   }
 
   static String _monthYear(DateTime d) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     return '${months[d.month - 1]} ${d.year}';
   }
 }

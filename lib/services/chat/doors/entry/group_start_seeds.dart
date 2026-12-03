@@ -20,16 +20,11 @@ import 'package:front_porch_ai/services/chat/chat.dart';
 import 'package:front_porch_ai/services/group_member_start_overlay.dart';
 import 'package:front_porch_ai/utils/group_realism_blobs.dart';
 
-Map<String, Map<String, dynamic>> groupStartSeeds(
-  GroupChat group,
-  Iterable<CharacterCard> cast,
-  String Function(CharacterCard) idOf,
-) => memberStartSeeds(parseGroupRealismSeeds(group.defaultMemberRealismState), [
-  for (final c in cast) (mid: idOf(c), ext: c.frontPorchExtensions),
-], definitionJson: group.defaultMemberRealismState);
+Map<String, Map<String, dynamic>> groupStartSeeds(GroupChat group, Iterable<CharacterCard> cast, String Function(CharacterCard) idOf) => memberStartSeeds(
+  parseGroupRealismSeeds(group.defaultMemberRealismState),
+  [for (final c in cast) (mid: idOf(c), ext: c.frontPorchExtensions)],
+  definitionJson: group.defaultMemberRealismState,
+);
 
-Map<String, GroupMemberRealism> groupStartMembers(
-  GroupChat group,
-  Iterable<CharacterCard> cast,
-  String Function(CharacterCard) idOf,
-) => groupStartSeeds(group, cast, idOf).map((k, v) => MapEntry(k, GroupMemberRealism.fromJson(v)));
+Map<String, GroupMemberRealism> groupStartMembers(GroupChat group, Iterable<CharacterCard> cast, String Function(CharacterCard) idOf) =>
+    groupStartSeeds(group, cast, idOf).map((k, v) => MapEntry(k, GroupMemberRealism.fromJson(v)));

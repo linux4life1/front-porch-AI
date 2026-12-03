@@ -94,7 +94,9 @@ class LegacyModelCleanup {
             freed += await f.length();
             await f.delete();
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
     return freed;
@@ -108,7 +110,9 @@ class LegacyModelCleanup {
         await for (final child in e.list(recursive: true, followLinks: false)) {
           if (child is File) total += await child.length();
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       return total;
     }
     return 0;

@@ -260,20 +260,8 @@ class GroupWizardDraft extends ChangeNotifier {
 
   void bulkSeedRealism(String mode) {
     final preset = switch (mode) {
-      'neutral' => const {
-        'affection': 35,
-        'longTermScore': 35,
-        'trust': 40,
-        'emotion': 'neutral',
-        'emotionIntensity': 'mild',
-      },
-      'highBond' => const {
-        'affection': 75,
-        'longTermScore': 75,
-        'trust': 70,
-        'emotion': 'affection',
-        'emotionIntensity': 'moderate',
-      },
+      'neutral' => const {'affection': 35, 'longTermScore': 35, 'trust': 40, 'emotion': 'neutral', 'emotionIntensity': 'mild'},
+      'highBond' => const {'affection': 75, 'longTermScore': 75, 'trust': 70, 'emotion': 'affection', 'emotionIntensity': 'moderate'},
       _ => null,
     };
     if (preset == null) return;
@@ -296,18 +284,13 @@ class GroupWizardDraft extends ChangeNotifier {
 
   void updateMemberRealism(String charId, Map<String, dynamic> values) {
     update(() {
-      memberRealismSeeds[charId] = {
-        ...(memberRealismSeeds[charId] ?? defaultRealismSeedFor(members.firstWhere((c) => stableId(c) == charId))),
-        ...values,
-      };
+      memberRealismSeeds[charId] = {...(memberRealismSeeds[charId] ?? defaultRealismSeedFor(members.firstWhere((c) => stableId(c) == charId))), ...values};
     });
   }
 
   void updateRelationship(String fromId, String toId, int value) {
     update(() {
-      final seed = memberRealismSeeds[fromId] ??= defaultRealismSeedFor(
-        members.firstWhere((c) => stableId(c) == fromId),
-      );
+      final seed = memberRealismSeeds[fromId] ??= defaultRealismSeedFor(members.firstWhere((c) => stableId(c) == fromId));
 
       final rels = (seed['relationships'] as Map<String, int>?)?.cast<String, int>() ?? {};
       rels[toId] = value;
@@ -334,10 +317,7 @@ class GroupWizardDraft extends ChangeNotifier {
     if (!realismEnabled) return '';
     return groupDynamicsContext(
       [for (final m in members) (id: stableId(m), name: m.name)],
-      {
-        for (final m in members)
-          stableId(m): (memberRealismSeeds[stableId(m)]?['relationships'] as Map?)?.cast<String, int>() ?? const {},
-      },
+      {for (final m in members) stableId(m): (memberRealismSeeds[stableId(m)]?['relationships'] as Map?)?.cast<String, int>() ?? const {}},
     );
   }
 }

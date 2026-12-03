@@ -69,10 +69,7 @@ class BackendModeSelector extends StatelessWidget {
                 Icon(Icons.warning_amber_rounded, size: 20, color: AppColors.taskAccentOf(context)),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    kIntelMacLocalUnsupported,
-                    style: TextStyle(fontSize: 12, color: AppColors.taskAccentOf(context)),
-                  ),
+                  child: Text(kIntelMacLocalUnsupported, style: TextStyle(fontSize: 12, color: AppColors.taskAccentOf(context))),
                 ),
               ],
             ),
@@ -89,13 +86,7 @@ class BackendModeSelector extends StatelessWidget {
                 showOmlx: Platform.isMacOS,
                 koboldEnabled: !backendManager.isIntelMac,
                 onSelected: (next) async {
-                  await applyRemoteProvider(
-                    kind: next,
-                    storage: storage,
-                    llm: llmProvider,
-                    urlController: apiUrlController,
-                    keyController: apiKeyController,
-                  );
+                  await applyRemoteProvider(kind: next, storage: storage, llm: llmProvider, urlController: apiUrlController, keyController: apiKeyController);
                 },
               ),
               const SizedBox(height: 10),
@@ -112,10 +103,7 @@ class BackendModeSelector extends StatelessWidget {
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 )
               else if (kind == RemoteProviderKind.custom)
-                Text(
-                  'Any other OpenAI-compatible endpoint. Paste the URL below.',
-                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                )
+                Text('Any other OpenAI-compatible endpoint. Paste the URL below.', style: theme.textTheme.bodySmall?.copyWith(color: muted))
               else
                 Text(
                   'Named host — URL and key restore on tap. Pick a model '

@@ -39,8 +39,7 @@ class RemoteStudioCopy {
 
   static const keyNote = 'Saved in the same key vault as chat. It does not change chat\'s provider.';
 
-  static String needsKey(ImageStudioRemoteHost host) =>
-      'Add ${_article(host.label)} ${host.label} key, or pick another host.';
+  static String needsKey(ImageStudioRemoteHost host) => 'Add ${_article(host.label)} ${host.label} key, or pick another host.';
 
   static List<String> badges(ImageStudioRemoteHost host, ImageModelInfo m) => [
     'Text to image',
@@ -76,8 +75,7 @@ class RemoteStudioCopy {
       'OpenRouter does not take a size. The model picks one, so describe the '
       'shape you want in the prompt (for example "tall portrait").';
 
-  static String _article(String word) =>
-      RegExp('^[AEIOUaeiou]').hasMatch(word) || word.toLowerCase().startsWith('x') ? 'an' : 'a';
+  static String _article(String word) => RegExp('^[AEIOUaeiou]').hasMatch(word) || word.toLowerCase().startsWith('x') ? 'an' : 'a';
 
   static String _money(double value) {
     var text = value.toStringAsFixed(4);

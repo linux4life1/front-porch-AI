@@ -85,9 +85,7 @@ class WorkerKoboldKcppsPicker extends StatelessWidget {
                   DropdownMenuItem(
                     value: inheritSentinel,
                     child: Text(
-                      modelsMatch
-                          ? (mouth.isEmpty ? 'Same as chat speech' : 'Same as chat speech (${p.basename(mouth)})')
-                          : 'None (model file only)',
+                      modelsMatch ? (mouth.isEmpty ? 'Same as chat speech' : 'Same as chat speech (${p.basename(mouth)})') : 'None (model file only)',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -107,11 +105,7 @@ class WorkerKoboldKcppsPicker extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(
-              key: const Key('side-jobs-kobold-kcpps-browse'),
-              onPressed: () => _browse(context),
-              child: const Text('Browse…'),
-            ),
+            TextButton(key: const Key('side-jobs-kobold-kcpps-browse'), onPressed: () => _browse(context), child: const Text('Browse…')),
           ],
         ),
         const SizedBox(height: 6),

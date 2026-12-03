@@ -30,15 +30,8 @@ const String kWorldSkimToolName = 'skim_chat';
 const int kWorldSkimNamesPerPart = 20;
 
 class WorldSkimName {
-  WorldSkimName({
-    required this.name,
-    required this.kind,
-    this.aliases = const [],
-    this.parent = '',
-    this.note = '',
-    this.mentions = 1,
-    Set<int>? parts,
-  }) : parts = parts ?? {};
+  WorldSkimName({required this.name, required this.kind, this.aliases = const [], this.parent = '', this.note = '', this.mentions = 1, Set<int>? parts})
+    : parts = parts ?? {};
 
   final String name;
 
@@ -161,11 +154,7 @@ String worldSkimPrompt({
     'uses, the parent place when the text says where a place lies, and '
     'the weather or season words if any. Up to $kWorldSkimNamesPerPart.';
 
-({List<WorldSkimName> names, String weather}) parseWorldSkimCalls(
-  List<LlmToolCall> calls, {
-  required Set<String> exclude,
-  required int part,
-}) {
+({List<WorldSkimName> names, String weather}) parseWorldSkimCalls(List<LlmToolCall> calls, {required Set<String> exclude, required int part}) {
   final names = <WorldSkimName>[];
   var weather = '';
   for (final call in calls) {
@@ -179,8 +168,7 @@ String worldSkimPrompt({
       final name = item['name']?.toString().trim() ?? '';
       if (name.isEmpty || exclude.contains(name.toLowerCase())) continue;
       final kindRaw = item['kind']?.toString().trim().toLowerCase() ?? '';
-      final aliases = _strings(item['aliases'])
-        ..removeWhere((a) => a.toLowerCase() == name.toLowerCase() || exclude.contains(a.toLowerCase()));
+      final aliases = _strings(item['aliases'])..removeWhere((a) => a.toLowerCase() == name.toLowerCase() || exclude.contains(a.toLowerCase()));
       names.add(
         WorldSkimName(
           name: name,
@@ -260,11 +248,7 @@ Future<WorldSkimResult> runWorldSkim(
       notes: notes,
       chunk: '',
     );
-    final text = budget.clipForReply(
-      [for (final l in chunk) '${l.sender}: ${l.text}'].join('\n'),
-      want: 1024,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
+    final text = budget.clipForReply([for (final l in chunk) '${l.sender}: ${l.text}'].join('\n'), want: 1024, fixedTokens: worldWikiEstimateTokens(head) + 64);
     final prompt = worldSkimPrompt(
       characterName: record.characterName,
       index: i + 1,
@@ -300,9 +284,7 @@ Future<WorldSkimResult> runWorldSkim(
     final got = parseWorldSkimCalls(resp.calls, exclude: exclude, part: i);
     partNames.add(got.names);
     weather.add(got.weather);
-    onProgress?.call(
-      worldProgressSkimDone(i + 1, chunks.length, got.names.length, got.names.map((n) => n.name).take(6).join(', ')),
-    );
+    onProgress?.call(worldProgressSkimDone(i + 1, chunks.length, got.names.length, got.names.map((n) => n.name).take(6).join(', ')));
     if (got.weather.isNotEmpty) {
       onProgress?.call(worldProgressSkimWeather(got.weather));
     }

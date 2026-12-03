@@ -98,13 +98,7 @@ class WorldChip extends StatelessWidget {
 }
 
 class WorldPickTile extends StatelessWidget {
-  const WorldPickTile({
-    super.key,
-    required this.selected,
-    required this.onTap,
-    required this.child,
-    this.padding = const EdgeInsets.all(14),
-  });
+  const WorldPickTile({super.key, required this.selected, required this.onTap, required this.child, this.padding = const EdgeInsets.all(14)});
 
   final bool selected;
   final VoidCallback? onTap;

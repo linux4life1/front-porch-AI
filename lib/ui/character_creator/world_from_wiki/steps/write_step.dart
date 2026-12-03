@@ -49,10 +49,7 @@ class WorldFromWikiWriteStep extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: StudioColors.proseOf(context)),
               ),
-              if (state.error != null) ...[
-                const SizedBox(height: 16),
-                Text(state.error!, style: TextStyle(color: StudioColors.honeyOf(context))),
-              ],
+              if (state.error != null) ...[const SizedBox(height: 16), Text(state.error!, style: TextStyle(color: StudioColors.honeyOf(context)))],
               if (state.writing || state.engine?.aborted == true) ...[
                 const SizedBox(height: 24),
                 SizedBox(

@@ -121,8 +121,6 @@ class PostGenGroup {
       _relationshipService.updateInterCharacterFeelingsFromRecentExchange(speakerId);
       return;
     }
-    _relationshipService.applyInterCharacterDeltas(speakerId, {
-      for (final c in others) _getCharacterIdFromCard(c): ?judged[c.name],
-    });
+    _relationshipService.applyInterCharacterDeltas(speakerId, {for (final c in others) _getCharacterIdFromCard(c): ?judged[c.name]});
   }
 }

@@ -137,12 +137,9 @@ class GrowthRings extends Table {
   TextColumn get characterId => text()(); // ring owner (stableGroupId)
   TextColumn get content => text()(); // one sentence, {{char}}/{{user}} macros
   TextColumn get category => text().withDefault(const Constant('trait'))(); // trait/stance/habit/skill/scar/archive
-  RealColumn get strength => real().withDefault(
-    const Constant(0.3),
-  )(); // 0..1; tiers derived in GrowthPhysics (emerging/developing/established)
+  RealColumn get strength => real().withDefault(const Constant(0.3))(); // 0..1; tiers derived in GrowthPhysics (emerging/developing/established)
   BoolColumn get pinned => boolean().withDefault(const Constant(false))();
-  BoolColumn get retired =>
-      boolean().withDefault(const Constant(false))(); // past growth — visible in history, never injected
+  BoolColumn get retired => boolean().withDefault(const Constant(false))(); // past growth — visible in history, never injected
 
   TextColumn get sourceMessageIds => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -210,8 +207,7 @@ class Objectives extends Table {
   BoolColumn get active => boolean().withDefault(const Constant(true))();
   BoolColumn get isPrimary => boolean().withDefault(const Constant(false))(); // Primary vs secondary goal
   IntColumn get checkFrequency => integer().withDefault(const Constant(3))(); // check task completion every N messages
-  IntColumn get injectionDepth =>
-      integer().withDefault(const Constant(4))(); // how many messages from end to inject (0=strongest)
+  IntColumn get injectionDepth => integer().withDefault(const Constant(4))(); // how many messages from end to inject (0=strongest)
 
   TextColumn get servedAmbition => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

@@ -21,14 +21,12 @@ class AccentColors {
 
   static Color tealOf(BuildContext context) => AppColors.resolve(context, Colors.tealAccent, const Color(0xFF00695C));
 
-  static Color chaosInkOf(BuildContext context) =>
-      AppColors.resolve(context, AppColors.chaosAccent, const Color(0xFF92400E));
+  static Color chaosInkOf(BuildContext context) => AppColors.resolve(context, AppColors.chaosAccent, const Color(0xFF92400E));
 
   static Color emeraldOf(BuildContext context) => AppColors.resolve(context, emeraldFill, const Color(0xFF047857));
   static const Color emeraldFill = Color(0xFF10B981);
 
-  static Color mintOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF3ECF8E), const Color(0xFF047857));
+  static Color mintOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF3ECF8E), const Color(0xFF047857));
 
   static Color goldOf(BuildContext context) => AppColors.resolve(context, Colors.amber, const Color(0xFF92400E));
   static Color goldEdgeOf(BuildContext context) => goldOf(context).withValues(alpha: 0.4);
@@ -38,6 +36,5 @@ class AccentColors {
   static Color loreOf(BuildContext context) => AppColors.resolve(context, loreFill, const Color(0xFF9A3412));
   static const Color loreFill = Colors.orangeAccent;
 
-  static Color kofiOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFFF5E5B), const Color(0xFFB42318));
+  static Color kofiOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFFF5E5B), const Color(0xFFB42318));
 }

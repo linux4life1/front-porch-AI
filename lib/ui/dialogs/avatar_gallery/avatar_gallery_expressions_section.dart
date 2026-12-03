@@ -102,11 +102,7 @@ class AvatarGalleryExpressionsSection extends StatelessWidget {
             const Spacer(),
             Text(
               '${controller.expressions.length}/${AvatarGalleryController.maxExpressions}',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: atCap ? AppColors.logError : AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: atCap ? AppColors.logError : AppColors.textTertiary(context)),
             ),
           ],
         ),
@@ -138,10 +134,7 @@ class _CollapsedAddRow extends StatelessWidget {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
               ),
               const Spacer(),
-              Text(
-                'emotion faces, swapped by mood',
-                style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-              ),
+              Text('emotion faces, swapped by mood', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             ],
           ),
         ),

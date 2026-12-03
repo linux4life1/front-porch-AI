@@ -65,19 +65,11 @@ class RealismEmotionCard extends StatelessWidget {
                   ),
                   child: SyncedTextField(
                     value: emotion,
-                    style: TextStyle(
-                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                     onChanged: onEmotionChanged,
                     decoration: InputDecoration(
                       hintText: 'e.g. curious, guarded, amused',
-                      hintStyle: TextStyle(
-                        color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(
-                          alpha: 0.6,
-                        ),
-                        fontSize: 13,
-                      ),
+                      hintStyle: TextStyle(color: (context.creatorPalette?.muted ?? AppColors.textTertiary(context)).withValues(alpha: 0.6), fontSize: 13),
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     ),
@@ -105,13 +97,8 @@ class RealismEmotionCard extends StatelessWidget {
                     isExpanded: true,
                     dropdownColor: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),
-                    style: TextStyle(
-                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
-                    items: _intensityOptions
-                        .map((i) => DropdownMenuItem(value: i, child: Text(i[0].toUpperCase() + i.substring(1))))
-                        .toList(),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
+                    items: _intensityOptions.map((i) => DropdownMenuItem(value: i, child: Text(i[0].toUpperCase() + i.substring(1)))).toList(),
                     onChanged: (v) {
                       if (v != null) onEmotionIntensityChanged(v);
                     },

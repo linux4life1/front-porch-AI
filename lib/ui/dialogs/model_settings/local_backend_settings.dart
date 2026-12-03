@@ -62,19 +62,13 @@ class LocalBackendSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isPresetActive =
-        storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
+    final isPresetActive = storage.backendSettings.activeKcppsPath != null && storage.backendSettings.activeKcppsPath!.isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const LowPerfCpuWarning(margin: EdgeInsets.only(bottom: 12)),
-        ModelSelector(
-          models: models,
-          selectedModelPath: selectedModelPath,
-          showManagedByKcpps: showManagedByKcpps,
-          onChanged: onModelChanged,
-        ),
+        ModelSelector(models: models, selectedModelPath: selectedModelPath, showManagedByKcpps: showManagedByKcpps, onChanged: onModelChanged),
 
         VisionProjectorField(modelPath: selectedModelPath, storage: storage, onChanged: onRefresh),
 
@@ -96,11 +90,7 @@ class LocalBackendSettings extends StatelessWidget {
           child: ElevatedButton.icon(
             onPressed: onRestart,
             icon: const Icon(Icons.refresh),
-            label: Text(
-              isPresetActive
-                  ? (koboldRunning ? 'Restart with Preset' : 'Start with Preset')
-                  : (koboldRunning ? 'Restart Backend' : 'Start Backend'),
-            ),
+            label: Text(isPresetActive ? (koboldRunning ? 'Restart with Preset' : 'Start with Preset') : (koboldRunning ? 'Restart Backend' : 'Start Backend')),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.formAccentOf(context),
               foregroundColor: AppColors.onAccentOf(context),

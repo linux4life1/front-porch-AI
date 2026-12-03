@@ -121,9 +121,7 @@ class EpubGeneratorService {
     spineItems.writeln('<itemref idref="title"/>');
 
     for (int actIdx = 0; actIdx < project.acts.length; actIdx++) {
-      manifestItems.writeln(
-        '<item id="act_${actIdx + 1}" href="Text/act_${actIdx + 1}.html" media-type="application/xhtml+xml"/>',
-      );
+      manifestItems.writeln('<item id="act_${actIdx + 1}" href="Text/act_${actIdx + 1}.html" media-type="application/xhtml+xml"/>');
       spineItems.writeln('<itemref idref="act_${actIdx + 1}"/>');
     }
 
@@ -188,11 +186,6 @@ ${navPoints.join('\n')}
   }
 
   static String _escapeXml(String text) {
-    return text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;');
+    return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
   }
 }

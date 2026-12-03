@@ -24,21 +24,14 @@ class GenCardCompletion {
     void Function(String status)? onStatus,
   }) async {
     final inputs = paused.inputs;
-    _state.narrativeVoice = NarrativeVoice.parse(
-      perspective: inputs.narrativePerspective,
-      tense: inputs.narrativeTense,
-    );
+    _state.narrativeVoice = NarrativeVoice.parse(perspective: inputs.narrativePerspective, tense: inputs.narrativeTense);
     _state.narrativeSex = inputs.sex;
     final card = GenPausedRun.copyCard(paused.card.toJson());
     if (card == null) {
       onError?.call('The paused character could not be read back.');
       return null;
     }
-    final epoch = _state.beginRun(
-      abortInFlight: abortInFlight,
-      reasoningEnabled: inputs.reasoningEnabled,
-      includeDynamicMacros: inputs.includeDynamicMacros,
-    );
+    final epoch = _state.beginRun(abortInFlight: abortInFlight, reasoningEnabled: inputs.reasoningEnabled, includeDynamicMacros: inputs.includeDynamicMacros);
     return finish(paused: paused, card: card, epoch: epoch, onProgress: onProgress, onStatus: onStatus);
   }
 
@@ -55,12 +48,7 @@ class GenCardCompletion {
 
     onStatus?.call('Writing example dialogue...');
     onProgress?.call('');
-    await _s.interview.generateExampleDialogue(
-      card: card,
-      name: name,
-      interviewTranscript: transcript,
-      onProgress: onProgress,
-    );
+    await _s.interview.generateExampleDialogue(card: card, name: name, interviewTranscript: transcript, onProgress: onProgress);
     if (_state.isStale(epoch)) return null;
 
     if (inputs.generateLorebook && (card.lorebook == null || card.lorebook!.entries.isEmpty)) {
@@ -86,13 +74,7 @@ class GenCardCompletion {
     onStatus?.call('Writing first message...');
     onProgress?.call('');
     final firstOut = await _s.llm.call(
-      _greeting(
-        paused,
-        card,
-        scenario: card.scenario,
-        tone: tones.isNotEmpty ? tones[0] : 'Neutral',
-        previous: const [],
-      ),
+      _greeting(paused, card, scenario: card.scenario, tone: tones.isNotEmpty ? tones[0] : 'Neutral', previous: const []),
       maxLen: 4096,
       minLen: 512,
       onProgress: onProgress,
@@ -169,9 +151,7 @@ class GenCardCompletion {
     if (structuredSex.isNotEmpty) {
       card.frontPorchExtensions = (card.frontPorchExtensions ?? FrontPorchExtensions()).copyWith(sex: structuredSex);
     }
-    final recipe = _state.greetingRecipe?.withProfileFingerprint(
-      profileFingerprintOf(card.description, card.personality, name: name),
-    );
+    final recipe = _state.greetingRecipe?.withProfileFingerprint(profileFingerprintOf(card.description, card.personality, name: name));
     _state.greetingRecipe = recipe;
     if (recipe != null) stampGreetingRecipe(card, recipe);
     stampLoreFingerprints(card.lorebook);
@@ -180,13 +160,7 @@ class GenCardCompletion {
     return card;
   }
 
-  String _greeting(
-    GenPausedRun paused,
-    CharacterCard card, {
-    required String scenario,
-    required String tone,
-    required List<String> previous,
-  }) {
+  String _greeting(GenPausedRun paused, CharacterCard card, {required String scenario, required String tone, required List<String> previous}) {
     final inputs = paused.inputs;
     return _s.greetingPrompt(
       name: inputs.name,

@@ -33,17 +33,10 @@ class MiniTierChip extends StatelessWidget {
     final isNeg = value < 0;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-      decoration: BoxDecoration(
-        color: (isNeg ? AppColors.negativeAccentOf(context) : color).withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(3),
-      ),
+      decoration: BoxDecoration(color: (isNeg ? AppColors.negativeAccentOf(context) : color).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(3)),
       child: Text(
         '$label${value.abs()}',
-        style: TextStyle(
-          fontSize: 9,
-          color: isNeg ? AppColors.negativeAccentOf(context) : color,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(fontSize: 9, color: isNeg ? AppColors.negativeAccentOf(context) : color, fontWeight: FontWeight.w600),
       ),
     );
   }

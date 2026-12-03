@@ -31,13 +31,7 @@ import 'world_lorebook_section.dart';
 import 'world_parent_section.dart';
 import 'world_starting_place_section.dart';
 
-void showWorldEditDialog(
-  BuildContext context,
-  WorldRepository repo, {
-  World? world,
-  String? presetParentId,
-  required BuildContext pickerContext,
-}) {
+void showWorldEditDialog(BuildContext context, WorldRepository repo, {World? world, String? presetParentId, required BuildContext pickerContext}) {
   final start = world == null ? null : startingPlaceOf(world, repo.worldById);
   final draft = WorldEditDraft(world, startingPlaceId: start == null || start.id == world?.id ? null : start.id);
   if (world == null && presetParentId != null) {
@@ -71,9 +65,7 @@ void showWorldEditDialog(
             child: LayoutBuilder(
               builder: (layoutCtx, constraints) {
                 final maxW = constraints.maxWidth < 800 ? constraints.maxWidth : 800.0;
-                final maxH = constraints.maxHeight.isFinite
-                    ? constraints.maxHeight
-                    : MediaQuery.sizeOf(ctx).height * 0.9;
+                final maxH = constraints.maxHeight.isFinite ? constraints.maxHeight : MediaQuery.sizeOf(ctx).height * 0.9;
                 return SizedBox(
                   width: maxW,
                   height: maxH,
@@ -111,11 +103,7 @@ void showWorldEditDialog(
                                           wording.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.bold,
-                                            color: AppColors.textPrimary(ctx),
-                                          ),
+                                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.textPrimary(ctx)),
                                         ),
                                         if (wording.subtitle != null)
                                           Text(
@@ -156,24 +144,13 @@ void showWorldEditDialog(
 
                               const SizedBox(height: 24),
 
-                              WorldParentSection(
-                                repo: repo,
-                                draft: draft,
-                                draftEditingId: world?.id ?? '',
-                                setDialogState: setDialogState,
-                                wording: wording,
-                              ),
+                              WorldParentSection(repo: repo, draft: draft, draftEditingId: world?.id ?? '', setDialogState: setDialogState, wording: wording),
 
                               const SizedBox(height: 24),
 
                               WorldLorebookSection(draft: draft, setDialogState: setDialogState, wording: wording),
 
-                              WorldStartingPlaceSection(
-                                repo: repo,
-                                draft: draft,
-                                world: world,
-                                setDialogState: setDialogState,
-                              ),
+                              WorldStartingPlaceSection(repo: repo, draft: draft, world: world, setDialogState: setDialogState),
                             ],
                           ),
                         ),
@@ -189,9 +166,7 @@ void showWorldEditDialog(
                           children: [
                             TextButton(
                               onPressed: () => Navigator.maybePop(ctx),
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                              ),
+                              style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12)),
                               child: Text('Cancel', style: TextStyle(color: AppColors.textSecondary(ctx))),
                             ),
                             const SizedBox(width: 12),
@@ -228,9 +203,7 @@ void showWorldEditDialog(
                                             await repo.renameWorld(world, newName);
                                           } on StateError catch (e) {
                                             if (ctx.mounted) {
-                                              ScaffoldMessenger.of(
-                                                ctx,
-                                              ).showSnackBar(SnackBar(content: Text(e.message)));
+                                              ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text(e.message)));
                                             }
                                             return;
                                           }
@@ -254,9 +227,7 @@ void showWorldEditDialog(
                                       } catch (e) {
                                         debugPrint('world save failed: $e');
                                         if (ctx.mounted) {
-                                          ScaffoldMessenger.of(
-                                            ctx,
-                                          ).showSnackBar(SnackBar(content: Text('Could not save: $e')));
+                                          ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(content: Text('Could not save: $e')));
                                         }
                                         return;
                                       } finally {
@@ -272,16 +243,9 @@ void showWorldEditDialog(
                                           SnackBar(
                                             content: Row(
                                               children: [
-                                                Icon(
-                                                  Icons.check_circle,
-                                                  color: StatusColors.successOf(context),
-                                                  size: 18,
-                                                ),
+                                                Icon(Icons.check_circle, color: StatusColors.successOf(context), size: 18),
                                                 const SizedBox(width: 8),
-                                                Text(
-                                                  wording.savedMessage,
-                                                  style: TextStyle(color: AppColors.textPrimary(context)),
-                                                ),
+                                                Text(wording.savedMessage, style: TextStyle(color: AppColors.textPrimary(context))),
                                               ],
                                             ),
                                             backgroundColor: AppColors.surfaceContainerOf(context),

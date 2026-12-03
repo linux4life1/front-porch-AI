@@ -55,9 +55,7 @@ class ComfyUiService {
   Future<String> uploadImage(Uint8List bytes) async {
     final req = http.MultipartRequest('POST', Uri.parse('$_root/upload/image'))
       ..fields['overwrite'] = 'true'
-      ..files.add(
-        http.MultipartFile.fromBytes('image', bytes, filename: 'fpai_ref_${DateTime.now().microsecondsSinceEpoch}.png'),
-      );
+      ..files.add(http.MultipartFile.fromBytes('image', bytes, filename: 'fpai_ref_${DateTime.now().microsecondsSinceEpoch}.png'));
     final streamed = await req.send().timeout(const Duration(seconds: 30));
     final resp = await http.Response.fromStream(streamed);
     if (resp.statusCode != 200) {
@@ -88,11 +86,7 @@ class ComfyUiService {
   Future<void> freeMemory() async {
     try {
       await http
-          .post(
-            Uri.parse('$_root/free'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'unload_models': true, 'free_memory': true}),
-          )
+          .post(Uri.parse('$_root/free'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'unload_models': true, 'free_memory': true}))
           .timeout(const Duration(seconds: 5));
     } catch (e) {
       debugPrint('ComfyUI: freeMemory nudge failed (ignored): $e');
@@ -140,8 +134,7 @@ class ComfyUiService {
 
   Future<ComfyFileCatalog?> fetchCatalogIfUp() => _catalog.fetchCatalogIfUp();
 
-  Future<List<String>> fetchModelFilesFor(String loaderClass, String inputName) =>
-      _catalog.fetchModelFilesFor(loaderClass, inputName);
+  Future<List<String>> fetchModelFilesFor(String loaderClass, String inputName) => _catalog.fetchModelFilesFor(loaderClass, inputName);
 
   Future<List<ComfyTemplateEntry>> fetchCreateTemplates() => _catalog.fetchCreateTemplates();
 
@@ -241,20 +234,13 @@ class ComfyUiService {
     return runPromptGraph(graph, onProgress: onProgress, primaryFile: primaryFile, uploaded: uploaded);
   }
 
-  Future<Uint8List> _runWorkflow(
-    Map<String, dynamic> workflow,
-    void Function(double? progress, Uint8List? preview)? onProgress,
-  ) async {
+  Future<Uint8List> _runWorkflow(Map<String, dynamic> workflow, void Function(double? progress, Uint8List? preview)? onProgress) async {
     final clientId = 'frontporch-${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}';
     _runs.submitting();
     http.Response submit;
     try {
       submit = await http
-          .post(
-            Uri.parse('$_root/prompt'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'prompt': workflow, 'client_id': clientId}),
-          )
+          .post(Uri.parse('$_root/prompt'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'prompt': workflow, 'client_id': clientId}))
           .timeout(const Duration(seconds: 30));
     } catch (_) {
       await _runs.submitted(_root, null);
@@ -299,7 +285,9 @@ class ComfyUiService {
             outputs = Map<String, dynamic>.from(out);
             break;
           }
-        } on TimeoutException { /* no-op */ }
+        } on TimeoutException {
+          /* no-op */
+        }
       }
     } finally {
       _runs.finished(promptId);

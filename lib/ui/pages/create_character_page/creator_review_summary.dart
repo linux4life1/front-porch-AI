@@ -118,11 +118,7 @@ class CreatorReviewSummary extends StatelessWidget {
                       SizedBox(width: 6),
                       Text(
                         'Porch Life',
-                        style: TextStyle(
-                          color: AppColors.formAccentOf(context),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -133,22 +129,15 @@ class CreatorReviewSummary extends StatelessWidget {
                     style: tertiary11,
                   ),
                   if (d.realismWorn.isNotEmpty) Text('Wearing: ${d.realismWorn.join(', ')}', style: tertiary11),
-                  if (d.realismCarrying.isNotEmpty)
-                    Text('Carrying: ${d.realismCarrying.join(', ')}', style: tertiary11),
-                  if (d.realismAmbitions.isNotEmpty)
-                    Text('Ambitions: ${d.realismAmbitions.join(', ')}', style: tertiary11),
+                  if (d.realismCarrying.isNotEmpty) Text('Carrying: ${d.realismCarrying.join(', ')}', style: tertiary11),
+                  if (d.realismAmbitions.isNotEmpty) Text('Ambitions: ${d.realismAmbitions.join(', ')}', style: tertiary11),
                   if (TraitKitEntry.reviewLine(d.realismTraitKit) case final line?) Text(line, style: tertiary11),
                   if (d.realismBoonsBogiesChoice == false) Text(TraitKitEntry.newChatsOffLine, style: tertiary11),
                   if (d.realismLikes.isNotEmpty) Text('Likes: ${d.realismLikes.join(', ')}', style: tertiary11),
-                  if (d.realismDislikes.isNotEmpty)
-                    Text('Dislikes: ${d.realismDislikes.join(', ')}', style: tertiary11),
+                  if (d.realismDislikes.isNotEmpty) Text('Dislikes: ${d.realismDislikes.join(', ')}', style: tertiary11),
                   if (d.realismEnabled) ...[
-                    if (d.realismEmotion.isNotEmpty)
-                      Text('Emotion: ${d.realismEmotion} (${d.realismEmotionIntensity})', style: tertiary11),
-                    Text(
-                      'Bond: ${d.realismShortTermBond} / ${d.realismLongTermBond} · Trust: ${d.realismTrustLevel}',
-                      style: tertiary11,
-                    ),
+                    if (d.realismEmotion.isNotEmpty) Text('Emotion: ${d.realismEmotion} (${d.realismEmotionIntensity})', style: tertiary11),
+                    Text('Bond: ${d.realismShortTermBond} / ${d.realismLongTermBond} · Trust: ${d.realismTrustLevel}', style: tertiary11),
                   ],
                 ],
               ),

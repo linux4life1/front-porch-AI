@@ -83,9 +83,7 @@ class GenPresetChat {
       'genPresetName': chat.sessionGenSettings.genPresetName,
       'global': GenPresetActions(_storage).live.toJson(),
       'backend': b.backendType,
-      'samplerKnobs': [
-        for (final k in samplerKnobsFor(backendTypeFromStored(b.backendType), remoteApiUrl: b.remoteApiUrl)) k.name,
-      ],
+      'samplerKnobs': [for (final k in samplerKnobsFor(backendTypeFromStored(b.backendType), remoteApiUrl: b.remoteApiUrl)) k.name],
     };
   }
 

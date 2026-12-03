@@ -81,14 +81,11 @@ class TurnEntry {
   bool _sceneChanged(String? token) => _cast.sceneChanged(token);
   SceneGuestState get _sceneGuest => _cast.guests.state;
   CharacterCard? _sceneGuestForMessage(ChatMessage m) => _cast.guests.sceneGuestForMessage(m);
-  void _setGuestStatus(String? msg, {bool isError = false, bool sticky = false}) =>
-      _cast.guests.setStatus(msg, isError: isError, sticky: sticky);
+  void _setGuestStatus(String? msg, {bool isError = false, bool sticky = false}) => _cast.guests.setStatus(msg, isError: isError, sticky: sticky);
   ToolTransportProbe get _toolProbe => _g.transport.probe;
 
   Future<bool> abortIfBackendDown() async {
-    if (_llmProvider?.hasManagedProcess != true ||
-        _storageService.backendSettings.autostartOnChatOpen ||
-        _llmProvider?.hasAnyManagedProcessRunning == true) {
+    if (_llmProvider?.hasManagedProcess != true || _storageService.backendSettings.autostartOnChatOpen || _llmProvider?.hasAnyManagedProcessRunning == true) {
       return false;
     }
     if (_session.messages.isEmpty || _session.messages.last.text != kBackendDownNotice) {
@@ -98,11 +95,7 @@ class TurnEntry {
     return true;
   }
 
-  Future<({CharacterCard? guest, CharacterCard? force})?> admitTurn(
-    GenerationMode mode,
-    CharacterCard? guestSpeaker,
-    CharacterCard? forceSpeaker,
-  ) async {
+  Future<({CharacterCard? guest, CharacterCard? force})?> admitTurn(GenerationMode mode, CharacterCard? guestSpeaker, CharacterCard? forceSpeaker) async {
     var admitted = false;
     try {
       if (await abortIfBackendDown()) return null;
@@ -135,11 +128,8 @@ class TurnEntry {
 
   bool isLiteTurn(GenTurn t) => _prompts.isLiteTurn(t);
 
-  void tickRefractoryAfterClock(GenTurn t) => _afterglow.tickAfterClock(
-    t.mode,
-    speakerIdOf: () => isLiteTurn(t) ? null : _getCharacterIdFromCard(t.speakingCharacter),
-    reply: () => t.streamTarget,
-  );
+  void tickRefractoryAfterClock(GenTurn t) =>
+      _afterglow.tickAfterClock(t.mode, speakerIdOf: () => isLiteTurn(t) ? null : _getCharacterIdFromCard(t.speakingCharacter), reply: () => t.streamTarget);
 
   ChatCommandHandler commandHandler() {
     return _commandHandlerCache ??= ChatCommandHandler(
@@ -194,9 +184,7 @@ class TurnEntry {
         final tipBefore = _session.messages.lastOrNull;
         await _e.generate(GenerationMode.normal, forceSpeaker: member);
         final tip = _session.messages.lastOrNull;
-        final said = tip == null || identical(tip, tipBefore) || tip.isUser
-            ? null
-            : _e.replay.resolveGroupSpeakerForMessage(tip);
+        final said = tip == null || identical(tip, tipBefore) || tip.isUser ? null : _e.replay.resolveGroupSpeakerForMessage(tip);
         final spoke = said != null && _getCharacterIdFromCard(said) == _getCharacterIdFromCard(member);
         if (spoke) {
           _session.groupManager?.clearForcedSpeaker();
@@ -210,11 +198,7 @@ class TurnEntry {
         if (!enabled) {
           gen.setDynamicResponses(false);
           _cast.idle.pauseDynamicResponses();
-          return (
-            enabled: false,
-            maxMessages: gen.dynamicResponseMaxMessages,
-            intervalSeconds: gen.dynamicResponseInterval,
-          );
+          return (enabled: false, maxMessages: gen.dynamicResponseMaxMessages, intervalSeconds: gen.dynamicResponseInterval);
         }
         if (intervalSeconds != null) {
           gen.setDynamicResponseInterval(intervalSeconds);
@@ -223,11 +207,7 @@ class TurnEntry {
         gen.setDynamicResponses(true);
         _consecutiveAutoResponses = 0;
         _cast.idle.resumeDynamicResponses();
-        return (
-          enabled: true,
-          maxMessages: gen.dynamicResponseMaxMessages,
-          intervalSeconds: gen.dynamicResponseInterval,
-        );
+        return (enabled: true, maxMessages: gen.dynamicResponseMaxMessages, intervalSeconds: gen.dynamicResponseInterval);
       },
       generateImage: (args) => _media.runImageCommand(args),
       director: DirectorCommands(
@@ -256,8 +236,7 @@ class TurnEntry {
         }
         return '';
       },
-      fireGateEval: (prompt) =>
-          _g.transport.fireLLMEval(prompt, repeatPenalty: kScalarEvalRepeatPenalty, label: 'guest_gate'),
+      fireGateEval: (prompt) => _g.transport.fireLLMEval(prompt, repeatPenalty: kScalarEvalRepeatPenalty, label: 'guest_gate'),
       stripThinkBlocks: stripEvalThinkBlocks,
       extractJsonBool: evalJsonBool,
       getHostName: () => _session.activeCharacter?.name ?? 'the character',
@@ -282,11 +261,7 @@ class TurnEntry {
       },
       fireLLMEval: (prompt) => _g.transport.fireLLMEval(prompt, repeatPenalty: kScalarEvalRepeatPenalty, label: 'cast'),
       stripThinkBlocks: stripEvalThinkBlocks,
-      getHostName: () =>
-          _session.activeCharacter?.name ??
-          _entry.director.nextCharacter?.name ??
-          _groupCharacters.firstOrNull?.name ??
-          '',
+      getHostName: () => _session.activeCharacter?.name ?? _entry.director.nextCharacter?.name ?? _groupCharacters.firstOrNull?.name ?? '',
       getUserName: () => _userPersonaService.persona.name,
       getSceneGuestNames: () => [..._sceneGuest.cards.map((g) => g.name), ..._groupCharacters.map((c) => c.name)],
       getOfferedOrIgnoredNames: () => _sceneGuest.offeredOrIgnoredNames,

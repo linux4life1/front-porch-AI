@@ -38,10 +38,7 @@ List<Widget> stoopGroupOverview(BuildContext context, Map<String, dynamic> card,
 }
 
 Widget stoopGroupDynamicsSection(BuildContext context, Map<String, dynamic> card) {
-  final blob =
-      _asMap(card['default_member_realism_state']) ??
-      _asMap(card['baseline_realism_state']) ??
-      _asMap(card['realism_state']);
+  final blob = _asMap(card['default_member_realism_state']) ?? _asMap(card['baseline_realism_state']) ?? _asMap(card['realism_state']);
   final perChar = _asMap(blob?['perChar']);
   if (perChar == null || perChar.isEmpty) return const SizedBox.shrink();
   final names = _groupMemberNames(card);
@@ -73,10 +70,7 @@ Widget stoopGroupDynamicsSection(BuildContext context, Map<String, dynamic> card
             for (final r in rel.entries)
               Padding(
                 padding: const EdgeInsets.only(left: 12, top: 2),
-                child: Text(
-                  '→ ${nm(r.key)}: ${_relationshipText(r.value)}',
-                  style: TextStyle(color: stoopMute(context), fontSize: 12.5),
-                ),
+                child: Text('→ ${nm(r.key)}: ${_relationshipText(r.value)}', style: TextStyle(color: stoopMute(context), fontSize: 12.5)),
               ),
           ],
         ),
@@ -127,7 +121,9 @@ Map<String, dynamic>? _asMap(dynamic v) {
     try {
       final decoded = jsonDecode(v);
       if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
   return null;
 }

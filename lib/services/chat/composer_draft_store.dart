@@ -29,12 +29,7 @@ class ComposerDraftStore {
 
   final AppDatabase _db;
 
-  Future<void> saveDraft({
-    required String? sessionId,
-    required String ownerKey,
-    required bool fresh,
-    required String text,
-  }) async {
+  Future<void> saveDraft({required String? sessionId, required String ownerKey, required bool fresh, required String text}) async {
     final prefs = await SharedPreferences.getInstance();
     if (text.isEmpty) {
       if (sessionId != null) {

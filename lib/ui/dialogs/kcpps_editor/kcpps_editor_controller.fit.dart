@@ -62,8 +62,7 @@ extension KcppsEditorFit on KcppsEditorController {
 
   int get layerCount => (info?.nLayers ?? 0) + 1;
 
-  int get maxContext =>
-      [koboldContextMost(info?.contextLength), draft.contextSize, kKcppsContextMin].reduce((a, b) => a > b ? a : b);
+  int get maxContext => [koboldContextMost(info?.contextLength), draft.contextSize, kKcppsContextMin].reduce((a, b) => a > b ? a : b);
 
   int get cards => koboldCardsUsed(config, machineCards: hardware.hardwareInfo?.cardCount);
 
@@ -105,8 +104,7 @@ extension KcppsEditorFit on KcppsEditorController {
     return base.copyWith(extraCardMb: spread + extra.cardMb - extra.overheadMb);
   }
 
-  KoboldPlacement get placement =>
-      draft.manual ? KoboldPlacement.manual(draft.gpuLayers, draft.moeCpuLayers) : const KoboldPlacement.automatic();
+  KoboldPlacement get placement => draft.manual ? KoboldPlacement.manual(draft.gpuLayers, draft.moeCpuLayers) : const KoboldPlacement.automatic();
 
   KoboldFitView? get view {
     final f = fit;
@@ -126,12 +124,7 @@ extension KcppsEditorFit on KcppsEditorController {
 
   int get slotsMade {
     final w = koboldSmartCacheSetting(slots: draft.slots, recurrent: recurrent);
-    return koboldSmartCacheSlots(
-      asked: w.asked,
-      recurrent: recurrent,
-      fastForward: !slidingWindowOn,
-      contextShift: w.contextShift,
-    );
+    return koboldSmartCacheSlots(asked: w.asked, recurrent: recurrent, fastForward: !slidingWindowOn, contextShift: w.contextShift);
   }
 
   String get plainWords => kcppsPlainWords(

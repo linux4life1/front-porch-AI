@@ -39,12 +39,7 @@ class AfkFlavor {
     return '';
   }
 
-  static List<String> directives({
-    required String timeOfDay,
-    DailyWeather? weather,
-    String fixation = '',
-    int snapshotIndex = 0,
-  }) {
+  static List<String> directives({required String timeOfDay, DailyWeather? weather, String fixation = '', int snapshotIndex = 0}) {
     final ladder = <String>[];
 
     if (timeOfDay == 'night') {
@@ -71,8 +66,7 @@ class AfkFlavor {
           'The weather is keeping them in — let it shape the scene\'s '
           'textures (sound on the windows, warmth sought or heat endured).',
         );
-      } else if (weather.condition == WeatherCondition.clear &&
-          (weather.temp == TempBand.mild || weather.temp == TempBand.warm)) {
+      } else if (weather.condition == WeatherCondition.clear && (weather.temp == TempBand.mild || weather.temp == TempBand.warm)) {
         ladder.add('It is a fine day out — this moment may naturally happen outdoors.');
       }
     }

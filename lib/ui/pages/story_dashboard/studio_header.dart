@@ -54,11 +54,7 @@ class StudioHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          StoryButton.ghost(
-            '← Stories',
-            key: const ValueKey('studio-back'),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
+          StoryButton.ghost('← Stories', key: const ValueKey('studio-back'), onPressed: () => Navigator.of(context).pop()),
           const SizedBox(width: 8),
           Expanded(
             child: InkWell(
@@ -89,53 +85,25 @@ class StudioHeader extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (running) ...[
-            StoryChip(
-              pipeline.stopRequested ? 'Stopping after this step…' : '● ${pipeline.currentStep}',
-              tone: 'amber',
-            ),
+            StoryChip(pipeline.stopRequested ? 'Stopping after this step…' : '● ${pipeline.currentStep}', tone: 'amber'),
             const SizedBox(width: 8),
-            StoryButton(
-              'Stop',
-              key: const ValueKey('story-stop'),
-              onPressed: pipeline.stopRequested ? null : pipeline.requestStop,
-            ),
+            StoryButton('Stop', key: const ValueKey('story-stop'), onPressed: pipeline.stopRequested ? null : pipeline.requestStop),
             const SizedBox(width: 8),
           ],
           const StudioAudiobookChip(),
           StoryButton.ghost(
             'Setup',
             key: const ValueKey('studio-setup'),
-            onPressed: running
-                ? null
-                : () => Navigator.of(
-                    context,
-                  ).push(MaterialPageRoute(builder: (_) => StorySetupPage(projectId: project.dbId!))),
+            onPressed: running ? null : () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => StorySetupPage(projectId: project.dbId!))),
           ),
           StoryMenuButton(
             key: const ValueKey('studio-menu'),
             entries: [
-              StoryMenuEntry(
-                'Export eBook (.epub)',
-                enabled: project.wordCount > 0,
-                onSelect: () => actions.exportEpub(project),
-              ),
-              StoryMenuEntry(
-                'Export audiobook (.wav)',
-                enabled: project.wordCount > 0,
-                onSelect: () => actions.exportAudiobook(project),
-              ),
-              StoryMenuEntry(
-                'Export text (.md)',
-                enabled: project.wordCount > 0,
-                onSelect: () => actions.exportText(project),
-              ),
+              StoryMenuEntry('Export eBook (.epub)', enabled: project.wordCount > 0, onSelect: () => actions.exportEpub(project)),
+              StoryMenuEntry('Export audiobook (.wav)', enabled: project.wordCount > 0, onSelect: () => actions.exportAudiobook(project)),
+              StoryMenuEntry('Export text (.md)', enabled: project.wordCount > 0, onSelect: () => actions.exportText(project)),
               StoryMenuEntry('Rename', divider: true, onSelect: () => renameStory(context, project)),
-              StoryMenuEntry(
-                'Delete story…',
-                danger: true,
-                enabled: !running,
-                onSelect: () => actions.deleteStory(project),
-              ),
+              StoryMenuEntry('Delete story…', danger: true, enabled: !running, onSelect: () => actions.deleteStory(project)),
             ],
           ),
         ],

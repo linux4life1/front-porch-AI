@@ -115,8 +115,7 @@ Uint8List imageToNncTensor(Uint8List imageBytes, {required int targetWidth, requ
 }
 
 bool isEncodedImage(Uint8List data) =>
-    (data.length >= 4 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4e && data[3] == 0x47) ||
-    (data.length >= 2 && data[0] == 0xff && data[1] == 0xd8);
+    (data.length >= 4 && data[0] == 0x89 && data[1] == 0x50 && data[2] == 0x4e && data[3] == 0x47) || (data.length >= 2 && data[0] == 0xff && data[1] == 0xd8);
 
 Uint8List decodeGeneratedImage(Uint8List data) {
   if (isEncodedImage(data)) return data;

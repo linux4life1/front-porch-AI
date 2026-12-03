@@ -52,19 +52,13 @@ class AppSystemSection extends StatelessWidget {
                         Flexible(
                           child: Text(
                             'Auto-check for Updates',
-                            style: TextStyle(
-                              color: AppColors.textPrimary(context),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600),
                           ),
                         ),
                         const SizedBox(width: 8),
                         Consumer<UpdateService>(
-                          builder: (context, updateService, _) => Switch(
-                            value: updateService.autoCheckEnabled,
-                            onChanged: (val) => updateService.setAutoCheckEnabled(val),
-                          ),
+                          builder: (context, updateService, _) =>
+                              Switch(value: updateService.autoCheckEnabled, onChanged: (val) => updateService.setAutoCheckEnabled(val)),
                         ),
                       ],
                     ),
@@ -98,11 +92,7 @@ class AppSystemSection extends StatelessWidget {
                                     );
                                   },
                             icon: isBusy
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  )
+                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                                 : const Icon(Icons.refresh, size: 18),
                             label: Text(
                               isBusy

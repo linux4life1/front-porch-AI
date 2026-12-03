@@ -110,12 +110,7 @@ class RealismPromptFragments {
       '- "trust_reason": one brief in-character thought from $charName about why (e.g. "They kept their '
       'word." or "Nobody is this generous without wanting something."), or "none" if the delta is 0.\n';
 
-  static String emotionSection(
-    String charName,
-    List<String> allowedLabels, {
-    String userName = 'them',
-    bool pcdActive = false,
-  }) =>
+  static String emotionSection(String charName, List<String> allowedLabels, {String userName = 'them', bool pcdActive = false}) =>
       '- "emotion": $charName\'s dominant emotional state right now (one nuanced word).\n'
       '  Not generic — find the texture: wistful not sad, flustered not happy, prickly not angry. Filter '
       'it through who $charName is: a stoic in deep pain reads "guarded", not "devastated"; a harsh '
@@ -283,8 +278,7 @@ class RealismPromptFragments {
       'returning to it — a fixation growing out of a known taste is the most believable kind. It still has '
       'to have been earned by what actually happened, not proposed because the taste exists.\n';
 
-  static String reasonSection() =>
-      '- "reason": one brief sentence naming the key relationship change this turn, or "none".\n';
+  static String reasonSection() => '- "reason": one brief sentence naming the key relationship change this turn, or "none".\n';
 
   static String recentBlock(String recent) => 'Recent conversation:\n$recent\n\n';
 

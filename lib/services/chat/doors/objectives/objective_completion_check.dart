@@ -54,11 +54,7 @@ class ObjectiveCompletionCheck {
     final messages = _d.session.messages;
     _door.messagesSinceLastCheck++;
     final charId = active.first.characterId;
-    final replanMinutes = objectiveReplanMinutes(
-      stamp: lastObjectiveSyncStamp(messages, charId),
-      dayNow: time.dayCount,
-      clockNow: time.clock,
-    );
+    final replanMinutes = objectiveReplanMinutes(stamp: lastObjectiveSyncStamp(messages, charId), dayNow: time.dayCount, clockNow: time.clock);
     final freq = _door.primaryObjective?.checkFrequency ?? active.first.checkFrequency;
     if (replanMinutes == null && _door.messagesSinceLastCheck < freq) {
       final recentLower = messages.reversed.take(8).map((m) => m.promptText).join('\n').toLowerCase();
@@ -75,16 +71,10 @@ class ObjectiveCompletionCheck {
 
     _ops.armed = true;
     try {
-      final outcome = await _d.proposal().checkTaskCompletionInBackground(
-        elapsedSpan: replanMinutes == null ? '' : objectiveSpanLine(replanMinutes),
-      );
+      final outcome = await _d.proposal().checkTaskCompletionInBackground(elapsedSpan: replanMinutes == null ? '' : objectiveSpanLine(replanMinutes));
       if (outcome == ObjectiveSyncOutcome.applied) {
         final t = _d.time();
-        _d.hooks.pendingMetadata()[kObjectiveSyncStampKey] = ObjectiveSyncStamp(
-          charId: charId,
-          day: t.dayCount,
-          clockIso: t.storyClockIso,
-        ).toJson();
+        _d.hooks.pendingMetadata()[kObjectiveSyncStampKey] = ObjectiveSyncStamp(charId: charId, day: t.dayCount, clockIso: t.storyClockIso).toJson();
       }
     } finally {
       _ops.armed = false;
@@ -162,9 +152,7 @@ class ObjectiveCompletionCheck {
     if (_ops.armed) {
       _ops.record({'op': 'status', 'id': obj.id, 'prev': obj.status});
     }
-    await _d.db.updateObjective(
-      ObjectivesCompanion(id: drift.Value(obj.id), status: drift.Value(dormant ? kObjectiveStatusDormant : null)),
-    );
+    await _d.db.updateObjective(ObjectivesCompanion(id: drift.Value(obj.id), status: drift.Value(dormant ? kObjectiveStatusDormant : null)));
     await _door.loadActiveObjectives();
   }
 }

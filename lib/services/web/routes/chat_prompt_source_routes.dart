@@ -38,11 +38,7 @@ class WebChatPromptSourceRoutes {
     if (preset != null && !_kPresets.contains(preset)) {
       return JsonResponse.badRequest('Unknown preset: $preset');
     }
-    final ok = await _facade.answerPromptPicker(
-      preset: preset,
-      remember: body['remember'] == true,
-      askEveryChat: body['askEveryChat'] == true,
-    );
+    final ok = await _facade.answerPromptPicker(preset: preset, remember: body['remember'] == true, askEveryChat: body['askEveryChat'] == true);
     if (!ok) return JsonResponse.error(409, 'No one-on-one chat is open');
     return JsonResponse.ok({'status': 'ok'});
   }

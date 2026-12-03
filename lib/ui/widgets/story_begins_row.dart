@@ -29,13 +29,7 @@ class StoryBeginsRow extends StatelessWidget {
   final String? storyStartTime;
   final ValueChanged<String?>? onStoryStartTimeChanged;
 
-  const StoryBeginsRow({
-    super.key,
-    required this.storyStartDate,
-    required this.onStoryStartDateChanged,
-    this.storyStartTime,
-    this.onStoryStartTimeChanged,
-  });
+  const StoryBeginsRow({super.key, required this.storyStartDate, required this.onStoryStartDateChanged, this.storyStartTime, this.onStoryStartTimeChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -43,13 +37,7 @@ class StoryBeginsRow extends StatelessWidget {
     final anchor = StoryClock.parse(storyStartDate);
     final hhmm = StoryClock.parseHHMM(storyStartTime);
 
-    Widget chip({
-      required IconData icon,
-      required String label,
-      required bool isSet,
-      required VoidCallback onTap,
-      required VoidCallback onClear,
-    }) => Expanded(
+    Widget chip({required IconData icon, required String label, required bool isSet, required VoidCallback onTap, required VoidCallback onClear}) => Expanded(
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
@@ -58,11 +46,7 @@ class StoryBeginsRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.creatorPalette?.raise ?? AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: isSet
-                  ? amber.withValues(alpha: 0.55)
-                  : context.creatorPalette?.line ?? AppColors.borderOf(context),
-            ),
+            border: Border.all(color: isSet ? amber.withValues(alpha: 0.55) : context.creatorPalette?.line ?? AppColors.borderOf(context)),
           ),
           child: Row(
             children: [
@@ -83,11 +67,7 @@ class StoryBeginsRow extends StatelessWidget {
               if (isSet)
                 GestureDetector(
                   onTap: onClear,
-                  child: Icon(
-                    Icons.close,
-                    size: 13,
-                    color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context),
-                  ),
+                  child: Icon(Icons.close, size: 13, color: context.creatorPalette?.muted ?? AppColors.iconSecondary(context)),
                 ),
             ],
           ),
@@ -108,9 +88,7 @@ class StoryBeginsRow extends StatelessWidget {
             final now = DateTime.now();
             final picked = await showDatePicker(
               context: context,
-              initialDate: anchor == null
-                  ? DateTime(now.year, now.month, now.day)
-                  : DateTime(anchor.year, anchor.month, anchor.day),
+              initialDate: anchor == null ? DateTime(now.year, now.month, now.day) : DateTime(anchor.year, anchor.month, anchor.day),
               firstDate: DateTime(1),
               lastDate: DateTime(9999, 12, 31),
               helpText: 'The story begins on…',
@@ -124,9 +102,7 @@ class StoryBeginsRow extends StatelessWidget {
           const SizedBox(width: 10),
           chip(
             icon: Icons.schedule,
-            label: hhmm == null
-                ? 'Opens at: time-of-day default'
-                : 'Opens at ${StoryClock.formatClock(DateTime.utc(2000, 1, 1, hhmm.$1, hhmm.$2))}',
+            label: hhmm == null ? 'Opens at: time-of-day default' : 'Opens at ${StoryClock.formatClock(DateTime.utc(2000, 1, 1, hhmm.$1, hhmm.$2))}',
             isSet: hhmm != null,
             onTap: () async {
               final picked = await showTimePicker(

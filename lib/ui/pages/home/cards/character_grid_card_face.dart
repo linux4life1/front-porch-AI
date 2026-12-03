@@ -37,13 +37,7 @@ class CharacterGridCardNoPortrait extends StatelessWidget {
 }
 
 class CharacterGridCardCover extends StatelessWidget {
-  const CharacterGridCardCover({
-    super.key,
-    required this.character,
-    required this.file,
-    required this.imageCacheEpoch,
-    required this.size,
-  });
+  const CharacterGridCardCover({super.key, required this.character, required this.file, required this.imageCacheEpoch, required this.size});
 
   final CharacterCard character;
   final File file;
@@ -56,8 +50,7 @@ class CharacterGridCardCover extends StatelessWidget {
     return FutureBuilder<bool>(
       future: PlaceholderPortraitProbe.check(file, version: imageCacheEpoch),
       initialData: PlaceholderPortraitProbe.known(file, version: imageCacheEpoch),
-      builder: (context, placeholder) =>
-          placeholder.data == false ? _portraitImage() : CharacterGridCardNoPortrait(size: size),
+      builder: (context, placeholder) => placeholder.data == false ? _portraitImage() : CharacterGridCardNoPortrait(size: size),
     );
   }
 
@@ -75,12 +68,7 @@ class CharacterGridCardCover extends StatelessWidget {
 }
 
 class CharacterGridCardTinyBody extends StatelessWidget {
-  const CharacterGridCardTinyBody({
-    super.key,
-    required this.character,
-    required this.onResolveCharImage,
-    required this.imageCacheEpoch,
-  });
+  const CharacterGridCardTinyBody({super.key, required this.character, required this.onResolveCharImage, required this.imageCacheEpoch});
 
   final CharacterCard character;
   final File Function(CharacterCard card) onResolveCharImage;
@@ -92,12 +80,7 @@ class CharacterGridCardTinyBody extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         character.imagePath != null
-            ? CharacterGridCardCover(
-                character: character,
-                file: onResolveCharImage(character),
-                imageCacheEpoch: imageCacheEpoch,
-                size: 32,
-              )
+            ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 32)
             : Container(
                 color: AppColors.surfaceContainerOf(context),
                 child: Icon(Icons.person, size: 32, color: AppColors.iconSecondary(context)),
@@ -109,11 +92,7 @@ class CharacterGridCardTinyBody extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [InkColors.nameScrimOf(context), Colors.transparent],
-              ),
+              gradient: LinearGradient(begin: Alignment.bottomCenter, end: Alignment.topCenter, colors: [InkColors.nameScrimOf(context), Colors.transparent]),
             ),
             child: Text(
               character.name,
@@ -152,12 +131,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
         Expanded(
           flex: isCompact ? 4 : 3,
           child: character.imagePath != null
-              ? CharacterGridCardCover(
-                  character: character,
-                  file: onResolveCharImage(character),
-                  imageCacheEpoch: imageCacheEpoch,
-                  size: isCompact ? 32 : 64,
-                )
+              ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: isCompact ? 32 : 64)
               : Container(
                   color: AppColors.surfaceContainerOf(context),
                   child: Icon(Icons.person, size: isCompact ? 32 : 64, color: AppColors.iconSecondary(context)),
@@ -175,9 +149,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                     Expanded(
                       child: Text(
                         character.name,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, fontSize: isCompact ? 12 : null),
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, fontSize: isCompact ? 12 : null),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -202,10 +174,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                     Flexible(
                       child: Text(
                         character.title,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppColors.textSecondary(context),
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary(context), fontWeight: FontWeight.w600),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -227,11 +196,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                                 ),
                                 child: Text(
                                   tag,
-                                  style: TextStyle(
-                                    color: AppColors.porchAmberOf(context),
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w500,
-                                  ),
+                                  style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 10, fontWeight: FontWeight.w500),
                                 ),
                               ),
                             )
@@ -240,12 +205,7 @@ class CharacterGridCardFullBody extends StatelessWidget {
                     )
                   else
                     Flexible(
-                      child: Text(
-                        character.formattedDescription,
-                        style: Theme.of(context).textTheme.bodySmall,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(character.formattedDescription, style: Theme.of(context).textTheme.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                 ],
               ],

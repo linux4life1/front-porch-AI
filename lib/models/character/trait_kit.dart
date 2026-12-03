@@ -19,27 +19,10 @@
 library;
 
 class TraitKitEntry {
-  const TraitKitEntry._raw({
-    required this.kind,
-    required this.text,
-    required this.tier,
-    required this.pinned,
-    this.linkedTo,
-  });
+  const TraitKitEntry._raw({required this.kind, required this.text, required this.tier, required this.pinned, this.linkedTo});
 
-  factory TraitKitEntry({
-    required String kind,
-    required String text,
-    String tier = tierEmerging,
-    bool pinned = false,
-    String? linkedTo,
-  }) => TraitKitEntry._raw(
-    kind: kind,
-    text: text,
-    tier: tier == tierEstablished ? tierDeveloping : tier,
-    pinned: pinned,
-    linkedTo: linkedTo,
-  );
+  factory TraitKitEntry({required String kind, required String text, String tier = tierEmerging, bool pinned = false, String? linkedTo}) =>
+      TraitKitEntry._raw(kind: kind, text: text, tier: tier == tierEstablished ? tierDeveloping : tier, pinned: pinned, linkedTo: linkedTo);
 
   static const String kindBoon = 'boon';
   static const String kindBogey = 'bogey';
@@ -72,13 +55,7 @@ class TraitKitEntry {
 
   String get seedTierName => seedTierNameFor(tier);
 
-  Map<String, dynamic> toJson() => {
-    'kind': kind,
-    'text': text,
-    'tier': tier,
-    'pinned': pinned,
-    if (linkedTo != null) 'linkedTo': linkedTo,
-  };
+  Map<String, dynamic> toJson() => {'kind': kind, 'text': text, 'tier': tier, 'pinned': pinned, if (linkedTo != null) 'linkedTo': linkedTo};
 
   static Object? encode(List<TraitKitEntry> kit) => kit.isEmpty ? null : [for (final e in kit) e.toJson()];
 

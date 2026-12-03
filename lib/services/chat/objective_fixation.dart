@@ -33,12 +33,7 @@ int stuckChecksOf(Map<String, dynamic> task) => (task[kStuckChecksKey] as num?)?
 
 bool stepIsStuck(Map<String, dynamic> task) => stuckChecksOf(task) >= kStuckStepChecks;
 
-bool objectiveFixated({
-  required List<ChatMessage> messages,
-  required Iterable<String> questTexts,
-  String? speakerId,
-  Set<String> ignore = const {},
-}) {
+bool objectiveFixated({required List<ChatMessage> messages, required Iterable<String> questTexts, String? speakerId, Set<String> ignore = const {}}) {
   final quests = questTexts.where((q) => q.trim().isNotEmpty).toList();
   if (quests.isEmpty) return false;
   bool touches(ChatMessage m) => objectivesMentionedIn(m.promptText.toLowerCase(), quests, ignore: ignore);

@@ -164,11 +164,7 @@ class GGUFFileReader {
 
     final alignment = toInt(meta['general.alignment'] ?? 32);
     final align = alignment > 0 ? alignment : 32;
-    return GGUFHeader(
-      meta: meta,
-      tensors: tensors,
-      dataStart: tensors.isEmpty ? 0 : (offset + align - 1) ~/ align * align,
-    );
+    return GGUFHeader(meta: meta, tensors: tensors, dataStart: tensors.isEmpty ? 0 : (offset + align - 1) ~/ align * align);
   }
 
   static int _scalarSize(int type) => switch (type) {
@@ -211,10 +207,7 @@ class GGUFFileReader {
           final strLen = data.getUint64(offset, Endian.little).toInt();
           offset += 8;
           if (offset + strLen > byteLength) return null;
-          return _ScalarResult(
-            utf8.decode(data.buffer.asUint8List(data.offsetInBytes + offset, strLen), allowMalformed: true),
-            offset + strLen,
-          );
+          return _ScalarResult(utf8.decode(data.buffer.asUint8List(data.offsetInBytes + offset, strLen), allowMalformed: true), offset + strLen);
         }
       case 10:
         if (offset + 8 > byteLength) return null;

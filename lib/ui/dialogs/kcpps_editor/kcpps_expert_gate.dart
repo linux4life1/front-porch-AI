@@ -17,11 +17,7 @@ Future<bool> showKcppsPresets(BuildContext context) async {
     if (open != true) return false;
   }
   if (!context.mounted) return false;
-  final saved = await showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => const KcppsEditorDialog(),
-  );
+  final saved = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => const KcppsEditorDialog());
   return saved ?? false;
 }
 
@@ -60,10 +56,7 @@ class _KcppsExpertGateState extends State<KcppsExpertGate> {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                'KoboldCpp presets are for experts',
-                style: keText(context, size: 19, weight: FontWeight.w600),
-              ),
+              child: Text('KoboldCpp presets are for experts', style: keText(context, size: 19, weight: FontWeight.w600)),
             ),
             const SizedBox(height: 14),
             Text(
@@ -93,23 +86,14 @@ class _KcppsExpertGateState extends State<KcppsExpertGate> {
               style: keText(context, size: 14, height: 1.5),
             ),
             const SizedBox(height: 14),
-            KeCheck(
-              value: _skip,
-              label: "I know KoboldCpp: don't ask again",
-              onChanged: (v) => setState(() => _skip = v),
-            ),
+            KeCheck(value: _skip, label: "I know KoboldCpp: don't ask again", onChanged: (v) => setState(() => _skip = v)),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 KeButton('Open presets', onPressed: _open),
                 const SizedBox(width: 10),
-                KeButton(
-                  'Keep it automatic',
-                  kind: KeButtonKind.amber,
-                  padding: 18,
-                  onPressed: () => Navigator.of(context).pop(false),
-                ),
+                KeButton('Keep it automatic', kind: KeButtonKind.amber, padding: 18, onPressed: () => Navigator.of(context).pop(false)),
               ],
             ),
           ],

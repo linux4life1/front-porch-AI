@@ -70,10 +70,8 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
         ChangeNotifierProvider(create: (_) => AppState()),
         ChangeNotifierProvider(create: (_) => AuthState()..init()),
         ChangeNotifierProxyProvider<StorageService, DownloadManager>(
-          create: (context) =>
-              DownloadManager(targetDir: Provider.of<StorageService>(context, listen: false).modelsDir.path),
-          update: (context, storage, previous) =>
-              (previous ?? DownloadManager(targetDir: storage.modelsDir.path))..targetDir = storage.modelsDir.path,
+          create: (context) => DownloadManager(targetDir: Provider.of<StorageService>(context, listen: false).modelsDir.path),
+          update: (context, storage, previous) => (previous ?? DownloadManager(targetDir: storage.modelsDir.path))..targetDir = storage.modelsDir.path,
         ),
         ChangeNotifierProxyProvider<StorageService, KoboldService>(
           create: (context) => KoboldService(Provider.of<StorageService>(context, listen: false)),
@@ -94,10 +92,7 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
             return hardware;
           },
         ),
-        Provider<StoopAnalytics>(
-          create: (ctx) => StoopAnalytics(ctx.read<AuthState>(), ctx.read<HardwareService>()),
-          dispose: (_, s) => s.dispose(),
-        ),
+        Provider<StoopAnalytics>(create: (ctx) => StoopAnalytics(ctx.read<AuthState>(), ctx.read<HardwareService>()), dispose: (_, s) => s.dispose()),
         ChangeNotifierProxyProvider<StorageService, CharacterRepository>(
           create: (context) => openCharacterRepository(db, Provider.of<StorageService>(context, listen: false)),
           update: (context, storage, previous) => previous ?? openCharacterRepository(db, storage),
@@ -122,16 +117,13 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
             return newRepo;
           },
         ),
-        ChangeNotifierProvider<EmbeddingService>(
-          create: (context) => EmbeddingService(Provider.of<StorageService>(context, listen: false)),
-        ),
+        ChangeNotifierProvider<EmbeddingService>(create: (context) => EmbeddingService(Provider.of<StorageService>(context, listen: false))),
         ChangeNotifierProxyProvider<StorageService, BackendManager>(
           create: (context) => BackendManager(Provider.of<StorageService>(context, listen: false)),
           update: (context, storage, previous) => previous ?? BackendManager(storage),
         ),
         ChangeNotifierProxyProvider<StorageService, OpenCodeManager>(
-          create: (context) =>
-              OpenCodeManager(rootPath: Provider.of<StorageService>(context, listen: false).rootPath ?? ''),
+          create: (context) => OpenCodeManager(rootPath: Provider.of<StorageService>(context, listen: false).rootPath ?? ''),
           update: (context, storage, previous) {
             final root = storage.rootPath ?? '';
             if (previous != null && previous.closet.rootPath == root) {
@@ -142,10 +134,7 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
           },
         ),
         ChangeNotifierProxyProvider2<StorageService, DownloadManager, ModelManager>(
-          create: (context) => ModelManager(
-            Provider.of<StorageService>(context, listen: false),
-            Provider.of<DownloadManager>(context, listen: false),
-          ),
+          create: (context) => ModelManager(Provider.of<StorageService>(context, listen: false), Provider.of<DownloadManager>(context, listen: false)),
           update: (context, storage, downloadManager, previous) => previous ?? ModelManager(storage, downloadManager),
         ),
         ChangeNotifierProvider(create: (_) => OpenRouterService()),
@@ -156,8 +145,7 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
             Provider.of<StorageService>(context, listen: false),
             Provider.of<BackendManager>(context, listen: false),
           ),
-          update: (context, kobold, openRouter, storage, backend, previous) =>
-              previous ?? LLMProvider(kobold, openRouter, storage, backend),
+          update: (context, kobold, openRouter, storage, backend, previous) => previous ?? LLMProvider(kobold, openRouter, storage, backend),
         ),
         ChangeNotifierProxyProvider4<KoboldService, UserPersonaService, StorageService, WorldRepository, ChatService>(
           create: (context) {
@@ -175,7 +163,9 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
               final storage = Provider.of<StorageService>(context, listen: false);
               final memoryService = MemoryService(Provider.of<EmbeddingService>(context, listen: false), storage, db);
               chatService.setMemoryService(memoryService);
-            } catch (_) { /* no-op */ }
+            } catch (_) {
+              /* no-op */
+            }
             return chatService;
           },
           update: (context, kobold, persona, storage, worldRepo, previous) {
@@ -185,7 +175,9 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
               previous.setGroupChatRepository(Provider.of<GroupChatRepository>(context, listen: false));
               try {
                 previous.setTtsService(Provider.of<TtsService>(context, listen: false));
-              } catch (_) { /* no-op */ }
+              } catch (_) {
+                /* no-op */
+              }
               return previous;
             }
             final chatService = ChatService(kobold, persona, storage, worldRepo);
@@ -214,17 +206,11 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
           update: (context, storage, previous) => previous ?? VoiceManager(storage),
         ),
         ChangeNotifierProxyProvider2<StorageService, VoiceManager, TtsService>(
-          create: (context) => TtsService(
-            Provider.of<StorageService>(context, listen: false),
-            Provider.of<VoiceManager>(context, listen: false),
-          ),
+          create: (context) => TtsService(Provider.of<StorageService>(context, listen: false), Provider.of<VoiceManager>(context, listen: false)),
           update: (context, storage, voiceManager, previous) => previous ?? TtsService(storage, voiceManager),
         ),
         ChangeNotifierProxyProvider2<TtsService, StorageService, AudiobookGeneratorService>(
-          create: (context) => AudiobookGeneratorService(
-            Provider.of<TtsService>(context, listen: false),
-            Provider.of<StorageService>(context, listen: false),
-          ),
+          create: (context) => AudiobookGeneratorService(Provider.of<TtsService>(context, listen: false), Provider.of<StorageService>(context, listen: false)),
           update: (context, tts, storage, previous) => previous ?? AudiobookGeneratorService(tts, storage),
         ),
         ChangeNotifierProxyProvider<StorageService, SttService>(
@@ -249,15 +235,10 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
           },
         ),
         ChangeNotifierProxyProvider2<LLMProvider, StorageService, StoryPipelineService>(
-          create: (context) => buildStoryPipeline(
-            context,
-            Provider.of<LLMProvider>(context, listen: false),
-            Provider.of<StorageService>(context, listen: false),
-          ),
+          create: (context) =>
+              buildStoryPipeline(context, Provider.of<LLMProvider>(context, listen: false), Provider.of<StorageService>(context, listen: false)),
           update: (context, llmProvider, storage, previous) {
-            if (previous != null &&
-                identical(storyLlmService, llmProvider.activeService) &&
-                identical(storyDb, AppDatabase.current ?? db)) {
+            if (previous != null && identical(storyLlmService, llmProvider.activeService) && identical(storyDb, AppDatabase.current ?? db)) {
               return previous;
             }
             return buildStoryPipeline(context, llmProvider, storage);
@@ -265,8 +246,7 @@ Widget buildRootWidget(AppDatabase db, bool needsMigration, {required Widget app
         ),
         ChangeNotifierProxyProvider<StoryPipelineService, WebServerHost>(
           create: (context) => createWiredWebServerHost(context, db),
-          update: (context, storyPipeline, previous) =>
-              (previous ?? createWiredWebServerHost(context, db))..setStoryPipelineService(storyPipeline),
+          update: (context, storyPipeline, previous) => (previous ?? createWiredWebServerHost(context, db))..setStoryPipelineService(storyPipeline),
         ),
       ],
       child: app,

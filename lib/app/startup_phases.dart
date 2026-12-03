@@ -36,10 +36,7 @@ import 'package:window_manager/window_manager.dart';
 void ignoreSigpipe() {
   if (Platform.isWindows) return;
   try {
-    final signal = DynamicLibrary.process()
-        .lookupFunction<Pointer<Void> Function(Int32, Pointer<Void>), Pointer<Void> Function(int, Pointer<Void>)>(
-          'signal',
-        );
+    final signal = DynamicLibrary.process().lookupFunction<Pointer<Void> Function(Int32, Pointer<Void>), Pointer<Void> Function(int, Pointer<Void>)>('signal');
     signal(13, Pointer<Void>.fromAddress(1));
   } catch (e) {
     debugPrint('Could not set SIG_IGN for SIGPIPE: $e');

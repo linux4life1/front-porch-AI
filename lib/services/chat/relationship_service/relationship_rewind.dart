@@ -37,9 +37,7 @@ class RelationshipRewinder {
   Map<String, dynamic> captureCadenceAndFeelings() {
     final id = _h.decaySpeakerId;
     return <String, dynamic>{
-      'turnsSinceDecayCheck': _h.perSpeakerDecay
-          ? _h.getGroupCounter!(id, 'turnsSinceDecayCheck', defaultValue: 0)
-          : _s.turnsSinceDecayCheck,
+      'turnsSinceDecayCheck': _h.perSpeakerDecay ? _h.getGroupCounter!(id, 'turnsSinceDecayCheck', defaultValue: 0) : _s.turnsSinceDecayCheck,
       if (_h.getIsGroupActive() && _h.getShouldTrackInterCharacterRelationships())
         'interCharacterRelationships': Map<String, int>.from(_h.getInterCharacterRelationships(id)),
     };
@@ -185,10 +183,7 @@ class RelationshipRewinder {
         _h.setGroupCounter!(groupSpeakerId, 'turnsSinceDecayCheck', cadence);
       }
       if (rels is Map) {
-        _h.setGroupInterCharacterRelationships(
-          groupSpeakerId,
-          rels.map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
-        );
+        _h.setGroupInterCharacterRelationships(groupSpeakerId, rels.map((k, v) => MapEntry(k.toString(), (v as num).toInt())));
       }
     } else if (!_h.getIsGroupActive() && cadence != null) {
       _s.turnsSinceDecayCheck = cadence;

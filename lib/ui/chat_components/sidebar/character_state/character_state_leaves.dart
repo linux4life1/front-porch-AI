@@ -19,8 +19,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/models/models.dart';
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show AmbitionService, PocketSection, Pockets, visibleNeeds, visibleNeedsFor;
+import 'package:front_porch_ai/services/chat/chat.dart' show AmbitionService, PocketSection, Pockets, visibleNeeds, visibleNeedsFor;
 import 'package:front_porch_ai/services/chat/presence_derive.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/ui/dialogs/dialogs.dart' show showPocketItemDialog;
@@ -52,9 +51,7 @@ class NeedsLeaf extends StatelessWidget {
         if (chat.needsActiveFor(member == null ? '' : chat.characterIdFor(member)) && vector.isNotEmpty) ...[
           const SizedBox(height: 4),
           NeedsGrid(
-            needs: member == null
-                ? visibleNeeds(vector, card?.frontPorchExtensions?.needsOff ?? const [])
-                : visibleNeedsFor(vector, member),
+            needs: member == null ? visibleNeeds(vector, card?.frontPorchExtensions?.needsOff ?? const []) : visibleNeedsFor(vector, member),
             mini: false,
             crossAxisCount: 2,
             pulseInTrouble: pulseInTrouble,
@@ -73,10 +70,8 @@ class AmbitionsLeaf extends StatelessWidget {
   final CharacterCard card;
 
   @override
-  Widget build(BuildContext context) => AmbitionsRow(
-    ambitions: chat.ambitionsFor(card),
-    steps: AmbitionService.activeStepsFrom(chat.getObjectivesForGroupCharacter(card)),
-  );
+  Widget build(BuildContext context) =>
+      AmbitionsRow(ambitions: chat.ambitionsFor(card), steps: AmbitionService.activeStepsFrom(chat.getObjectivesForGroupCharacter(card)));
 }
 
 class PocketsLeaf extends StatelessWidget {
@@ -100,19 +95,9 @@ class PocketsLeaf extends StatelessWidget {
             day: chat.storyDayCount,
             onRemove: ({required section, required index}) => chat.removePocketItem(id, section: section, index: index),
             onAdd: ({section}) async {
-              final add = await showPocketItemDialog(
-                context,
-                characterName: card.name,
-                initialSection: section ?? PocketSection.carrying,
-              );
+              final add = await showPocketItemDialog(context, characterName: card.name, initialSection: section ?? PocketSection.carrying);
               if (add == null) return;
-              await chat.addPocketItem(
-                id,
-                section: add.section,
-                name: add.name,
-                gift: add.gift,
-                correction: add.correction,
-              );
+              await chat.addPocketItem(id, section: add.section, name: add.name, gift: add.gift, correction: add.correction);
             },
           ),
         ],
@@ -147,10 +132,7 @@ class TimeLeaf extends StatelessWidget {
                 clockMinutes: chat.timeService.clockMinutes,
                 weekday: chat.timeService.clock.weekday,
                 workDays: ext?.workDays,
-                inScene: inSceneForPresence(
-                  stance: chat.relationshipService.spatialStance,
-                  withUser: chat.relationshipService.withUser,
-                ),
+                inScene: inSceneForPresence(stance: chat.relationshipService.spatialStance, withUser: chat.relationshipService.withUser),
               ),
             );
           },

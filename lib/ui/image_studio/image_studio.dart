@@ -241,14 +241,7 @@ class _ImageStudioState extends State<ImageStudio> {
     final target = _lookTarget;
     if (bytes == null || target == null) return;
     final (dbId, name) = target;
-    await saveStudioLook(
-      context,
-      bytes,
-      dbId: dbId,
-      name: name,
-      onSaving: _setSaving,
-      onSaved: (id) => widget.onExpressionsImported?.call(id),
-    );
+    await saveStudioLook(context, bytes, dbId: dbId, name: name, onSaving: _setSaving, onSaved: (id) => widget.onExpressionsImported?.call(id));
   }
 
   void _restoreRecent(StudioRecentEntry entry, Uint8List bytes) => setState(() {
@@ -376,9 +369,7 @@ class _ImageStudioState extends State<ImageStudio> {
         onSelectSubject: _selectSubject,
         onPickReference: _pickReferenceImage,
         onClearReference: () => setState(() => _referenceImageBytes = null),
-        onUseLastAsReference: _lastStudioImage == null
-            ? null
-            : () => setState(() => _referenceImageBytes = _lastStudioImage),
+        onUseLastAsReference: _lastStudioImage == null ? null : () => setState(() => _referenceImageBytes = _lastStudioImage),
         onPromptChanged: _updatePrompt,
         onCraftLlm: _craftWithLlmIfAvailable,
         onExpressionPack: _packTargetDbId == null ? null : _openExpressionPack,
@@ -397,8 +388,7 @@ class _ImageStudioState extends State<ImageStudio> {
         expressionBody: StudioExpressionTab(
           key: _expressionsKey,
           initialCharacterId: _packTargetDbId,
-          onCraftPrompt: (card, instruction) =>
-              craftPackBasePrompt(context, widget, card, instruction, style: _selectedStyle),
+          onCraftPrompt: (card, instruction) => craftPackBasePrompt(context, widget, card, instruction, style: _selectedStyle),
           lastStudioImage: _lastStudioImage,
           onImported: widget.onExpressionsImported,
           onPackChanged: () => setState(() {}),

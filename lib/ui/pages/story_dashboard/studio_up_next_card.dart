@@ -31,13 +31,7 @@ class StudioUpNextCard extends StatelessWidget {
 
   final VoidCallback onRead;
 
-  const StudioUpNextCard({
-    super.key,
-    required this.project,
-    required this.pipeline,
-    required this.actions,
-    required this.onRead,
-  });
+  const StudioUpNextCard({super.key, required this.project, required this.pipeline, required this.actions, required this.onRead});
 
   @override
   Widget build(BuildContext context) {
@@ -54,11 +48,7 @@ class StudioUpNextCard extends StatelessWidget {
     } else if (project.acts.isEmpty) {
       title = 'Bible ready';
       detail = 'Next: the acts and the first sequence\'s scenes.';
-      primary = StoryButton.primary(
-        'Build acts',
-        key: const ValueKey('story-build-acts'),
-        onPressed: running ? null : () => actions.buildActs(project),
-      );
+      primary = StoryButton.primary('Build acts', key: const ValueKey('story-build-acts'), onPressed: running ? null : () => actions.buildActs(project));
     } else if (next == null && project.hasUnoutlined) {
       title = project.orderedScenes.isEmpty ? 'Acts ready' : 'Next part not outlined yet';
       detail = running
@@ -87,10 +77,7 @@ class StudioUpNextCard extends StatelessWidget {
             ? 'beat ${written + 1} of ${beats.length}'
             : '${beats.length} beats planned',
         if (project.lensesEnabled && next.scene.lens.isNotEmpty)
-          StoryLenses.forProject(
-                project,
-              ).where((l) => l.id == StoryLenses.normalizeId(next.scene.lens)).firstOrNull?.name ??
-              '',
+          StoryLenses.forProject(project).where((l) => l.id == StoryLenses.normalizeId(next.scene.lens)).firstOrNull?.name ?? '',
         if (next.scene.castNames.isNotEmpty) next.scene.castNames.join(', '),
       ].where((s) => s.isNotEmpty).join(' · ');
       primary = StoryButton.primary(
@@ -123,9 +110,7 @@ class StudioUpNextCard extends StatelessWidget {
               StoryButton(
                 'Autopilot…',
                 key: const ValueKey('story-autopilot'),
-                onPressed: running || next == null && project.acts.isNotEmpty && !project.hasUnoutlined
-                    ? null
-                    : () => actions.autopilot(project),
+                onPressed: running || next == null && project.acts.isNotEmpty && !project.hasUnoutlined ? null : () => actions.autopilot(project),
               ),
               const SizedBox(width: 10),
             ],

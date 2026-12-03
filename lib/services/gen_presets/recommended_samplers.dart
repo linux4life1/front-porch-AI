@@ -58,10 +58,7 @@ class RecommendedSamplers {
   };
 }
 
-Future<RecommendedSamplers> recommendedSamplersFor(
-  ChatModelId model, {
-  Future<SamplerValues> Function(String path) readFile = readGgufSampling,
-}) async {
+Future<RecommendedSamplers> recommendedSamplersFor(ChatModelId model, {Future<SamplerValues> Function(String path) readFile = readGgufSampling}) async {
   if (model.isEmpty) return RecommendedSamplers.unknown;
   if (model.localPath != null) {
     final fromFile = await readFile(model.localPath!);

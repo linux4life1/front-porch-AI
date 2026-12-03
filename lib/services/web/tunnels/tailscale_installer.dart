@@ -23,19 +23,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
-enum TailscaleInstallOutcome {
-  installed,
-
-  launchedInstaller,
-
-  openedDownloadPage,
-
-  needsManualCommand,
-
-  unsupported,
-
-  failed,
-}
+enum TailscaleInstallOutcome { installed, launchedInstaller, openedDownloadPage, needsManualCommand, unsupported, failed }
 
 class TailscaleInstallResult {
   const TailscaleInstallResult(this.outcome, {this.command, this.downloadUrl});
@@ -87,14 +75,7 @@ class TailscaleInstaller {
       await _open(windowsDownloadUrl);
       return const TailscaleInstallResult(TailscaleInstallOutcome.openedDownloadPage, downloadUrl: windowsDownloadUrl);
     }
-    final r = await Process.run('winget', [
-      'install',
-      '--id',
-      wingetId,
-      '-e',
-      '--accept-package-agreements',
-      '--accept-source-agreements',
-    ]);
+    final r = await Process.run('winget', ['install', '--id', wingetId, '-e', '--accept-package-agreements', '--accept-source-agreements']);
     if (r.exitCode == 0) {
       return const TailscaleInstallResult(TailscaleInstallOutcome.installed);
     }
@@ -105,21 +86,13 @@ class TailscaleInstaller {
   Future<TailscaleInstallResult> _installLinux() async {
     if (!await _commandAvailable('which', const ['pkexec'])) {
       await _open(linuxDownloadUrl);
-      return const TailscaleInstallResult(
-        TailscaleInstallOutcome.needsManualCommand,
-        command: linuxCommand,
-        downloadUrl: linuxDownloadUrl,
-      );
+      return const TailscaleInstallResult(TailscaleInstallOutcome.needsManualCommand, command: linuxCommand, downloadUrl: linuxDownloadUrl);
     }
     final r = await Process.run('pkexec', ['sh', '-c', linuxCommand]);
     if (r.exitCode == 0) {
       return const TailscaleInstallResult(TailscaleInstallOutcome.installed);
     }
-    return const TailscaleInstallResult(
-      TailscaleInstallOutcome.needsManualCommand,
-      command: linuxCommand,
-      downloadUrl: linuxDownloadUrl,
-    );
+    return const TailscaleInstallResult(TailscaleInstallOutcome.needsManualCommand, command: linuxCommand, downloadUrl: linuxDownloadUrl);
   }
 
   Future<bool> _commandAvailable(String exe, List<String> probe) async {

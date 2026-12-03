@@ -34,11 +34,7 @@ class ChatLorebookSection extends StatelessWidget {
 
   Future<void> _addOrEdit(BuildContext context, {int? index}) async {
     final entries = chatService.chatLorebook.entries;
-    final result = await showLorebookEntryDialog(
-      context: context,
-      existing: index != null ? entries[index] : null,
-      showEnabled: true,
-    );
+    final result = await showLorebookEntryDialog(context: context, existing: index != null ? entries[index] : null, showEnabled: true);
     if (result == null) return;
     if (index != null) {
       entries[index] = result;
@@ -89,10 +85,7 @@ class ChatLorebookSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 20.0),
           child: entries.isEmpty
-              ? Text(
-                  'Lore for this conversation only — nothing here yet.',
-                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
-                )
+              ? Text('Lore for this conversation only — nothing here yet.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12))
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

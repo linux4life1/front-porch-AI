@@ -48,9 +48,7 @@ class PorchMemoryCard {
     final intensity = _normalizeIntensity(m['emotionIntensity']);
     final kind = (m['kind'] as String?)?.trim();
     final kindFromSource = m['source'] is Map ? (m['source'] as Map)['kind'] as String? : null;
-    final resolvedKind = (kind != null && kind.isNotEmpty)
-        ? kind
-        : (kindFromSource?.trim().isNotEmpty == true ? kindFromSource!.trim() : 'unknown');
+    final resolvedKind = (kind != null && kind.isNotEmpty) ? kind : (kindFromSource?.trim().isNotEmpty == true ? kindFromSource!.trim() : 'unknown');
 
     final salRaw = m['salience'];
     final salience = salRaw is num ? salRaw.toDouble() : double.tryParse('$salRaw') ?? 0.5;
@@ -63,9 +61,7 @@ class PorchMemoryCard {
       kind: resolvedKind,
       category: category,
       content: content,
-      emotionLabel: ((m['emotionLabel'] as String?)?.trim().isNotEmpty == true)
-          ? (m['emotionLabel'] as String).trim()
-          : 'reflective',
+      emotionLabel: ((m['emotionLabel'] as String?)?.trim().isNotEmpty == true) ? (m['emotionLabel'] as String).trim() : 'reflective',
       emotionIntensity: intensity,
       salience: salience.clamp(0.0, 1.0),
       dayHint: dayHint,

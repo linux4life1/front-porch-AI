@@ -102,12 +102,7 @@ List<int> comfyProcessPorts(List<ComfyProcessSnapshot> processes) {
   return ports;
 }
 
-List<String> comfyUrlCandidates({
-  required String saved,
-  List<int> processPorts = const [],
-  int? desktopPort,
-  List<int> fallbackPorts = kComfyFallbackPorts,
-}) {
+List<String> comfyUrlCandidates({required String saved, List<int> processPorts = const [], int? desktopPort, List<int> fallbackPorts = kComfyFallbackPorts}) {
   final out = <String>[];
   void add(String url) {
     final normal = ComfyUiService.ensureHttpScheme(url);
@@ -154,12 +149,7 @@ class ComfyUrlFinder {
       _processes().timeout(lookupTimeout, onTimeout: _noProcesses).catchError((_) => const <ComfyProcessSnapshot>[]),
       _desktopPort().timeout(lookupTimeout, onTimeout: () => null).catchError((_) => null),
     ).wait;
-    final candidates = comfyUrlCandidates(
-      saved: saved,
-      processPorts: comfyProcessPorts(processes),
-      desktopPort: desktop,
-      fallbackPorts: fallbackPorts,
-    );
+    final candidates = comfyUrlCandidates(saved: saved, processPorts: comfyProcessPorts(processes), desktopPort: desktop, fallbackPorts: fallbackPorts);
     final answers = await Future.wait([for (final url in candidates) comfyAnswersAt(url, timeout: timeout)]);
     for (var i = 0; i < candidates.length; i++) {
       if (answers[i]) return candidates[i];

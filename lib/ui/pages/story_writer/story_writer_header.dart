@@ -119,26 +119,12 @@ class StoryWriterHeader extends StatelessWidget {
           StoryMenuButton(
             key: const ValueKey('story-scene-menu'),
             entries: [
-              StoryMenuEntry(
-                'Write the whole scene',
-                enabled: !pipeline.isRunning && beats.isNotEmpty,
-                onSelect: onWriteScene,
-              ),
-              StoryMenuEntry(
-                beats.isEmpty ? 'Plan beats' : 'Plan beats again…',
-                enabled: !pipeline.isRunning,
-                onSelect: () => onPlanBeats(beats.isNotEmpty),
-              ),
+              StoryMenuEntry('Write the whole scene', enabled: !pipeline.isRunning && beats.isNotEmpty, onSelect: onWriteScene),
+              StoryMenuEntry(beats.isEmpty ? 'Plan beats' : 'Plan beats again…', enabled: !pipeline.isRunning, onSelect: () => onPlanBeats(beats.isNotEmpty)),
               StoryMenuEntry('Change lens…', enabled: studio && project.lensesEnabled, onSelect: onChangeLens),
               StoryMenuEntry('Copy scene text', divider: true, enabled: written > 0, onSelect: onCopyScene),
               StoryMenuEntry('Export scene…', enabled: written > 0, onSelect: onExportScene),
-              StoryMenuEntry(
-                'Rewrite scene…',
-                divider: true,
-                danger: true,
-                enabled: !pipeline.isRunning && written > 0,
-                onSelect: onRewriteScene,
-              ),
+              StoryMenuEntry('Rewrite scene…', divider: true, danger: true, enabled: !pipeline.isRunning && written > 0, onSelect: onRewriteScene),
             ],
           ),
         ],

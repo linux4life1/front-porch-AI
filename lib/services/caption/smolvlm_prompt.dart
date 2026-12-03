@@ -83,11 +83,7 @@ class SmolVlmVocabDecoder {
   }
 
   static Map<int, int> _buildCharToByte() {
-    final bs = <int>[
-      for (var b = 33; b <= 126; b++) b,
-      for (var b = 161; b <= 172; b++) b,
-      for (var b = 174; b <= 255; b++) b,
-    ];
+    final bs = <int>[for (var b = 33; b <= 126; b++) b, for (var b = 161; b <= 172; b++) b, for (var b = 174; b <= 255; b++) b];
     final cs = List<int>.from(bs);
     var n = 0;
     for (var b = 0; b < 256; b++) {

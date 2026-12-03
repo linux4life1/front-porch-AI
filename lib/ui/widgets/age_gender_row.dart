@@ -48,9 +48,7 @@ class AgeGenderRow extends StatelessWidget {
       children: [
         Text(
           p != null ? label.toUpperCase() : label,
-          style:
-              p?.labelStyle ??
-              TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
+          style: p?.labelStyle ?? TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
         ),
         SizedBox(height: p == null ? 8 : 6),
         AppTextField(
@@ -65,9 +63,7 @@ class AgeGenderRow extends StatelessWidget {
             border: outline(line),
             enabledBorder: outline(line),
             focusedBorder: outline(p?.amber ?? AppColors.formAccentOf(context)),
-            contentPadding: p == null
-                ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
-                : const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            contentPadding: p == null ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14) : const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
           ),
           maxLines: 1,
         ),

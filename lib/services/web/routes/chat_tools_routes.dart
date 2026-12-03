@@ -63,8 +63,7 @@ class WebChatToolsRoutes {
 
   shelf.Response _state(shelf.Request request) => JsonResponse.ok(_snapshot(request));
 
-  Map<String, dynamic> _snapshot(shelf.Request request) =>
-      _facade.state(participantId: request.url.queryParameters['participant']);
+  Map<String, dynamic> _snapshot(shelf.Request request) => _facade.state(participantId: request.url.queryParameters['participant']);
 
   Future<shelf.Response> _wiki(shelf.Request request) async {
     final body = await _json(request);
@@ -161,9 +160,7 @@ class WebChatToolsRoutes {
     final setClock = DateTime.tryParse(body['setClock']?.toString() ?? '');
     final setStartDate = DateTime.tryParse(body['setStartDate']?.toString() ?? '');
     if (setClock != null) {
-      await _facade.setStoryClock(
-        DateTime.utc(setClock.year, setClock.month, setClock.day, setClock.hour, setClock.minute),
-      );
+      await _facade.setStoryClock(DateTime.utc(setClock.year, setClock.month, setClock.day, setClock.hour, setClock.minute));
       return JsonResponse.ok(_snapshot(request));
     }
     if (setStartDate != null) {
@@ -199,11 +196,7 @@ class WebChatToolsRoutes {
 
   Future<shelf.Response> _promiseResolve(shelf.Request request) async {
     final body = await RequestBody.readJsonMap(request);
-    final ok = await _facade.resolvePromise(
-      ownerId: body['owner'] as String? ?? '',
-      cardId: body['cardId'] as String? ?? '',
-      kept: body['kept'] == true,
-    );
+    final ok = await _facade.resolvePromise(ownerId: body['owner'] as String? ?? '', cardId: body['cardId'] as String? ?? '', kept: body['kept'] == true);
     return JsonResponse.ok({'ok': ok});
   }
 
@@ -257,11 +250,7 @@ class WebChatToolsRoutes {
       case 'generate':
         final id = body['id']?.toString();
         if (id == null) return JsonResponse.badRequest('id is required');
-        final ok = await _facade.generateTasks(
-          id,
-          taskCount: body['taskCount'] is int ? body['taskCount'] as int : 5,
-          nsfw: body['nsfw'] == true,
-        );
+        final ok = await _facade.generateTasks(id, taskCount: body['taskCount'] is int ? body['taskCount'] as int : 5, nsfw: body['nsfw'] == true);
         if (!ok) return JsonResponse.error(404, 'Objective not found');
       case 'frequency':
         final id = body['id']?.toString();
@@ -327,11 +316,9 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_snapshot(request));
   }
 
-  shelf.Response _growthGet(shelf.Request request) =>
-      JsonResponse.ok(_facade.growth(request.url.queryParameters['participant']));
+  shelf.Response _growthGet(shelf.Request request) => JsonResponse.ok(_facade.growth(request.url.queryParameters['participant']));
 
-  Future<shelf.Response> _growthPost(shelf.Request request) =>
-      handleGrowthPost(request: request, readJson: _json, facade: _facade);
+  Future<shelf.Response> _growthPost(shelf.Request request) => handleGrowthPost(request: request, readJson: _json, facade: _facade);
 
   shelf.Response _growthReviewGet(shelf.Request request) => JsonResponse.ok(_facade.growthReviewBatch());
 
@@ -347,8 +334,7 @@ class WebChatToolsRoutes {
     return JsonResponse.ok(_facade.growthReviewBatch());
   }
 
-  Future<shelf.Response> _journalGet(shelf.Request request) async =>
-      JsonResponse.ok(await _facade.journalWeb.list(request.url.queryParameters['participant']));
+  Future<shelf.Response> _journalGet(shelf.Request request) async => JsonResponse.ok(await _facade.journalWeb.list(request.url.queryParameters['participant']));
 
   Future<shelf.Response> _journalPost(shelf.Request request) async {
     if (!_facade.journalEnabled) {

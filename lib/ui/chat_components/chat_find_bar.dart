@@ -90,9 +90,7 @@ class ChatFindBar extends StatelessWidget {
               color: AppColors.cardOf(context),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context)),
-              boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 24, offset: const Offset(0, 10)),
-              ],
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 24, offset: const Offset(0, 10))],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -124,21 +122,9 @@ class ChatFindBar extends StatelessWidget {
                     );
                     final controls = <Widget>[
                       const SizedBox(width: 6),
-                      _toggle(
-                        context,
-                        label: 'Aa',
-                        active: controller.caseSensitive,
-                        tooltip: 'Match case',
-                        onTap: controller.toggleCase,
-                      ),
+                      _toggle(context, label: 'Aa', active: controller.caseSensitive, tooltip: 'Match case', onTap: controller.toggleCase),
                       const SizedBox(width: 4),
-                      _toggle(
-                        context,
-                        label: '.*',
-                        active: controller.regexOn,
-                        tooltip: 'Regular expression',
-                        onTap: controller.toggleRegex,
-                      ),
+                      _toggle(context, label: '.*', active: controller.regexOn, tooltip: 'Regular expression', onTap: controller.toggleRegex),
                       const SizedBox(width: 8),
                       SizedBox(
                         width: 78,
@@ -146,13 +132,7 @@ class ChatFindBar extends StatelessWidget {
                             ? Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  SizedBox.square(
-                                    dimension: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.porchHoneyOf(context),
-                                    ),
-                                  ),
+                                  SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchHoneyOf(context))),
                                 ],
                               )
                             : Text(
@@ -168,9 +148,7 @@ class ChatFindBar extends StatelessWidget {
                                 overflow: TextOverflow.clip,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: bad || (controller.hasQuery && controller.matches.isEmpty)
-                                      ? AppColors.logError
-                                      : AppColors.textSecondary(context),
+                                  color: bad || (controller.hasQuery && controller.matches.isEmpty) ? AppColors.logError : AppColors.textSecondary(context),
                                 ),
                               ),
                       ),
@@ -187,12 +165,7 @@ class ChatFindBar extends StatelessWidget {
                         children: [
                           field,
                           const SizedBox(height: 6),
-                          Wrap(
-                            alignment: WrapAlignment.end,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            runSpacing: 4,
-                            children: controls,
-                          ),
+                          Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 4, children: controls),
                         ],
                       );
                     }
@@ -230,13 +203,7 @@ class ChatFindBar extends StatelessWidget {
     );
   }
 
-  Widget _toggle(
-    BuildContext context, {
-    required String label,
-    required bool active,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
+  Widget _toggle(BuildContext context, {required String label, required bool active, required String tooltip, required VoidCallback onTap}) {
     final honey = AppColors.porchHoneyOf(context);
     return Tooltip(
       message: tooltip,
@@ -254,11 +221,7 @@ class ChatFindBar extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: active ? AppColors.inkOn(honey) : AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: active ? AppColors.inkOn(honey) : AppColors.textSecondary(context)),
           ),
         ),
       ),

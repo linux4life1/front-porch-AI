@@ -32,10 +32,7 @@ LLMService? liveStudioLlm(BuildContext context, LLMService? launchLlm, {bool toa
   if (toast) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          'LLM not ready for smart crafting (using static quality)',
-          style: TextStyle(color: AppColors.textPrimary(context)),
-        ),
+        content: Text('LLM not ready for smart crafting (using static quality)', style: TextStyle(color: AppColors.textPrimary(context))),
         backgroundColor: AppColors.surfaceContainerOf(context),
       ),
     );
@@ -109,20 +106,15 @@ Future<void> craftIntoPromptBox(
   }
 }
 
-Future<String> craftPackBasePrompt(
-  BuildContext context,
-  ImageStudio launch,
-  CharacterCard card,
-  String? instruction, {
-  required String style,
-}) => craftStudioImagePrompt(
-  launch,
-  service: context.read<ImageGenService>(),
-  llm: liveStudioLlm(context, launch.llmService),
-  mode: ImageGenMode.characterPortrait,
-  style: style,
-  characterName: card.name,
-  characterDescription: card.description,
-  currentExpression: 'neutral',
-  userInstruction: instruction,
-);
+Future<String> craftPackBasePrompt(BuildContext context, ImageStudio launch, CharacterCard card, String? instruction, {required String style}) =>
+    craftStudioImagePrompt(
+      launch,
+      service: context.read<ImageGenService>(),
+      llm: liveStudioLlm(context, launch.llmService),
+      mode: ImageGenMode.characterPortrait,
+      style: style,
+      characterName: card.name,
+      characterDescription: card.description,
+      currentExpression: 'neutral',
+      userInstruction: instruction,
+    );

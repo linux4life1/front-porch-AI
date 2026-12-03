@@ -110,9 +110,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
             decoration: BoxDecoration(
               color: AppColors.isLight(context)
                   ? AppColors.cardOf(context)
-                  : (_isHovered
-                        ? AppColors.porchAmberOf(context).withValues(alpha: 0.12)
-                        : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
+                  : (_isHovered ? AppColors.porchAmberOf(context).withValues(alpha: 0.12) : AppColors.porchAmberOf(context).withValues(alpha: 0.06)),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.borderOf(context), width: 1),
             ),
@@ -129,10 +127,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
                         Container(
                           width: 40,
                           height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.porchAmberOf(context).withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                          decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8)),
                           child: const Icon(Icons.science_rounded, color: DownloadStatusColors.verifying, size: 22),
                         ),
                         const SizedBox(width: 12),
@@ -143,11 +138,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
                             children: [
                               Text(
                                 widget.model.name,
-                                style: TextStyle(
-                                  color: AppColors.textPrimary(context),
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -180,11 +171,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
                             AnimatedRotation(
                               turns: _isExpanded ? 0.5 : 0,
                               duration: const Duration(milliseconds: 300),
-                              child: Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                color: AppColors.iconSecondary(context),
-                                size: 20,
-                              ),
+                              child: Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.iconSecondary(context), size: 20),
                             ),
                           ],
                         ),
@@ -200,10 +187,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
                       ? Container(
                           decoration: BoxDecoration(
                             color: AppColors.surfaceContainerOf(context),
-                            borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(12),
-                              bottomRight: Radius.circular(12),
-                            ),
+                            borderRadius: const BorderRadius.only(bottomLeft: Radius.circular(12), bottomRight: Radius.circular(12)),
                           ),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           child: Column(
@@ -320,9 +304,7 @@ class _HFModelCardState extends State<HFModelCard> with SingleTickerProviderStat
 
   Widget _quantRow(HfQuant q, {required bool bestFit}) {
     final tasks = [for (final name in q.localFilenames) ?widget.downloadingFiles[name]];
-    final String? title = q.isSplit
-        ? '${q.title} · ${q.parts.length} parts'
-        : (q.primary.filename.contains('/') ? q.primary.basename : null);
+    final String? title = q.isSplit ? '${q.title} · ${q.parts.length} parts' : (q.primary.filename.contains('/') ? q.primary.basename : null);
     return HFQuantRow(
       file: q.combined,
       title: title,

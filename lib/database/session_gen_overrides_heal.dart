@@ -52,10 +52,7 @@ Future<int> healBledSessionGenOverrides(DatabaseConnectionUser db) async {
     }
 
     if (cleaned == raw) continue;
-    await db.customUpdate(
-      'UPDATE sessions SET generation_settings = ? WHERE id = ?',
-      variables: [Variable(cleaned), Variable(id)],
-    );
+    await db.customUpdate('UPDATE sessions SET generation_settings = ? WHERE id = ?', variables: [Variable(cleaned), Variable(id)]);
     healed++;
   }
   return healed;

@@ -183,17 +183,11 @@ class NeedsImpactCall {
               fireToolEval: _engine.fireToolEval!,
               toolChoice: kNeedsImpactTool,
               getPreferTextEvals: _engine.getPreferTextEvals,
-              fireTextEval: (p, {onChunk}) =>
-                  _engine.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
+              fireTextEval: (p, {onChunk}) => _engine.fireLLMEval(p, onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs'),
               isCancelled: () => _engine.getIsCancellingRealismEval() || _engine.getRealismEvalCancelled(),
               onChunk: onChunk,
             )
-          : await _engine.fireLLMEval(
-              buildPrompt(toolsMode: false),
-              onChunk: onChunk,
-              repeatPenalty: kScalarEvalRepeatPenalty,
-              label: 'needs',
-            );
+          : await _engine.fireLLMEval(buildPrompt(toolsMode: false), onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs');
       if (raw == null) return null;
       final searchText = _engine.stripThinkBlocks(raw);
       var text = searchText.trim().isNotEmpty ? searchText : raw;
@@ -201,20 +195,11 @@ class NeedsImpactCall {
       if (awayScene && scoped.isEmpty && !needsImpactHasNonZeroDelta(text)) {
         final usedTools =
             useTools &&
-            (_engine.probe?.shouldFireTools(
-                  _engine.getBackendIdentity?.call() ?? '',
-                  preferTextEvals: _engine.getPreferTextEvals?.call() ?? false,
-                ) ??
-                false);
+            (_engine.probe?.shouldFireTools(_engine.getBackendIdentity?.call() ?? '', preferTextEvals: _engine.getPreferTextEvals?.call() ?? false) ?? false);
         final recovered = await recoverNeedsImpactIfAllZero(
           first: text,
           retryText: usedTools
-              ? () => _engine.fireLLMEval(
-                  buildPrompt(toolsMode: false),
-                  onChunk: onChunk,
-                  repeatPenalty: kScalarEvalRepeatPenalty,
-                  label: 'needs',
-                )
+              ? () => _engine.fireLLMEval(buildPrompt(toolsMode: false), onChunk: onChunk, repeatPenalty: kScalarEvalRepeatPenalty, label: 'needs')
               : () async => null,
           stripThink: _engine.stripThinkBlocks,
         );

@@ -21,14 +21,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class NeedsPulse extends StatefulWidget {
-  const NeedsPulse({
-    super.key,
-    required this.hue,
-    required this.critical,
-    required this.inverted,
-    required this.animate,
-    required this.child,
-  });
+  const NeedsPulse({super.key, required this.hue, required this.critical, required this.inverted, required this.animate, required this.child});
 
   final Color hue;
   final bool critical;

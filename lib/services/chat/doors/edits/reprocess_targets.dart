@@ -87,9 +87,7 @@ class ReprocessTargets {
     for (var i = userAt + 1; i < index; i++) {
       final m = messages[i];
       if (m.isUser || m.sender == 'System') continue;
-      final same = inGroup
-          ? identical(resolveGroupSpeakerForMessage(_v.groupCharacters(), m, logOnMiss: false), card)
-          : m.sender == msg.sender;
+      final same = inGroup ? identical(resolveGroupSpeakerForMessage(_v.groupCharacters(), m, logOnMiss: false), card) : m.sender == msg.sender;
       if (same) return null;
     }
     if (_v.isSettlingTurn()) return null;

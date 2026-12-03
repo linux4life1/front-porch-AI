@@ -93,10 +93,5 @@ NvidiaSmiResult parseNvidiaSmi(String stdout) {
       if (smiVram > 0) bestVram = smiVram;
     }
   }
-  return NvidiaSmiResult(
-    name: bestName,
-    vramMb: bestVram,
-    cards: cards,
-    smallestMb: smallest == 0 ? bestVram : smallest,
-  );
+  return NvidiaSmiResult(name: bestName, vramMb: bestVram, cards: cards, smallestMb: smallest == 0 ? bestVram : smallest);
 }

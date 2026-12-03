@@ -28,11 +28,7 @@ import 'package:front_porch_ai/ui/waifu/waifu_stage_lines.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_tool_log.dart';
 
 class WaifuTranscript extends StatelessWidget {
-  const WaifuTranscript({
-    super.key,
-    required this.session,
-    required this.coworker,
-  });
+  const WaifuTranscript({super.key, required this.session, required this.coworker});
 
   final WaifuSession session;
   final String coworker;
@@ -65,9 +61,7 @@ class WaifuTranscript extends StatelessWidget {
     final chats = [for (final m in visible) m.toChatMessage(coworker)];
     var follow = true;
     try {
-      follow = Provider.of<StorageService>(
-        context,
-      ).uiSettings.followStreamingReplies;
+      follow = Provider.of<StorageService>(context).uiSettings.followStreamingReplies;
     } on ProviderNotFoundException {
       /* no-op */
     }
@@ -75,19 +69,13 @@ class WaifuTranscript extends StatelessWidget {
       messages: chats,
       replyStreaming: session.running,
       followStreamingReplies: follow,
-      resolveSpeaker: (msg) => msg.isUser
-          ? (null, null)
-          : (waifuCoworkerFace(context, session.coworker), null),
+      resolveSpeaker: (msg) => msg.isUser ? (null, null) : (waifuCoworkerFace(context, session.coworker), null),
       characterFor: (_) => session.coworker,
       themeOverrides: session.themeOverrides,
-      aboveBubble: (msg, index) => index == 0 && before.isNotEmpty
-          ? WaifuStageLines(lines: before)
-          : null,
+      aboveBubble: (msg, index) => index == 0 && before.isNotEmpty ? WaifuStageLines(lines: before) : null,
       belowBubble: (msg, index) {
         if (index < 0 || index >= visible.length) return null;
-        final chips = msg.isUser
-            ? const <WaifuToolChip>[]
-            : visible[index].chips;
+        final chips = msg.isUser ? const <WaifuToolChip>[] : visible[index].chips;
         final stage = after[index];
         if (chips.isEmpty && stage.isEmpty) return null;
         return Column(

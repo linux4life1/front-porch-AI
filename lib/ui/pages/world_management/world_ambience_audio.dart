@@ -23,10 +23,7 @@ import 'package:front_porch_ai/services/storage/user_audio_store.dart';
 import 'package:front_porch_ai/ui/widgets/guarded_picker.dart';
 import 'package:front_porch_ai/utils/picker_prefs.dart';
 
-Future<({String? name, String? error, String? note})> pickCustomAmbience(
-  BuildContext context,
-  StorageService storage,
-) async {
+Future<({String? name, String? error, String? note})> pickCustomAmbience(BuildContext context, StorageService storage) async {
   final picked = await GuardedPicker.pickFiles(
     context,
     category: PickerPrefs.catAudio,

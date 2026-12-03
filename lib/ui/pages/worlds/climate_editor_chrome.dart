@@ -26,13 +26,7 @@ import 'package:front_porch_ai/services/chat/weather_biomes.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class ClimateEditorHeader extends StatelessWidget {
-  const ClimateEditorHeader({
-    super.key,
-    required this.worldName,
-    required this.templateId,
-    required this.onTemplate,
-    required this.onClose,
-  });
+  const ClimateEditorHeader({super.key, required this.worldName, required this.templateId, required this.onTemplate, required this.onClose});
 
   final String worldName;
   final String templateId;
@@ -71,8 +65,7 @@ class ClimateEditorHeader extends StatelessWidget {
                 style: TextStyle(fontSize: 13, color: AppColors.textPrimary(context)),
                 items: [
                   if (templateId == 'custom') const DropdownMenuItem(value: 'custom', child: Text('Current custom')),
-                  for (final b in Biome.builtIns)
-                    DropdownMenuItem(value: b.id, child: Text('Start from: ${b.displayName}')),
+                  for (final b in Biome.builtIns) DropdownMenuItem(value: b.id, child: Text('Start from: ${b.displayName}')),
                 ],
                 onChanged: (id) {
                   if (id != null) onTemplate(id);

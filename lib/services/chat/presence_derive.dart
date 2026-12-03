@@ -10,13 +10,7 @@ import 'package:front_porch_ai/services/chat/member_origin_resolver.dart';
 import 'package:front_porch_ai/ui/chat_components/sidebar/character_state/presence_word.dart';
 export 'package:front_porch_ai/ui/chat_components/sidebar/character_state/presence_word.dart' show PresenceWhere;
 
-const List<int> kDefaultWorkDays = [
-  DateTime.monday,
-  DateTime.tuesday,
-  DateTime.wednesday,
-  DateTime.thursday,
-  DateTime.friday,
-];
+const List<int> kDefaultWorkDays = [DateTime.monday, DateTime.tuesday, DateTime.wednesday, DateTime.thursday, DateTime.friday];
 
 List<int> resolveWorkDays(List<int>? workDays) {
   if (workDays == null) return List<int>.from(kDefaultWorkDays);
@@ -70,10 +64,7 @@ List<int>? parseWorkDaysField(Object? raw, {required bool present}) {
   );
 }
 
-({String occupation, String hours, String occupationBrief, List<int>? workDays}) workFieldsForMember(
-  CharacterCard member,
-  Iterable<CharacterCard> library,
-) {
+({String occupation, String hours, String occupationBrief, List<int>? workDays}) workFieldsForMember(CharacterCard member, Iterable<CharacterCard> library) {
   final ext = member.frontPorchExtensions;
   final origin = MemberOriginResolver.resolveForCard(member, library)?.frontPorchExtensions;
   return workFieldsForGroupMember(
@@ -98,9 +89,7 @@ PresenceWhere derivePresence({
   bool heldAway = false,
 }) {
   if (heldAway) return PresenceWhere.away;
-  if (occupation.trim().isNotEmpty &&
-      hours.trim().isNotEmpty &&
-      onShift(hours: hours, clockMinutes: clockMinutes, weekday: weekday, workDays: workDays)) {
+  if (occupation.trim().isNotEmpty && hours.trim().isNotEmpty && onShift(hours: hours, clockMinutes: clockMinutes, weekday: weekday, workDays: workDays)) {
     return PresenceWhere.atWork;
   }
   if (!inScene) return PresenceWhere.away;

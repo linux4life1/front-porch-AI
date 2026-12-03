@@ -68,10 +68,7 @@ class ContextViewerSnapshot {
     }
 
     final sourceName = map['source']?.toString();
-    var source = ContextBudgetSource.values.firstWhere(
-      (s) => s.name == sourceName,
-      orElse: () => ContextBudgetSource.lastSend,
-    );
+    var source = ContextBudgetSource.values.firstWhere((s) => s.name == sourceName, orElse: () => ContextBudgetSource.lastSend);
     if (source == ContextBudgetSource.none) {
       source = ContextBudgetSource.lastSend;
     }
@@ -107,12 +104,7 @@ class ContextViewerSnapshot {
     return (text.length / 4).ceil();
   }
 
-  static void addLabeled({
-    required Map<String, int> budget,
-    required Map<String, String> sections,
-    required String label,
-    required String text,
-  }) {
+  static void addLabeled({required Map<String, int> budget, required Map<String, String> sections, required String label, required String text}) {
     if (label.isEmpty || text.isEmpty) return;
     sections[label] = '${sections[label] ?? ''}$text';
     budget[label] = (budget[label] ?? 0) + estimateTokens(text);
@@ -126,8 +118,7 @@ Map<String, int> scaleBudgetRows(Map<String, int> rows, int totalTokens) {
   final exact = <String, double>{for (final e in rows.entries) e.key: e.value * totalTokens / estimated};
   final scaled = <String, int>{for (final e in exact.entries) e.key: e.value.floor()};
   var remainder = totalTokens - scaled.values.fold<int>(0, (a, b) => a + b);
-  final byFraction = exact.keys.toList()
-    ..sort((a, b) => (exact[b]! - exact[b]!.floor()).compareTo(exact[a]! - exact[a]!.floor()));
+  final byFraction = exact.keys.toList()..sort((a, b) => (exact[b]! - exact[b]!.floor()).compareTo(exact[a]! - exact[a]!.floor()));
   for (final key in byFraction) {
     if (remainder <= 0) break;
     scaled[key] = scaled[key]! + 1;
@@ -183,12 +174,7 @@ class ContextBudgetStore {
     }
   }
 
-  void recordLastSend({
-    required Map<String, int> budgetMap,
-    required Map<String, String> sectionMap,
-    int? contextLimit,
-    int droppedMessages = 0,
-  }) {
+  void recordLastSend({required Map<String, int> budgetMap, required Map<String, String> sectionMap, int? contextLimit, int droppedMessages = 0}) {
     apply(
       ContextViewerSnapshot(
         budget: budgetMap,
@@ -275,12 +261,7 @@ class ContextBudgetEstimateInput {
   });
 }
 
-({List<String> kept, int dropped}) fitHistoryEstimate(
-  List<String> lines, {
-  required int budget,
-  int trimChunk = 1,
-  int overflowStart = 0,
-}) {
+({List<String> kept, int dropped}) fitHistoryEstimate(List<String> lines, {required int budget, int trimChunk = 1, int overflowStart = 0}) {
   if (budget <= 0) {
     final start = overflowStart.clamp(0, lines.length);
     return (kept: lines.sublist(start), dropped: start);
@@ -343,12 +324,7 @@ ContextViewerSnapshot buildContextBudgetEstimate(ContextBudgetEstimateInput inpu
   if (input.contextLimit > 0) {
     final fixed = budget.values.fold<int>(0, (a, b) => a + b);
     final room = input.contextLimit - fixed - input.reserveTokens;
-    final fit = fitHistoryEstimate(
-      history,
-      budget: room,
-      trimChunk: input.trimChunk,
-      overflowStart: input.overflowStart,
-    );
+    final fit = fitHistoryEstimate(history, budget: room, trimChunk: input.trimChunk, overflowStart: input.overflowStart);
     history = fit.kept;
     dropped = fit.dropped;
     marked = room > 0 && dropped > 0;

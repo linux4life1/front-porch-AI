@@ -31,20 +31,11 @@ Future<bool> askKcpps(
   return answer ?? false;
 }
 
-Future<bool> askDiscardKcpps(BuildContext context, String name) => askKcpps(
-  context,
-  title: 'Discard your changes?',
-  text: 'The changes to "$name" have not been saved.',
-  yes: 'Discard',
-  no: 'Keep editing',
-);
+Future<bool> askDiscardKcpps(BuildContext context, String name) =>
+    askKcpps(context, title: 'Discard your changes?', text: 'The changes to "$name" have not been saved.', yes: 'Discard', no: 'Keep editing');
 
-Future<bool> askReplaceKcpps(BuildContext context, String name) => askKcpps(
-  context,
-  title: 'Replace "$name"?',
-  text: 'A preset called "$name" already exists. Saving replaces it.',
-  yes: 'Replace',
-);
+Future<bool> askReplaceKcpps(BuildContext context, String name) =>
+    askKcpps(context, title: 'Replace "$name"?', text: 'A preset called "$name" already exists. Saving replaces it.', yes: 'Replace');
 
 Future<bool> askReplaceOwnMoeKcpps(BuildContext context) => askKcpps(
   context,

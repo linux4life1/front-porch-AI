@@ -24,13 +24,7 @@ import 'package:front_porch_ai/ui/widgets/identity_chip_lists.dart' show pockets
 import 'package:front_porch_ai/ui/widgets/warm_dialog.dart';
 
 class PocketsGateLine extends StatelessWidget {
-  const PocketsGateLine({
-    super.key,
-    required this.chat,
-    required this.characterId,
-    required this.characterName,
-    this.compact = false,
-  });
+  const PocketsGateLine({super.key, required this.chat, required this.characterId, required this.characterName, this.compact = false});
 
   final ChatService chat;
   final String characterId;
@@ -55,8 +49,7 @@ class PocketsGateLine extends StatelessWidget {
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx, label: 'No, keep on', value: false)),
         Builder(
-          builder: (ctx) =>
-              warmDialogConfirm(ctx, label: 'Yes, turn off', onPressed: () => Navigator.of(ctx).pop(true)),
+          builder: (ctx) => warmDialogConfirm(ctx, label: 'Yes, turn off', onPressed: () => Navigator.of(ctx).pop(true)),
         ),
       ],
     );

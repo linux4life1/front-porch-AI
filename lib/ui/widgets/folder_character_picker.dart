@@ -27,12 +27,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
 class FolderPickView {
-  const FolderPickView({
-    required this.folders,
-    required this.folderCounts,
-    required this.characters,
-    required this.groups,
-  });
+  const FolderPickView({required this.folders, required this.folderCounts, required this.characters, required this.groups});
 
   final List<CharacterFolder> folders;
 
@@ -60,15 +55,12 @@ FolderPickView buildFolderPickView({
         .where(
           (c) =>
               c.name.toLowerCase().contains(query) ||
-              (matchDescriptions &&
-                  (c.description.toLowerCase().contains(query) || c.personality.toLowerCase().contains(query))),
+              (matchDescriptions && (c.description.toLowerCase().contains(query) || c.personality.toLowerCase().contains(query))),
         )
         .toList();
     visibleGroups = groups.where((g) => g.name.toLowerCase().contains(query)).toList();
   } else {
-    visibleCharacters = characters
-        .where((c) => (c.imagePath == null ? null : folderService.getFolderForCharacter(c.imagePath!))?.id == folderId)
-        .toList();
+    visibleCharacters = characters.where((c) => (c.imagePath == null ? null : folderService.getFolderForCharacter(c.imagePath!))?.id == folderId).toList();
     visibleGroups = groups.where((g) => folderService.getFolderForGroup(g.id)?.id == folderId).toList();
 
     int eligibleIn(CharacterFolder f) {
@@ -184,13 +176,7 @@ class _FolderCharacterPickerState extends State<FolderCharacterPicker> {
           const SizedBox(height: 8),
           Row(
             children: [
-              IconButton(
-                icon: const Icon(Icons.arrow_back),
-                iconSize: 18,
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Back',
-                onPressed: _navigateBack,
-              ),
+              IconButton(icon: const Icon(Icons.arrow_back), iconSize: 18, visualDensity: VisualDensity.compact, tooltip: 'Back', onPressed: _navigateBack),
               const SizedBox(width: 4),
               Icon(Icons.folder, size: 16, color: accent),
               const SizedBox(width: 6),
@@ -210,12 +196,7 @@ class _FolderCharacterPickerState extends State<FolderCharacterPicker> {
           runSpacing: 8,
           children: [
             for (final folder in folders)
-              _FolderTile(
-                folder: folder,
-                count: view.folderCounts[folder.id] ?? 0,
-                accent: accent,
-                onTap: () => _enterFolder(folder),
-              ),
+              _FolderTile(folder: folder, count: view.folderCounts[folder.id] ?? 0, accent: accent, onTap: () => _enterFolder(folder)),
             for (final c in characters)
               _CharacterTile(
                 character: c,
@@ -275,13 +256,7 @@ class _FolderTile extends StatelessWidget {
 }
 
 class _CharacterTile extends StatelessWidget {
-  const _CharacterTile({
-    required this.character,
-    required this.trailingIcon,
-    required this.accent,
-    required this.onTap,
-    this.resolveImage,
-  });
+  const _CharacterTile({required this.character, required this.trailingIcon, required this.accent, required this.onTap, this.resolveImage});
 
   final CharacterCard character;
   final IconData trailingIcon;
@@ -291,9 +266,7 @@ class _CharacterTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageFile = character.imagePath == null
-        ? null
-        : (resolveImage?.call(character) ?? File(character.imagePath!));
+    final imageFile = character.imagePath == null ? null : (resolveImage?.call(character) ?? File(character.imagePath!));
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -308,8 +281,7 @@ class _CharacterTile extends StatelessWidget {
           children: [
             RealPortrait(
               file: imageFile,
-              portrait: (_, file) =>
-                  CircleAvatar(radius: 18, backgroundImage: FileImage(file), onBackgroundImageError: (_, _) {}),
+              portrait: (_, file) => CircleAvatar(radius: 18, backgroundImage: FileImage(file), onBackgroundImageError: (_, _) {}),
               noPortrait: (_) => CircleAvatar(
                 radius: 18,
                 backgroundColor: AppColors.surfaceContainerOf(context),

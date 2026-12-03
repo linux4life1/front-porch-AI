@@ -25,9 +25,6 @@ import 'package:front_porch_ai/services/chat/refractory.dart';
   final fixed = recovery.recoveryMinutes;
   final kind = recovery.resolvedMode(ext?.sex ?? '');
   final soft = kind == kRecoveryModeSoft;
-  final tailMinutes = warmthTailMinutes(
-    soft ? turns * kRefractoryMinutesPerTurn : (fixed ?? turns * kRefractoryMinutesPerTurn),
-    soft: soft,
-  );
+  final tailMinutes = warmthTailMinutes(soft ? turns * kRefractoryMinutesPerTurn : (fixed ?? turns * kRefractoryMinutesPerTurn), soft: soft);
   return (fixedMinutes: fixed, soft: soft, kind: kind, tailMinutes: tailMinutes);
 }

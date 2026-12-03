@@ -52,8 +52,7 @@ class TryAgain {
   void notifyListeners() => _s.notify();
   Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) =>
       _s.cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
-  void _restoreRealismStateFromMessage(ChatMessage? msg, {String? groupSpeakerId}) =>
-      realism.restores.fromMessage(msg, groupSpeakerId: groupSpeakerId);
+  void _restoreRealismStateFromMessage(ChatMessage? msg, {String? groupSpeakerId}) => realism.restores.fromMessage(msg, groupSpeakerId: groupSpeakerId);
 
   Future<void> answerTrailingUserLine({String? webQuery, String? wikiQuery, CharacterCard? forceSpeaker}) async {
     _stoppedReplyAnchor = null;
@@ -77,9 +76,7 @@ class TryAgain {
       await _s.handoff.scoreUserTurnBeforeReply(userMsg: userMsg);
       cancelled = _realismEvalCancelled;
       if (cancelled) {
-        await objectivesDoor.revertTurn(
-          ChatMessage(text: '', sender: '', isUser: false, metadata: _pendingRealismMetadata),
-        );
+        await objectivesDoor.revertTurn(ChatMessage(text: '', sender: '', isUser: false, metadata: _pendingRealismMetadata));
         _needsSimulation.consumePendingCatastrophe();
         _pendingRealismMetadata = null;
         _realismEvalCancelled = false;
@@ -89,12 +86,7 @@ class TryAgain {
     }
     if (!cancelled) {
       mediaDoor.armForcedLookup(webQuery: webQuery, wikiQuery: wikiQuery);
-      await turnEngine.generate(
-        GenerationMode.normal,
-        directUserSend: true,
-        forceSpeaker: forceSpeaker,
-        skipSpeakerEval: groupLegacy,
-      );
+      await turnEngine.generate(GenerationMode.normal, directUserSend: true, forceSpeaker: forceSpeaker, skipSpeakerEval: groupLegacy);
     }
     final answered = _session.messages.skip(baseAt).any((m) => !m.isUser && m.sender != 'System' && m.text.isNotEmpty);
     if (!answered) {

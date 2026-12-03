@@ -83,8 +83,7 @@ class SceneGuestDirector {
     return null;
   }
 
-  static String _normalizeAddressText(String userText) =>
-      userText.trim().replaceAll(RegExp(r'''^["'*_~“”]+|["'*_~“”]+$'''), '').trim();
+  static String _normalizeAddressText(String userText) => userText.trim().replaceAll(RegExp(r'''^["'*_~“”]+|["'*_~“”]+$'''), '').trim();
 
   static CharacterCard? atMentionedCard(List<CharacterCard> cards, String text) {
     CharacterCard? best;
@@ -193,12 +192,7 @@ class SceneGuestDirector {
     }
   }
 
-  Future<bool> _shouldGuestSpeak({
-    required CharacterCard guest,
-    required String userText,
-    required String typedText,
-    required String tail,
-  }) async {
+  Future<bool> _shouldGuestSpeak({required CharacterCard guest, required String userText, required String typedText, required String tail}) async {
     if (mentionsName(guest.name, typedText) || mentionsName(guest.name, tail)) {
       return true;
     }

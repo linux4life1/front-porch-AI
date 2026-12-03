@@ -46,11 +46,7 @@ class ChaosPanel extends StatelessWidget {
     final pressure = pressureOf();
     final pending = pendingOf();
     final cooldown = cooldownOf();
-    final pressureColor = Color.lerp(
-      AppColors.chaosCalmOf(context),
-      AppColors.chaosHotOf(context),
-      (pressure / 100).clamp(0.0, 1.0),
-    )!;
+    final pressureColor = Color.lerp(AppColors.chaosCalmOf(context), AppColors.chaosHotOf(context), (pressure / 100).clamp(0.0, 1.0))!;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,19 +94,14 @@ class ChaosPanel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Include spicy events',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary(context),
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context), fontWeight: FontWeight.w500),
                   ),
                 ),
                 SizedBox(
                   height: 24,
                   child: Switch(
                     value: memberId == null ? chat.chaosNsfwEnabled : chat.chaosNsfwFor(memberId),
-                    onChanged: (v) =>
-                        memberId == null ? chat.setChaosNsfwEnabled(v) : chat.setMemberChaosNsfw(memberId, v),
+                    onChanged: (v) => memberId == null ? chat.setChaosNsfwEnabled(v) : chat.setMemberChaosNsfw(memberId, v),
                     activeTrackColor: AppColors.porchAmberOf(context),
                     materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
@@ -134,9 +125,7 @@ class ChaosPanel extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(8),
                   border: pending ? Border.all(color: AppColors.borderOf(context).withValues(alpha: 0.3)) : null,
-                  boxShadow: pending
-                      ? []
-                      : [BoxShadow(color: AppColors.chaosAccentOf(context).withValues(alpha: 0.3), blurRadius: 10)],
+                  boxShadow: pending ? [] : [BoxShadow(color: AppColors.chaosAccentOf(context).withValues(alpha: 0.3), blurRadius: 10)],
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

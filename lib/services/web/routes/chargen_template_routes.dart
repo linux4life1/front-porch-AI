@@ -88,8 +88,7 @@ class WebChargenTemplateRoutes {
     }
   }
 
-  shelf.Response _refusal(TemplateRefused e) =>
-      JsonResponse.error(e.status, e.message, extra: {if (e.reason != null) 'reason': e.reason});
+  shelf.Response _refusal(TemplateRefused e) => JsonResponse.error(e.status, e.message, extra: {if (e.reason != null) 'reason': e.reason});
 
   String _name(Map<String, dynamic> body) {
     final name = body['name'];

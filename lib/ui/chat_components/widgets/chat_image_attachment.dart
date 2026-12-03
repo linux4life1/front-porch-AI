@@ -32,12 +32,7 @@ const kChatImageMaxDecodePixels = 24000000;
 const kChatImageMaxSide = 8192;
 
 Future<Uint8List?> pickChatImageAttachment(BuildContext context) async {
-  final result = await GuardedPicker.pickFiles(
-    context,
-    category: PickerPrefs.catImage,
-    dialogTitle: 'Attach a photo',
-    type: FileType.image,
-  );
+  final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, dialogTitle: 'Attach a photo', type: FileType.image);
   if (result == null || result.files.isEmpty) return null;
   final file = result.files.first;
   try {
@@ -78,9 +73,7 @@ Future<Uint8List?> readBoundedImageBytes(Stream<List<int>> chunks, {int maxBytes
   return out.takeBytes();
 }
 
-Future<Uint8List?> firstDroppedImage(
-  List<({String name, Future<int> Function() length, Stream<List<int>> Function() openRead})> files,
-) async {
+Future<Uint8List?> firstDroppedImage(List<({String name, Future<int> Function() length, Stream<List<int>> Function() openRead})> files) async {
   for (final f in files) {
     if (f.name.contains('.') && !looksLikeImageFileName(f.name)) continue;
     try {
@@ -100,10 +93,7 @@ Future<Uint8List?> firstDroppedImage(
 Uint8List? _downscaleToPng(({Uint8List raw, int maxDecodePixels}) input) {
   try {
     final decoder = img.findDecoderForData(input.raw);
-    if (decoder == null ||
-        (decoder.format != img.ImageFormat.png &&
-            decoder.format != img.ImageFormat.jpg &&
-            decoder.format != img.ImageFormat.webp)) {
+    if (decoder == null || (decoder.format != img.ImageFormat.png && decoder.format != img.ImageFormat.jpg && decoder.format != img.ImageFormat.webp)) {
       return null;
     }
     final info = decoder.startDecode(input.raw);
@@ -134,13 +124,7 @@ Uint8List? _downscaleToPng(({Uint8List raw, int maxDecodePixels}) input) {
 }
 
 class PendingImageChip extends StatefulWidget {
-  const PendingImageChip({
-    super.key,
-    required this.bytes,
-    required this.visionOk,
-    required this.onRemove,
-    this.blindReason,
-  });
+  const PendingImageChip({super.key, required this.bytes, required this.visionOk, required this.onRemove, this.blindReason});
 
   final Uint8List bytes;
 
@@ -184,11 +168,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                       children: [
                         Text(
                           'Photo attached',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w500),
                         ),
                         if (widget.visionOk == false) ...[const SizedBox(height: 2), _statusLine(service)],
                       ],
@@ -201,8 +181,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                   ),
                 ],
               ),
-              if (widget.visionOk == false && !service.isInstalled && !_offerDismissed)
-                _workaroundOffer(context, service),
+              if (widget.visionOk == false && !service.isInstalled && !_offerDismissed) _workaroundOffer(context, service),
             ],
           ),
         );
@@ -227,10 +206,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                       'will be sent instead.'
                 : "Your model can't see images — the character will reply "
                       'without seeing this photo.',
-            style: TextStyle(
-              color: installed ? StatusColors.infoOf(context) : StatusColors.warningOf(context),
-              fontSize: 11,
-            ),
+            style: TextStyle(color: installed ? StatusColors.infoOf(context) : StatusColors.warningOf(context), fontSize: 11),
           ),
         ),
       ],
@@ -291,10 +267,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
             ),
             if (service.lastError != null) ...[
               const SizedBox(height: 4),
-              Text(
-                'Download failed: ${service.lastError}',
-                style: TextStyle(fontSize: 11, color: StatusColors.warningOf(context)),
-              ),
+              Text('Download failed: ${service.lastError}', style: TextStyle(fontSize: 11, color: StatusColors.warningOf(context))),
             ],
             const SizedBox(height: 6),
             Row(
@@ -302,10 +275,7 @@ class _PendingImageChipState extends State<PendingImageChip> {
                 ElevatedButton.icon(
                   onPressed: () => service.download(),
                   icon: const Icon(Icons.download, size: 14),
-                  label: Text(
-                    'Download ${LocalCaptionService.downloadSizeLabel}',
-                    style: const TextStyle(fontSize: 12),
-                  ),
+                  label: Text('Download ${LocalCaptionService.downloadSizeLabel}', style: const TextStyle(fontSize: 12)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.userBubble,
                     foregroundColor: AppColors.textPrimary(context),

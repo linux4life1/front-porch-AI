@@ -147,12 +147,7 @@ TurnEngine buildTurnEngine(ChatWiring w) => TurnEngine(
 SendSpine buildSendSpine(ChatWiring w) => SendSpine(
   SendDeps(
     session: w.session,
-    services: SendServices(
-      storage: w.storage,
-      personas: w.personas,
-      llmProvider: () => w.bound.llmProvider,
-      characters: () => w.bound.characters,
-    ),
+    services: SendServices(storage: w.storage, personas: w.personas, llmProvider: () => w.bound.llmProvider, characters: () => w.bound.characters),
     doors: SendDoors(
       engine: () => w.turnEngine,
       prompts: () => w.promptAssembler,

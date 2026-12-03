@@ -81,10 +81,7 @@ class RealismProgressRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (!compact) ...[
-                const SizedBox(width: 6),
-                Text('$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
-              ],
+              if (!compact) ...[const SizedBox(width: 6), Text('$absVal/$target', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)))],
             ],
           ),
         ),

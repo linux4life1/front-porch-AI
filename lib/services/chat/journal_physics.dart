@@ -77,8 +77,7 @@ class JournalPhysics {
 
   static bool isBirthdayCard(JournalMemoryData card) => cardKind(card) == 'birthday';
 
-  static bool isPassLockedCard(JournalMemoryData card) =>
-      isBirthdayCard(card) || isItemCard(card) || isLedgerCard(card);
+  static bool isPassLockedCard(JournalMemoryData card) => isBirthdayCard(card) || isItemCard(card) || isLedgerCard(card);
 
   static String? birthdayOwnerOf(JournalMemoryData card) {
     final raw = card.metadata;
@@ -119,8 +118,7 @@ class JournalPhysics {
 
   static bool episodeCardMentioned(JournalMemoryData card, Set<String> queryTokens) {
     if (queryTokens.isEmpty || !isEpisodeCard(card)) return false;
-    if (episodeKindOf(card) == 'work' &&
-        (queryTokens.contains('work') || queryTokens.contains('job') || queryTokens.contains('shift'))) {
+    if (episodeKindOf(card) == 'work' && (queryTokens.contains('work') || queryTokens.contains('job') || queryTokens.contains('shift'))) {
       return true;
     }
     final occ = episodeOccupationOf(card);
@@ -185,8 +183,7 @@ class JournalPhysics {
     return card.isNotEmpty && card == current;
   }
 
-  static double hotSortKey(JournalMemoryData card, String currentEmotion) =>
-      card.heat + (moodCongruent(card.emotionLabel, currentEmotion) ? kMoodBoost : 0.0);
+  static double hotSortKey(JournalMemoryData card, String currentEmotion) => card.heat + (moodCongruent(card.emotionLabel, currentEmotion) ? kMoodBoost : 0.0);
 
   static bool metadataIsSalient(Map<String, dynamic>? meta) {
     if (meta == null) return false;

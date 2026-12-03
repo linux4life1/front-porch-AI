@@ -37,9 +37,7 @@ class ChanceTimeHeader extends StatelessWidget {
         Container(
           width: 200,
           height: kChanceTimeHeaderHeight,
-          decoration: BoxDecoration(
-            gradient: RadialGradient(colors: [ChanceTimePalette.gold.withValues(alpha: 0.3), Colors.transparent]),
-          ),
+          decoration: BoxDecoration(gradient: RadialGradient(colors: [ChanceTimePalette.gold.withValues(alpha: 0.3), Colors.transparent])),
         ),
         const Text(
           'CHANCE TIME!',
@@ -97,12 +95,7 @@ class ChanceTimeSpinButton extends StatelessWidget {
         ),
         child: const Text(
           'SPIN',
-          style: TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w900,
-            color: ChanceTimePalette.onGold,
-            letterSpacing: 3,
-          ),
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ChanceTimePalette.onGold, letterSpacing: 3),
         ),
       ),
     );

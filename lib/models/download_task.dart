@@ -88,24 +88,17 @@ class DownloadTask {
 
   DateTime? _previousTime;
 
-  DownloadTask({
-    String? id,
-    required this.url,
-    required this.filename,
-    required this.targetDir,
-    this.repoId,
-    this.expectedSha256,
-    this.maxRetries = 3,
-  }) : id = id ?? const Uuid().v4(),
-       state = DownloadTaskState.pending,
-       progress = 0.0,
-       bytesDownloaded = 0,
-       totalBytes = 0,
-       speedBytesPerSec = 0,
-       etaSeconds = 0,
-       retryCount = 0,
-       _resumeOffset = 0,
-       _previousBytes = 0;
+  DownloadTask({String? id, required this.url, required this.filename, required this.targetDir, this.repoId, this.expectedSha256, this.maxRetries = 3})
+    : id = id ?? const Uuid().v4(),
+      state = DownloadTaskState.pending,
+      progress = 0.0,
+      bytesDownloaded = 0,
+      totalBytes = 0,
+      speedBytesPerSec = 0,
+      etaSeconds = 0,
+      retryCount = 0,
+      _resumeOffset = 0,
+      _previousBytes = 0;
 
   factory DownloadTask.fromPartial({
     required String id,
@@ -252,7 +245,9 @@ class DownloadTask {
       if (tempFile.existsSync()) {
         tempFile.renameSync(targetPath);
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void fail(String error) {
@@ -272,7 +267,9 @@ class DownloadTask {
       if (tempFile.existsSync()) {
         tempFile.deleteSync();
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void retry() {

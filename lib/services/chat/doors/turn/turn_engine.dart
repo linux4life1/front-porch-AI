@@ -70,8 +70,7 @@ class TurnEngine {
 
   late final TurnProgress progress = TurnProgress(
     deps.notify,
-    busyElsewhere: () =>
-        deps.doors.importer().isImporting || deps.doors.cast().narrating || deps.doors.send().gates.skipAsked,
+    busyElsewhere: () => deps.doors.importer().isImporting || deps.doors.cast().narrating || deps.doors.send().gates.skipAsked,
   );
   late final TurnEntry entry = TurnEntry(this);
   late final TurnStream stream = TurnStream(this);
@@ -122,8 +121,7 @@ class TurnEngine {
   RealismDance get _realismDance => _g.dance;
   bool get _realismEvalCancelled => _g.evalStatus.cancelled;
   set _realismEvalCancelled(bool v) => _g.evalStatus.cancelled = v;
-  Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) =>
-      _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
+  Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) => _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
   Future<void> _saveChat({bool replaceAll = false}) => _sessions.save(replaceAll: replaceAll);
   ChatGenerationSettings get _sessionGenSettings => _sessions.genSettings;
   TimeService get _timeService => _g.time;
@@ -197,14 +195,10 @@ class TurnEngine {
             hasUnconsumedReturn: _awayPulse.pendingReturnSpeakId != null,
           )) {
         if (_clockRunning) {
-          await _timeService.applyFailureDrift(
-            minutes: directUserSend ? StoryClock.conversationalFloorMinutes : StoryClock.failureDriftMinutes,
-          );
+          await _timeService.applyFailureDrift(minutes: directUserSend ? StoryClock.conversationalFloorMinutes : StoryClock.failureDriftMinutes);
           _clockWriter.writeSlotClock(_clockReader.visibleTipMessage(), kind: SlotClockWrite.tick);
         }
-        _session.messages.add(
-          ChatMessage(text: _send.speakers.presenceSkipBanner(speakingCharacter), sender: 'System', isUser: false),
-        );
+        _session.messages.add(ChatMessage(text: _send.speakers.presenceSkipBanner(speakingCharacter), sender: 'System', isUser: false));
         debugPrint('[Presence] skip-turn ${speakingCharacter.name} — banner, no reply');
         t.rotationBeforePick = null; // the skip is that member's turn
         _p.isGenerating = false;
@@ -214,9 +208,7 @@ class TurnEngine {
         return;
       }
 
-      _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null)
-          ? _getCharacterIdFromCard(speakingCharacter)
-          : null;
+      _groupStore.turnSpeakerId = (_activeGroup != null && guestSpeaker == null) ? _getCharacterIdFromCard(speakingCharacter) : null;
 
       if (guestSpeaker == null && _activeGroup != null && !entry.isLiteTurn(t) && _realismActiveThisMode) {
         if (mode == GenerationMode.continue_ || skipSpeakerEval) {
@@ -238,10 +230,7 @@ class TurnEngine {
           }
         }
       } else if (guestSpeaker == null && _directing && !entry.isLiteTurn(t)) {
-        _realismDance.prepareDirectedSpeaker(
-          speakingCharacter,
-          stamp: mode != GenerationMode.continue_ && !skipSpeakerEval,
-        );
+        _realismDance.prepareDirectedSpeaker(speakingCharacter, stamp: mode != GenerationMode.continue_ && !skipSpeakerEval);
       }
 
       if (guestSpeaker == null && mode != GenerationMode.continue_) {
@@ -322,9 +311,7 @@ class TurnEngine {
       _koboldService.countTokens(prompt).then((realCount) {
         if (_p.generationPhase == GenerationPhase.prefilling && realCount > 0) {
           _p.prefillPromptTokens = realCount;
-          debugPrint(
-            '[Prefill] Actual token count from tokenizer: $realCount (was ~${(prompt.length / 4).ceil()} est)',
-          );
+          debugPrint('[Prefill] Actual token count from tokenizer: $realCount (was ~${(prompt.length / 4).ceil()} est)');
           _d.notify();
         }
       });

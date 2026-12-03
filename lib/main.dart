@@ -122,10 +122,7 @@ class _MyAppState extends State<MyApp> with WindowListener, WidgetsBindingObserv
 
   @override
   void didChangePlatformBrightness() {
-    Provider.of<StorageService>(
-      context,
-      listen: false,
-    ).appearance.setPlatformBrightness(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+    Provider.of<StorageService>(context, listen: false).appearance.setPlatformBrightness(WidgetsBinding.instance.platformDispatcher.platformBrightness);
   }
 
   @override
@@ -170,12 +167,7 @@ class _MyAppState extends State<MyApp> with WindowListener, WidgetsBindingObserv
         return MaterialApp(
           title: appWindowTitle,
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.build(
-            palettes: appearance.resolvedPalettes(),
-            brightness: appearance.brightness,
-            font: appearance.font,
-            corners: appearance.corners,
-          ),
+          theme: AppTheme.build(palettes: appearance.resolvedPalettes(), brightness: appearance.brightness, font: appearance.font, corners: appearance.corners),
           home: Builder(
             builder: (context) {
               if (!_updateChecked) {
@@ -279,11 +271,7 @@ class _MyAppState extends State<MyApp> with WindowListener, WidgetsBindingObserv
                         onContinue: () => _recovery.continueWithoutRestoring(this.context),
                       ),
                     if (_recovery.isMigrating)
-                      MigrationOverlay(
-                        step: _recovery.migrationStep,
-                        current: _recovery.migrationCurrent,
-                        total: _recovery.migrationTotal,
-                      ),
+                      MigrationOverlay(step: _recovery.migrationStep, current: _recovery.migrationCurrent, total: _recovery.migrationTotal),
                   ],
                 ),
               );

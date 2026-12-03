@@ -43,27 +43,9 @@ const ComfyEditPreset kQwenImageEditPreset = ComfyEditPreset(
     'SaveImage',
   ],
   modelSlots: [
-    ComfyModelSlot(
-      token: '%MODEL_DIFFUSION%',
-      loaderClass: 'UNETLoader',
-      inputName: 'unet_name',
-      label: 'Diffusion model',
-      folderHint: 'diffusion_models',
-    ),
-    ComfyModelSlot(
-      token: '%MODEL_CLIP%',
-      loaderClass: 'CLIPLoader',
-      inputName: 'clip_name',
-      label: 'Text encoder (CLIP)',
-      folderHint: 'text_encoders',
-    ),
-    ComfyModelSlot(
-      token: '%MODEL_VAE%',
-      loaderClass: 'VAELoader',
-      inputName: 'vae_name',
-      label: 'VAE',
-      folderHint: 'vae',
-    ),
+    ComfyModelSlot(token: '%MODEL_DIFFUSION%', loaderClass: 'UNETLoader', inputName: 'unet_name', label: 'Diffusion model', folderHint: 'diffusion_models'),
+    ComfyModelSlot(token: '%MODEL_CLIP%', loaderClass: 'CLIPLoader', inputName: 'clip_name', label: 'Text encoder (CLIP)', folderHint: 'text_encoders'),
+    ComfyModelSlot(token: '%MODEL_VAE%', loaderClass: 'VAELoader', inputName: 'vae_name', label: 'VAE', folderHint: 'vae'),
   ],
   template: {
     'unet': {
@@ -173,13 +155,7 @@ const ComfyEditPreset kFluxKontextPreset = ComfyEditPreset(
     'SaveImage',
   ],
   modelSlots: [
-    ComfyModelSlot(
-      token: '%MODEL_DIFFUSION%',
-      loaderClass: 'UNETLoader',
-      inputName: 'unet_name',
-      label: 'Diffusion model',
-      folderHint: 'diffusion_models',
-    ),
+    ComfyModelSlot(token: '%MODEL_DIFFUSION%', loaderClass: 'UNETLoader', inputName: 'unet_name', label: 'Diffusion model', folderHint: 'diffusion_models'),
     ComfyModelSlot(
       token: '%MODEL_CLIP1%',
       loaderClass: 'DualCLIPLoader',
@@ -194,13 +170,7 @@ const ComfyEditPreset kFluxKontextPreset = ComfyEditPreset(
       label: 'Text encoder 2 (T5-XXL)',
       folderHint: 'text_encoders',
     ),
-    ComfyModelSlot(
-      token: '%MODEL_VAE%',
-      loaderClass: 'VAELoader',
-      inputName: 'vae_name',
-      label: 'VAE',
-      folderHint: 'vae',
-    ),
+    ComfyModelSlot(token: '%MODEL_VAE%', loaderClass: 'VAELoader', inputName: 'vae_name', label: 'VAE', folderHint: 'vae'),
   ],
   template: {
     'unet': {

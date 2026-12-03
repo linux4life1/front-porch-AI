@@ -30,12 +30,7 @@ class GroupImportResult {
   final String groupName;
   final int successCount;
   final int failCount;
-  const GroupImportResult({
-    required this.created,
-    required this.groupName,
-    required this.successCount,
-    required this.failCount,
-  });
+  const GroupImportResult({required this.created, required this.groupName, required this.successCount, required this.failCount});
 }
 
 class GroupCardImporter {
@@ -52,9 +47,7 @@ class GroupCardImporter {
 
     final Map<String, String> oldStableIdToNewStableId = {};
 
-    final rawMembers = groupCard.rawMemberData.isNotEmpty
-        ? groupCard.rawMemberData
-        : groupCard.members.map((c) => c.toJson()).toList();
+    final rawMembers = groupCard.rawMemberData.isNotEmpty ? groupCard.rawMemberData : groupCard.members.map((c) => c.toJson()).toList();
 
     for (final raw in rawMembers) {
       File? tempPng;
@@ -102,9 +95,7 @@ class GroupCardImporter {
         final targetAvatar = File(path.join(avDir.path, '$memberId.png'));
         await tempPng.copy(targetAvatar.path);
 
-        final data = (raw['data'] is Map)
-            ? Map<String, dynamic>.from(raw['data'] as Map)
-            : Map<String, dynamic>.from(raw as Map);
+        final data = (raw['data'] is Map) ? Map<String, dynamic>.from(raw['data'] as Map) : Map<String, dynamic>.from(raw as Map);
         String jsonOrDefault(dynamic v, [String d = '[]']) {
           if (v == null) return d;
           if (v is String) return v;
@@ -134,20 +125,12 @@ class GroupCardImporter {
             lorebook: Value(data['character_book'] != null ? jsonEncode(data['character_book']) : null),
             worldNames: Value(jsonOrDefault(data['world_names'] ?? [])),
             frontPorchExtensions: Value(
-              (data['extensions'] is Map && (data['extensions'] as Map)['front_porch'] != null)
-                  ? jsonEncode((data['extensions'] as Map)['front_porch'])
-                  : null,
+              (data['extensions'] is Map && (data['extensions'] as Map)['front_porch'] != null) ? jsonEncode((data['extensions'] as Map)['front_porch']) : null,
             ),
-            rawExtensions: Value(
-              (data['extensions'] is Map)
-                  ? jsonEncode(Map<String, dynamic>.from(data['extensions'] as Map)..remove('front_porch'))
-                  : null,
-            ),
+            rawExtensions: Value((data['extensions'] is Map) ? jsonEncode(Map<String, dynamic>.from(data['extensions'] as Map)..remove('front_porch')) : null),
             memberState: Value(
               GroupMember.encodeProvenance(
-                originStableId: raw['_origin_library_stable_id'] is String
-                    ? (raw['_origin_library_stable_id'] as String).trim()
-                    : null,
+                originStableId: raw['_origin_library_stable_id'] is String ? (raw['_origin_library_stable_id'] as String).trim() : null,
               ),
             ),
           ),
@@ -167,7 +150,9 @@ class GroupCardImporter {
             await tempPng.delete();
             await tempPng.parent.delete(recursive: true);
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
     }
 
@@ -175,7 +160,9 @@ class GroupCardImporter {
       try {
         final orphanDir = Directory(path.join(_storage.groupsDir.path, groupId));
         if (await orphanDir.exists()) await orphanDir.delete(recursive: true);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       return GroupImportResult(created: false, groupName: groupCard.name, successCount: 0, failCount: failCount);
     }
 
@@ -203,9 +190,7 @@ class GroupCardImporter {
         remappedPrompts[oldStableIdToNewStableId[e.key] ?? e.key] = e.value;
       }
       finalCharPrompts = remappedPrompts;
-      finalAuthorNotes = {
-        for (final e in groupCard.characterAuthorNotes.entries) oldStableIdToNewStableId[e.key] ?? e.key: e.value,
-      };
+      finalAuthorNotes = {for (final e in groupCard.characterAuthorNotes.entries) oldStableIdToNewStableId[e.key] ?? e.key: e.value};
 
       final remappedObjectives = <String, List<Map<String, dynamic>>>{};
       for (final e in groupCard.memberObjectives.entries) {
@@ -254,18 +239,15 @@ class GroupCardImporter {
         final mutable = (currentState is Map) ? Map<String, dynamic>.from(currentState) : <String, dynamic>{};
         mutable['imported_member_objectives'] = finalObjectives;
         newGroup.defaultMemberRealismState = jsonEncode(mutable);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     await _groups.save(newGroup);
     await moveGroupSeedsOntoMembers(_db, newGroup.id, newGroup.defaultMemberRealismState);
 
-    return GroupImportResult(
-      created: true,
-      groupName: groupCard.name,
-      successCount: successCount,
-      failCount: failCount,
-    );
+    return GroupImportResult(created: true, groupName: groupCard.name, successCount: successCount, failCount: failCount);
   }
 
   String _remapIdsInJson(String jsonString, Map<String, String> mapping) {

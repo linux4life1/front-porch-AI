@@ -86,16 +86,8 @@ class StoryBeatCard extends StatelessWidget {
                 key: ValueKey('story-beat-menu-$b'),
                 entries: [
                   StoryMenuEntry('Edit text by hand', enabled: text.isNotEmpty, onSelect: () => onEditByHand(text)),
-                  StoryMenuEntry(
-                    text.isEmpty ? 'Write' : 'Rewrite',
-                    enabled: !pipeline.isRunning,
-                    onSelect: () => text.isEmpty ? onWrite() : onRewrite(),
-                  ),
-                  StoryMenuEntry(
-                    'Rewrite with a note…',
-                    enabled: !pipeline.isRunning && text.isNotEmpty,
-                    onSelect: onRewriteWithNote,
-                  ),
+                  StoryMenuEntry(text.isEmpty ? 'Write' : 'Rewrite', enabled: !pipeline.isRunning, onSelect: () => text.isEmpty ? onWrite() : onRewrite()),
+                  StoryMenuEntry('Rewrite with a note…', enabled: !pipeline.isRunning && text.isNotEmpty, onSelect: onRewriteWithNote),
                   StoryMenuEntry(
                     'Copy',
                     enabled: text.isNotEmpty,
@@ -132,15 +124,8 @@ class StoryBeatCard extends StatelessWidget {
   }
 
   Widget _qualityChips(String prose) {
-    final quality = StoryQuality.analyze(
-      prose,
-      bannedPhrases: [...project.bannedPhrases, ...project.autoBannedPhrases],
-    );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [for (final chip in quality.chips) StoryChip(chip.label, tone: chip.tone.name)],
-    );
+    final quality = StoryQuality.analyze(prose, bannedPhrases: [...project.bannedPhrases, ...project.autoBannedPhrases]);
+    return Wrap(spacing: 6, runSpacing: 6, children: [for (final chip in quality.chips) StoryChip(chip.label, tone: chip.tone.name)]);
   }
 
   Widget _fixCard(BuildContext context, ContinuityFix fix) => Column(
@@ -156,9 +141,7 @@ class StoryBeatCard extends StatelessWidget {
           StoryButton.ghost(
             'Undo fix',
             key: ValueKey('story-undo-fix-$beatIndex'),
-            onPressed: pipeline.isRunning
-                ? null
-                : () => pipeline.undoContinuityFix(project, actIndex, sceneIndex, beatIndex),
+            onPressed: pipeline.isRunning ? null : () => pipeline.undoContinuityFix(project, actIndex, sceneIndex, beatIndex),
           ),
         ],
       ),
@@ -170,11 +153,7 @@ class StoryBeatCard extends StatelessWidget {
               children: [
                 TextSpan(
                   text: edit.find,
-                  style: const TextStyle(
-                    decoration: TextDecoration.lineThrough,
-                    color: StudioColors.diffDelFg,
-                    backgroundColor: StudioColors.diffDelBg,
-                  ),
+                  style: const TextStyle(decoration: TextDecoration.lineThrough, color: StudioColors.diffDelFg, backgroundColor: StudioColors.diffDelBg),
                 ),
                 const TextSpan(text: ' '),
                 TextSpan(

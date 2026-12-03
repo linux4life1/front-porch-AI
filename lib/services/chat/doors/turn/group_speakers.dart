@@ -105,8 +105,7 @@ class GroupSpeakers {
   }
 
   CharacterCard pickPresentGroupSpeaker() {
-    final forced =
-        (_session.groupManager?.hasForcedSpeaker ?? false) || (_session.groupManager?.hasQueuedSpeaker ?? false);
+    final forced = (_session.groupManager?.hasForcedSpeaker ?? false) || (_session.groupManager?.hasQueuedSpeaker ?? false);
     if (forced) {
       return _pickNextGroupCharacter();
     }
@@ -166,17 +165,14 @@ class GroupSpeakers {
     );
     if (where == PresenceWhere.atWork) {
       final range = parseWorkHoursRange(work.hours);
-      final until = range == null
-          ? ''
-          : ' until ${StoryClock.formatClock(DateTime.utc(2000, 1, 1, range.$2 ~/ 60, range.$2 % 60))}';
+      final until = range == null ? '' : ' until ${StoryClock.formatClock(DateTime.utc(2000, 1, 1, range.$2 ~/ 60, range.$2 % 60))}';
       final job = work.occupation.trim();
       return '${card.name} is at work${job.isEmpty ? '' : ' as a $job'}$until.';
     }
     return '${card.name} is away.';
   }
 
-  WorkFields workFieldsFor(CharacterCard card) =>
-      workFieldsForMember(card, _s.deps.services.characters()?.characters ?? const <CharacterCard>[]);
+  WorkFields workFieldsFor(CharacterCard card) => workFieldsForMember(card, _s.deps.services.characters()?.characters ?? const <CharacterCard>[]);
 
   bool memberInScene(CharacterCard card) {
     if (_activeGroup == null) return true;

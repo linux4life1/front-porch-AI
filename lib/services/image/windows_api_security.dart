@@ -16,38 +16,24 @@ class Win32SecurityApi {
   static final DynamicLibrary _adv = DynamicLibrary.open('advapi32.dll');
   static final DynamicLibrary _ip = DynamicLibrary.open('iphlpapi.dll');
 
-  static final _closeHandle = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>(
-    'CloseHandle',
-    isLeaf: true,
-  );
-  static final _openProcess = _k32.lookupFunction<IntPtr Function(Uint32, Int32, Uint32), int Function(int, int, int)>(
-    'OpenProcess',
-    isLeaf: true,
-  );
-  static final _currentProcess = _k32.lookupFunction<IntPtr Function(), int Function()>(
-    'GetCurrentProcess',
-    isLeaf: true,
-  );
+  static final _closeHandle = _k32.lookupFunction<Int32 Function(IntPtr), int Function(int)>('CloseHandle', isLeaf: true);
+  static final _openProcess = _k32.lookupFunction<IntPtr Function(Uint32, Int32, Uint32), int Function(int, int, int)>('OpenProcess', isLeaf: true);
+  static final _currentProcess = _k32.lookupFunction<IntPtr Function(), int Function()>('GetCurrentProcess', isLeaf: true);
   static final _processTimes = _k32
       .lookupFunction<
         Int32 Function(IntPtr, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>),
         int Function(int, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>, Pointer<Uint64>)
       >('GetProcessTimes', isLeaf: true);
-  static final _localFree = _k32
-      .lookupFunction<Pointer<Void> Function(Pointer<Void>), Pointer<Void> Function(Pointer<Void>)>(
-        'LocalFree',
-        isLeaf: true,
-      );
-  static final _openToken = _adv
-      .lookupFunction<Int32 Function(IntPtr, Uint32, Pointer<IntPtr>), int Function(int, int, Pointer<IntPtr>)>(
-        'OpenProcessToken',
-        isLeaf: true,
-      );
+  static final _localFree = _k32.lookupFunction<Pointer<Void> Function(Pointer<Void>), Pointer<Void> Function(Pointer<Void>)>('LocalFree', isLeaf: true);
+  static final _openToken = _adv.lookupFunction<Int32 Function(IntPtr, Uint32, Pointer<IntPtr>), int Function(int, int, Pointer<IntPtr>)>(
+    'OpenProcessToken',
+    isLeaf: true,
+  );
   static final _tokenInfo = _adv
-      .lookupFunction<
-        Int32 Function(IntPtr, Int32, Pointer<Uint8>, Uint32, Pointer<Uint32>),
-        int Function(int, int, Pointer<Uint8>, int, Pointer<Uint32>)
-      >('GetTokenInformation', isLeaf: true);
+      .lookupFunction<Int32 Function(IntPtr, Int32, Pointer<Uint8>, Uint32, Pointer<Uint32>), int Function(int, int, Pointer<Uint8>, int, Pointer<Uint32>)>(
+        'GetTokenInformation',
+        isLeaf: true,
+      );
   static final _securityInfo = _adv
       .lookupFunction<
         Uint32 Function(
@@ -60,32 +46,22 @@ class Win32SecurityApi {
           Pointer<Pointer<Void>>,
           Pointer<Pointer<Void>>,
         ),
-        int Function(
-          int,
-          int,
-          int,
-          Pointer<Pointer<Void>>,
-          Pointer<Pointer<Void>>,
-          Pointer<Pointer<Void>>,
-          Pointer<Pointer<Void>>,
-          Pointer<Pointer<Void>>,
-        )
+        int Function(int, int, int, Pointer<Pointer<Void>>, Pointer<Pointer<Void>>, Pointer<Pointer<Void>>, Pointer<Pointer<Void>>, Pointer<Pointer<Void>>)
       >('GetSecurityInfo', isLeaf: true);
   static final _aclInfo = _adv
-      .lookupFunction<
-        Int32 Function(Pointer<Void>, Pointer<Uint8>, Uint32, Int32),
-        int Function(Pointer<Void>, Pointer<Uint8>, int, int)
-      >('GetAclInformation', isLeaf: true);
+      .lookupFunction<Int32 Function(Pointer<Void>, Pointer<Uint8>, Uint32, Int32), int Function(Pointer<Void>, Pointer<Uint8>, int, int)>(
+        'GetAclInformation',
+        isLeaf: true,
+      );
   static final _getAce = _adv
-      .lookupFunction<
-        Int32 Function(Pointer<Void>, Uint32, Pointer<Pointer<Void>>),
-        int Function(Pointer<Void>, int, Pointer<Pointer<Void>>)
-      >('GetAce', isLeaf: true);
-  static final _sidToString = _adv
-      .lookupFunction<
-        Int32 Function(Pointer<Void>, Pointer<Pointer<Utf16>>),
-        int Function(Pointer<Void>, Pointer<Pointer<Utf16>>)
-      >('ConvertSidToStringSidW', isLeaf: true);
+      .lookupFunction<Int32 Function(Pointer<Void>, Uint32, Pointer<Pointer<Void>>), int Function(Pointer<Void>, int, Pointer<Pointer<Void>>)>(
+        'GetAce',
+        isLeaf: true,
+      );
+  static final _sidToString = _adv.lookupFunction<Int32 Function(Pointer<Void>, Pointer<Pointer<Utf16>>), int Function(Pointer<Void>, Pointer<Pointer<Utf16>>)>(
+    'ConvertSidToStringSidW',
+    isLeaf: true,
+  );
   static final _tcpTable = _ip
       .lookupFunction<
         Uint32 Function(Pointer<Uint8>, Pointer<Uint32>, Int32, Uint32, Int32, Uint32),
@@ -139,14 +115,7 @@ class Win32SecurityApi {
           }
           final sid = _sidString((at + 8).cast<Void>());
           if (sid == null) return null;
-          out.add(
-            WindowsAce(
-              type: type == 9 ? 0 : (type == 10 ? 1 : type),
-              flags: head.getUint8(1),
-              mask: head.getUint32(4, Endian.little),
-              sid: sid,
-            ),
-          );
+          out.add(WindowsAce(type: type == 9 ? 0 : (type == 10 ? 1 : type), flags: head.getUint8(1), mask: head.getUint32(4, Endian.little), sid: sid));
         }
       } finally {
         calloc.free(ace);

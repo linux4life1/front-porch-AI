@@ -73,8 +73,7 @@ class ModelManager extends ChangeNotifier {
     _downloadManager.headersFor = _hfHeaders;
   }
 
-  Map<String, String> _hfHeaders(Uri url) =>
-      _storageService.backendSettings.hf.headersFor(url, Uri.parse(hfBaseUrl).host);
+  Map<String, String> _hfHeaders(Uri url) => _storageService.backendSettings.hf.headersFor(url, Uri.parse(hfBaseUrl).host);
 
   String? _lastScannedRoot;
   void _onStorageChanged() {
@@ -220,25 +219,16 @@ class ModelManager extends ChangeNotifier {
   @visibleForTesting
   static String hfBaseUrl = 'https://huggingface.co';
 
-  Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) =>
-      searchHFModelsFiltered(query, limit: limit);
+  Future<List<HFModel>> searchHFModels(String query, {int limit = HfSearch.shown}) => searchHFModelsFiltered(query, limit: limit);
 
-  Future<List<HFModel>> searchHFModelsFiltered(
-    String query, {
-    int limit = HfSearch.shown,
-    HfSearchOptions options = const HfSearchOptions(),
-  }) async {
+  Future<List<HFModel>> searchHFModelsFiltered(String query, {int limit = HfSearch.shown, HfSearchOptions options = const HfSearchOptions()}) async {
     final url = HfSearch.searchUri(hfBaseUrl, query, sort: options.sort);
 
     try {
       final response = await http.get(url, headers: _hfHeaders(url));
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
-        return HfSearch.rank(
-          data.map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>)).toList(),
-          limit: limit,
-          options: options,
-        );
+        return HfSearch.rank(data.map((m) => HFModel.fromSearchResult(m as Map<String, dynamic>)).toList(), limit: limit, options: options);
       }
       print('HF Search Error: HTTP ${response.statusCode}');
     } catch (e) {
@@ -249,11 +239,9 @@ class ModelManager extends ChangeNotifier {
 
   Future<List<HFModelFile>> getModelFiles(String repoId) async => (await listModelFiles(repoId)).files;
 
-  Future<HfFilesResult> listModelFiles(String repoId) =>
-      HfRepoFiles.list(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
+  Future<HfFilesResult> listModelFiles(String repoId) => HfRepoFiles.list(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
 
-  Future<HfReadme> fetchModelCard(String repoId) =>
-      HfReadme.fetch(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
+  Future<HfReadme> fetchModelCard(String repoId) => HfReadme.fetch(hfBaseUrl, repoId, headers: _hfHeaders(Uri.parse(hfBaseUrl)));
 
   Future<Map<String, HFModel>> fetchFilesForModels(List<HFModel> models) async {
     const concurrency = 6;
@@ -278,12 +266,7 @@ class ModelManager extends ChangeNotifier {
   }
 
   DownloadTask queueDownload(HFModelFile file) {
-    return _downloadManager.addDownload(
-      url: file.downloadUrl,
-      filename: file.localFilename,
-      repoId: file.repoId,
-      expectedSha256: file.sha256,
-    );
+    return _downloadManager.addDownload(url: file.downloadUrl, filename: file.localFilename, repoId: file.repoId, expectedSha256: file.sha256);
   }
 
   List<DownloadTask> queueQuant(HfQuant quant) => [for (final part in quant.parts) queueDownload(part)];

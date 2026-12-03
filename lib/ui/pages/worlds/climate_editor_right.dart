@@ -63,14 +63,8 @@ class ClimateEditorRightColumn extends StatelessWidget {
             Container(
               margin: const EdgeInsets.only(bottom: 7),
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              decoration: BoxDecoration(
-                color: kClimateDanger.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '⛔ $e',
-                style: TextStyle(fontSize: 11.5, height: 1.45, color: StatusColors.noticeDangerOf(context)),
-              ),
+              decoration: BoxDecoration(color: kClimateDanger.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(8)),
+              child: Text('⛔ $e', style: TextStyle(fontSize: 11.5, height: 1.45, color: StatusColors.noticeDangerOf(context))),
             ),
         ],
       ],

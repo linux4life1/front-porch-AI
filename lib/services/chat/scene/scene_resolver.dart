@@ -52,9 +52,7 @@ SceneTokens? Function(bool dark) _sceneOf(ChatService chat) {
   final minute = sceneMinuteOf(clock);
   final moonPhase = moonPhaseFor(clock);
   final primaryId = chat.chatPrimaryWorldId;
-  final settingWorld = primaryId == null || primaryId.isEmpty
-      ? null
-      : chat.realism.deps.services.worlds.worldById(primaryId);
+  final settingWorld = primaryId == null || primaryId.isEmpty ? null : chat.realism.deps.services.worlds.worldById(primaryId);
   final ambience = sceneAmbienceFor(
     condition: segment?.condition.name ?? '',
     daypart: daypart,

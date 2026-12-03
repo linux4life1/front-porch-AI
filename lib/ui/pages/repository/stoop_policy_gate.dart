@@ -119,10 +119,7 @@ class _StoopPolicyGateState extends State<StoopPolicyGate> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_error != null) ...[
-                Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)),
-                const SizedBox(height: 10),
-              ],
+              if (_error != null) ...[Text(_error!, style: TextStyle(color: stoopEmberText(context), fontSize: 13)), const SizedBox(height: 10)],
               Row(
                 children: [
                   Expanded(

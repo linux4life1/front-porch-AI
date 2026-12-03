@@ -22,9 +22,7 @@ Future<void> showPlaceMintFlow(BuildContext context, ChatService chat) async {
   }
   final prompt = PlaceMintDialog(
     proposal: proposal,
-    setting: chat.chatPrimaryWorldId == null
-        ? null
-        : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
+    setting: chat.chatPrimaryWorldId == null ? null : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
   );
   final answer = await showWarmDialog<String>(
     context,
@@ -56,9 +54,7 @@ Future<void> showPlaceMintFlow(BuildContext context, ChatService chat) async {
           ),
         );
       } else if (result.error != null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save the place: ${result.error}')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save the place: ${result.error}')));
       }
     case 'ignore':
     default:
@@ -73,9 +69,7 @@ Future<void> showPlaceMoveFlow(BuildContext context, ChatService chat) async {
   }
   final prompt = PlaceMoveDialog(
     move: move,
-    setting: chat.chatPrimaryWorldId == null
-        ? null
-        : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
+    setting: chat.chatPrimaryWorldId == null ? null : Provider.of<WorldRepository>(context, listen: false).worldById(chat.chatPrimaryWorldId!),
   );
   final go = await showWarmDialog<bool>(
     context,

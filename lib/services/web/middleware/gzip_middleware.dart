@@ -45,11 +45,7 @@ class GzipMiddleware {
       final compressed = gzip.encode(raw);
 
       return response.change(
-        headers: {
-          HttpHeaders.contentEncodingHeader: 'gzip',
-          HttpHeaders.contentLengthHeader: '${compressed.length}',
-          'Vary': _vary(response.headers['vary']),
-        },
+        headers: {HttpHeaders.contentEncodingHeader: 'gzip', HttpHeaders.contentLengthHeader: '${compressed.length}', 'Vary': _vary(response.headers['vary'])},
         body: compressed,
       );
     };

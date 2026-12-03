@@ -100,8 +100,7 @@ MoodBaseline deriveMoodBaseline({Map<String, int> needs = const {}, String timeO
     if (rough.contains(weather.condition)) {
       causes.add('the weather has been miserable');
       offset -= 1;
-    } else if (weather.condition == WeatherCondition.clear &&
-        (weather.temp == TempBand.mild || weather.temp == TempBand.warm)) {
+    } else if (weather.condition == WeatherCondition.clear && (weather.temp == TempBand.mild || weather.temp == TempBand.warm)) {
       causes.add('it is a beautiful day');
       offset += 1;
     }

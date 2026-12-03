@@ -83,10 +83,7 @@ class _IdeaStepState extends State<IdeaStep> {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [
-                for (final s in _sparks)
-                  StoryChip(s['spark'] ?? s['label'] ?? '', onTap: () => _useSpark(s['value'] ?? '')),
-              ],
+              children: [for (final s in _sparks) StoryChip(s['spark'] ?? s['label'] ?? '', onTap: () => _useSpark(s['value'] ?? ''))],
             ),
             const SetupNote(
               'Tapping a spark fills an empty box. If you\'ve written '
@@ -123,10 +120,7 @@ class _IdeaStepState extends State<IdeaStep> {
                       children: [
                         Text(chat.characterName, style: StudioType.ui(context, weight: FontWeight.w600)),
                         Text(
-                          [
-                            if (chat.isGroup) chat.castLine,
-                            chat.messageCount > 0 ? '${chat.messageCount} messages' : 'this chat',
-                          ].join(' · '),
+                          [if (chat.isGroup) chat.castLine, chat.messageCount > 0 ? '${chat.messageCount} messages' : 'this chat'].join(' · '),
                           key: const ValueKey('story-chat-detail'),
                           style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
                         ),
@@ -192,12 +186,8 @@ class _IdeaStepState extends State<IdeaStep> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      world.worldName.isEmpty ? 'A world' : world.worldName,
-                      style: StudioType.ui(context, weight: FontWeight.w600),
-                    ),
-                    if (world.detail.isNotEmpty)
-                      Text(world.detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
+                    Text(world.worldName.isEmpty ? 'A world' : world.worldName, style: StudioType.ui(context, weight: FontWeight.w600)),
+                    if (world.detail.isNotEmpty) Text(world.detail, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                   ],
                 ),
               ),

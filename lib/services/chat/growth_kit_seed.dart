@@ -59,9 +59,7 @@ class GrowthKitSeed {
           strength: BoonsBogies.kitSeedStrength(entry.tier),
           advanceCount: BoonsBogies.kitSeedAdvance(entry.tier, bogey: bogey),
           pinned: entry.pinned,
-          metadata: bogey
-              ? BoonsBogies.bogeyMetadata(seeded: true, linkedBoon: entry.linkedTo)
-              : BoonsBogies.boonMetadata(seeded: true),
+          metadata: bogey ? BoonsBogies.bogeyMetadata(seeded: true, linkedBoon: entry.linkedTo) : BoonsBogies.boonMetadata(seeded: true),
         ),
       );
     }
@@ -77,10 +75,7 @@ class GrowthKitSeed {
     ];
   }
 
-  static List<KitSeedRing> planAdditions({
-    required List<TraitKitEntry> added,
-    required List<GrowthRingData> activeRings,
-  }) {
+  static List<KitSeedRing> planAdditions({required List<TraitKitEntry> added, required List<GrowthRingData> activeRings}) {
     final have = {for (final r in activeRings) sameTextKey(r.content)};
     final plan = <KitSeedRing>[];
     var bogeys = activeRings.where(BoonsBogies.isBogey).length;
@@ -93,8 +88,7 @@ class GrowthKitSeed {
     return plan;
   }
 
-  static String sameTextKey(String text) =>
-      text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ').replaceAll(RegExp(r'[.!]+$'), '');
+  static String sameTextKey(String text) => text.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ').replaceAll(RegExp(r'[.!]+$'), '');
 }
 
 abstract final class KitSeen {
@@ -118,10 +112,7 @@ abstract final class KitSeen {
   static Future<void> write(AppDatabase db, String sessionId, Map<String, Set<String>> seen) => db
       .into(db.growthState)
       .insertOnConflictUpdate(
-        GrowthStateCompanion(
-          sessionId: Value(sessionId),
-          kitSeen: Value(jsonEncode({for (final e in seen.entries) e.key: e.value.toList()..sort()})),
-        ),
+        GrowthStateCompanion(sessionId: Value(sessionId), kitSeen: Value(jsonEncode({for (final e in seen.entries) e.key: e.value.toList()..sort()}))),
       );
 
   static Set<String> keysOf(Iterable<TraitKitEntry> kit) => {for (final e in kit) GrowthKitSeed.sameTextKey(e.text)};

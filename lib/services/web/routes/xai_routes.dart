@@ -24,9 +24,7 @@ import 'package:front_porch_ai/services/web/util/util.dart';
 import 'package:front_porch_ai/services/xai/xai.dart';
 
 class XaiRoutes {
-  XaiRoutes(Router router, {required AuthService auth, required SuperGrokAuth superGrok})
-    : _auth = auth,
-      _superGrok = superGrok {
+  XaiRoutes(Router router, {required AuthService auth, required SuperGrokAuth superGrok}) : _auth = auth, _superGrok = superGrok {
     router.get('/api/backend/xai', status);
     router.post('/api/backend/xai/sign-in', signIn);
     router.post('/api/backend/xai/cancel', cancel);

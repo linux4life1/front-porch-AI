@@ -33,10 +33,7 @@ List<ItemCardDraft> itemCardsFrom(List<PocketEvent> events) {
       case PocketOpKind.setdown:
         drafts.add((item: e.item, content: 'I set my ${e.item} down${placed(e.where)}.'));
       case PocketOpKind.give:
-        drafts.add((
-          item: e.item,
-          content: e.to.isEmpty ? 'I handed my ${e.item} over.' : 'I gave my ${e.item} to ${e.to}.',
-        ));
+        drafts.add((item: e.item, content: e.to.isEmpty ? 'I handed my ${e.item} over.' : 'I gave my ${e.item} to ${e.to}.'));
       case PocketOpKind.drop:
         drafts.add((item: e.item, content: 'I parted with my ${e.item}${placed(e.where)}.'));
       case PocketOpKind.wear:

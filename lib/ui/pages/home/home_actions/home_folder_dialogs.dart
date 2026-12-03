@@ -152,9 +152,7 @@ Future<void> _deleteFolderWithCharacters(
 }) async {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final filenames = folderService.getCharactersInFolderRecursive(folder.id).toSet();
-  final cards = repo.characters
-      .where((c) => c.imagePath != null && filenames.contains(path.basename(c.imagePath!)))
-      .toList();
+  final cards = repo.characters.where((c) => c.imagePath != null && filenames.contains(path.basename(c.imagePath!))).toList();
   final subfolders = folderService.getSubfolders(folder.id).length;
 
   await runHomeMassDelete(

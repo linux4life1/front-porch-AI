@@ -114,8 +114,7 @@ class PostGenSide {
   }
 
   void maybeEmbedMessages({String? characterIdOverride}) {
-    final ragOn =
-        _storageService.memorySettings.ragEnabled && (_session.activeGroup == null || _entry.members.groupRagEnabled);
+    final ragOn = _storageService.memorySettings.ragEnabled && (_session.activeGroup == null || _entry.members.groupRagEnabled);
     if (_memoryService == null || !ragOn) return;
     if (_session.currentSessionId == null) return;
 
@@ -140,12 +139,7 @@ class PostGenSide {
     }());
   }
 
-  Future<EmbedPassResult> embedWindows({
-    required String sessionId,
-    String? characterIdOverride,
-    int? maxWindows,
-    bool Function()? shouldContinue,
-  }) {
+  Future<EmbedPassResult> embedWindows({required String sessionId, String? characterIdOverride, int? maxWindows, bool Function()? shouldContinue}) {
     final messages = List<ChatMessage>.of(_session.messages);
     return _filer.file(
       memory: _memoryService!,
@@ -185,8 +179,7 @@ class PostGenSide {
         ? null
         : lastCharId == null
         ? _session.activeCharacter
-        : (_groupCharacters.where((c) => _getCharacterIdFromCard(c) == lastCharId).firstOrNull ??
-              _session.activeCharacter);
+        : (_groupCharacters.where((c) => _getCharacterIdFromCard(c) == lastCharId).firstOrNull ?? _session.activeCharacter);
     if (ownerCard == null) return;
     final ownerId = _getCharacterIdFromCard(ownerCard);
     final sessionId = _session.currentSessionId!;
@@ -216,12 +209,6 @@ class PostGenSide {
       }
     }
 
-    _dreamService.parkPrefetch(
-      sessionId: sessionId,
-      ownerName: ownerCard.name,
-      ownerId: ownerId,
-      ownerCharacterId: lastCharId,
-      dream: generate(),
-    );
+    _dreamService.parkPrefetch(sessionId: sessionId, ownerName: ownerCard.name, ownerId: ownerId, ownerCharacterId: lastCharId, dream: generate());
   }
 }

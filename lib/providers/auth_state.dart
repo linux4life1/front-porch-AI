@@ -17,9 +17,7 @@ import 'package:front_porch_ai/services/backporch/backporch.dart';
 enum AuthStatus { unknown, loggedOut, loggedIn }
 
 class AuthState extends ChangeNotifier {
-  AuthState({BackporchApi? api, BackporchAuthStore? store})
-    : _api = api ?? BackporchApi(),
-      _store = store ?? BackporchAuthStore();
+  AuthState({BackporchApi? api, BackporchAuthStore? store}) : _api = api ?? BackporchApi(), _store = store ?? BackporchAuthStore();
 
   final BackporchApi _api;
   final BackporchAuthStore _store;
@@ -43,8 +41,7 @@ class AuthState extends ChangeNotifier {
 
   String get policyVersion => _policyVersion;
 
-  bool get needsPolicyAcceptance =>
-      isLoggedIn && _policyVersion.isNotEmpty && _user!.acceptedPolicyVersion != _policyVersion;
+  bool get needsPolicyAcceptance => isLoggedIn && _policyVersion.isNotEmpty && _user!.acceptedPolicyVersion != _policyVersion;
 
   Future<void> init() async {
     _analyticsEnabled = await _store.analyticsEnabled();
@@ -88,12 +85,7 @@ class AuthState extends ChangeNotifier {
     }
   }
 
-  Future<void> signup({
-    required String email,
-    required String password,
-    required String displayName,
-    required DateTime dateOfBirth,
-  }) async {
+  Future<void> signup({required String email, required String password, required String displayName, required DateTime dateOfBirth}) async {
     await _applyAuth(
       await _api.signup(
         email: email.trim(),
@@ -106,9 +98,7 @@ class AuthState extends ChangeNotifier {
   }
 
   Future<void> login({required String email, required String password, String? totp}) async {
-    await _applyAuth(
-      await _api.login(email: email.trim(), password: password, installId: await _store.installId(), totp: totp),
-    );
+    await _applyAuth(await _api.login(email: email.trim(), password: password, installId: await _store.installId(), totp: totp));
   }
 
   Future<({String secret, String otpauthUrl, String qrDataUrl})> setupTwoFactor() {
@@ -254,7 +244,9 @@ class AuthState extends ChangeNotifier {
       _policyVersion = r.policyVersion;
       await _store.save(accessToken: r.accessToken, refreshToken: r.refreshToken);
       notifyListeners();
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   void _clearSession() {

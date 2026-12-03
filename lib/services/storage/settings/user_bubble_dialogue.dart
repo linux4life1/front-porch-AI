@@ -24,11 +24,7 @@ import 'package:front_porch_ai/utils/readable_dialogue_tint.dart';
 import 'ui_settings.dart';
 
 extension UserBubbleDialogue on UiSettings {
-  Color userBubbleDialogueColorFor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color userBubbleDialogueColorFor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     return userBubbleDialogueColor(
       dialogue: getDialogueColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
       bubble: getUserBubbleColor(character, themePreset: themePreset, themeOverrides: themeOverrides),
@@ -37,11 +33,7 @@ extension UserBubbleDialogue on UiSettings {
     );
   }
 
-  Color userBubbleActionColorFor(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  Color userBubbleActionColorFor(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     final bool chosen;
     if (themePreset != null) {
       chosen = themeOverrides?.actionColor != null;
@@ -56,11 +48,7 @@ extension UserBubbleDialogue on UiSettings {
     );
   }
 
-  bool _dialogueColorChosen(
-    CharacterCard? character, {
-    ChatThemePreset? themePreset,
-    ChatThemeOverrides? themeOverrides,
-  }) {
+  bool _dialogueColorChosen(CharacterCard? character, {ChatThemePreset? themePreset, ChatThemeOverrides? themeOverrides}) {
     if (themePreset != null) return themeOverrides?.dialogueColor != null;
     if (character?.frontPorchExtensions?.dialogueColor != null) return true;
     return globalDialogueColorChosen;

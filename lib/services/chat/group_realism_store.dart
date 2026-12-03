@@ -67,8 +67,7 @@ class GroupRealismStore {
   bool realismOnFor(String? id) => (id == null ? null : members[id]?.realismSwitch) ?? chatRealism?.call() ?? true;
   bool needsOnFor(String? id) => (id == null ? null : members[id]?.needsSwitch) ?? chatNeeds?.call() ?? true;
   bool bbOnFor(String? id) => (id == null ? null : members[id]?.bbSwitch) ?? chatBb?.call() ?? true;
-  bool objectivesOnFor(String? id) =>
-      (id == null ? null : members[id]?.objectivesSwitch) ?? chatObjectives?.call() ?? true;
+  bool objectivesOnFor(String? id) => (id == null ? null : members[id]?.objectivesSwitch) ?? chatObjectives?.call() ?? true;
 
   Future<T> asSpeakerAsync<T>(String id, Future<T> Function() body) async {
     if (id.isEmpty || !isGroup()) return body();

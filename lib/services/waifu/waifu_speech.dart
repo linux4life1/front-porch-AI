@@ -36,10 +36,7 @@ class WaifuThinkGate {
         next = delta.length >= cur.reasoning.length ? delta : cur.reasoning;
       }
       if (waifuThinkingNoise(next)) return cur;
-      return cur.copyWith(
-        reasoning: next,
-        thinkingStartMs: cur.thinkingStartMs ?? DateTime.now().millisecondsSinceEpoch,
-      );
+      return cur.copyWith(reasoning: next, thinkingStartMs: cur.thinkingStartMs ?? DateTime.now().millisecondsSinceEpoch);
     }
     return cur.copyWith(text: '${cur.text}$delta');
   }

@@ -101,12 +101,7 @@ class CharacterLibraryGrid extends StatelessWidget {
 
     final picking = isSelecting || isOrganizing;
     final padding = EdgeInsets.fromLTRB(24, 24, 24, picking ? 80 : 24);
-    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: gridScale,
-      childAspectRatio: 0.7,
-      crossAxisSpacing: 24,
-      mainAxisSpacing: 24,
-    );
+    final delegate = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: gridScale, childAspectRatio: 0.7, crossAxisSpacing: 24, mainAxisSpacing: 24);
     final sel = selection;
     final payload = sel != null && picking && !sel.isEmpty ? sel.payload : null;
 
@@ -214,6 +209,5 @@ class CharacterLibraryGrid extends StatelessWidget {
     }
   }
 
-  void _dragStarted(LibrarySelection sel, LibraryDragPayload? picks) =>
-      sel.beginDrag(picks?.count ?? 1, picks: picks != null);
+  void _dragStarted(LibrarySelection sel, LibraryDragPayload? picks) => sel.beginDrag(picks?.count ?? 1, picks: picks != null);
 }

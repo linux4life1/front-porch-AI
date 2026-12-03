@@ -20,12 +20,7 @@ import 'package:front_porch_ai/services/persona/user_persona.dart';
 
 const kUserPersonaIdMeta = 'user_persona_id';
 
-UserPersona? personaForUserMessage({
-  required List<UserPersona> personas,
-  required UserPersona current,
-  required String sender,
-  Object? stampedId,
-}) {
+UserPersona? personaForUserMessage({required List<UserPersona> personas, required UserPersona current, required String sender, Object? stampedId}) {
   if (stampedId is String && stampedId.isNotEmpty) {
     for (final p in personas) {
       if (p.id == stampedId) return p;

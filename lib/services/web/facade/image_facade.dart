@@ -32,8 +32,7 @@ export 'package:front_porch_ai/services/web/facade/image/image_desk_rules.dart';
 export 'package:front_porch_ai/services/web/facade/image/phone_lora_facts.dart';
 
 class ImageFacade {
-  ImageFacade(this._image, this._storage, [this._characters, ExpressionPackBoard? packBoard])
-    : _packBoard = packBoard ?? expressionPackBoard;
+  ImageFacade(this._image, this._storage, [this._characters, ExpressionPackBoard? packBoard]) : _packBoard = packBoard ?? expressionPackBoard;
 
   final ImageGenService _image;
   final StorageService _storage;
@@ -45,13 +44,7 @@ class ImageFacade {
   @visibleForTesting
   ComfyUrlFinder? comfyFinder;
 
-  late final ImageStudioPackWorkspace _ws = ImageStudioPackWorkspace(
-    _image,
-    _storage,
-    _characters,
-    _packBoard,
-    () => promptLlm,
-  );
+  late final ImageStudioPackWorkspace _ws = ImageStudioPackWorkspace(_image, _storage, _characters, _packBoard, () => promptLlm);
   late final ImageStudioConfig _config = ImageStudioConfig(_image, _storage, _ws);
   late final ImageStudioDesk _desk = ImageStudioDesk(_image, _storage, _ws, savedImageFile);
   late final ImageComfyCatalog _catalog = ImageComfyCatalog(_image, _storage);
@@ -64,15 +57,7 @@ class ImageFacade {
   Future<void> reviewBatch(String id, Map<String, dynamic> body) => _batches.reviewBatch(id, body);
   Future<void> saveBatch() => _batches.saveBatch();
 
-  late final ImageStudioPacks _packs = ImageStudioPacks(
-    _image,
-    _storage,
-    _characters,
-    _packBoard,
-    workspace: _ws,
-    rules: _rules,
-    desk: _desk,
-  );
+  late final ImageStudioPacks _packs = ImageStudioPacks(_image, _storage, _characters, _packBoard, workspace: _ws, rules: _rules, desk: _desk);
 
   Map<String, dynamic> config() => _config.config();
 
@@ -178,14 +163,7 @@ class ImageFacade {
     final models = [...await _image.fetchImageModels()]..sort(compareImageModelsForPicker);
     return {
       'models': [
-        for (final m in models)
-          {
-            'id': m.id,
-            'name': m.displayName,
-            'label': imageModelListLabel(m),
-            'isPaid': m.isPaid,
-            'pricingInfo': m.pricingInfo,
-          },
+        for (final m in models) {'id': m.id, 'name': m.displayName, 'label': imageModelListLabel(m), 'isPaid': m.isPaid, 'pricingInfo': m.pricingInfo},
       ],
     };
   }
@@ -193,8 +171,7 @@ class ImageFacade {
   Future<Map<String, dynamic>> comfyCatalog({bool edit = false, String token = '', bool loraFacts = false}) =>
       _catalog.comfyCatalog(edit: edit, token: token, loraFacts: loraFacts);
 
-  Future<Map<String, dynamic>> comfyWorkflowSlots(String workflowId, {bool edit = false}) =>
-      _catalog.comfyWorkflowSlots(workflowId, edit: edit);
+  Future<Map<String, dynamic>> comfyWorkflowSlots(String workflowId, {bool edit = false}) => _catalog.comfyWorkflowSlots(workflowId, edit: edit);
 
   void setExistingLoaderSupport({required String comfyUrl, required bool confirmed}) =>
       _ready.setExistingLoaderSupport(comfyUrl: comfyUrl, confirmed: confirmed);
@@ -203,25 +180,17 @@ class ImageFacade {
 
   Future<Map<String, dynamic>> studioReady({required bool edit}) => _ready.studioReady(edit: edit);
 
-  Future<Map<String, Object?>> installedChoice({
-    required String workflowId,
-    required String file,
-    required bool lora,
-  }) => _ready.installedChoice(workflowId: workflowId, file: file, lora: lora);
+  Future<Map<String, Object?>> installedChoice({required String workflowId, required String file, required bool lora}) =>
+      _ready.installedChoice(workflowId: workflowId, file: file, lora: lora);
 
   Future<void> pickModel({required bool edit, required String file}) => _desk.pickModel(edit: edit, file: file);
 
   Future<void> pickGraph({required bool edit, required String id}) => _desk.pickGraph(edit: edit, id: id);
 
-  Future<void> pickSupport({required bool edit, required String token, required String file}) =>
-      _desk.pickSupport(edit: edit, token: token, file: file);
+  Future<void> pickSupport({required bool edit, required String token, required String file}) => _desk.pickSupport(edit: edit, token: token, file: file);
 
-  Future<Map<String, dynamic>> saveGraphFile({
-    required List<int> bytes,
-    required String name,
-    required bool edit,
-    String? useFor,
-  }) => _desk.saveGraphFile(bytes: bytes, name: name, edit: edit, useFor: useFor);
+  Future<Map<String, dynamic>> saveGraphFile({required List<int> bytes, required String name, required bool edit, String? useFor}) =>
+      _desk.saveGraphFile(bytes: bytes, name: name, edit: edit, useFor: useFor);
 
   Map<String, Object?>? packView() => _packs.packView();
 
@@ -231,8 +200,7 @@ class ImageFacade {
 
   Future<Map<String, Object?>> importPack(Map<String, dynamic> f) => _packs.importPack(f);
 
-  Future<Map<String, Object?>> continuePack(Map<String, dynamic> f, {bool reroll = false}) =>
-      _packs.continuePack(f, reroll: reroll);
+  Future<Map<String, Object?>> continuePack(Map<String, dynamic> f, {bool reroll = false}) => _packs.continuePack(f, reroll: reroll);
 
   Uint8List? packPicture(String? emotion) => _packs.packPicture(emotion);
 

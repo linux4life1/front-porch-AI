@@ -67,11 +67,7 @@ class GrowthKitAdditions {
     final row = await (db.select(db.groupMembers)..where((m) => m.id.equals(memberId))).getSingleOrNull();
     if (row == null) return 0;
     final ownerId = groupMemberStoreId(card);
-    return _write(
-      [for (final s in await db.getSessionsForGroup(row.groupId)) _Target(s, ownerId, oneToOne: false)],
-      added,
-      _kit(card),
-    );
+    return _write([for (final s in await db.getSessionsForGroup(row.groupId)) _Target(s, ownerId, oneToOne: false)], added, _kit(card));
   }
 
   Future<int> _write(List<_Target> targets, List<TraitKitEntry> added, List<TraitKitEntry> kit) async {
@@ -117,8 +113,7 @@ class GrowthKitAdditions {
       final live = {for (final r in rings) GrowthKitSeed.sameTextKey(r.content)};
       final heldBack = {
         for (final e in added)
-          if (!planned.contains(GrowthKitSeed.sameTextKey(e.text)) && !live.contains(GrowthKitSeed.sameTextKey(e.text)))
-            GrowthKitSeed.sameTextKey(e.text),
+          if (!planned.contains(GrowthKitSeed.sameTextKey(e.text)) && !live.contains(GrowthKitSeed.sameTextKey(e.text))) GrowthKitSeed.sameTextKey(e.text),
       };
       seen[t.ownerId] = {
         ...seen[t.ownerId] ?? {for (final r in all) GrowthKitSeed.sameTextKey(r.content)},
@@ -130,9 +125,7 @@ class GrowthKitAdditions {
   }
 
   Future<List<Session>> _guestSessions(AppDatabase db, String dbId) async {
-    final rows = await (db.select(
-      db.sessions,
-    )..where((s) => s.groupId.isNull() & s.deletedAt.isNull() & s.groupRealismState.like('%sceneGuests%'))).get();
+    final rows = await (db.select(db.sessions)..where((s) => s.groupId.isNull() & s.deletedAt.isNull() & s.groupRealismState.like('%sceneGuests%'))).get();
     return [
       for (final s in rows)
         if (_guestIds(s).contains(dbId)) s,

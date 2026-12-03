@@ -15,18 +15,12 @@ import 'app_colors.dart';
 class ModelColors {
   ModelColors._();
 
-  static Color redOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFFF5252), const Color(0xFFB71C1C));
-  static Color orangeOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFFFB74D), const Color(0xFF9A3412));
-  static Color yellowOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFFFD54F), const Color(0xFF854D0E));
-  static Color greenOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF69F0AE), const Color(0xFF1B5E20));
-  static Color blueOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF40C4FF), const Color(0xFF075985));
-  static Color purpleOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFB388FF), const Color(0xFF6D28D9));
+  static Color redOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFFF5252), const Color(0xFFB71C1C));
+  static Color orangeOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFFFB74D), const Color(0xFF9A3412));
+  static Color yellowOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFFFD54F), const Color(0xFF854D0E));
+  static Color greenOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF69F0AE), const Color(0xFF1B5E20));
+  static Color blueOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF40C4FF), const Color(0xFF075985));
+  static Color purpleOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFB388FF), const Color(0xFF6D28D9));
   static Color greyOf(BuildContext context) => AppColors.resolve(context, Colors.grey, const Color(0xFF575757));
 
   static Color quantOf(BuildContext context, String category) => switch (category) {

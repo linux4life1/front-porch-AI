@@ -7,11 +7,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-Future<WebSocket?> openComfyProgress(
-  String root,
-  String clientId,
-  void Function(double? progress, Uint8List? preview) onProgress,
-) async {
+Future<WebSocket?> openComfyProgress(String root, String clientId, void Function(double? progress, Uint8List? preview) onProgress) async {
   try {
     final wsRoot = root.replaceFirst('https://', 'wss://').replaceFirst('http://', 'ws://');
     final ws = await WebSocket.connect('$wsRoot/ws?clientId=$clientId').timeout(const Duration(seconds: 3));
@@ -34,7 +30,9 @@ Future<WebSocket?> openComfyProgress(
               onProgress(null, Uint8List.fromList(frame.sublist(8)));
             }
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       },
       onError: (_) {},
       cancelOnError: true,

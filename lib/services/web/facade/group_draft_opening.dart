@@ -30,26 +30,19 @@ class GroupDraftOpening {
   final CharacterRepository? _characters;
   final WorldRepository? _worlds;
 
-  Future<({String? text, String? error, int status})> generate(
-    Map<String, dynamic> body, {
-    required bool firstMessage,
-  }) async {
+  Future<({String? text, String? error, int status})> generate(Map<String, dynamic> body, {required bool firstMessage}) async {
     final service = _llm.activeService;
     if (!service.isReady) {
       return (text: null, error: 'No model is ready. Start KoboldCpp or set up an API first.', status: 503);
     }
-    final ids = body['memberIds'] is List
-        ? [for (final e in body['memberIds'] as List) e.toString()]
-        : const <String>[];
+    final ids = body['memberIds'] is List ? [for (final e in body['memberIds'] as List) e.toString()] : const <String>[];
     final members = [for (final id in ids) ?_characters?.characters.where((c) => c.dbId == id).firstOrNull];
     if (members.length < 2) {
       return (text: null, error: 'Pick at least 2 characters first.', status: 400);
     }
     final generator = GroupOpeningGenerator(service);
     final brief = _brief(body['worlds']);
-    final dynamics = groupDynamicsContext([
-      for (final c in members) (id: c.dbId!, name: c.name),
-    ], _relationships(body['relationships']));
+    final dynamics = groupDynamicsContext([for (final c in members) (id: c.dbId!, name: c.name)], _relationships(body['relationships']));
     try {
       final text = firstMessage
           ? await generator.firstMessage(

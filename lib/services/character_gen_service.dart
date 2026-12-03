@@ -141,13 +141,7 @@ class CharacterGenService {
     void Function(String accumulated)? onProgress,
     void Function(String error)? onError,
     void Function(String status)? onStatus,
-  }) => _generator.generateProfile(
-    inputs,
-    abortInFlight: abortInFlight,
-    onProgress: onProgress,
-    onError: onError,
-    onStatus: onStatus,
-  );
+  }) => _generator.generateProfile(inputs, abortInFlight: abortInFlight, onProgress: onProgress, onError: onError, onStatus: onStatus);
 
   Future<CharacterCard?> completeCharacter({
     required GenPausedRun paused,
@@ -155,13 +149,7 @@ class CharacterGenService {
     void Function(String accumulated)? onProgress,
     void Function(String error)? onError,
     void Function(String status)? onStatus,
-  }) => _generator.complete(
-    paused: paused,
-    abortInFlight: abortInFlight,
-    onProgress: onProgress,
-    onError: onError,
-    onStatus: onStatus,
-  );
+  }) => _generator.complete(paused: paused, abortInFlight: abortInFlight, onProgress: onProgress, onError: onError, onStatus: onStatus);
 
   Future<ProfileRewrite?> rewriteProfile({
     required GenPausedRun paused,
@@ -187,13 +175,7 @@ class CharacterGenService {
     required String personality,
     required String scenario,
     bool abortInFlight = true,
-  }) => _profile.rereadIdentityFacts(
-    paused: paused,
-    description: description,
-    personality: personality,
-    scenario: scenario,
-    abortInFlight: abortInFlight,
-  );
+  }) => _profile.rereadIdentityFacts(paused: paused, description: description, personality: personality, scenario: scenario, abortInFlight: abortInFlight);
 
   Future<String?> regenerateExampleDialogue({
     required CharacterCard card,
@@ -201,13 +183,7 @@ class CharacterGenService {
     String direction = '',
     bool abortInFlight = true,
     void Function(String accumulated)? onProgress,
-  }) => _review.regenerateExampleDialogue(
-    card: card,
-    recipe: recipe,
-    direction: direction,
-    abortInFlight: abortInFlight,
-    onProgress: onProgress,
-  );
+  }) => _review.regenerateExampleDialogue(card: card, recipe: recipe, direction: direction, abortInFlight: abortInFlight, onProgress: onProgress);
 
   Future<Lorebook?> rewriteLorebook({
     required CharacterCard card,
@@ -268,18 +244,8 @@ class CharacterGenService {
     GreetingRecipe recipe = const GreetingRecipe(),
     bool abortInFlight = true,
     void Function(String accumulated)? onProgress,
-  }) => _greetings.regenerateGreeting(
-    card: card,
-    index: index,
-    direction: direction,
-    recipe: recipe,
-    abortInFlight: abortInFlight,
-    onProgress: onProgress,
-  );
+  }) => _greetings.regenerateGreeting(card: card, index: index, direction: direction, recipe: recipe, abortInFlight: abortInFlight, onProgress: onProgress);
 
-  Future<PorchLifeIdentity?> rereadOpeningWardrobe({
-    required CharacterCard card,
-    GreetingRecipe recipe = const GreetingRecipe(),
-    bool abortInFlight = true,
-  }) => _greetings.rereadOpeningWardrobe(card: card, recipe: recipe, abortInFlight: abortInFlight);
+  Future<PorchLifeIdentity?> rereadOpeningWardrobe({required CharacterCard card, GreetingRecipe recipe = const GreetingRecipe(), bool abortInFlight = true}) =>
+      _greetings.rereadOpeningWardrobe(card: card, recipe: recipe, abortInFlight: abortInFlight);
 }

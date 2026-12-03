@@ -83,10 +83,7 @@ class EnhancePorchLifeReview extends StatelessWidget {
           _before(context, 'Dislikes', before.dislikes),
           _before(context, 'Wearing', before.worn),
           _before(context, 'Carrying', before.carrying),
-          if (showIntimate) ...[
-            _before(context, 'Warms to', before.intimateInto),
-            _before(context, 'Not interested in', before.intimateNotInto),
-          ],
+          if (showIntimate) ...[_before(context, 'Warms to', before.intimateInto), _before(context, 'Not interested in', before.intimateNotInto)],
           const SizedBox(height: 8),
           Text('After (editable)', style: TextStyle(fontSize: 11, color: AppColors.porchAmberOf(context))),
           const SizedBox(height: 6),
@@ -123,10 +120,7 @@ class EnhancePorchLifeReview extends StatelessWidget {
   Widget _before(BuildContext context, String label, List<String> values) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        '$label: ${values.isEmpty ? '(empty)' : values.join(', ')}',
-        style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-      ),
+      child: Text('$label: ${values.isEmpty ? '(empty)' : values.join(', ')}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
     );
   }
 }

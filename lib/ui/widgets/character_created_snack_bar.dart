@@ -5,5 +5,4 @@ import 'package:flutter/material.dart';
 
 import 'package:front_porch_ai/ui/widgets/porch_snack_bar.dart';
 
-SnackBar characterCreatedSnackBar(BuildContext context, String name) =>
-    porchSnackBar(context, '$name created successfully!');
+SnackBar characterCreatedSnackBar(BuildContext context, String name) => porchSnackBar(context, '$name created successfully!');

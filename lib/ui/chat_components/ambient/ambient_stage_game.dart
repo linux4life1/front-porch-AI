@@ -126,11 +126,7 @@ class AmbientStageGame extends FlameGame {
       return;
     }
     final current = _effects;
-    if (current == null ||
-        current.seed != _tokens.seed ||
-        current.spec != _tokens.effects ||
-        current.width != w ||
-        current.height != h) {
+    if (current == null || current.seed != _tokens.seed || current.spec != _tokens.effects || current.width != w || current.height != h) {
       _effects = SceneEffectsSim(spec: _tokens.effects, seed: _tokens.seed, width: w, height: h, onFlash: _flashes.add);
     }
     if (_effectLayers.isEmpty) {

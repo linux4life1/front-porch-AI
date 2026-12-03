@@ -74,11 +74,7 @@ class EditorLorebookActions {
 
   Future<void> importFromCharacter() async {
     final repo = Provider.of<CharacterRepository>(context(), listen: false);
-    final found = await showImportCharacterLoreDialog(
-      context: context(),
-      characters: repo.characters,
-      excludeCharacterName: excludeCharacterName,
-    );
+    final found = await showImportCharacterLoreDialog(context: context(), characters: repo.characters, excludeCharacterName: excludeCharacterName);
     if (found == null || found.isEmpty) return;
     entries().addAll(found);
     changed();
@@ -86,12 +82,7 @@ class EditorLorebookActions {
   }
 
   Future<void> importFile() async {
-    final result = await GuardedPicker.pickFiles(
-      context(),
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context(), category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
     if (result == null || result.files.isEmpty) return;
 
     try {

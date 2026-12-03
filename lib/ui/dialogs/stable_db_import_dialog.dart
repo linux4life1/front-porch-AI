@@ -68,14 +68,7 @@ class StableDbImportDialog extends StatelessWidget {
           color: InkColors.frostPanelOf(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: InkColors.frostEdgeOf(context)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.4),
-              blurRadius: 32,
-              offset: const Offset(0, 12),
-              spreadRadius: -4,
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.4), blurRadius: 32, offset: const Offset(0, 12), spreadRadius: -4)],
         ),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
@@ -84,10 +77,7 @@ class StableDbImportDialog extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), shape: BoxShape.circle),
                 child: Icon(Icons.cloud_upload_outlined, size: 40, color: AppColors.porchAmberOf(context)),
               ),
               const SizedBox(height: 20),
@@ -95,12 +85,7 @@ class StableDbImportDialog extends StatelessWidget {
               Text(
                 'Welcome to Front Porch AI — Nightly',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textPrimary(context),
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: -0.3,
-                ),
+                style: TextStyle(color: AppColors.textPrimary(context), fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: -0.3),
               ),
               const SizedBox(height: 16),
 
@@ -125,12 +110,7 @@ class StableDbImportDialog extends StatelessWidget {
                   'Note: your stable database will be unaffected and still '
                   'available with the stable app.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.slateFaintOf(context),
-                    fontSize: 13,
-                    fontStyle: FontStyle.italic,
-                    height: 1.45,
-                  ),
+                  style: TextStyle(color: AppColors.slateFaintOf(context), fontSize: 13, fontStyle: FontStyle.italic, height: 1.45),
                 ),
               ),
               const SizedBox(height: 28),

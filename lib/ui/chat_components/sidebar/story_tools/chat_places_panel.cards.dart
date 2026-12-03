@@ -85,11 +85,7 @@ class ChatPlaceSettingCard extends StatelessWidget {
                 onPressed: chat.isGenerating
                     ? null
                     : () async {
-                        final ok = await confirmChatPlaceChange(
-                          context,
-                          title: 'Move to lore?',
-                          body: 'Move to lore? Weather will turn off for this chat.',
-                        );
+                        final ok = await confirmChatPlaceChange(context, title: 'Move to lore?', body: 'Move to lore? Weather will turn off for this chat.');
                         if (!ok) return;
                         await chat.setChatPlaceSlots(
                           primaryId: null,
@@ -116,10 +112,7 @@ class ChatPlaceSettingCard extends StatelessWidget {
           if (parentWorld != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 2, 8, 0),
-              child: Text(
-                'inside ${parentWorld.name}',
-                style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context)),
-              ),
+              child: Text('inside ${parentWorld.name}', style: TextStyle(fontSize: 10.5, color: AppColors.textTertiary(context))),
             ),
           if (repo != null && reach.length > 1)
             Padding(

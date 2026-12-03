@@ -23,11 +23,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 
-Future<List<CharacterCard>> loadEditGroupRoster(
-  GroupChatRepository groupRepo,
-  StorageService storage,
-  String groupId,
-) async {
+Future<List<CharacterCard>> loadEditGroupRoster(GroupChatRepository groupRepo, StorageService storage, String groupId) async {
   final cards = <CharacterCard>[];
   for (final m in await groupRepo.getMembersForGroup(groupId)) {
     final fn = m.avatarFilename;

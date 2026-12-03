@@ -37,14 +37,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 import 'package:front_porch_ai/services/user_persona_service.dart';
 
 class SendDeps {
-  SendDeps({
-    required this.session,
-    required this.services,
-    required this.doors,
-    required this.service,
-    required this.life,
-    required this.notify,
-  });
+  SendDeps({required this.session, required this.services, required this.doors, required this.service, required this.life, required this.notify});
 
   final ChatSessionState session;
   final SendServices services;
@@ -58,12 +51,7 @@ class SendDeps {
 }
 
 class SendServices {
-  const SendServices({
-    required this.storage,
-    required this.personas,
-    required this.llmProvider,
-    required this.characters,
-  });
+  const SendServices({required this.storage, required this.personas, required this.llmProvider, required this.characters});
 
   final StorageService storage;
 

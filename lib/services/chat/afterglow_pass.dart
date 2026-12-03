@@ -146,13 +146,7 @@ class AfterglowPass {
     final kind = landing.kind;
     final soft = landing.soft;
     final tailMinutes = landing.tailMinutes;
-    _nsfwService.applyClimaxEffects(
-      turns: turns,
-      fixedMinutes: fixed,
-      soft: soft,
-      newPeak: newPeak,
-      tailMinutes: tailMinutes,
-    );
+    _nsfwService.applyClimaxEffects(turns: turns, fixedMinutes: fixed, soft: soft, newPeak: newPeak, tailMinutes: tailMinutes);
 
     debugPrint(
       soft
@@ -171,11 +165,7 @@ class AfterglowPass {
     _scope.notify();
   }
 
-  void tickAfterClock(
-    GenerationMode mode, {
-    required String? Function() speakerIdOf,
-    required ChatMessage Function() reply,
-  }) {
+  void tickAfterClock(GenerationMode mode, {required String? Function() speakerIdOf, required ChatMessage Function() reply}) {
     if (mode != GenerationMode.normal || !_realismEnabled) return;
     final speakerId = speakerIdOf();
     final loadedId = _activeGroup != null ? speakerId : null;
@@ -195,12 +185,7 @@ class AfterglowPass {
     final ids = _refractoryBodyIds();
     final id = loadedId ?? (ids.length == 1 ? ids.single : null);
     if (id == null || !ids.contains(id)) return;
-    _moveRefractory(
-      id,
-      () => _pendingRealismMetadata ??= {},
-      loadedId,
-      (b) => b.refractory.elapse(kRefractoryMinutesPerTurn, arousal: b.arousal),
-    );
+    _moveRefractory(id, () => _pendingRealismMetadata ??= {}, loadedId, (b) => b.refractory.elapse(kRefractoryMinutesPerTurn, arousal: b.arousal));
   }
 
   int _refractoryBeatMinutes(ChatMessage reply) {
@@ -229,12 +214,7 @@ class AfterglowPass {
     ];
   }
 
-  void _moveRefractory(
-    String id,
-    Map<String, dynamic> Function() meta,
-    String? loadedId,
-    RefractoryBody Function(RefractoryBody) step,
-  ) {
+  void _moveRefractory(String id, Map<String, dynamic> Function() meta, String? loadedId, RefractoryBody Function(RefractoryBody) step) {
     if (_activeGroup != null && id.isEmpty) return;
     if (!_switchOnFor(id)) return;
     final live = _activeGroup == null || id == loadedId;
@@ -266,11 +246,9 @@ class AfterglowPass {
     if (withArousal) member.arousal = body.arousal;
   }
 
-  void restoreBeforeBeat(ChatMessage msg) =>
-      _applyRefractoryReceipt(msg.activeMetadata?[kRefractoryPreBeat], keepArousalOf: _refractorySpeakerId(msg));
+  void restoreBeforeBeat(ChatMessage msg) => _applyRefractoryReceipt(msg.activeMetadata?[kRefractoryPreBeat], keepArousalOf: _refractorySpeakerId(msg));
 
-  void restoreAfterBeat(ChatMessage msg, String speakerId) =>
-      _applyRefractoryReceipt(msg.activeMetadata?[kRefractoryPostBeat], skip: speakerId);
+  void restoreAfterBeat(ChatMessage msg, String speakerId) => _applyRefractoryReceipt(msg.activeMetadata?[kRefractoryPostBeat], skip: speakerId);
 
   void _applyRefractoryReceipt(Object? raw, {String? skip, String? keepArousalOf}) {
     if (_activeGroup == null && !_nsfwService.chatSwitchOn) return;

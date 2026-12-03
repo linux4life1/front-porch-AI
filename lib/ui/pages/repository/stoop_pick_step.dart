@@ -65,11 +65,7 @@ class _StoopPickStepState extends State<StoopPickStep> {
   @override
   Widget build(BuildContext context) {
     final folderService = context.watch<FolderService>();
-    final allCards = context
-        .read<CharacterRepository>()
-        .characters
-        .where((c) => c.imagePath != null && c.imagePath!.isNotEmpty)
-        .toList();
+    final allCards = context.read<CharacterRepository>().characters.where((c) => c.imagePath != null && c.imagePath!.isNotEmpty).toList();
     final allGroups = context.read<GroupChatRepository>().groups;
     final hasWorlds = context.read<WorldRepository>().placeWorlds.isNotEmpty;
     if (allCards.isEmpty && allGroups.isEmpty && !hasWorlds) {
@@ -81,20 +77,9 @@ class _StoopPickStepState extends State<StoopPickStep> {
       );
     }
 
-    final view = buildFolderPickView(
-      folderService: folderService,
-      characters: allCards,
-      groups: allGroups,
-      folderId: _folderId,
-      query: _query,
-    );
+    final view = buildFolderPickView(folderService: folderService, characters: allCards, groups: allGroups, folderId: _folderId, query: _query);
     final browsing = _query.isEmpty;
-    const grid = SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 150,
-      childAspectRatio: 0.78,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-    );
+    const grid = SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 150, childAspectRatio: 0.78, crossAxisSpacing: 12, mainAxisSpacing: 12);
     return ListView(
       key: const ValueKey('pick'),
       padding: const EdgeInsets.all(16),
@@ -147,11 +132,7 @@ class _StoopPickStepState extends State<StoopPickStep> {
         ],
         if (_folderId == null || !browsing) ...[
           if (view.characters.isNotEmpty || view.groups.isNotEmpty) const SizedBox(height: 16),
-          StoopWorldsPickSection(
-            query: _query,
-            selectedWorldId: widget.selectedWorldId,
-            onSelect: widget.onSelectWorld,
-          ),
+          StoopWorldsPickSection(query: _query, selectedWorldId: widget.selectedWorldId, onSelect: widget.onSelectWorld),
         ],
       ],
     );

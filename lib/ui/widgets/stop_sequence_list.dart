@@ -89,10 +89,7 @@ class _StopSequenceListState extends State<StopSequenceList> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      seq.replaceAll('\n', '\\n'),
-                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13),
-                    ),
+                    child: Text(seq.replaceAll('\n', '\\n'), style: TextStyle(color: AppColors.textPrimary(context), fontSize: 13)),
                   ),
                   IconButton(
                     icon: Icon(Icons.remove_circle_outline, color: AppColors.negativeAccentOf(context), size: 22),

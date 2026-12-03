@@ -33,13 +33,7 @@ class CharacterImporter {
 
   final UserPersonaService? _personas;
 
-  Future<Map<String, dynamic>?> importBytes(
-    List<int> bytes,
-    String filename, {
-    String collision = 'keepBoth',
-    String? replaceId,
-    String? persona,
-  }) async {
+  Future<Map<String, dynamic>?> importBytes(List<int> bytes, String filename, {String collision = 'keepBoth', String? replaceId, String? persona}) async {
     final repo = _repo;
     final ext = p.extension(filename).isNotEmpty ? p.extension(filename) : '.png';
     final tmp = File(p.join(Directory.systemTemp.path, 'fpa_import_${DateTime.now().microsecondsSinceEpoch}$ext'));
@@ -100,17 +94,13 @@ class CharacterImporter {
     } finally {
       try {
         if (tmp.existsSync()) await tmp.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
-  Future<Map<String, dynamic>?> _importByafFile(
-    File tmp,
-    String filename, {
-    required String collision,
-    String? replaceId,
-    String? persona,
-  }) async {
+  Future<Map<String, dynamic>?> _importByafFile(File tmp, String filename, {required String collision, String? replaceId, String? persona}) async {
     final repo = _repo;
     final byaf = ByafService();
     ByafImportPreview? preview;
@@ -159,11 +149,7 @@ class CharacterImporter {
           return {
             'status': 'persona_pick',
             'name': name,
-            'recommendedPersonaId': recommendByafPersonaId(
-              preview.messages,
-              personas.personas,
-              defaultId: personas.defaultPersonaId,
-            ),
+            'recommendedPersonaId': recommendByafPersonaId(preview.messages, personas.personas, defaultId: personas.defaultPersonaId),
           };
         }
         speaker = personas.personas.firstWhere((p) => p.id == persona, orElse: () => personas.defaultPersona);
@@ -183,21 +169,8 @@ class CharacterImporter {
         importGalleryImages: true,
         replaceExistingLooks: forceReplace != null || stableMatch != null,
       );
-      final chats = await byaf.importSession(
-        _db,
-        preview,
-        imported,
-        includeMessages: true,
-        genSettings: byaf.toGenerationSettings(preview),
-        persona: speaker,
-      );
-      return {
-        'id': imported.dbId,
-        'name': imported.name,
-        if (forceReplace != null) 'replaced': true,
-        'looksImported': looksImported,
-        'chats': chats,
-      };
+      final chats = await byaf.importSession(_db, preview, imported, includeMessages: true, genSettings: byaf.toGenerationSettings(preview), persona: speaker);
+      return {'id': imported.dbId, 'name': imported.name, if (forceReplace != null) 'replaced': true, 'looksImported': looksImported, 'chats': chats};
     } catch (_) {
       if (preview != null) deleteByafTempImages(preview.galleryImagePaths);
       return null;

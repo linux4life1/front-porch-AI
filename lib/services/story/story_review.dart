@@ -28,13 +28,7 @@ class ReviewVerdict {
 
   final List<String> problems;
 
-  const ReviewVerdict({
-    required this.pass,
-    this.parsed = true,
-    this.critique = '',
-    this.reasons = const [],
-    this.problems = const [],
-  });
+  const ReviewVerdict({required this.pass, this.parsed = true, this.critique = '', this.reasons = const [], this.problems = const []});
 
   static const skipped = ReviewVerdict(pass: true, parsed: false);
 
@@ -42,10 +36,7 @@ class ReviewVerdict {
 }
 
 abstract final class StoryReview {
-  static final _labelled = RegExp(
-    r'\b(?:status|verdict|result|decision)\b[^A-Za-z]{0,12}(PASS|FAIL)',
-    caseSensitive: false,
-  );
+  static final _labelled = RegExp(r'\b(?:status|verdict|result|decision)\b[^A-Za-z]{0,12}(PASS|FAIL)', caseSensitive: false);
 
   static ReviewVerdict parse(String raw) {
     final text = StoryXml.clean(raw);

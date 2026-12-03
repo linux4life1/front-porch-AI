@@ -35,10 +35,7 @@ class ArchetypePresetCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            'Tap to auto-fill concept & personality',
-            style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11),
-          ),
+          Text('Tap to auto-fill concept & personality', style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 11)),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -46,15 +43,8 @@ class ArchetypePresetCard extends StatelessWidget {
             children: CreatorOptions.archetypePresets.entries.map((entry) {
               final isSelected = state.selectedArchetype == entry.key;
               return ChoiceChip(
-                label: Text(
-                  entry.key,
-                  style: TextStyle(fontSize: 12, color: isSelected ? selectedFg : StudioColors.proseOf(context)),
-                ),
-                avatar: Icon(
-                  isSelected ? Icons.check : Icons.auto_awesome,
-                  size: 14,
-                  color: isSelected ? selectedFg : accent,
-                ),
+                label: Text(entry.key, style: TextStyle(fontSize: 12, color: isSelected ? selectedFg : StudioColors.proseOf(context))),
+                avatar: Icon(isSelected ? Icons.check : Icons.auto_awesome, size: 14, color: isSelected ? selectedFg : accent),
                 selected: isSelected,
                 selectedColor: accent,
                 backgroundColor: StudioColors.raiseOf(context),

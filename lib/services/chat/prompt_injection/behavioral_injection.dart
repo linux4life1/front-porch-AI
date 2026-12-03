@@ -97,6 +97,5 @@ class BehavioralInjection {
     return '$identity\n$position';
   }
 
-  String buildBehavioralMechanicsInjection() =>
-      [buildFixationInjection(), buildPositionInjection()].where((l) => l.isNotEmpty).join('\n');
+  String buildBehavioralMechanicsInjection() => [buildFixationInjection(), buildPositionInjection()].where((l) => l.isNotEmpty).join('\n');
 }

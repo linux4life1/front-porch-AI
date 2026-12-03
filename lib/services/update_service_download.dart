@@ -60,10 +60,7 @@ extension UpdateServiceDownload on UpdateService {
           await sink.close();
         }
 
-        final invalid = UpdateService.validateInstallerDownload(
-          receivedBytes: receivedBytes,
-          expectedBytes: totalBytes,
-        );
+        final invalid = UpdateService.validateInstallerDownload(receivedBytes: receivedBytes, expectedBytes: totalBytes);
         if (invalid != null) throw Exception(invalid);
         final head = await file.openRead(0, 64).fold<List<int>>(<int>[], (a, b) => a..addAll(b));
         final headText = String.fromCharCodes(head).trimLeft().toLowerCase();

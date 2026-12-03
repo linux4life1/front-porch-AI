@@ -23,12 +23,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/waifu/waifu_honesty_text.dart';
 
 Future<bool> showWaifuWholeDiskHonesty(BuildContext context) async {
-  return await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => const WaifuWholeDiskHonestyDialog(),
-      ) ??
-      false;
+  return await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => const WaifuWholeDiskHonestyDialog()) ?? false;
 }
 
 class WaifuWholeDiskHonestyDialog extends StatefulWidget {

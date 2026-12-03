@@ -23,11 +23,7 @@ bool isRememberedCompletionsOnlyModel(String modelName) => _completionsOnlyModel
 
 void debugResetCompletionsOnlyModels() => _completionsOnlyModels.clear();
 
-Map<String, dynamic> openAiCompletionsPayload(
-  GenerationParams params, {
-  required String modelName,
-  required bool stream,
-}) {
+Map<String, dynamic> openAiCompletionsPayload(GenerationParams params, {required String modelName, required bool stream}) {
   final system = params.systemPrompt?.trim();
   final prompt = (system != null && system.isNotEmpty) ? '$system\n\n${params.prompt}' : params.prompt;
   return <String, dynamic>{
@@ -37,8 +33,7 @@ Map<String, dynamic> openAiCompletionsPayload(
     'max_tokens': params.maxLength,
     'temperature': params.temperature,
     'top_p': params.topP,
-    if (params.stopSequences != null && params.stopSequences!.isNotEmpty)
-      'stop': params.stopSequences!.take(4).toList(),
+    if (params.stopSequences != null && params.stopSequences!.isNotEmpty) 'stop': params.stopSequences!.take(4).toList(),
   };
 }
 

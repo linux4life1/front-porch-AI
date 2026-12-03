@@ -99,10 +99,8 @@ List<({int start, int end, String matchText, StyledTokenType type})> tokenizeCha
   }
 
   return <({int start, int end, String matchText, StyledTokenType type})>[
-    for (final d in dialogueRanges)
-      (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
-    for (final a in actionSplits)
-      (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
+    for (final d in dialogueRanges) (start: d.start, end: d.end, matchText: text.substring(d.start, d.end), type: StyledTokenType.dialogue),
+    for (final a in actionSplits) (start: a.start, end: a.end, matchText: text.substring(a.start, a.end), type: StyledTokenType.action),
   ]..sort((a, b) => a.start.compareTo(b.start));
 }
 
@@ -139,12 +137,7 @@ List<({int start, int end})> scanDialogue(String text, List<({int start, int end
   return ranges;
 }
 
-List<({int start, int end})> scanDelimited(
-  String text,
-  String openChar,
-  String closeChar,
-  List<({int start, int end})> skipRanges,
-) {
+List<({int start, int end})> scanDelimited(String text, String openChar, String closeChar, List<({int start, int end})> skipRanges) {
   final ranges = <({int start, int end})>[];
   int i = 0;
   while (i < text.length) {

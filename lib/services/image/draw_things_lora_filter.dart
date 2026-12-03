@@ -92,11 +92,7 @@ bool drawThingsVersionFits({required String tag, required String wanted}) {
   return kDrawThingsVersionFamilies[wanted]?.contains(tag) ?? false;
 }
 
-List<String> drawThingsVisibleLoras({
-  required List<String> files,
-  required Map<String, String> loraVersions,
-  required String modelVersion,
-}) {
+List<String> drawThingsVisibleLoras({required List<String> files, required Map<String, String> loraVersions, required String modelVersion}) {
   final wanted = modelVersion.trim();
   if (wanted.isEmpty) return List<String>.from(files);
   final byBase = _versionsByBase(loraVersions);
@@ -168,11 +164,7 @@ List<String> deskLoraFiles({
   required String modelFile,
 }) {
   if (backend != 'drawthings') return files;
-  return drawThingsVisibleLoras(
-    files: files,
-    loraVersions: loraVersions,
-    modelVersion: drawThingsVersionForModel(modelFile, modelVersions),
-  );
+  return drawThingsVisibleLoras(files: files, loraVersions: loraVersions, modelVersion: drawThingsVersionForModel(modelFile, modelVersions));
 }
 
 List<LoraOption> drawThingsLorasForModel(List<LoraOption> loras, {required String modelVersion}) {

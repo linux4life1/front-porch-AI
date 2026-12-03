@@ -24,13 +24,7 @@ import 'package:front_porch_ai/services/chat/wiki_search_tools.dart';
 enum ToolSource { inProcess, userCard }
 
 class CatalogTool {
-  const CatalogTool({
-    required this.name,
-    required this.description,
-    required this.parameters,
-    required this.source,
-    this.card,
-  });
+  const CatalogTool({required this.name, required this.description, required this.parameters, required this.source, this.card});
 
   final String name;
   final String description;
@@ -121,13 +115,7 @@ class UserToolCard {
   final Map<String, String> headers;
   final Map<String, dynamic>? bodyTemplate;
 
-  CatalogTool toCatalogTool() => CatalogTool(
-    name: name,
-    description: description,
-    parameters: parameters,
-    source: ToolSource.userCard,
-    card: this,
-  );
+  CatalogTool toCatalogTool() => CatalogTool(name: name, description: description, parameters: parameters, source: ToolSource.userCard, card: this);
 
   static UserToolCard? parse(Object? raw) {
     if (raw is! Map) return null;

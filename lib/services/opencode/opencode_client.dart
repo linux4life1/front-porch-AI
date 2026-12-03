@@ -51,12 +51,7 @@ class OpenCodeStreamClosed implements Exception {
 }
 
 class OpenCodeClient {
-  OpenCodeClient({
-    required this.baseUri,
-    this.directory,
-    this.clientFactory,
-    this.voiceSettle = const Duration(seconds: 90),
-  });
+  OpenCodeClient({required this.baseUri, this.directory, this.clientFactory, this.voiceSettle = const Duration(seconds: 90)});
 
   final Uri baseUri;
   final String? directory;
@@ -86,11 +81,7 @@ class OpenCodeClient {
   Future<OpenCodeSessionInfo> createSession({String? title, String? agent}) async {
     final client = _newClient();
     try {
-      final resp = await client.post(
-        _uri('/session'),
-        headers: {'content-type': 'application/json'},
-        body: jsonEncode({'title': ?title, 'agent': ?agent}),
-      );
+      final resp = await client.post(_uri('/session'), headers: {'content-type': 'application/json'}, body: jsonEncode({'title': ?title, 'agent': ?agent}));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw StateError('OpenCode session create failed: ${resp.statusCode}');
       }
@@ -134,8 +125,7 @@ class OpenCodeClient {
           'parts': parts,
           'agent': ?agent,
           'system': ?system,
-          if (providerID != null && providerID.isNotEmpty && modelID != null && modelID.isNotEmpty)
-            'model': {'providerID': providerID, 'modelID': modelID},
+          if (providerID != null && providerID.isNotEmpty && modelID != null && modelID.isNotEmpty) 'model': {'providerID': providerID, 'modelID': modelID},
         }),
       );
       if (resp.statusCode != 204 && (resp.statusCode < 200 || resp.statusCode >= 300)) {
@@ -190,9 +180,7 @@ class OpenCodeClient {
         final map = info is Map ? info : row;
         final id = map['id']?.toString() ?? '';
         if (id.isEmpty) continue;
-        out.add(
-          OpenCodeMessageInfo(id: id, role: map['role']?.toString() ?? '', agent: map['agent']?.toString() ?? ''),
-        );
+        out.add(OpenCodeMessageInfo(id: id, role: map['role']?.toString() ?? '', agent: map['agent']?.toString() ?? ''));
       }
       return out;
     } finally {
@@ -224,11 +212,7 @@ class OpenCodeClient {
   Future<void> patchConfig(Map<String, dynamic> config) async {
     final client = _newClient();
     try {
-      final resp = await client.patch(
-        _uri('/config'),
-        headers: {'content-type': 'application/json'},
-        body: jsonEncode(config),
-      );
+      final resp = await client.patch(_uri('/config'), headers: {'content-type': 'application/json'}, body: jsonEncode(config));
       if (resp.statusCode < 200 || resp.statusCode >= 300) {
         throw StateError('OpenCode config patch failed: ${resp.statusCode}');
       }
@@ -246,11 +230,7 @@ class OpenCodeClient {
     }
   }
 
-  Future<void> respondPermission({
-    required String sessionId,
-    required String permissionId,
-    required String response,
-  }) async {
+  Future<void> respondPermission({required String sessionId, required String permissionId, required String response}) async {
     final client = _newClient();
     try {
       await client.post(
@@ -339,14 +319,7 @@ class OpenCodeClient {
           }
         },
       );
-      await promptAsync(
-        sessionId: sessionId,
-        parts: parts,
-        agent: agent,
-        system: system,
-        providerID: providerID,
-        modelID: modelID,
-      );
+      await promptAsync(sessionId: sessionId, parts: parts, agent: agent, system: system, providerID: providerID, modelID: modelID);
       await idle.future;
       final usage = await fetchSessionTokens(sessionId);
       if (usage != null) dispatchOpenCodeEvent(usage, sink);
@@ -358,9 +331,6 @@ class OpenCodeClient {
   }
 
   Uri _uri(String path) {
-    return baseUri.replace(
-      path: path,
-      queryParameters: {if (directory != null && directory!.isNotEmpty) 'directory': directory},
-    );
+    return baseUri.replace(path: path, queryParameters: {if (directory != null && directory!.isNotEmpty) 'directory': directory});
   }
 }

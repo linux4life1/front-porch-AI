@@ -81,9 +81,7 @@ class ImageModelFamily {
   static final RegExp _sd3 = RegExp(r'(^|[^a-z0-9])sd[ _-]?3($|[^0-9])|stable[ _-]?diffusion[ _-]?3');
   static final RegExp _pony = RegExp(r'pony');
   static final RegExp _sdxl = RegExp(r'sd[ _-]?xl|xl(?![a-z])|illustrious|noobai|noob[ _-]?ai|animagine');
-  static final RegExp _sd15 = RegExp(
-    r'sd[ _-]?1\.?5|(^|[^0-9])1\.5($|[^0-9])|(^|[^a-z0-9])v?1[.\-_]?5($|[^0-9])|sd[ _-]?v?1(?![0-9])',
-  );
+  static final RegExp _sd15 = RegExp(r'sd[ _-]?1\.?5|(^|[^0-9])1\.5($|[^0-9])|(^|[^a-z0-9])v?1[.\-_]?5($|[^0-9])|sd[ _-]?v?1(?![0-9])');
 
   static ModelFamily detectFromName(String name) {
     final s = name.toLowerCase();
@@ -118,17 +116,11 @@ class ImageModelFamily {
     return ModelFamily.unknown;
   }
 
-  static bool shownInMainList({
-    required ModelFamily lora,
-    required ModelFamily checkpoint,
-    required bool metadataBacked,
-  }) {
+  static bool shownInMainList({required ModelFamily lora, required ModelFamily checkpoint, required bool metadataBacked}) {
     final compat = compatibility(lora, checkpoint, metadataBacked: metadataBacked);
     if (checkpoint == ModelFamily.unknown) return shownInPicker(compat);
     if (compat == LoraCompat.match) return true;
-    final ponyPair =
-        (lora == ModelFamily.pony && checkpoint == ModelFamily.sdxl) ||
-        (lora == ModelFamily.sdxl && checkpoint == ModelFamily.pony);
+    final ponyPair = (lora == ModelFamily.pony && checkpoint == ModelFamily.sdxl) || (lora == ModelFamily.sdxl && checkpoint == ModelFamily.pony);
     return compat == LoraCompat.likely && ponyPair;
   }
 
@@ -151,12 +143,7 @@ class ImageModelFamily {
       return ModelFamily.sd3;
     }
     if (s.contains('xl')) return ModelFamily.sdxl;
-    if (s.contains('sd_v1') ||
-        s.contains('sd-v1') ||
-        s.contains('sd1') ||
-        s.contains('stable-diffusion-v1') ||
-        s.contains('v1-5') ||
-        s.contains('v1.5')) {
+    if (s.contains('sd_v1') || s.contains('sd-v1') || s.contains('sd1') || s.contains('stable-diffusion-v1') || s.contains('v1-5') || s.contains('v1.5')) {
       return ModelFamily.sd15;
     }
     return ModelFamily.unknown;
@@ -180,9 +167,7 @@ class ImageModelFamily {
       return LoraCompat.unknown;
     }
     if (lora == checkpoint) return LoraCompat.match;
-    final ponyPair =
-        (lora == ModelFamily.pony && checkpoint == ModelFamily.sdxl) ||
-        (lora == ModelFamily.sdxl && checkpoint == ModelFamily.pony);
+    final ponyPair = (lora == ModelFamily.pony && checkpoint == ModelFamily.sdxl) || (lora == ModelFamily.sdxl && checkpoint == ModelFamily.pony);
     if (ponyPair) return LoraCompat.likely;
     return metadataBacked ? LoraCompat.certain : LoraCompat.likely;
   }

@@ -9,13 +9,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class WorldPlacesToggle extends StatelessWidget {
-  const WorldPlacesToggle({
-    super.key,
-    required this.count,
-    required this.startingPlace,
-    required this.open,
-    required this.onTap,
-  });
+  const WorldPlacesToggle({super.key, required this.count, required this.startingPlace, required this.open, required this.onTap});
 
   final int count;
 
@@ -52,21 +46,13 @@ class WorldPlacesToggle extends StatelessWidget {
                   start == null ? '· no starting place' : '· starts at ${start.name}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: start == null ? AppColors.logError : AppColors.textTertiary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, color: start == null ? AppColors.logError : AppColors.textTertiary(context)),
                 ),
               ),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
                 duration: const Duration(milliseconds: 150),
-                child: Icon(
-                  Icons.expand_more,
-                  size: 18,
-                  color: AppColors.textSecondary(context),
-                  semanticLabel: open ? 'Hide places' : 'Show places',
-                ),
+                child: Icon(Icons.expand_more, size: 18, color: AppColors.textSecondary(context), semanticLabel: open ? 'Hide places' : 'Show places'),
               ),
             ],
           ),

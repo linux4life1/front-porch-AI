@@ -46,21 +46,12 @@ class RegenBaseline {
     return _g.groups.needsOnFor(sid);
   }
 
-  bool revert({
-    required ChatMessage lastMsg,
-    required CharacterCard? regenGuest,
-    required CharacterCard? regenSpeakerCard,
-    required String regenSpeakerSid,
-  }) => regenGuest != null
+  bool revert({required ChatMessage lastMsg, required CharacterCard? regenGuest, required CharacterCard? regenSpeakerCard, required String regenSpeakerSid}) =>
+      regenGuest != null
       ? _revert(lastMsg, regenGuest, regenSpeakerCard, regenSpeakerSid)
       : _g.groups.asSpeaker(regenSpeakerSid, () => _revert(lastMsg, regenGuest, regenSpeakerCard, regenSpeakerSid));
 
-  bool _revert(
-    ChatMessage lastMsg,
-    CharacterCard? regenGuest,
-    CharacterCard? regenSpeakerCard,
-    String regenSpeakerSid,
-  ) {
+  bool _revert(ChatMessage lastMsg, CharacterCard? regenGuest, CharacterCard? regenSpeakerCard, String regenSpeakerSid) {
     if (regenGuest != null) {
       _needsRewinds.restorePresentBodiesForReplay(lastMsg);
       _afterglow.restoreBeforeBeat(lastMsg);
@@ -153,36 +144,24 @@ class RegenBaseline {
         final preTurnNeeds = lastMsg.activeMetadata!['needs_pre_turn_vector'] as Map?;
         if (preTurnNeeds != null && _storedNeedsOn(regenSpeakerSid)) {
           final preTurnCarry = lastMsg.activeMetadata![kNeedsPreTurnCarry];
-          _needsSimulation.restoreFromSnapshot({
-            'vector': Map<String, int>.from(preTurnNeeds),
-            if (preTurnCarry is Map) kNeedsWearCarryKey: preTurnCarry,
-          });
+          _needsSimulation.restoreFromSnapshot({'vector': Map<String, int>.from(preTurnNeeds), if (preTurnCarry is Map) kNeedsWearCarryKey: preTurnCarry});
           restoredNeedsFromPreTurn = true;
           debugPrint('[Realism:Regen] Restored needs vector from pre-turn snapshot on rejected message');
         }
       }
 
       if (previousMessageState != null) {
-        _relationshipService.restoreFromMessageState(
-          previousMessageState,
-          groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null,
-        );
+        _relationshipService.restoreFromMessageState(previousMessageState, groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null);
         final rejectedMeta = lastMsg.activeMetadata?['realism_state'];
         final patch = rejectedTurnRewindPatch(rejectedMeta is Map ? rejectedMeta : null);
         if (patch.isNotEmpty) {
-          _relationshipService.restoreFromMessageState(
-            patch,
-            groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null,
-          );
+          _relationshipService.restoreFromMessageState(patch, groupSpeakerId: isGroupHostRegen ? regenSpeakerSid : null);
         }
         _mood.restoreFromStamp(previousMessageState);
 
         _nsfwService.restoreNsfwFromMessageState(previousMessageState);
 
-        if (!restoredNeedsFromPreTurn &&
-            previousMessageState.containsKey('needs') &&
-            previousMessageState['needs'] is Map &&
-            _storedNeedsOn(regenSpeakerSid)) {
+        if (!restoredNeedsFromPreTurn && previousMessageState.containsKey('needs') && previousMessageState['needs'] is Map && _storedNeedsOn(regenSpeakerSid)) {
           final needsData = previousMessageState['needs'] as Map;
           if (needsData['vector'] is Map) {
             final vector = Map<String, int>.from(needsData['vector'] as Map);

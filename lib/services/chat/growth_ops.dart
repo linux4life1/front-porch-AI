@@ -37,14 +37,7 @@ class GrowthOp {
 
   final int? linkHandle;
 
-  const GrowthOp({
-    required this.action,
-    this.handle,
-    this.category = 'trait',
-    this.sourcePositions = const [],
-    this.text = '',
-    this.linkHandle,
-  });
+  const GrowthOp({required this.action, this.handle, this.category = 'trait', this.sourcePositions = const [], this.text = '', this.linkHandle});
 }
 
 const List<String> kGrowthCategories = ['trait', 'stance', 'habit', 'skill', 'scar', 'bogey'];

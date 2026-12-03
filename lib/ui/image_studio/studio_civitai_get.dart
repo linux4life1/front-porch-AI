@@ -102,12 +102,8 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     final haveRoot = root != null && root.trim().isNotEmpty;
     final kinds = haveRoot ? await studioModelTypeFolders(widget.backend, root) : const <String, String>{};
     if (haveRoot) await _sweepParts(root, kinds);
-    final models = haveRoot
-        ? await civitaiSlotNames(root: root, backend: widget.backend, lora: false, typeFolders: kinds)
-        : const <String>[];
-    final local = haveRoot
-        ? await civitaiSlotNames(root: root, backend: widget.backend, lora: widget.lora, typeFolders: kinds)
-        : const <String>[];
+    final models = haveRoot ? await civitaiSlotNames(root: root, backend: widget.backend, lora: false, typeFolders: kinds) : const <String>[];
+    final local = haveRoot ? await civitaiSlotNames(root: root, backend: widget.backend, lora: widget.lora, typeFolders: kinds) : const <String>[];
     if (!mounted) return;
     setState(() {
       _base.modelFiles = models;
@@ -209,11 +205,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
   }
 
   Future<void> _pickFolder() async {
-    final picked = await GuardedPicker.getDirectoryPath(
-      context,
-      category: 'studio-models',
-      dialogTitle: 'Models folder',
-    );
+    final picked = await GuardedPicker.getDirectoryPath(context, category: 'studio-models', dialogTitle: 'Models folder');
     if (picked == null) return;
     await rememberStudioModelRoot(widget.backend, picked);
     if (mounted) {
@@ -231,9 +223,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
     if (!mounted) return;
     setState(() {
       _offerFolder = null;
-      _error = ok
-          ? 'That folder is saved as a models folder. Press Download again.'
-          : 'That folder cannot be used as a models folder.';
+      _error = ok ? 'That folder is saved as a models folder. Press Download again.' : 'That folder cannot be used as a models folder.';
     });
   }
 
@@ -321,13 +311,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
         foregroundColor: AppColors.textPrimary(context),
         leading: IconButton(tooltip: 'Close', onPressed: _close, icon: const Icon(Icons.close)),
         title: Text(title),
-        bottom: studioCivitaiStatus(
-          progressName: _progressName,
-          error: _error,
-          got: _got,
-          total: _total,
-          onCancel: () => _cancel?.cancel(),
-        ),
+        bottom: studioCivitaiStatus(progressName: _progressName, error: _error, got: _got, total: _total, onCancel: () => _cancel?.cancel()),
         actions: [
           TextButton(onPressed: _close, child: const Text('Close')),
           TextButton(onPressed: _downloading ? null : _search, child: const Text('Search')),
@@ -371,10 +355,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
           ),
           TextField(
             controller: _query,
-            decoration: InputDecoration(
-              labelText: widget.lora ? 'Search LoRAs' : 'Search CivitAI',
-              hintText: widget.lora ? 'Clothes' : null,
-            ),
+            decoration: InputDecoration(labelText: widget.lora ? 'Search LoRAs' : 'Search CivitAI', hintText: widget.lora ? 'Clothes' : null),
             onSubmitted: (_) => _search(),
           ),
           if (_offerFolder != null) ...[
@@ -384,9 +365,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
           if (_needFolder)
             TextButton(
               onPressed: _downloading ? null : _pickFolder,
-              child: Text(
-                widget.backend == 'a1111' ? 'Pick the Automatic1111 folder' : 'Pick the ComfyUI models folder',
-              ),
+              child: Text(widget.backend == 'a1111' ? 'Pick the Automatic1111 folder' : 'Pick the ComfyUI models folder'),
             ),
           for (final row in _results.rows)
             StudioCivitaiCard(
@@ -399,10 +378,7 @@ class _StudioCivitaiGetState extends State<StudioCivitaiGet> {
           if (_results.cursor != null)
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: _results.searching || _downloading ? null : _loadMore,
-                child: const Text('Load more'),
-              ),
+              child: TextButton(onPressed: _results.searching || _downloading ? null : _loadMore, child: const Text('Load more')),
             ),
         ],
       ),

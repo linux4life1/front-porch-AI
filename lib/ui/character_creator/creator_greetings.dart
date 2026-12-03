@@ -99,6 +99,5 @@ class CreatorGreetings {
     _steers.clear();
   }
 
-  static void _disposeLater(TextEditingController c) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
+  static void _disposeLater(TextEditingController c) => WidgetsBinding.instance.addPostFrameCallback((_) => c.dispose());
 }

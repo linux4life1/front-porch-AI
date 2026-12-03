@@ -17,8 +17,7 @@
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
 import 'package:front_porch_ai/models/models.dart' show CharacterCard;
-import 'package:front_porch_ai/services/chat/chat.dart'
-    show HeatMeter, NeedsSimulation, moodDisplayLine, visibleNeedsFor;
+import 'package:front_porch_ai/services/chat/chat.dart' show HeatMeter, NeedsSimulation, moodDisplayLine, visibleNeedsFor;
 import 'package:front_porch_ai/services/avatar_gallery.dart' show expressionsFrom;
 import 'package:front_porch_ai/services/services.dart';
 
@@ -48,21 +47,9 @@ class ChatRealismRead {
       final longTermScore = _chat.getLongTermForGroupCharacter(card);
       return {
         'realismEnabled': true,
-        'bond': {
-          'score': bondScore,
-          'tier': rel.bondTierNameForScore(bondScore),
-          'percent': rel.bondPercentForScore(bondScore),
-        },
-        'longTerm': {
-          'score': longTermScore,
-          'tier': rel.longTermTierNameForScore(longTermScore),
-          'percent': rel.bondPercentForScore(longTermScore),
-        },
-        'trust': {
-          'level': trustLevel,
-          'tier': rel.trustTierNameForLevel(trustLevel),
-          'percent': rel.trustPercentForLevel(trustLevel),
-        },
+        'bond': {'score': bondScore, 'tier': rel.bondTierNameForScore(bondScore), 'percent': rel.bondPercentForScore(bondScore)},
+        'longTerm': {'score': longTermScore, 'tier': rel.longTermTierNameForScore(longTermScore), 'percent': rel.bondPercentForScore(longTermScore)},
+        'trust': {'level': trustLevel, 'tier': rel.trustTierNameForLevel(trustLevel), 'percent': rel.trustPercentForLevel(trustLevel)},
         'emotion': emotion,
         'emotionIntensity': intensity,
         'mood': intensity.isNotEmpty ? '$emotion ($intensity)' : emotion,
@@ -70,18 +57,13 @@ class ChatRealismRead {
         'emotionHeld': memberMood?.held ?? 0,
         'moodLine': memberMood == null ? '' : moodDisplayLine(memberMood),
         'arousal': {'level': arousalLevel, 'tier': _chat.nsfwService.arousalTierNameForLevel(arousalLevel)},
-        if (_chat.nsfwService.heatOn)
-          'heat': _heatJson(lustOn ? _chat.entryDoor.reads.getHeatForGroupCharacter(card) : 0),
+        if (_chat.nsfwService.heatOn) 'heat': _heatJson(lustOn ? _chat.entryDoor.reads.getHeatForGroupCharacter(card) : 0),
         'lustOn': lustOn,
         'refractoryLabel': lustOn ? _chat.getRefractoryForGroupCharacter(card).chip : '',
-        'expressionLabel': _chat.expressionsEnabled && expressionsFrom(card.avatarImages).isNotEmpty
-            ? (_chat.expressionLabelFor(card) ?? '')
-            : '',
+        'expressionLabel': _chat.expressionsEnabled && expressionsFrom(card.avatarImages).isNotEmpty ? (_chat.expressionLabelFor(card) ?? '') : '',
         'fixation': _chat.getFixationForGroupCharacter(card) ?? '',
         'needsEnabled': _chat.needsActiveFor(memberId),
-        'needs': _chat.needsActiveFor(memberId)
-            ? visibleNeedsFor(_chat.getNeedsForGroupCharacter(card), card)
-            : const <String, int>{},
+        'needs': _chat.needsActiveFor(memberId) ? visibleNeedsFor(_chat.getNeedsForGroupCharacter(card), card) : const <String, int>{},
         'needsUrgentAt': NeedsSimulation.needUrgentThreshold,
         'needsCriticalAt': NeedsSimulation.needCriticalThreshold,
         'enjoysLowHygiene': card.frontPorchExtensions?.enjoysLowHygiene ?? false,
@@ -106,17 +88,13 @@ class ChatRealismRead {
       'emotionCause': _chat.emotionCause,
       'emotionHeld': _chat.emotionHeldTurns,
       'moodLine': _chat.moodLine,
-      'arousal': nsfw.nsfwCooldownEnabled
-          ? {'level': nsfw.arousalLevel, 'tier': nsfw.arousalTierName}
-          : {'level': 0, 'tier': nsfw.arousalTierNameForLevel(0)},
+      'arousal': nsfw.nsfwCooldownEnabled ? {'level': nsfw.arousalLevel, 'tier': nsfw.arousalTierName} : {'level': 0, 'tier': nsfw.arousalTierNameForLevel(0)},
       if (nsfw.heatOn) 'heat': _heatJson(nsfw.nsfwCooldownEnabled ? nsfw.heatLevel : 0),
       'lustOn': nsfw.nsfwCooldownEnabled,
       'refractoryLabel': nsfw.nsfwCooldownEnabled && !_chat.isGroupMode ? nsfw.refractoryWords.chip : '',
       'fixation': rel.activeFixation,
       'needsEnabled': _chat.needsActive,
-      'needs': _chat.needsActive
-          ? visibleNeedsFor(_chat.needsSimulation.vector, _chat.activeCharacter)
-          : <String, int>{},
+      'needs': _chat.needsActive ? visibleNeedsFor(_chat.needsSimulation.vector, _chat.activeCharacter) : <String, int>{},
       'needsUrgentAt': NeedsSimulation.needUrgentThreshold,
       'needsCriticalAt': NeedsSimulation.needCriticalThreshold,
       'enjoysLowHygiene': _chat.activeCharacter?.frontPorchExtensions?.enjoysLowHygiene ?? false,

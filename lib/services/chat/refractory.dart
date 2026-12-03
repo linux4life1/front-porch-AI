@@ -44,14 +44,7 @@ abstract final class RefractoryKeys {
 }
 
 class Refractory {
-  const Refractory({
-    this.minutes = 0,
-    this.total = 0,
-    this.opened = false,
-    this.soft = false,
-    this.peaks = const [],
-    this.tail,
-  });
+  const Refractory({this.minutes = 0, this.total = 0, this.opened = false, this.soft = false, this.peaks = const [], this.tail});
 
   static const none = Refractory();
 
@@ -90,17 +83,12 @@ class Refractory {
     tail: keepTail ?? (tailMinutes > 0 ? Refractory(minutes: tailMinutes, total: tailMinutes) : null),
   );
 
-  factory Refractory.fromJudgeTurns(int turns, {int tailMinutes = 0}) =>
-      Refractory.fromMinutes(turns * kRefractoryMinutesPerTurn, tailMinutes: tailMinutes);
+  factory Refractory.fromJudgeTurns(int turns, {int tailMinutes = 0}) => Refractory.fromMinutes(turns * kRefractoryMinutesPerTurn, tailMinutes: tailMinutes);
 
   factory Refractory.fromLegacyTurns(int remaining, int total) {
     if (remaining <= 0) return none;
     final t = total > remaining ? total : remaining;
-    return Refractory(
-      minutes: remaining * kRefractoryMinutesPerTurn,
-      total: t * kRefractoryMinutesPerTurn,
-      opened: remaining < t,
-    );
+    return Refractory(minutes: remaining * kRefractoryMinutesPerTurn, total: t * kRefractoryMinutesPerTurn, opened: remaining < t);
   }
 
   static Refractory? read(Map<dynamic, dynamic> src) {
@@ -137,11 +125,7 @@ class Refractory {
 
   static List<int> readPeakStamps(Object? raw) {
     if (raw is! Iterable) return const [];
-    final stamps = raw
-        .whereType<num>()
-        .map((e) => e.toInt())
-        .where((m) => m >= 0 && m < kPeakHourMinutes)
-        .toList(growable: false);
+    final stamps = raw.whereType<num>().map((e) => e.toInt()).where((m) => m >= 0 && m < kPeakHourMinutes).toList(growable: false);
     return stamps.length <= kPeakCap ? stamps : stamps.sublist(stamps.length - kPeakCap);
   }
 
@@ -174,24 +158,16 @@ class Refractory {
     }
     final left = minutes - elapsed;
     if (left > 0) {
-      return (
-        refractory: Refractory(minutes: left, total: total, opened: opened, soft: soft, peaks: aged, tail: tail),
-        arousal: arousal,
-      );
+      return (refractory: Refractory(minutes: left, total: total, opened: opened, soft: soft, peaks: aged, tail: tail), arousal: arousal);
     }
     if (soft) {
       return (refractory: Refractory(soft: true, peaks: aged, tail: tail), arousal: arousal);
     }
     final empties = aged.isEmpty && tail == null;
-    return (
-      refractory: empties ? none : Refractory(peaks: aged, tail: tail),
-      arousal: arousal < 0 ? arousal ~/ 2 : arousal,
-    );
+    return (refractory: empties ? none : Refractory(peaks: aged, tail: tail), arousal: arousal < 0 ? arousal ~/ 2 : arousal);
   }
 
-  Refractory markOpened() => isOpeningTurn
-      ? Refractory(minutes: minutes, total: total, opened: true, soft: soft, peaks: peaks, tail: tail)
-      : this;
+  Refractory markOpened() => isOpeningTurn ? Refractory(minutes: minutes, total: total, opened: true, soft: soft, peaks: peaks, tail: tail) : this;
 
   @override
   bool operator ==(Object other) =>
@@ -213,12 +189,7 @@ class Refractory {
       'peaks: $peaks${tail == null ? '' : ', tail: $tail'})';
 }
 
-({String chip, String prompt}) describeRefractory(
-  int minutes, {
-  required bool clockRunning,
-  bool soft = false,
-  int peaks = 0,
-}) {
+({String chip, String prompt}) describeRefractory(int minutes, {required bool clockRunning, bool soft = false, int peaks = 0}) {
   if (minutes <= 0) return (chip: '', prompt: '');
   final String left;
   if (clockRunning) {
@@ -228,9 +199,7 @@ class Refractory {
     final replies = (minutes + kRefractoryMinutesPerTurn - 1) ~/ kRefractoryMinutesPerTurn;
     left = replies == 1 ? '1 reply' : '$replies replies';
   }
-  return soft
-      ? (chip: 'Tender for $left · peak ${peaks < 1 ? 1 : peaks}', prompt: '($left left)')
-      : (chip: 'Refractory: $left', prompt: '($left left)');
+  return soft ? (chip: 'Tender for $left · peak ${peaks < 1 ? 1 : peaks}', prompt: '($left left)') : (chip: 'Refractory: $left', prompt: '($left left)');
 }
 
 const String kRefractoryPreBeat = 'refractory_pre_beat';
@@ -238,12 +207,7 @@ const String kRefractoryPostBeat = 'refractory_post_beat';
 
 typedef RefractoryBody = ({Refractory refractory, int arousal});
 
-void noteRefractoryBeat(
-  Map<String, dynamic> meta,
-  String id, {
-  required RefractoryBody before,
-  required RefractoryBody after,
-}) {
+void noteRefractoryBeat(Map<String, dynamic> meta, String id, {required RefractoryBody before, required RefractoryBody after}) {
   final pre = Map<String, dynamic>.from(meta[kRefractoryPreBeat] as Map? ?? const {});
   pre.putIfAbsent(id, () => _bodyJson(before));
   meta[kRefractoryPreBeat] = pre;
@@ -259,10 +223,7 @@ Map<String, RefractoryBody> refractoryReceipt(Object? raw) {
     final body = entry.value;
     if (body is! Map) continue;
     final arousal = body['arousal'];
-    out[entry.key.toString()] = (
-      refractory: Refractory.read(body) ?? Refractory.none,
-      arousal: arousal is num ? arousal.toInt() : 0,
-    );
+    out[entry.key.toString()] = (refractory: Refractory.read(body) ?? Refractory.none, arousal: arousal is num ? arousal.toInt() : 0);
   }
   return out;
 }

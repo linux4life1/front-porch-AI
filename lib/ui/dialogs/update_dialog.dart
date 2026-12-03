@@ -32,10 +32,7 @@ class UpdateDialog extends StatelessWidget {
     return showDialog(
       context: context,
       barrierDismissible: true,
-      builder: (_) => ChangeNotifierProvider.value(
-        value: Provider.of<UpdateService>(context, listen: false),
-        child: const UpdateDialog(),
-      ),
+      builder: (_) => ChangeNotifierProvider.value(value: Provider.of<UpdateService>(context, listen: false), child: const UpdateDialog()),
     );
   }
 
@@ -90,10 +87,7 @@ class UpdateDialog extends StatelessWidget {
           const SizedBox(height: 12),
           _buildChangelogSection(context, service),
           const SizedBox(height: 16),
-          Text(
-            'Would you like to download the update?',
-            style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14),
-          ),
+          Text('Would you like to download the update?', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 14)),
           const SizedBox(height: 16),
           Divider(color: AppColors.borderOf(context)),
           const SizedBox(height: 12),
@@ -131,10 +125,7 @@ class UpdateDialog extends StatelessWidget {
           onPressed: () => service.downloadUpdate(),
           icon: const Icon(Icons.download, size: 18),
           label: Text('Download'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: StatusColors.successFillOf(context),
-            foregroundColor: StatusColors.onFill,
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: StatusColors.successFillOf(context), foregroundColor: StatusColors.onFill),
         ),
       ],
     );
@@ -146,10 +137,7 @@ class UpdateDialog extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Full release notes are available on GitHub.',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13),
-          ),
+          Text('Full release notes are available on GitHub.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13)),
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
@@ -226,10 +214,7 @@ class UpdateDialog extends StatelessWidget {
             valueColor: AlwaysStoppedAnimation<Color>(StatusColors.successOf(context)),
           ),
           const SizedBox(height: 16),
-          Text(
-            '${(service.downloadProgress * 100).toStringAsFixed(0)}%',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 16),
-          ),
+          Text('${(service.downloadProgress * 100).toStringAsFixed(0)}%', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 16)),
         ],
       ),
     );
@@ -250,10 +235,7 @@ class UpdateDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'The update has been downloaded. Would you like to install it now?',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14),
-          ),
+          Text('The update has been downloaded. Would you like to install it now?', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 14)),
           const SizedBox(height: 12),
           Text(
             Platform.isLinux
@@ -276,18 +258,13 @@ class UpdateDialog extends StatelessWidget {
             } catch (e) {
               if (context.mounted) {
                 Navigator.of(context).pop();
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text('Update failed: $e'), backgroundColor: StatusColors.errorFill));
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Update failed: $e'), backgroundColor: StatusColors.errorFill));
               }
             }
           },
           icon: const Icon(Icons.install_desktop, size: 18),
           label: Text('Install Now'),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: StatusColors.successFillOf(context),
-            foregroundColor: StatusColors.onFill,
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: StatusColors.successFillOf(context), foregroundColor: StatusColors.onFill),
         ),
       ],
     );

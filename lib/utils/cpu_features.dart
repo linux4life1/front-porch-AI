@@ -32,6 +32,8 @@ bool cpuHasAvx2() {
       const pfAvx2InstructionsAvailable = 40;
       return isProcessorFeaturePresent(pfAvx2InstructionsAvailable) != 0;
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return true;
 }

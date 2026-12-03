@@ -82,8 +82,7 @@ class LorebookTimedEffects {
 
   Map<String, dynamic>? chatLorebookFragment() => chatLorebook.entries.isEmpty ? null : chatLorebook.toJson();
 
-  Map<String, dynamic>? macroVarsFragment() =>
-      localMacroVars.isEmpty ? null : Map<String, dynamic>.from(localMacroVars);
+  Map<String, dynamic>? macroVarsFragment() => localMacroVars.isEmpty ? null : Map<String, dynamic>.from(localMacroVars);
 
   Map<String, dynamic>? toJsonFragment() {
     if (_sticky.isEmpty && _cooldown.isEmpty) return null;
@@ -106,9 +105,7 @@ class LorebookTimedEffects {
         });
       }
       if (decoded['chatLorebook'] is Map) {
-        chatLorebook.entries.addAll(
-          Lorebook.fromJson(Map<String, dynamic>.from(decoded['chatLorebook'] as Map)).entries,
-        );
+        chatLorebook.entries.addAll(Lorebook.fromJson(Map<String, dynamic>.from(decoded['chatLorebook'] as Map)).entries);
       }
       if (decoded['lorebookTimers'] is! Map) return;
       final timers = Map<String, dynamic>.from(decoded['lorebookTimers'] as Map);

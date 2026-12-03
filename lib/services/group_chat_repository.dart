@@ -55,7 +55,9 @@ class GroupChatRepository extends ChangeNotifier {
           if (decoded is Map) {
             charPrompts = decoded.map((k, v) => MapEntry(k.toString(), (v ?? '').toString()));
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
 
         List<String> worldIdList = [];
         try {
@@ -63,7 +65,9 @@ class GroupChatRepository extends ChangeNotifier {
           if (decodedWorlds is List) {
             worldIdList = decodedWorlds.map((e) => e.toString()).toList();
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
 
         List<String>? loreList;
         final rawLore = g.loreWorldIds;
@@ -140,8 +144,7 @@ class GroupChatRepository extends ChangeNotifier {
     }
   }
 
-  static String _notesJson(GroupChat g) =>
-      jsonEncode({for (final e in g.characterAuthorNotes.entries) e.key: e.value.toJson()});
+  static String _notesJson(GroupChat g) => jsonEncode({for (final e in g.characterAuthorNotes.entries) e.key: e.value.toJson()});
 
   static String? _loreJson(GroupChat g) => g.loreWorldIds == null ? null : jsonEncode(g.loreWorldIds);
 
@@ -152,11 +155,7 @@ class GroupChatRepository extends ChangeNotifier {
   Future<void> save(GroupChat group) async {
     final existing = await _db.getGroupById(group.id);
 
-    final patchedBlob = withGroupOpeningAlts(
-      group.defaultMemberRealismState,
-      alternateGreetings: group.alternateGreetings,
-      greetingSeeds: group.greetingSeeds,
-    );
+    final patchedBlob = withGroupOpeningAlts(group.defaultMemberRealismState, alternateGreetings: group.alternateGreetings, greetingSeeds: group.greetingSeeds);
     group.defaultMemberRealismState = patchedBlob;
     group.alternateGreetings = parseGroupAlternateGreetings(patchedBlob);
     group.greetingSeeds = parseGroupGreetingSeeds(patchedBlob);

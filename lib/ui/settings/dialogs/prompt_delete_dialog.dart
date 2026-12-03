@@ -43,9 +43,7 @@ void showDeletePromptDialog(BuildContext context, StorageService storageService)
                           onPressed: () {
                             storageService.presetSettings.deleteSavedPrompt(p['name']!);
                             Navigator.pop(ctx);
-                            ScaffoldMessenger.of(
-                              context,
-                            ).showSnackBar(SnackBar(content: Text('Prompt "${p['name']}" deleted.')));
+                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prompt "${p['name']}" deleted.')));
                           },
                         ),
                         dense: true,

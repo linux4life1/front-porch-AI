@@ -17,13 +17,7 @@ class GreetingSeedForm extends StatefulWidget {
   final bool showNeeds;
   final bool showInventory;
 
-  const GreetingSeedForm({
-    super.key,
-    required this.seed,
-    required this.onChanged,
-    this.showNeeds = true,
-    this.showInventory = false,
-  });
+  const GreetingSeedForm({super.key, required this.seed, required this.onChanged, this.showNeeds = true, this.showInventory = false});
 
   @override
   State<GreetingSeedForm> createState() => _GreetingSeedFormState();
@@ -64,10 +58,7 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
           GreetingSeedRelationshipSection(seed: s, onChanged: widget.onChanged),
           const SizedBox(height: 20),
           GreetingSeedEmotionSection(seed: s, onChanged: widget.onChanged),
-          if (widget.showNeeds) ...[
-            const SizedBox(height: 20),
-            GreetingSeedNeedsSection(seed: s, onChanged: widget.onChanged),
-          ],
+          if (widget.showNeeds) ...[const SizedBox(height: 20), GreetingSeedNeedsSection(seed: s, onChanged: widget.onChanged)],
           if (widget.showInventory) ...[
             const SizedBox(height: 20),
             IdentityChipLists(
@@ -120,11 +111,7 @@ class _GreetingSeedFormState extends State<GreetingSeedForm> {
               children: [
                 Text(
                   'Custom opening state',
-                  style: TextStyle(
-                    color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(

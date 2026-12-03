@@ -68,11 +68,7 @@ class ResultView extends StatelessWidget {
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.resolve(
-            context,
-            AppColors.formAccentOf(context),
-            AppColors.formAccentOf(context),
-          ).withValues(alpha: 0.25),
+          color: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)).withValues(alpha: 0.25),
           width: 1.5,
         ),
       ),
@@ -155,19 +151,11 @@ class ResultView extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: isSaving ? null : onSave,
                 icon: isSaving
-                    ? SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)),
-                      )
+                    ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary(context)))
                     : const Icon(Icons.save_alt, size: 16),
                 label: const Text('Save'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.resolve(
-                    context,
-                    AppColors.formAccentOf(context),
-                    AppColors.formAccentOf(context),
-                  ),
+                  backgroundColor: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
                   foregroundColor: AppColors.textPrimary(context),
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 ),
@@ -178,11 +166,7 @@ class ResultView extends StatelessWidget {
                   icon: const Icon(Icons.person, size: 16),
                   label: Text(acceptLabel),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.resolve(
-                      context,
-                      AppColors.formAccentOf(context),
-                      AppColors.formAccentOf(context),
-                    ),
+                    backgroundColor: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
                     foregroundColor: AppColors.textPrimary(context),
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   ),

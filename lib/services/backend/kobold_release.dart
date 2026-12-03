@@ -40,9 +40,7 @@ class KoboldReleaseCheck {
       final client = http.Client();
       try {
         final releasePath = rocmRolling ? 'releases/tags/rocm-rolling' : 'releases/latest';
-        final response = await client
-            .get(Uri.parse('https://api.github.com/repos/LostRuins/koboldcpp/$releasePath'))
-            .timeout(const Duration(seconds: 10));
+        final response = await client.get(Uri.parse('https://api.github.com/repos/LostRuins/koboldcpp/$releasePath')).timeout(const Duration(seconds: 10));
         if (response.statusCode == 200) {
           final body = jsonDecode(response.body);
           final tag = (body['tag_name'] as String?) ?? '';

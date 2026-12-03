@@ -32,8 +32,7 @@ extension ChatServiceChatEntry on ChatService {
 }
 
 extension ChatServiceGroupEntry on ChatService {
-  Future<void> setActiveGroup(GroupChat group, {GroupChatRepository? groupRepo}) =>
-      entryDoor.group.setActiveGroup(group, groupRepo: groupRepo);
+  Future<void> setActiveGroup(GroupChat group, {GroupChatRepository? groupRepo}) => entryDoor.group.setActiveGroup(group, groupRepo: groupRepo);
 
   void setGroupChatRepository(GroupChatRepository repo) => entryDoor.groupRepository = repo;
 
@@ -41,47 +40,38 @@ extension ChatServiceGroupEntry on ChatService {
 }
 
 extension ChatServiceGroupRead on ChatService {
-  String? getEmotionForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getEmotionForGroupCharacter(character);
+  String? getEmotionForGroupCharacter(CharacterCard character) => entryDoor.reads.getEmotionForGroupCharacter(character);
 
-  Map<String, dynamic>? getRealismStateForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getRealismStateForGroupCharacter(character);
+  Map<String, dynamic>? getRealismStateForGroupCharacter(CharacterCard character) => entryDoor.reads.getRealismStateForGroupCharacter(character);
 
-  Map<String, int> getNeedsForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getNeedsForGroupCharacter(character);
+  Map<String, int> getNeedsForGroupCharacter(CharacterCard character) => entryDoor.reads.getNeedsForGroupCharacter(character);
 
-  int getAffectionForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getAffectionForGroupCharacter(character);
+  int getAffectionForGroupCharacter(CharacterCard character) => entryDoor.reads.getAffectionForGroupCharacter(character);
 
   int getLongTermForGroupCharacter(CharacterCard character) => entryDoor.reads.getLongTermForGroupCharacter(character);
 
   int getTrustForGroupCharacter(CharacterCard character) => entryDoor.reads.getTrustForGroupCharacter(character);
 
-  String? getFixationForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getFixationForGroupCharacter(character);
+  String? getFixationForGroupCharacter(CharacterCard character) => entryDoor.reads.getFixationForGroupCharacter(character);
 
   int getArousalForGroupCharacter(CharacterCard character) => entryDoor.reads.getArousalForGroupCharacter(character);
 
-  ({String chip, bool soft, int minutes}) getRefractoryForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getRefractoryForGroupCharacter(character);
+  ({String chip, bool soft, int minutes}) getRefractoryForGroupCharacter(CharacterCard character) => entryDoor.reads.getRefractoryForGroupCharacter(character);
 
   bool get expressionsEnabled => entryDoor.reads.expressionsEnabled;
 
   String? expressionLabelFor(CharacterCard character) => entryDoor.reads.expressionLabelFor(character);
 
-  String? getEmotionIntensityForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getEmotionIntensityForGroupCharacter(character);
+  String? getEmotionIntensityForGroupCharacter(CharacterCard character) => entryDoor.reads.getEmotionIntensityForGroupCharacter(character);
 
   MoodState? getMoodForGroupCharacter(CharacterCard character) => entryDoor.reads.getMoodForGroupCharacter(character);
 
-  int? getFixationLifespanForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.getFixationLifespanForGroupCharacter(character);
+  int? getFixationLifespanForGroupCharacter(CharacterCard character) => entryDoor.reads.getFixationLifespanForGroupCharacter(character);
 
   List<(String, int)> getTopUrgentNeedsForGroupCharacter(CharacterCard character, {int count = 2}) =>
       entryDoor.reads.getTopUrgentNeedsForGroupCharacter(character, count: count);
 
-  void resetRealismForGroupCharacter(CharacterCard character) =>
-      entryDoor.reads.resetRealismForGroupCharacter(character);
+  void resetRealismForGroupCharacter(CharacterCard character) => entryDoor.reads.resetRealismForGroupCharacter(character);
 
   bool get isGroupRealismActive => entryDoor.reads.isGroupRealismActive;
 
@@ -132,21 +122,18 @@ extension ChatServiceGroupSettings on ChatService {
 
   bool afterglowRunsFor(CharacterCard member) => entryDoor.members.afterglowRunsFor(member);
 
-  Future<void> setGroupTurnOrder(bool random, List<CharacterCard>? customOrder) =>
-      entryDoor.members.setGroupTurnOrder(random, customOrder);
+  Future<void> setGroupTurnOrder(bool random, List<CharacterCard>? customOrder) => entryDoor.members.setGroupTurnOrder(random, customOrder);
 
   String getAuthorNoteForGroupCharacter(CharacterCard c) => entryDoor.members.getAuthorNoteForGroupCharacter(c);
 
-  int getAuthorNoteStrengthForGroupCharacter(CharacterCard c) =>
-      entryDoor.members.getAuthorNoteStrengthForGroupCharacter(c);
+  int getAuthorNoteStrengthForGroupCharacter(CharacterCard c) => entryDoor.members.getAuthorNoteStrengthForGroupCharacter(c);
 
   void setAuthorNoteForGroupCharacter(CharacterCard c, String note, {int? strength}) =>
       entryDoor.members.setAuthorNoteForGroupCharacter(c, note, strength: strength);
 
   String getSystemPromptForGroupCharacter(CharacterCard c) => entryDoor.members.getSystemPromptForGroupCharacter(c);
 
-  void setSystemPromptForGroupCharacter(CharacterCard c, String prompt) =>
-      entryDoor.members.setSystemPromptForGroupCharacter(c, prompt);
+  void setSystemPromptForGroupCharacter(CharacterCard c, String prompt) => entryDoor.members.setSystemPromptForGroupCharacter(c, prompt);
 }
 
 extension ChatServiceGroupMembership on ChatService {

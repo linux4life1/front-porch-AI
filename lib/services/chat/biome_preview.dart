@@ -22,12 +22,7 @@ class SeasonDistribution {
 
   final int typicalTempC;
 
-  const SeasonDistribution({
-    required this.season,
-    required this.conditionShare,
-    required this.bandShare,
-    required this.typicalTempC,
-  });
+  const SeasonDistribution({required this.season, required this.conditionShare, required this.bandShare, required this.typicalTempC});
 }
 
 class BiomePreview {
@@ -42,12 +37,7 @@ class BiomePreview {
   const BiomePreview({required this.seasons, required this.errors, required this.warnings, required this.sampleWeek});
 }
 
-const Map<String, (int, int)> _seasonDates = {
-  'winter': (1, 15),
-  'spring': (4, 15),
-  'summer': (7, 15),
-  'autumn': (10, 15),
-};
+const Map<String, (int, int)> _seasonDates = {'winter': (1, 15), 'spring': (4, 15), 'summer': (7, 15), 'autumn': (10, 15)};
 
 BiomePreview previewBiome(Biome biome, {int seeds = 40, int daysPerSeason = 50}) {
   final errors = biome.validate();
@@ -136,10 +126,7 @@ BiomePreview previewBiome(Biome biome, {int seeds = 40, int daysPerSeason = 50})
       WeatherSegments.segmentWeatherFor(
         sessionSeed: 'preview-week',
         dayCount: d,
-        date: previewDateForSeason(
-          biome.seasonIds.contains('winter') ? 'winter' : biome.seasonIds.first,
-          biome.seasonStarts,
-        ),
+        date: previewDateForSeason(biome.seasonIds.contains('winter') ? 'winter' : biome.seasonIds.first, biome.seasonStarts),
         hour: 13, // midday — the number the chip would lead with
         biome: biome,
       ),

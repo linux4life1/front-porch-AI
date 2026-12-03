@@ -138,14 +138,7 @@ double moonPhaseFor(DateTime clock) {
 
 @immutable
 class SceneStar {
-  const SceneStar({
-    required this.x,
-    required this.y,
-    required this.size,
-    required this.alpha,
-    required this.phase,
-    required this.speed,
-  });
+  const SceneStar({required this.x, required this.y, required this.size, required this.alpha, required this.phase, required this.speed});
   final double x;
   final double y;
   final double size;
@@ -193,12 +186,7 @@ class SceneSky {
   Map<String, Object> toWire() => {'minute': minute, 'moonPhase': moonPhase, 'disc': disc, 'stars': stars};
 
   @override
-  bool operator ==(Object other) =>
-      other is SceneSky &&
-      other.minute == minute &&
-      other.moonPhase == moonPhase &&
-      other.disc == disc &&
-      other.stars == stars;
+  bool operator ==(Object other) => other is SceneSky && other.minute == minute && other.moonPhase == moonPhase && other.disc == disc && other.stars == stars;
 
   @override
   int get hashCode => Object.hash(minute, moonPhase, disc, stars);

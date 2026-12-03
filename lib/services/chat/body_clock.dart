@@ -32,12 +32,7 @@ Map<String, int> visibleNeeds(Map<String, int> vector, List<String> off) {
   };
 }
 
-bool needsSimAfterHydrate({
-  required bool sessionEnabled,
-  required bool cardEnabled,
-  required bool hasSavedVector,
-  required bool isGroup,
-}) {
+bool needsSimAfterHydrate({required bool sessionEnabled, required bool cardEnabled, required bool hasSavedVector, required bool isGroup}) {
   if (sessionEnabled) return true;
   if (hasSavedVector) return false;
   if (isGroup) return false;
@@ -80,25 +75,13 @@ const int kRestedSleepMinutes = 4 * 60;
 Map<String, dynamic>? liteSkipMetadata(String skip, Map<String, dynamic>? pending) {
   final kept = <String, dynamic>{
     if (skip.isNotEmpty) 'time_skip_to': skip,
-    for (final key in const [
-      kLongSkipMinutesMeta,
-      kSkipMinutesMeta,
-      kSkipSleptMeta,
-      kNeedsPreWearByMember,
-      kNeedsPreWearCarryByMember,
-      kNeedsWornByMember,
-    ])
+    for (final key in const [kLongSkipMinutesMeta, kSkipMinutesMeta, kSkipSleptMeta, kNeedsPreWearByMember, kNeedsPreWearCarryByMember, kNeedsWornByMember])
       key: ?pending?[key],
   };
   return kept.isEmpty || (skip.isEmpty && pending?[kNeedsWornByMember] == null) ? null : kept;
 }
 
-String? needsSpanForBeat({
-  required int minutes,
-  required bool nextMorning,
-  required bool isSkip,
-  String? skipDestination,
-}) {
+String? needsSpanForBeat({required int minutes, required bool nextMorning, required bool isSkip, String? skipDestination}) {
   if (nextMorning) return 'Next morning';
   if (isSkip) {
     final dest = skipDestination?.trim();
@@ -191,10 +174,7 @@ const String kNeedsWornByMember = 'needs_worn_by_member';
 
 const String kNeedsPreWearCarryByMember = 'needs_pre_wear_carry_by_member';
 
-Map<String, Map<String, int>> presentBodiesForReplay({
-  required Map<String, Map<String, int>> before,
-  required Map<String, Map<String, int>> worn,
-}) {
+Map<String, Map<String, int>> presentBodiesForReplay({required Map<String, Map<String, int>> before, required Map<String, Map<String, int>> worn}) {
   if (worn.isEmpty && before.isEmpty) return const {};
   return {for (final id in before.keys) id: Map<String, int>.from(before[id]!)};
 }

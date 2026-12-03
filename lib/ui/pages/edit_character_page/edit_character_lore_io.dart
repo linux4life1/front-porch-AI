@@ -47,11 +47,7 @@ Uint8List encodeLorebookExport(List<LorebookEntry> selected, String name) {
 }
 
 String lorebookExportFileName(String characterName) {
-  final safe = characterName
-      .trim()
-      .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')
-      .replaceAll(RegExp(r'_+'), '_')
-      .replaceAll(RegExp(r'^_|_$'), '');
+  final safe = characterName.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_').replaceAll(RegExp(r'_+'), '_').replaceAll(RegExp(r'^_|_$'), '');
   final stem = safe.isEmpty ? 'lorebook' : safe;
   return '${stem}_lorebook.json';
 }

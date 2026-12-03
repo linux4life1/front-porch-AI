@@ -122,11 +122,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                       const SizedBox(width: 12),
                       Text(
                         'Text-to-Speech Settings',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary(context),
-                        ),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                       ),
                       const Spacer(),
                       IconButton(
@@ -145,10 +141,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
                       children: [
                         SwitchListTile(
                           title: Text('Enable Text-to-Speech', style: TextStyle(color: AppColors.textPrimary(context))),
-                          subtitle: Text(
-                            'Add speaker buttons to character messages',
-                            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                          ),
+                          subtitle: Text('Add speaker buttons to character messages', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                           value: storage.ttsSettings.ttsEnabled,
                           activeTrackColor: AppColors.formAccentOf(context),
                           contentPadding: EdgeInsets.zero,
@@ -164,11 +157,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
 
                         Text(
                           'TTS Engine',
-                          style: TextStyle(
-                            color: AppColors.textSecondary(context),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
                         TtsEngineSelector(
@@ -181,8 +170,7 @@ class _TtsSettingsDialogState extends State<TtsSettingsDialog> {
 
                         const SizedBox(height: 20),
 
-                        if (engineId == 'kokoro')
-                          KokoroTtsSettings(settings: storage.ttsSettings, tts: tts, voices: voices),
+                        if (engineId == 'kokoro') KokoroTtsSettings(settings: storage.ttsSettings, tts: tts, voices: voices),
                         if (engineId == 'openai')
                           OpenAiTtsSettings(
                             settings: storage.ttsSettings,

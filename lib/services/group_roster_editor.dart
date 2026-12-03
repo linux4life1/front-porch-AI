@@ -38,17 +38,8 @@ class GroupRosterEditor {
 
   Directory _removedDir(String groupId) => Directory(path.join(groupsDir.path, groupId, 'removed'));
 
-  Future<String> add({
-    required CharacterRepository characters,
-    required String groupId,
-    required CharacterCard character,
-  }) => insertGroupMemberRow(
-    db: db,
-    groupsDir: groupsDir,
-    characters: characters,
-    groupId: groupId,
-    character: character,
-  );
+  Future<String> add({required CharacterRepository characters, required String groupId, required CharacterCard character}) =>
+      insertGroupMemberRow(db: db, groupsDir: groupsDir, characters: characters, groupId: groupId, character: character);
 
   Future<void> keepCopy(String groupId, GroupMemberRow row) async {
     final dir = _removedDir(groupId);
@@ -70,8 +61,7 @@ class GroupRosterEditor {
     }
   }
 
-  Future<GroupMemberRow?> rowOf(String groupId, String mid) async =>
-      (await db.getGroupMembers(groupId)).where((r) => r.id == mid).firstOrNull;
+  Future<GroupMemberRow?> rowOf(String groupId, String mid) async => (await db.getGroupMembers(groupId)).where((r) => r.id == mid).firstOrNull;
 
   Future<int> count(String groupId) async => (await db.getGroupMembers(groupId)).length;
 
@@ -80,13 +70,7 @@ class GroupRosterEditor {
     final row = rows.where((r) => r.id == mid).firstOrNull;
     if (row == null || rows.length <= minMembers) return false;
     await keepCopy(groupId, row);
-    await deleteGroupMemberRows(
-      db: db,
-      groupsDir: groupsDir,
-      groupId: groupId,
-      mid: mid,
-      avatarFilename: row.avatarFilename,
-    );
+    await deleteGroupMemberRows(db: db, groupsDir: groupsDir, groupId: groupId, mid: mid, avatarFilename: row.avatarFilename);
     return true;
   }
 

@@ -55,9 +55,7 @@ class ChatMessage {
     final raw = text;
     if (identical(raw, _displayTextSource)) return _displayTextCache!;
     final source = reasoningMarkersMayBePresent(raw) ? canonicalizeReasoning(raw) : raw;
-    final result = !_hasThinkRe.hasMatch(source)
-        ? source.trim()
-        : source.replaceAll(_closedThinkRe, '').replaceAll(_openThinkRe, '').trim();
+    final result = !_hasThinkRe.hasMatch(source) ? source.trim() : source.replaceAll(_closedThinkRe, '').replaceAll(_openThinkRe, '').trim();
     _displayTextSource = raw;
     _displayTextCache = result;
     return result;
@@ -108,8 +106,7 @@ class ChatMessage {
 
   bool get hasThinking => thinkingContent != null || thinkingDurationMs > 0;
 
-  int get thinkingDurationMs =>
-      (swipeIndex >= 0 && swipeIndex < swipeDurations.length) ? swipeDurations[swipeIndex] : 0;
+  int get thinkingDurationMs => (swipeIndex >= 0 && swipeIndex < swipeDurations.length) ? swipeDurations[swipeIndex] : 0;
   set thinkingDurationMs(int value) {
     if (swipeIndex < 0) return;
     while (swipeDurations.length <= swipeIndex) {
@@ -173,9 +170,7 @@ class ChatMessage {
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     final List<String>? savedSwipes = (json['swipes'] as List<dynamic>?)?.map((e) => e.toString()).toList();
-    final List<int>? savedDurations = (json['swipe_durations'] as List<dynamic>?)
-        ?.map((e) => (e as num).toInt())
-        .toList();
+    final List<int>? savedDurations = (json['swipe_durations'] as List<dynamic>?)?.map((e) => (e as num).toInt()).toList();
     final String fallbackText = json['text'] ?? '';
     final List<Map<String, dynamic>?>? savedSwipeMetadata = (json['swipe_metadata'] as List<dynamic>?)
         ?.map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null)

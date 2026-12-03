@@ -32,12 +32,7 @@ class WaifuDirEntry {
 }
 
 class WaifuFolderListing {
-  const WaifuFolderListing({
-    required this.path,
-    required this.parentPath,
-    required this.directories,
-    required this.projectHints,
-  });
+  const WaifuFolderListing({required this.path, required this.parentPath, required this.directories, required this.projectHints});
 
   final String path;
   final String? parentPath;

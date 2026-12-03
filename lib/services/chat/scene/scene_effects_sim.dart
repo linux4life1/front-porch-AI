@@ -77,8 +77,7 @@ const List<double> kSceneSnowBandAlpha = [0.5, 0.7, 0.9];
 const double kSceneFlashDecay = 4.0;
 
 class SceneEffectsSim {
-  SceneEffectsSim({required this.spec, required this.seed, required this.width, required this.height, this.onFlash})
-    : _rnd = Mulberry32(seed) {
+  SceneEffectsSim({required this.spec, required this.seed, required this.width, required this.height, this.onFlash}) : _rnd = Mulberry32(seed) {
     _scatter();
   }
 
@@ -109,14 +108,7 @@ class SceneEffectsSim {
     final n = spec.particlesFor(w, h);
     for (var i = 0; i < n; i++) {
       drops.add(
-        SceneDrop(
-          r() * w,
-          r() * h,
-          _snow ? 18 + r() * 22 : 420 + r() * 260,
-          _snow ? 1.2 + r() * 2.2 : 10 + r() * 14,
-          r() * math.pi * 2,
-          0.35 + r() * 0.5,
-        ),
+        SceneDrop(r() * w, r() * h, _snow ? 18 + r() * 22 : 420 + r() * 260, _snow ? 1.2 + r() * 2.2 : 10 + r() * 14, r() * math.pi * 2, 0.35 + r() * 0.5),
       );
     }
     for (var i = 0; i < spec.clouds; i++) {
@@ -135,9 +127,7 @@ class SceneEffectsSim {
     }
     if (spec.fog) {
       for (var i = 0; i < kSceneFogBlobs; i++) {
-        fogBlobs.add(
-          SceneFogBlob(r() * w, h * (0.35 + r() * 0.6), w * (0.25 + r() * 0.25), 4 + r() * 6, 0.25 + r() * 0.25),
-        );
+        fogBlobs.add(SceneFogBlob(r() * w, h * (0.35 + r() * 0.6), w * (0.25 + r() * 0.25), 4 + r() * 6, 0.25 + r() * 0.25));
       }
     }
     nextFlashAt = 2.5 + r() * 6;

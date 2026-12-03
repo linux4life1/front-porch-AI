@@ -74,9 +74,7 @@ class NeedsInjection {
     final lines = <String>[];
     for (final need in low) {
       final invertHygiene = need.key == 'hygiene' && enjoysLowHygiene;
-      final steppedList = invertHygiene
-          ? NeedsSimulation.hygieneSteppedTextWhenEnjoysLow
-          : NeedsSimulation.needSteppedText[need.key] ?? const <String>[];
+      final steppedList = invertHygiene ? NeedsSimulation.hygieneSteppedTextWhenEnjoysLow : NeedsSimulation.needSteppedText[need.key] ?? const <String>[];
       if (steppedList.isEmpty) continue;
       final label = need.key[0].toUpperCase() + need.key.substring(1);
       lines.add('$label: ${steppedList[need.effectiveStep.clamp(0, 4)]}');

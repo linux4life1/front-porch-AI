@@ -51,8 +51,7 @@ class _ChanceTimeOverlayState extends State<ChanceTimeOverlay> with SingleTicker
   ChanceTimeRevealEffect? _category;
   ChaosCategory? _kind;
 
-  static double _wheelCentreY(bool landed) =>
-      kChanceTimeHeaderHeight + 12 + (landed ? kChanceWheelBoxLandedPx : kChanceWheelBoxPx) / 2;
+  static double _wheelCentreY(bool landed) => kChanceTimeHeaderHeight + 12 + (landed ? kChanceWheelBoxLandedPx : kChanceWheelBoxPx) / 2;
 
   @override
   void initState() {
@@ -113,14 +112,10 @@ class _ChanceTimeOverlayState extends State<ChanceTimeOverlay> with SingleTicker
     ChaosCategory.fortune => ChanceTimeRevealEffect.fortune,
     ChaosCategory.misfortune || ChaosCategory.slapstick || ChaosCategory.needs => ChanceTimeRevealEffect.misfortune,
     ChaosCategory.chaos || ChaosCategory.weather => ChanceTimeRevealEffect.chaos,
-    ChaosCategory.wildCard ||
-    ChaosCategory.social ||
-    ChaosCategory.plotHook ||
-    ChaosCategory.spicy => ChanceTimeRevealEffect.wildCard,
+    ChaosCategory.wildCard || ChaosCategory.social || ChaosCategory.plotHook || ChaosCategory.spicy => ChanceTimeRevealEffect.wildCard,
   };
 
-  ChanceTimeHost get _host =>
-      widget.host ?? ChatChanceTimeHost(context.read<ChatService>(), memberName: widget.memberName);
+  ChanceTimeHost get _host => widget.host ?? ChatChanceTimeHost(context.read<ChatService>(), memberName: widget.memberName);
 
   String _displayEvent(String raw) => _host.resolve(raw, _charName ?? 'Character');
 

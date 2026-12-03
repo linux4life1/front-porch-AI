@@ -33,7 +33,5 @@ class RemoteModelInfo {
     return '$input in / $output out per 1M tokens';
   }
 
-  bool get isFree =>
-      (promptCostPerMillion == null || promptCostPerMillion == 0) &&
-      (completionCostPerMillion == null || completionCostPerMillion == 0);
+  bool get isFree => (promptCostPerMillion == null || promptCostPerMillion == 0) && (completionCostPerMillion == null || completionCostPerMillion == 0);
 }

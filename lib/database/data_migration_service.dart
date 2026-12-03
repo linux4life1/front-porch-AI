@@ -90,6 +90,5 @@ class DataMigrationService {
     debugPrint('DB_MIGRATION: Migration complete!');
   }
 
-  static Future<void> cleanupLegacyFiles({Set<String> preserve = const <String>{}}) =>
-      _cleanupLegacyFilesImpl(preserve: preserve);
+  static Future<void> cleanupLegacyFiles({Set<String> preserve = const <String>{}}) => _cleanupLegacyFilesImpl(preserve: preserve);
 }

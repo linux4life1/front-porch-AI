@@ -33,9 +33,7 @@ bool isComfyUiWorkflow(Map<String, dynamic> raw) => raw['nodes'] is List && raw.
 
 Map<String, dynamic>? ensureComfyApiGraph(Map<String, dynamic> raw, {Map<String, dynamic>? objectInfo}) {
   if (isComfyApiWorkflow(raw)) {
-    return _withoutIncompleteTerminalCompare(
-      raw.map((k, v) => MapEntry(k, v is Map ? Map<String, dynamic>.from(v) : v)),
-    );
+    return _withoutIncompleteTerminalCompare(raw.map((k, v) => MapEntry(k, v is Map ? Map<String, dynamic>.from(v) : v)));
   }
   if (isComfyUiWorkflow(raw)) {
     return convertComfyUiToApi(raw, objectInfo: objectInfo);
@@ -132,13 +130,7 @@ class _UiLink {
   final int originSlot;
   final String targetId;
   final int targetSlot;
-  const _UiLink({
-    required this.id,
-    required this.originId,
-    required this.originSlot,
-    required this.targetId,
-    required this.targetSlot,
-  });
+  const _UiLink({required this.id, required this.originId, required this.originSlot, required this.targetId, required this.targetSlot});
 }
 
 class _FlatUi {
@@ -187,11 +179,7 @@ _FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? obje
           if (child == null || target.$2 < 0 || target.$2 >= child.inputs.length) {
             continue;
           }
-          consumers.putIfAbsent(origin!.$2, () => []).add((
-            target.$1,
-            child.inputs[target.$2].name,
-            comfyWidgetValues(objectInfo, child.type, child.widgets),
-          ));
+          consumers.putIfAbsent(origin!.$2, () => []).add((target.$1, child.inputs[target.$2].name, comfyWidgetValues(objectInfo, child.type, child.widgets)));
         }
         final portValues = <int, Object?>{};
         for (final internal in _asList(sg['links'])) {
@@ -214,12 +202,7 @@ _FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? obje
           final inputName = child.inputs[target.$2].name;
           final widgetValue = portValues.putIfAbsent(
             portIndex,
-            () => promotedSubgraphWidgetValue(
-              raw,
-              widgetPorts,
-              ports[portIndex] as Map,
-              consumers[portIndex] ?? const [],
-            ),
+            () => promotedSubgraphWidgetValue(raw, widgetPorts, ports[portIndex] as Map, consumers[portIndex] ?? const []),
           );
           final parentInput = _asList(raw['inputs']).whereType<Map>().where((i) => i['name'] == portName).firstOrNull;
           final parentLinkId = parentInput?['link'];
@@ -229,13 +212,7 @@ _FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? obje
             final parentOrigin = _linkOrigin(parentLink);
             if (parentOrigin != null) {
               links.add(
-                _UiLink(
-                  id: '$id:$linkId',
-                  originId: '$prefix${parentOrigin.$1}',
-                  originSlot: parentOrigin.$2,
-                  targetId: childId,
-                  targetSlot: target.$2,
-                ),
+                _UiLink(id: '$id:$linkId', originId: '$prefix${parentOrigin.$1}', originSlot: parentOrigin.$2, targetId: childId, targetSlot: target.$2),
               );
               child.inputs[target.$2] = _UiIn(inputName, '$id:$linkId');
               continue;
@@ -268,9 +245,7 @@ _FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? obje
   for (final l in links) {
     final hit = outputRewire['${l.originId}:${l.originSlot}'];
     if (hit != null) {
-      remapped.add(
-        _UiLink(id: l.id, originId: hit.$1, originSlot: hit.$2, targetId: l.targetId, targetSlot: l.targetSlot),
-      );
+      remapped.add(_UiLink(id: l.id, originId: hit.$1, originSlot: hit.$2, targetId: l.targetId, targetSlot: l.targetSlot));
     } else {
       remapped.add(l);
     }
@@ -278,12 +253,7 @@ _FlatUi _flattenComfyUiGraph(Map<String, dynamic> ui, Map<String, dynamic>? obje
   return _FlatUi(nodes, remapped, values);
 }
 
-void _recordSubgraphOutputs(
-  Map<String, dynamic> sg, {
-  required String prefix,
-  required String parentId,
-  required Map<String, (String, int)> into,
-}) {
+void _recordSubgraphOutputs(Map<String, dynamic> sg, {required String prefix, required String parentId, required Map<String, (String, int)> into}) {
   for (final raw in _asList(sg['links'])) {
     final origin = _linkOrigin(raw);
     final target = _linkTarget(raw);
@@ -319,13 +289,7 @@ _UiLink? _readLink(Object? raw, String prefix) {
   final id = _linkId(raw);
   if (origin == null || target == null || id == null) return null;
   if (_isIoId(origin.$1) || _isIoId(target.$1)) return null;
-  return _UiLink(
-    id: '$prefix$id',
-    originId: '$prefix${origin.$1}',
-    originSlot: origin.$2,
-    targetId: '$prefix${target.$1}',
-    targetSlot: target.$2,
-  );
+  return _UiLink(id: '$prefix$id', originId: '$prefix${origin.$1}', originSlot: origin.$2, targetId: '$prefix${target.$1}', targetSlot: target.$2);
 }
 
 bool _isIoId(String id) => id == '-10' || id == '-20' || id.endsWith('-10') || id.endsWith('-20');

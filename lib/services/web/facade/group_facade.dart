@@ -116,11 +116,7 @@ class GroupFacade {
     if (g == null) return null;
     final w = worlds;
     final choice = w == null ? const GroupWorldChoice() : groupWorldChoiceIn(g, w);
-    return {
-      'settingId': choice.settingId,
-      'loreIds': choice.loreIds,
-      'legacyWorldCount': groupNeedsWorldSplitNotice(g) ? g.worldIds.length : 0,
-    };
+    return {'settingId': choice.settingId, 'loreIds': choice.loreIds, 'legacyWorldCount': groupNeedsWorldSplitNotice(g) ? g.worldIds.length : 0};
   }
 
   GroupWorldChoice? _choiceFrom(Object? raw) {
@@ -145,9 +141,7 @@ class GroupFacade {
     if (r == null || database == null) return null;
 
     final name = body['name']?.toString().trim() ?? '';
-    final ids = body['memberIds'] is List
-        ? (body['memberIds'] as List).map((e) => e.toString()).toList()
-        : const <String>[];
+    final ids = body['memberIds'] is List ? (body['memberIds'] as List).map((e) => e.toString()).toList() : const <String>[];
     if (name.isEmpty || ids.length < 2) return null;
 
     final sources = <CharacterCard>[];
@@ -193,9 +187,7 @@ class GroupFacade {
           worldNames: Value(jsonEncode(source.allWorldNames)),
           frontPorchExtensions: Value(draft.memberExtensionsJson(source)),
           rawExtensions: Value(source.rawExtensions != null ? jsonEncode(source.rawExtensions!) : null),
-          memberState: Value(
-            GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId),
-          ),
+          memberState: Value(GroupMember.encodeProvenance(originStableId: source.stableGroupId, originLibraryDbId: source.dbId)),
         ),
       );
     }
@@ -267,12 +259,7 @@ class GroupFacade {
     final chosen = _choiceFrom(f['worlds']);
     final w = worlds;
     if (chosen != null && w != null) {
-      final saved = groupWorldFieldsToSave(
-        storedWorldIds: g.worldIds,
-        storedLoreWorldIds: g.loreWorldIds,
-        chosen: chosen,
-        asLoaded: groupWorldChoiceIn(g, w),
-      );
+      final saved = groupWorldFieldsToSave(storedWorldIds: g.worldIds, storedLoreWorldIds: g.loreWorldIds, chosen: chosen, asLoaded: groupWorldChoiceIn(g, w));
       g.worldIds = saved.worldIds;
       g.loreWorldIds = saved.loreWorldIds;
     }
@@ -286,9 +273,7 @@ class GroupFacade {
     if (database == null) return null;
     final group = _groups.getById(groupId);
     if (group == null) return null;
-    final tmp = File(
-      p.join(Directory.systemTemp.path, 'fpa_group_export_${DateTime.now().microsecondsSinceEpoch}.png'),
-    );
+    final tmp = File(p.join(Directory.systemTemp.path, 'fpa_group_export_${DateTime.now().microsecondsSinceEpoch}.png'));
     try {
       final ok = await GroupCardExporter(_groups, _storage, database).exportToFile(group, tmp.path);
       if (!ok) return null;
@@ -296,7 +281,9 @@ class GroupFacade {
     } finally {
       try {
         if (tmp.existsSync()) await tmp.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 

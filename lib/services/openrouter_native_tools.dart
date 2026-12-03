@@ -63,14 +63,7 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
     }
     payload = Map<String, dynamic>.from(payload)..['provider'] = {'require_parameters': true};
     final style = params.toolChoice == kToolChoiceRequired ? ToolChoiceStyle.required : ToolChoiceStyle.named;
-    attachTools(
-      payload,
-      tools: tools,
-      toolChoice: params.toolChoice,
-      stream: streaming,
-      style: style,
-      includeUsage: streaming,
-    );
+    attachTools(payload, tools: tools, toolChoice: params.toolChoice, stream: streaming, style: style, includeUsage: streaming);
     return payload;
   }
 
@@ -94,14 +87,7 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
         return parsed;
       }
       final buffered = await http.Response.fromStream(streamed);
-      final next = _handleNonOk(
-        modelName: modelName,
-        params: params,
-        status: buffered.statusCode,
-        body: buffered.body,
-        retried: retried,
-        support: support,
-      );
+      final next = _handleNonOk(modelName: modelName, params: params, status: buffered.statusCode, body: buffered.body, retried: retried, support: support);
       switch (next) {
         case _OrToolsNext.retry:
           retried = true;
@@ -126,14 +112,7 @@ Future<LlmToolResponse?> runOpenRouterNativeTools({
         _logUnusableToolCalls(modelName, parsed);
         return parsed;
       }
-      final next = _handleNonOk(
-        modelName: modelName,
-        params: params,
-        status: status,
-        body: response.body,
-        retried: retried,
-        support: support,
-      );
+      final next = _handleNonOk(modelName: modelName, params: params, status: status, body: response.body, retried: retried, support: support);
       switch (next) {
         case _OrToolsNext.retry:
           retried = true;
@@ -173,10 +152,7 @@ _OrToolsNext _handleNonOk({
       !reasoningCannotDisable(modelName) &&
       shouldFailoverToMandatoryReasoning(
         statusCode: status,
-        askedToDisableThinking: askedToDisableThinking(
-          reasoningEnabled: params.reasoningEnabled,
-          reasoningMaxTokens: params.reasoningMaxTokens,
-        ),
+        askedToDisableThinking: askedToDisableThinking(reasoningEnabled: params.reasoningEnabled, reasoningMaxTokens: params.reasoningMaxTokens),
         errorMessage: err,
       )) {
     rememberMandatoryReasoning(modelName);
@@ -227,6 +203,8 @@ String openRouterApiErrorMessage(String body, int statusCode) {
       if (decoded['message'] != null) return decoded['message'].toString();
     }
     if (decoded is String && decoded.isNotEmpty) return decoded;
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return body.length > 800 ? '${body.substring(0, 800)}…' : body;
 }

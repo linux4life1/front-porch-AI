@@ -87,9 +87,7 @@ extension KoboldServiceIdle on KoboldService {
     _idleTouch();
     final after = i.after;
     i.ticker = Timer.periodic(
-      after == null
-          ? const Duration(seconds: 30)
-          : Duration(milliseconds: (after.inMilliseconds ~/ 4).clamp(10, 30000)),
+      after == null ? const Duration(seconds: 30) : Duration(milliseconds: (after.inMilliseconds ~/ 4).clamp(10, 30000)),
       (_) => _idleTick(),
     );
   }
@@ -227,9 +225,7 @@ extension KoboldServiceIdle on KoboldService {
     _addLog('Loading ${r.file} again; it was unloaded for being idle.');
     final key = await _idleStaged(r.file);
     final expected = _idleExpectedModel(key);
-    if (expected != null &&
-        koboldModelNameMatches(await koboldEngineModel(_baseUrl), expected) &&
-        await probeKoboldGenerationReady(baseUrl: _baseUrl)) {
+    if (expected != null && koboldModelNameMatches(await koboldEngineModel(_baseUrl), expected) && await probeKoboldGenerationReady(baseUrl: _baseUrl)) {
       _markModelReady();
       noteResident(key ?? '');
       i.failed = null;

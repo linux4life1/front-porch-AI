@@ -26,8 +26,7 @@ import 'package:front_porch_ai/services/chat_service.dart';
 extension ChatServiceMilestones on ChatService {
   bool get milestoneReplaying => realism.milestoneSurface.replaying;
 
-  Future<MilestoneOutcome> answerMilestone(String id, {required bool accept}) =>
-      realism.milestoneSurface.answer(id, accept: accept);
+  Future<MilestoneOutcome> answerMilestone(String id, {required bool accept}) => realism.milestoneSurface.answer(id, accept: accept);
 
   Future<void> replayMilestone(String id) => realism.milestoneSurface.replay(id);
 
@@ -43,9 +42,7 @@ extension ChatServiceMilestones on ChatService {
     return MilestoneView.of(m, ring: ring, ownerName: milestoneOwnerName(m.characterId), inGroup: activeGroup != null);
   }
 
-  Future<List<MilestoneView>> milestoneViewsFor(String ownerId) async => [
-    for (final m in await milestonesForOwner(ownerId)) milestoneViewOf(m),
-  ];
+  Future<List<MilestoneView>> milestoneViewsFor(String ownerId) async => [for (final m in await milestonesForOwner(ownerId)) milestoneViewOf(m)];
 
   Future<List<GrowthMomentData>> milestonesForOwner(String ownerId) async {
     final session = currentSessionId;

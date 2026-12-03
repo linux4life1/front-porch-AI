@@ -23,13 +23,7 @@ import 'package:front_porch_ai/services/chat/prompt_injection/world_injection.da
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class PlaceTraitsEditor extends StatelessWidget {
-  const PlaceTraitsEditor({
-    super.key,
-    required this.atmosphere,
-    required this.gravity,
-    required this.onAtmosphere,
-    required this.onGravity,
-  });
+  const PlaceTraitsEditor({super.key, required this.atmosphere, required this.gravity, required this.onAtmosphere, required this.onGravity});
 
   final WorldAtmosphere atmosphere;
   final WorldGravity gravity;
@@ -59,12 +53,7 @@ class PlaceTraitsEditor extends StatelessWidget {
       children: [
         Text(
           'PLACE TRAITS',
-          style: TextStyle(
-            fontSize: 11,
-            letterSpacing: 1.1,
-            fontWeight: FontWeight.w700,
-            color: AppColors.porchAmberOf(context),
-          ),
+          style: TextStyle(fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: AppColors.porchAmberOf(context)),
         ),
         const SizedBox(height: 4),
         Text(
@@ -76,23 +65,11 @@ class PlaceTraitsEditor extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _traitDropdown<WorldAtmosphere>(
-                context,
-                label: 'Atmosphere',
-                value: atmosphere,
-                labels: _atmosphereLabels,
-                onChanged: onAtmosphere,
-              ),
+              child: _traitDropdown<WorldAtmosphere>(context, label: 'Atmosphere', value: atmosphere, labels: _atmosphereLabels, onChanged: onAtmosphere),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _traitDropdown<WorldGravity>(
-                context,
-                label: 'Gravity',
-                value: gravity,
-                labels: _gravityLabels,
-                onChanged: onGravity,
-              ),
+              child: _traitDropdown<WorldGravity>(context, label: 'Gravity', value: gravity, labels: _gravityLabels, onChanged: onGravity),
             ),
           ],
         ),

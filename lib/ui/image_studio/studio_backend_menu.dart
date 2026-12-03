@@ -18,8 +18,7 @@ class StudioBackendMenu extends StatelessWidget {
         const PopupMenuItem(value: 'remote', child: Text('Remote')),
         const PopupMenuItem(value: 'comfyui', child: Text('ComfyUI')),
         const PopupMenuItem(value: 'a1111', child: Text('Automatic1111')),
-        if (defaultTargetPlatform == TargetPlatform.macOS || backend == 'drawthings')
-          const PopupMenuItem(value: 'drawthings', child: Text('Draw Things')),
+        if (defaultTargetPlatform == TargetPlatform.macOS || backend == 'drawthings') const PopupMenuItem(value: 'drawthings', child: Text('Draw Things')),
       ],
       child: const Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6), child: Text('Change…')),
     );

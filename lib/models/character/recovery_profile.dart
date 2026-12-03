@@ -30,12 +30,7 @@ const int kRecoveryMinutesMin = 0;
 const int kRecoveryMinutesMax = 180;
 
 class RecoveryPreset {
-  const RecoveryPreset({
-    required this.key,
-    required this.label,
-    required this.recoveryMode,
-    required this.recoveryMinutes,
-  });
+  const RecoveryPreset({required this.key, required this.label, required this.recoveryMode, required this.recoveryMinutes});
 
   final String key;
   final String label;
@@ -44,19 +39,9 @@ class RecoveryPreset {
 }
 
 const List<RecoveryPreset> kRecoveryPresets = [
-  RecoveryPreset(
-    key: 'auto',
-    label: 'Auto — judge + physiology decide',
-    recoveryMode: kRecoveryModeAuto,
-    recoveryMinutes: null,
-  ),
+  RecoveryPreset(key: 'auto', label: 'Auto — judge + physiology decide', recoveryMode: kRecoveryModeAuto, recoveryMinutes: null),
   RecoveryPreset(key: 'none', label: 'None / multiorgasmic', recoveryMode: kRecoveryModeSoft, recoveryMinutes: null),
-  RecoveryPreset(
-    key: 'personality',
-    label: 'Lock, length by personality',
-    recoveryMode: kRecoveryModeHard,
-    recoveryMinutes: null,
-  ),
+  RecoveryPreset(key: 'personality', label: 'Lock, length by personality', recoveryMode: kRecoveryModeHard, recoveryMinutes: null),
   RecoveryPreset(key: 'short', label: 'Short (30)', recoveryMode: kRecoveryModeHard, recoveryMinutes: 30),
   RecoveryPreset(key: 'typical', label: 'Typical (90)', recoveryMode: kRecoveryModeHard, recoveryMinutes: 90),
   RecoveryPreset(key: 'long', label: 'Long (180)', recoveryMode: kRecoveryModeHard, recoveryMinutes: 180),
@@ -147,38 +132,20 @@ class RecoveryProfile {
     _ => RecoveryProfile(pcdMood: pcdMood),
   };
 
-  RecoveryProfile withMinutes(int minutes) => RecoveryProfile(
-    recoveryMode: kRecoveryModeHard,
-    recoveryMinutes: minutes.clamp(kRecoveryMinutesMin, kRecoveryMinutesMax),
-    pcdMood: pcdMood,
-  );
+  RecoveryProfile withMinutes(int minutes) =>
+      RecoveryProfile(recoveryMode: kRecoveryModeHard, recoveryMinutes: minutes.clamp(kRecoveryMinutesMin, kRecoveryMinutesMax), pcdMood: pcdMood);
 
-  RecoveryProfile withPcdMood(String mood) =>
-      RecoveryProfile(recoveryMode: recoveryMode, recoveryMinutes: recoveryMinutes, pcdMood: normalizePcdMood(mood));
+  RecoveryProfile withPcdMood(String mood) => RecoveryProfile(recoveryMode: recoveryMode, recoveryMinutes: recoveryMinutes, pcdMood: normalizePcdMood(mood));
 
-  Map<String, dynamic> toJson() => {
-    'mode': recoveryMode,
-    if (recoveryMinutes != null) 'minutes': recoveryMinutes,
-    if (pcdMood != kPcdMoodOff) 'pcd': pcdMood,
-  };
+  Map<String, dynamic> toJson() => {'mode': recoveryMode, if (recoveryMinutes != null) 'minutes': recoveryMinutes, if (pcdMood != kPcdMoodOff) 'pcd': pcdMood};
 
-  Map<String, dynamic> toFields() => {
-    'recoveryMode': recoveryMode,
-    'recoveryMinutes': recoveryMinutes,
-    'pcdMood': pcdMood,
-  };
+  Map<String, dynamic> toFields() => {'recoveryMode': recoveryMode, 'recoveryMinutes': recoveryMinutes, 'pcdMood': pcdMood};
 
-  static RecoveryProfile fromFields(Object? raw) =>
-      _read(raw, modeKey: 'recoveryMode', minutesKey: 'recoveryMinutes', pcdKey: 'pcdMood');
+  static RecoveryProfile fromFields(Object? raw) => _read(raw, modeKey: 'recoveryMode', minutesKey: 'recoveryMinutes', pcdKey: 'pcdMood');
 
   static RecoveryProfile fromJson(Object? raw) => _read(raw, modeKey: 'mode', minutesKey: 'minutes', pcdKey: 'pcd');
 
-  static RecoveryProfile _read(
-    Object? raw, {
-    required String modeKey,
-    required String minutesKey,
-    required String pcdKey,
-  }) {
+  static RecoveryProfile _read(Object? raw, {required String modeKey, required String minutesKey, required String pcdKey}) {
     if (raw is! Map) return auto;
     final mode = switch (raw[modeKey]?.toString().trim().toLowerCase()) {
       kRecoveryModeHard => kRecoveryModeHard,
@@ -279,9 +246,7 @@ String recoveryResolvesLine(RecoveryProfile profile, String sex) {
   } else {
     kindLine = 'Hard lock';
   }
-  final length = minutes != null
-      ? '$minutes min fixed (replaces the judge\'s number)'
-      : 'length by the personality judge';
+  final length = minutes != null ? '$minutes min fixed (replaces the judge\'s number)' : 'length by the personality judge';
   return 'Resolves to: $kindLine — $length.';
 }
 

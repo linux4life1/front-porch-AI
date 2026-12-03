@@ -21,14 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 class AppearanceChoice<T> extends StatelessWidget {
-  const AppearanceChoice({
-    super.key,
-    required this.label,
-    required this.values,
-    required this.selected,
-    required this.labelOf,
-    required this.onChanged,
-  });
+  const AppearanceChoice({super.key, required this.label, required this.values, required this.selected, required this.labelOf, required this.onChanged});
 
   final String label;
   final List<T> values;
@@ -56,13 +49,7 @@ class AppearanceChoice<T> extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    for (final v in values)
-                      ChoiceChip(
-                        label: Text(labelOf(v)),
-                        selected: v == selected,
-                        showCheckmark: false,
-                        onSelected: (_) => onChanged(v),
-                      ),
+                    for (final v in values) ChoiceChip(label: Text(labelOf(v)), selected: v == selected, showCheckmark: false, onSelected: (_) => onChanged(v)),
                   ],
                 ),
         ),
@@ -96,11 +83,6 @@ class AppearanceCaption extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    style: TextStyle(
-      color: AppColors.textSecondary(context),
-      fontSize: 11,
-      letterSpacing: 0.8,
-      fontWeight: FontWeight.w600,
-    ),
+    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w600),
   );
 }

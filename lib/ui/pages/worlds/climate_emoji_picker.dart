@@ -101,10 +101,7 @@ class _EmojiPickerDialogState extends State<_EmojiPickerDialog> {
           children: [
             const Text('Weather emoji', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
             const SizedBox(height: 3),
-            Text(
-              'Tap one, or type any emoji below.',
-              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-            ),
+            Text('Tap one, or type any emoji below.', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             const SizedBox(height: 12),
             Wrap(
               spacing: 4,

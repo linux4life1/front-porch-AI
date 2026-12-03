@@ -41,12 +41,7 @@ class EmotionInjection {
 
   String buildEmotionInjection() {
     if (!getRealismEnabled()) return '';
-    final mood = MoodState(
-      label: getCharacterEmotion().trim(),
-      intensity: getEmotionIntensity().trim(),
-      cause: getEmotionCause(),
-      held: getEmotionHeldTurns(),
-    );
+    final mood = MoodState(label: getCharacterEmotion().trim(), intensity: getEmotionIntensity().trim(), cause: getEmotionCause(), held: getEmotionHeldTurns());
     if (mood.isNeutral) return '';
     final line = moodPromptLine(mood);
     final effects = moodEffectsLine(mood);

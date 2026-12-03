@@ -31,8 +31,7 @@ enum WebAccessMode { thisPc, lan, internet }
 class WebAccessSetupDialog extends StatefulWidget {
   const WebAccessSetupDialog({super.key});
 
-  static Future<void> show(BuildContext context) =>
-      showWarmDialogOf<void>(context, builder: (_) => const WebAccessSetupDialog());
+  static Future<void> show(BuildContext context) => showWarmDialogOf<void>(context, builder: (_) => const WebAccessSetupDialog());
 
   @override
   State<WebAccessSetupDialog> createState() => _WebAccessSetupDialogState();
@@ -51,10 +50,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520, maxHeight: 640),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: _mode == null ? _buildChoice(context) : _buildGuide(context),
-        ),
+        child: Padding(padding: const EdgeInsets.all(20), child: _mode == null ? _buildChoice(context) : _buildGuide(context)),
       ),
     );
   }
@@ -69,10 +65,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Pick the closest match — we\'ll walk you through it.',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Pick the closest match — we\'ll walk you through it.', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 16),
         _choiceCard(
           context,
@@ -104,13 +97,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
     );
   }
 
-  Widget _choiceCard(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required WebAccessMode mode,
-  }) {
+  Widget _choiceCard(BuildContext context, {required IconData icon, required String title, required String subtitle, required WebAccessMode mode}) {
     return Card(
       color: AppColors.cardOf(context),
       margin: const EdgeInsets.only(bottom: 10),
@@ -163,11 +150,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
-          child: FilledButton(
-            style: webAccessFilledStyle(context),
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
-          ),
+          child: FilledButton(style: webAccessFilledStyle(context), onPressed: () => Navigator.of(context).pop(), child: const Text('Done')),
         ),
       ],
     );
@@ -184,10 +167,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Open this address in any browser on this computer:',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        Text('Open this address in any browser on this computer:', style: TextStyle(color: AppColors.textSecondary(context))),
         const SizedBox(height: 8),
         WebUrlBox(url: 'http://localhost:$port'),
         const SizedBox(height: 8),
@@ -224,10 +204,7 @@ class _WebAccessSetupDialogState extends State<WebAccessSetupDialog> {
             },
           )
         else ...[
-          Text(
-            'Open this address in a browser on the other device:',
-            style: TextStyle(color: AppColors.textSecondary(context)),
-          ),
+          Text('Open this address in a browser on the other device:', style: TextStyle(color: AppColors.textSecondary(context))),
           const SizedBox(height: 8),
           WebUrlBox(url: 'http://${host.lanIp ?? 'your-pc-ip'}:${storage.webServerSettings.webServerPort}'),
         ],

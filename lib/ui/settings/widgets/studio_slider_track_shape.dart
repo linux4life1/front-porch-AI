@@ -25,14 +25,11 @@ class StudioSliderTrackShape extends RoundedRectSliderTrackShape {
   final Color dangerInactiveColor;
   final Color pipColor;
 
-  double? get normalizedDefault =>
-      defaultVal != null && max > min ? ((defaultVal! - min) / (max - min)).clamp(0.0, 1.0) : null;
+  double? get normalizedDefault => defaultVal != null && max > min ? ((defaultVal! - min) / (max - min)).clamp(0.0, 1.0) : null;
 
-  double? get normalizedDangerMin =>
-      dangerMin != null && max > min ? ((dangerMin! - min) / (max - min)).clamp(0.0, 1.0) : null;
+  double? get normalizedDangerMin => dangerMin != null && max > min ? ((dangerMin! - min) / (max - min)).clamp(0.0, 1.0) : null;
 
-  double? get normalizedDangerMax =>
-      dangerMax != null && max > min ? ((dangerMax! - min) / (max - min)).clamp(0.0, 1.0) : null;
+  double? get normalizedDangerMax => dangerMax != null && max > min ? ((dangerMax! - min) / (max - min)).clamp(0.0, 1.0) : null;
 
   @override
   void paint(
@@ -52,13 +49,7 @@ class StudioSliderTrackShape extends RoundedRectSliderTrackShape {
       return;
     }
 
-    final Rect trackRect = getPreferredRect(
-      parentBox: parentBox,
-      offset: offset,
-      sliderTheme: sliderTheme,
-      isEnabled: isEnabled,
-      isDiscrete: isDiscrete,
-    );
+    final Rect trackRect = getPreferredRect(parentBox: parentBox, offset: offset, sliderTheme: sliderTheme, isEnabled: isEnabled, isDiscrete: isDiscrete);
 
     final double trackLeft = trackRect.left;
     final double trackRight = trackRect.right;
@@ -68,16 +59,10 @@ class StudioSliderTrackShape extends RoundedRectSliderTrackShape {
     final double opacity = isEnabled ? 1.0 : 0.38;
 
     final Color baseInactiveColor =
-        (isEnabled
-            ? sliderTheme.inactiveTrackColor
-            : sliderTheme.disabledInactiveTrackColor ?? sliderTheme.inactiveTrackColor) ??
+        (isEnabled ? sliderTheme.inactiveTrackColor : sliderTheme.disabledInactiveTrackColor ?? sliderTheme.inactiveTrackColor) ??
         pipColor.withValues(alpha: 0.3);
 
-    final Color baseActiveColor =
-        (isEnabled
-            ? sliderTheme.activeTrackColor
-            : sliderTheme.disabledActiveTrackColor ?? sliderTheme.activeTrackColor) ??
-        pipColor;
+    final Color baseActiveColor = (isEnabled ? sliderTheme.activeTrackColor : sliderTheme.disabledActiveTrackColor ?? sliderTheme.activeTrackColor) ?? pipColor;
 
     final Color effectiveDangerActive = dangerActiveColor.withValues(alpha: dangerActiveColor.a * opacity);
     final Color effectiveDangerInactive = dangerInactiveColor.withValues(alpha: dangerInactiveColor.a * opacity);
@@ -128,10 +113,7 @@ class StudioSliderTrackShape extends RoundedRectSliderTrackShape {
       if (dMinX != null) {
         final double activeDangerLeft = math.min(thumbX, dMinX);
         if (activeDangerLeft > trackLeft) {
-          canvas.drawRect(
-            Rect.fromLTRB(trackLeft, trackRect.top, activeDangerLeft, trackRect.bottom),
-            dangerActivePaint,
-          );
+          canvas.drawRect(Rect.fromLTRB(trackLeft, trackRect.top, activeDangerLeft, trackRect.bottom), dangerActivePaint);
         }
       }
 
@@ -148,10 +130,7 @@ class StudioSliderTrackShape extends RoundedRectSliderTrackShape {
       if (dMinX != null) {
         final double activeDangerRight = math.max(thumbX, dMinX);
         if (activeDangerRight < trackRight) {
-          canvas.drawRect(
-            Rect.fromLTRB(activeDangerRight, trackRect.top, trackRight, trackRect.bottom),
-            dangerActivePaint,
-          );
+          canvas.drawRect(Rect.fromLTRB(activeDangerRight, trackRect.top, trackRight, trackRect.bottom), dangerActivePaint);
         }
       }
 

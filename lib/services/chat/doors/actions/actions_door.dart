@@ -31,8 +31,7 @@ class ActionsDoor extends ChangeNotifier {
   bool _isGeneratingActions = false;
   ChatMessage? _suggestedActionsAnchor;
 
-  bool _suggestionsStillFor(ChatMessage? anchor) =>
-      anchor != null && _session.messages.isNotEmpty && identical(_session.messages.last, anchor);
+  bool _suggestionsStillFor(ChatMessage? anchor) => anchor != null && _session.messages.isNotEmpty && identical(_session.messages.last, anchor);
 
   List<String> get suggestedActions => _suggestionsStillFor(_suggestedActionsAnchor) ? _suggestedActions : const [];
 
@@ -65,9 +64,7 @@ class ActionsDoor extends ChangeNotifier {
         return;
       }
 
-      final recentMessages = _session.messages.length > 6
-          ? _session.messages.sublist(_session.messages.length - 6)
-          : _session.messages;
+      final recentMessages = _session.messages.length > 6 ? _session.messages.sublist(_session.messages.length - 6) : _session.messages;
 
       final contextText = recentMessages
           .map((m) {

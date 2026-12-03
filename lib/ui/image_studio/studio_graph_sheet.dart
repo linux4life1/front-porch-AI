@@ -92,25 +92,15 @@ class _StudioGraphSheetState extends State<StudioGraphSheet> {
         ? const <DeskGraphChoice>[]
         : [
             for (final row in widget.otherRows)
-              if (row.title.toLowerCase().contains(query) ||
-                  row.detail.toLowerCase().contains(query) ||
-                  row.id.toLowerCase().contains(query))
-                row,
+              if (row.title.toLowerCase().contains(query) || row.detail.toLowerCase().contains(query) || row.id.toLowerCase().contains(query)) row,
           ];
     final shown = [
       for (final row in widget.rows)
-        if (query.isEmpty ||
-            row.title.toLowerCase().contains(query) ||
-            row.detail.toLowerCase().contains(query) ||
-            row.id.toLowerCase().contains(query))
-          row,
+        if (query.isEmpty || row.title.toLowerCase().contains(query) || row.detail.toLowerCase().contains(query) || row.id.toLowerCase().contains(query)) row,
     ];
     return AlertDialog(
       backgroundColor: AppColors.surfaceOf(context),
-      title: Text(
-        widget.edit ? 'Change graph — Edit' : 'Change graph — Create',
-        style: TextStyle(color: AppColors.textPrimary(context)),
-      ),
+      title: Text(widget.edit ? 'Change graph — Edit' : 'Change graph — Create', style: TextStyle(color: AppColors.textPrimary(context))),
       content: SizedBox(
         width: 520,
         height: 460,
@@ -141,13 +131,8 @@ class _StudioGraphSheetState extends State<StudioGraphSheet> {
                 ],
               ),
             ],
-            if (_pendingJson != null &&
-                _pendingStance != 'unstated' &&
-                _pendingStance != (widget.edit ? 'edit' : 'create'))
-              TextButton(
-                onPressed: () => _useFile(_pendingStance == 'edit'),
-                child: Text(_pendingStance == 'edit' ? 'Use it for Edit' : 'Use it for Create'),
-              ),
+            if (_pendingJson != null && _pendingStance != 'unstated' && _pendingStance != (widget.edit ? 'edit' : 'create'))
+              TextButton(onPressed: () => _useFile(_pendingStance == 'edit'), child: Text(_pendingStance == 'edit' ? 'Use it for Edit' : 'Use it for Create')),
             const SizedBox(height: 8),
             Expanded(
               child: shown.isEmpty && otherShown.isEmpty
@@ -160,27 +145,16 @@ class _StudioGraphSheetState extends State<StudioGraphSheet> {
                               padding: const EdgeInsets.fromLTRB(4, 12, 4, 4),
                               child: Text(
                                 shown[i].group,
-                                style: TextStyle(
-                                  color: AppColors.formAccentOf(context),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w700),
                               ),
                             ),
                           ListTile(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
                             title: Text(
                               shown[i].title,
-                              style: TextStyle(
-                                color: AppColors.textPrimary(context),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, fontWeight: FontWeight.w600),
                             ),
-                            subtitle: Text(
-                              shown[i].detail,
-                              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                            ),
+                            subtitle: Text(shown[i].detail, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                             enabled: shown[i].group != 'Could not read',
                             onTap: shown[i].group == 'Could not read'
                                 ? null
@@ -195,11 +169,7 @@ class _StudioGraphSheetState extends State<StudioGraphSheet> {
                             padding: EdgeInsets.fromLTRB(4, 12, 4, 4),
                             child: Text(
                               'Other mode — search found these',
-                              style: TextStyle(
-                                color: AppColors.formAccentOf(context),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(color: AppColors.formAccentOf(context), fontSize: 12, fontWeight: FontWeight.w700),
                             ),
                           ),
                           for (final row in otherShown)

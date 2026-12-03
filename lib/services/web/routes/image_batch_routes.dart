@@ -67,9 +67,7 @@ class ImageBatchRoutes {
       '/api/image/batches/<id>/review',
       (shelf.Request r, String id) => _handle(() async {
         final body = await RequestBody.readJsonMap(r);
-        if (body['action'] is! String ||
-            body['prompt'] != null && body['prompt'] is! String ||
-            body.containsKey('newSeed') && body['newSeed'] is! bool) {
+        if (body['action'] is! String || body['prompt'] != null && body['prompt'] is! String || body.containsKey('newSeed') && body['newSeed'] is! bool) {
           throw const FormatException('Provide a review action and valid prompt/seed options.');
         }
         if (!queue.jobs.any((job) => job.id == id)) {
@@ -85,10 +83,7 @@ class ImageBatchRoutes {
         if (!queue.jobs.any((job) => job.id == id && job.data['candidate'] is String)) {
           return JsonResponse.error(404, 'This batch picture is unavailable.');
         }
-        return shelf.Response.ok(
-          await queue.picture(id),
-          headers: {'content-type': 'image/png', 'cache-control': 'no-store'},
-        );
+        return shelf.Response.ok(await queue.picture(id), headers: {'content-type': 'image/png', 'cache-control': 'no-store'});
       }),
     );
   }

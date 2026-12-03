@@ -88,8 +88,7 @@ class WebChatRoutes {
     return JsonResponse.ok(body);
   }
 
-  Future<shelf.Response> _refreshContextBudget(shelf.Request request) async =>
-      JsonResponse.ok(await _facade.refreshContextBudget());
+  Future<shelf.Response> _refreshContextBudget(shelf.Request request) async => JsonResponse.ok(await _facade.refreshContextBudget());
 
   Future<shelf.Response> _toolTest(shelf.Request request) async => JsonResponse.ok(await _facade.testToolCalling());
 
@@ -116,10 +115,7 @@ class WebChatRoutes {
   }
 
   Future<shelf.Response> _sessions(shelf.Request request) async => JsonResponse.ok({
-    'sessions': await _facade.sessions(
-      characterId: request.url.queryParameters['characterId'],
-      groupId: request.url.queryParameters['groupId'],
-    ),
+    'sessions': await _facade.sessions(characterId: request.url.queryParameters['characterId'], groupId: request.url.queryParameters['groupId']),
   });
 
   shelf.Response _slashCommands(shelf.Request request) => JsonResponse.ok([
@@ -151,22 +147,14 @@ class WebChatRoutes {
     if ((characterId == null || characterId.isEmpty) && (groupId == null || groupId.isEmpty)) {
       return JsonResponse.badRequest('characterId or groupId is required');
     }
-    final ok = await _facade.startFreshChat(
-      characterId: characterId,
-      groupId: groupId,
-      personaId: body['personaId']?.toString() ?? '',
-    );
+    final ok = await _facade.startFreshChat(characterId: characterId, groupId: groupId, personaId: body['personaId']?.toString() ?? '');
     if (!ok) return JsonResponse.error(404, 'Character or group not found');
     return JsonResponse.ok({'status': 'ok', 'sessionId': _facade.currentSessionId});
   }
 
   Future<shelf.Response> _historyOlder(shelf.Request request) async {
     final loaded = await _facade.loadOlderHistory();
-    return JsonResponse.ok({
-      'ok': true,
-      'loaded': loaded,
-      'hasOlderHistory': _facade.state()['hasOlderHistory'] == true,
-    });
+    return JsonResponse.ok({'ok': true, 'loaded': loaded, 'hasOlderHistory': _facade.state()['hasOlderHistory'] == true});
   }
 
   Future<shelf.Response> _send(shelf.Request request) async {
@@ -322,9 +310,7 @@ class WebChatRoutes {
       return JsonResponse.badRequest('critique is required');
     }
     final rawNeeds = body['needs'];
-    final onlyNeeds = rawNeeds is List
-        ? rawNeeds.map((n) => n.toString().trim().toLowerCase()).where((n) => n.isNotEmpty).toSet()
-        : const <String>{};
+    final onlyNeeds = rawNeeds is List ? rawNeeds.map((n) => n.toString().trim().toLowerCase()).where((n) => n.isNotEmpty).toSet() : const <String>{};
     final ok = await _facade.reprocessNeeds(index, critique, onlyNeeds: onlyNeeds);
     if (!ok) return JsonResponse.error(409, 'Message cannot be reprocessed');
     return JsonResponse.ok({'status': 'ok'});
@@ -373,11 +359,7 @@ class WebChatRoutes {
   Future<shelf.Response> _session(shelf.Request request) async {
     final body = await _json(request);
     final action = body['action']?.toString();
-    final sessionId = await _facade.session(
-      action: action,
-      sessionId: body['sessionId']?.toString(),
-      startReplacement: body['startReplacement'] != false,
-    );
+    final sessionId = await _facade.session(action: action, sessionId: body['sessionId']?.toString(), startReplacement: body['startReplacement'] != false);
     if (sessionId == null && action != 'new' && action != 'delete') {
       return JsonResponse.badRequest('sessionId or action is required');
     }

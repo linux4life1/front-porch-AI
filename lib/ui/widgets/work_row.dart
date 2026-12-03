@@ -58,8 +58,7 @@ class _WorkRowState extends State<WorkRow> {
   @override
   void didUpdateWidget(WorkRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.hours != widget.hours &&
-        widget.hours != formatWorkHoursRange(_start.hour * 60 + _start.minute, _end.hour * 60 + _end.minute)) {
+    if (oldWidget.hours != widget.hours && widget.hours != formatWorkHoursRange(_start.hour * 60 + _start.minute, _end.hour * 60 + _end.minute)) {
       _apply(widget.hours);
     }
   }
@@ -78,11 +77,7 @@ class _WorkRowState extends State<WorkRow> {
   }
 
   Future<void> _pick({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: isStart ? _start : _end,
-      helpText: isStart ? 'Shift starts at…' : 'Shift ends at…',
-    );
+    final picked = await showTimePicker(context: context, initialTime: isStart ? _start : _end, helpText: isStart ? 'Shift starts at…' : 'Shift ends at…');
     if (!mounted || picked == null) return;
     setState(() {
       if (isStart) {
@@ -140,21 +135,11 @@ class _WorkRowState extends State<WorkRow> {
         Row(
           children: [
             Expanded(
-              child: _timeChip(
-                context,
-                amber,
-                key: const ValueKey('work-start'),
-                label: 'Start',
-                t: _start,
-                isStart: true,
-              ),
+              child: _timeChip(context, amber, key: const ValueKey('work-start'), label: 'Start', t: _start, isStart: true),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                '–',
-                style: TextStyle(fontSize: 14, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
-              ),
+              child: Text('–', style: TextStyle(fontSize: 14, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
             ),
             Expanded(
               child: _timeChip(context, amber, key: const ValueKey('work-end'), label: 'End', t: _end, isStart: false),
@@ -174,27 +159,17 @@ class _WorkRowState extends State<WorkRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Days',
-          style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
-        ),
+        Text('Days', style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         Row(
           children: [
-            for (var i = 0; i < 7; i++) ...[
-              if (i > 0) const SizedBox(width: 4),
-              Expanded(child: _dayChip(context, amber, i + 1, selected)),
-            ],
+            for (var i = 0; i < 7; i++) ...[if (i > 0) const SizedBox(width: 4), Expanded(child: _dayChip(context, amber, i + 1, selected))],
           ],
         ),
         const SizedBox(height: 4),
         Text(
           'Weekdays unless you tap others.',
-          style: TextStyle(
-            fontSize: 11,
-            height: 1.35,
-            color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-          ),
+          style: TextStyle(fontSize: 11, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
         ),
       ],
     );
@@ -219,9 +194,7 @@ class _WorkRowState extends State<WorkRow> {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
-            color: on
-                ? context.creatorPalette?.amberInk ?? AppColors.onAccentOf(context)
-                : context.creatorPalette?.ink ?? AppColors.textPrimary(context),
+            color: on ? context.creatorPalette?.amberInk ?? AppColors.onAccentOf(context) : context.creatorPalette?.ink ?? AppColors.textPrimary(context),
           ),
         ),
       ),
@@ -242,10 +215,7 @@ class _WorkRowState extends State<WorkRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
         const SizedBox(height: 4),
         TextFormField(
           key: key,
@@ -259,11 +229,7 @@ class _WorkRowState extends State<WorkRow> {
             hintStyle: TextStyle(fontSize: 13, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
             helperText: helper,
             helperMaxLines: 2,
-            helperStyle: TextStyle(
-              fontSize: 11,
-              height: 1.35,
-              color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-            ),
+            helperStyle: TextStyle(fontSize: 11, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -279,14 +245,7 @@ class _WorkRowState extends State<WorkRow> {
     );
   }
 
-  Widget _timeChip(
-    BuildContext context,
-    Color amber, {
-    required Key key,
-    required String label,
-    required TimeOfDay t,
-    required bool isStart,
-  }) {
+  Widget _timeChip(BuildContext context, Color amber, {required Key key, required String label, required TimeOfDay t, required bool isStart}) {
     return InkWell(
       key: key,
       onTap: () => _pick(isStart: isStart),
@@ -302,10 +261,7 @@ class _WorkRowState extends State<WorkRow> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 10, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
-            ),
+            Text(label, style: TextStyle(fontSize: 10, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context))),
             const SizedBox(height: 2),
             Text(
               _rangeSet ? StoryClock.formatClock(DateTime.utc(2000, 1, 1, t.hour, t.minute)) : 'Set',

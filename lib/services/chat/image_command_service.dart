@@ -35,8 +35,7 @@ class ImageCommandService {
     required Future<String?> Function(ImageCommandRequest request) craftPrompt,
     required Future<Uint8List?> Function(String prompt, ImageCommandRequest request) generate,
     required Future<String?> Function(Uint8List bytes) saveImage,
-    required Future<bool> Function(String path, String prompt, ImageCommandRequest request, Object? launchToken)
-    attachToChat,
+    required Future<bool> Function(String path, String prompt, ImageCommandRequest request, Object? launchToken) attachToChat,
     Object? Function()? snapshotSession,
     void Function()? notifyRunStateChanged,
   }) : _isConfigured = isConfigured,
@@ -55,8 +54,7 @@ class ImageCommandService {
   final Future<String?> Function(ImageCommandRequest request) _craftPrompt;
   final Future<Uint8List?> Function(String prompt, ImageCommandRequest request) _generate;
   final Future<String?> Function(Uint8List bytes) _saveImage;
-  final Future<bool> Function(String path, String prompt, ImageCommandRequest request, Object? launchToken)
-  _attachToChat;
+  final Future<bool> Function(String path, String prompt, ImageCommandRequest request, Object? launchToken) _attachToChat;
 
   final Object? Function()? _snapshotSession;
   final void Function()? _notifyRunStateChanged;

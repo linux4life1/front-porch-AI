@@ -91,11 +91,7 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
       final number = g['goal'];
       final idx = (number is num ? number.toInt() : i + 1) - 1;
       if (idx < 0 || idx >= n) continue;
-      items[idx] = ObjectiveSyncVerdict(
-        status: _status(g['status']),
-        stepsDone: _steps(g['steps_done']),
-        nextStep: _nextStep(g['next_step']),
-      );
+      items[idx] = ObjectiveSyncVerdict(status: _status(g['status']), stepsDone: _steps(g['steps_done']), nextStep: _nextStep(g['next_step']));
       saw |= !items[idx].isUnsure;
     }
     return ObjectiveSyncParse(items: items, hadSignal: saw);
@@ -115,22 +111,14 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
     return ObjectiveSyncParse(items: items, hadSignal: saw);
   }
 
-  final line = RegExp(
-    r'^\s*(\d+)\s*[:.)\-]\s*([a-z_ ]+?)\s*\|\s*([^|]*)\|\s*(.*)$',
-    multiLine: true,
-    caseSensitive: false,
-  );
+  final line = RegExp(r'^\s*(\d+)\s*[:.)\-]\s*([a-z_ ]+?)\s*\|\s*([^|]*)\|\s*(.*)$', multiLine: true, caseSensitive: false);
   for (final m in line.allMatches(text)) {
     final idx = int.parse(m.group(1)!) - 1;
     if (idx < 0 || idx >= n) continue;
     final status = _status(m.group(2));
     if (status == null) continue;
     final stepsRaw = m.group(3)!.trim().toLowerCase();
-    items[idx] = ObjectiveSyncVerdict(
-      status: status,
-      stepsDone: stepsRaw == 'none' ? const {} : _steps(stepsRaw),
-      nextStep: _nextStep(m.group(4)),
-    );
+    items[idx] = ObjectiveSyncVerdict(status: status, stepsDone: stepsRaw == 'none' ? const {} : _steps(stepsRaw), nextStep: _nextStep(m.group(4)));
     saw = true;
   }
   if (saw) return ObjectiveSyncParse(items: items, hadSignal: true);
@@ -139,9 +127,7 @@ ObjectiveSyncParse parseObjectiveSync(String text, int itemCount) {
   for (final m in legacy.allMatches(text)) {
     final idx = int.parse(m.group(1)!) - 1;
     if (idx < 0 || idx >= n) continue;
-    items[idx] = m.group(2)!.toUpperCase() == 'YES'
-        ? const ObjectiveSyncVerdict(legacyYes: true)
-        : const ObjectiveSyncVerdict(status: 'on_track');
+    items[idx] = m.group(2)!.toUpperCase() == 'YES' ? const ObjectiveSyncVerdict(legacyYes: true) : const ObjectiveSyncVerdict(status: 'on_track');
     saw = true;
   }
   if (saw) return ObjectiveSyncParse(items: items, hadSignal: true);

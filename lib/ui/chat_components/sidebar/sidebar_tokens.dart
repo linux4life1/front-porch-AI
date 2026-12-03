@@ -53,15 +53,7 @@ class SidebarSubHeader extends StatelessWidget {
 
   final bool dimmed;
 
-  const SidebarSubHeader({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.accent,
-    this.trailing,
-    this.dragHandle,
-    this.dimmed = false,
-  });
+  const SidebarSubHeader({super.key, required this.icon, required this.label, required this.accent, this.trailing, this.dragHandle, this.dimmed = false});
 
   @override
   Widget build(BuildContext context) {
@@ -74,11 +66,7 @@ class SidebarSubHeader extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: dimmed ? AppColors.textTertiary(context) : AppColors.textPrimary(context),
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: dimmed ? AppColors.textTertiary(context) : AppColors.textPrimary(context)),
           ),
         ),
         ?trailing,

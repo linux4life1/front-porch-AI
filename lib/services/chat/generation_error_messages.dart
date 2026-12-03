@@ -18,8 +18,7 @@
 
 import 'package:front_porch_ai/models/chat_message.dart';
 
-ChatMessage statusBannerMessage(String text) =>
-    ChatMessage(text: text, sender: 'System', isUser: false, metadata: const {kStatusBannerMeta: true});
+ChatMessage statusBannerMessage(String text) => ChatMessage(text: text, sender: 'System', isUser: false, metadata: const {kStatusBannerMeta: true});
 
 String friendlyGenerationError(String rawError) {
   var errorMsg = rawError.replaceFirst(RegExp(r'^Exception:\s*'), '');
@@ -53,8 +52,7 @@ String friendlyGenerationError(String rawError) {
         'console.x.ai.';
   } else if (errorMsg.contains('timed out') || errorMsg.contains('TimeoutException')) {
     errorMsg = 'Request timed out. The model may be too large or the server too slow.';
-  } else if (errorMsg.contains('Connection closed before full header') ||
-      (errorMsg.contains('ClientException') && errorMsg.contains('closed'))) {
+  } else if (errorMsg.contains('Connection closed before full header') || (errorMsg.contains('ClientException') && errorMsg.contains('closed'))) {
     errorMsg =
         'The connection to the backend was closed unexpectedly. '
         'The model may still be loading — wait for the green ready indicator and try again. '

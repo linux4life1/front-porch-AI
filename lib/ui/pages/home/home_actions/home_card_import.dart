@@ -62,9 +62,7 @@ class HomeCardImport {
             await repo.updateCharacter(card);
           }
           if (context.mounted) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(const SnackBar(content: Text('Character imported successfully!')));
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Character imported successfully!')));
           }
         }
       } catch (e) {
@@ -122,11 +120,7 @@ class HomeCardImport {
         final pickedId = await showPersonaPickerDialog(
           context,
           subject: card.name,
-          recommendedId: recommendByafPersonaId(
-            parsed.messages,
-            personas.personas,
-            defaultId: personas.defaultPersonaId,
-          ),
+          recommendedId: recommendByafPersonaId(parsed.messages, personas.personas, defaultId: personas.defaultPersonaId),
         );
         if (pickedId == null || !context.mounted) {
           deleteByafTempImages(parsed.galleryImagePaths);
@@ -159,14 +153,7 @@ class HomeCardImport {
         );
         final genSettings = result2.applySettings ? byafService.toGenerationSettings(parsed) : null;
         final db = await AppDatabase.instance();
-        await byafService.importSession(
-          db,
-          parsed,
-          importedCard,
-          includeMessages: result2.importChatHistory,
-          genSettings: genSettings,
-          persona: speaker,
-        );
+        await byafService.importSession(db, parsed, importedCard, includeMessages: result2.importChatHistory, genSettings: genSettings, persona: speaker);
       } else {
         deleteByafTempImages(parsed.galleryImagePaths);
       }
@@ -178,9 +165,7 @@ class HomeCardImport {
             : chatCount == 1
             ? ' with ${parsed.messages.length} chat messages'
             : ' with $chatCount chats (${parsed.messages.length} messages)';
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Imported "${importedCard.name}" from Backyard AI$chatNote!')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported "${importedCard.name}" from Backyard AI$chatNote!')));
       }
     } catch (e) {
       if (preview != null) deleteByafTempImages(preview.galleryImagePaths);

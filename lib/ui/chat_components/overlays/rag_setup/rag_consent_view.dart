@@ -70,23 +70,11 @@ class RagConsentView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              InfoRow(
-                icon: Icons.download,
-                color: AppColors.formAccentOf(context),
-                text: 'Downloads a ~550 MB AI embedding model on first setup',
-              ),
+              InfoRow(icon: Icons.download, color: AppColors.formAccentOf(context), text: 'Downloads a ~550 MB AI embedding model on first setup'),
               SizedBox(height: 8),
-              InfoRow(
-                icon: Icons.memory,
-                color: StatusColors.infoOf(context),
-                text: 'Runs inside the app on your CPU — no data leaves your machine',
-              ),
+              InfoRow(icon: Icons.memory, color: StatusColors.infoOf(context), text: 'Runs inside the app on your CPU — no data leaves your machine'),
               SizedBox(height: 8),
-              InfoRow(
-                icon: Icons.search,
-                color: ChatColors.memoryOf(context),
-                text: 'Searches past messages for relevant context to include in prompts',
-              ),
+              InfoRow(icon: Icons.search, color: ChatColors.memoryOf(context), text: 'Searches past messages for relevant context to include in prompts'),
             ],
           ),
         ),

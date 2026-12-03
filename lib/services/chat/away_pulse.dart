@@ -45,22 +45,16 @@ class AwayPulseState {
 abstract final class AwayPulse {
   static const everyPresentTurns = kAwayPulseEveryPresentTurns;
 
-  static bool cadenceDue(int presentSpeakerTurns) =>
-      presentSpeakerTurns > 0 && presentSpeakerTurns % everyPresentTurns == 0;
+  static bool cadenceDue(int presentSpeakerTurns) => presentSpeakerTurns > 0 && presentSpeakerTurns % everyPresentTurns == 0;
 
   static bool shouldPulse({required bool fromUserSend, required int presentSpeakerTurns, bool nobodyPresent = false}) =>
       fromUserSend || nobodyPresent || cadenceDue(presentSpeakerTurns);
 
-  static bool shouldWriteSkipBanner({required bool speakerSkips, required bool hasUnconsumedReturn}) =>
-      speakerSkips && !hasUnconsumedReturn;
+  static bool shouldWriteSkipBanner({required bool speakerSkips, required bool hasUnconsumedReturn}) => speakerSkips && !hasUnconsumedReturn;
 
   static bool shouldInjectReturnSpeakHint({required bool forcedByAtMention}) => !forcedByAtMention;
 
-  static String? pickReturnSpeak({
-    required String? addressedAwayId,
-    required List<String> flippedTrueOldestFirst,
-    required bool alreadyUsedThisSend,
-  }) {
+  static String? pickReturnSpeak({required String? addressedAwayId, required List<String> flippedTrueOldestFirst, required bool alreadyUsedThisSend}) {
     if (alreadyUsedThisSend) return null;
     if (addressedAwayId != null) return addressedAwayId;
     if (flippedTrueOldestFirst.isEmpty) return null;
@@ -96,8 +90,7 @@ abstract final class AwayPulse {
     final mentioned = <CharacterCard>[];
     final rest = <CharacterCard>[];
     for (final card in away) {
-      if (SceneGuestDirector.isMidSentenceMention(card.name, userText) ||
-          SceneGuestDirector.isVocativeAddress(card.name, userText)) {
+      if (SceneGuestDirector.isMidSentenceMention(card.name, userText) || SceneGuestDirector.isVocativeAddress(card.name, userText)) {
         mentioned.add(card);
       } else {
         rest.add(card);

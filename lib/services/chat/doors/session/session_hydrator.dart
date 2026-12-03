@@ -132,8 +132,7 @@ class SessionHydrator {
 
   void hydrateMessagesFromRows(List<Message> dbMessages) {
     final storage = _s.storage;
-    final compiledRules =
-        _store.genSettings.resolveOutputSanitizerEnabled(storage) && storage.generationSettings.sanitiseExistingHistory
+    final compiledRules = _store.genSettings.resolveOutputSanitizerEnabled(storage) && storage.generationSettings.sanitiseExistingHistory
         ? compileSanitizerRules(_store.genSettings.resolveOutputSanitizerRules(storage))
         : const <CompiledSanitizerRule>[];
     for (final m in dbMessages) {
@@ -168,9 +167,7 @@ class SessionHydrator {
           swipeDurations: swipeDurations,
           metadata: m.metadata != null ? Map<String, dynamic>.from(jsonDecode(m.metadata!)) : null,
           swipeMetadata: m.swipeMetadata != null
-              ? (jsonDecode(m.swipeMetadata!) as List<dynamic>)
-                    .map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null)
-                    .toList()
+              ? (jsonDecode(m.swipeMetadata!) as List<dynamic>).map((e) => e != null ? Map<String, dynamic>.from(e as Map) : null).toList()
               : null,
         ),
       );

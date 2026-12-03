@@ -21,12 +21,7 @@ import 'package:front_porch_ai/services/open_router/omlx_samplers.dart';
 import 'package:front_porch_ai/services/reasoning_effort.dart';
 import 'package:front_porch_ai/services/storage/settings/remote_api_key_vault.dart';
 
-Map<String, dynamic> openRouterChatPayload(
-  GenerationParams params, {
-  required String apiUrl,
-  required String modelName,
-  required bool stream,
-}) {
+Map<String, dynamic> openRouterChatPayload(GenerationParams params, {required String apiUrl, required String modelName, required bool stream}) {
   final messages = params.openAiMessages;
 
   final strictOpenAi = remoteApiUrlIsStrictOpenAi(apiUrl);
@@ -77,11 +72,7 @@ Map<String, dynamic> openRouterChatPayload(
   if (isLocalRemoteUrl(apiUrl)) {
     final thinkOn = params.reasoningEnabled && params.reasoningMaxTokens != 0;
     payload['chat_template_kwargs'] = {'enable_thinking': thinkOn};
-    final budget = thinkingBudgetForRequest(
-      model: modelName,
-      thinkOn: thinkOn,
-      reasoningMaxTokens: params.reasoningMaxTokens,
-    );
+    final budget = thinkingBudgetForRequest(model: modelName, thinkOn: thinkOn, reasoningMaxTokens: params.reasoningMaxTokens);
     if (budget != null) payload['thinking_budget'] = budget;
   }
 
@@ -93,18 +84,10 @@ Map<String, dynamic> openRouterChatPayload(
 
 bool remoteApiUrlIsStrictOpenAi(String apiUrl) => apiUrl.contains('openai.com');
 
-bool openRouterThinkingOffRejected({
-  required String modelName,
-  required int status,
-  required GenerationParams params,
-  required String err,
-}) =>
+bool openRouterThinkingOffRejected({required String modelName, required int status, required GenerationParams params, required String err}) =>
     !reasoningCannotDisable(modelName) &&
     shouldFailoverToMandatoryReasoning(
       statusCode: status,
-      askedToDisableThinking: askedToDisableThinking(
-        reasoningEnabled: params.reasoningEnabled,
-        reasoningMaxTokens: params.reasoningMaxTokens,
-      ),
+      askedToDisableThinking: askedToDisableThinking(reasoningEnabled: params.reasoningEnabled, reasoningMaxTokens: params.reasoningMaxTokens),
       errorMessage: err,
     );

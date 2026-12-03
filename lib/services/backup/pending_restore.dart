@@ -57,9 +57,7 @@ class PendingRestore {
 
   static Future<({String root, String dbFile})> startupLayout(SharedPreferences prefs, {required bool nightly}) async {
     final saved = prefs.getString(nightly ? 'root_path_beta' : 'root_path');
-    final root =
-        saved ??
-        p.join((await getApplicationDocumentsDirectory()).path, nightly ? 'FrontPorchAI-Beta' : 'FrontPorchAI');
+    final root = saved ?? p.join((await getApplicationDocumentsDirectory()).path, nightly ? 'FrontPorchAI-Beta' : 'FrontPorchAI');
     final dbName = nightly ? 'front_porch_beta.db' : 'front_porch.db';
     return (root: root, dbFile: p.join(root, 'KoboldManager', dbName));
   }
@@ -86,20 +84,10 @@ class PendingRestore {
     if (await dir.exists()) await dir.delete(recursive: true);
   }
 
-  static Future<void> _writeMarker(
-    Directory dir,
-    PendingRestoreKind kind,
-    DateTime created, {
-    bool files = false,
-  }) async {
+  static Future<void> _writeMarker(Directory dir, PendingRestoreKind kind, DateTime created, {bool files = false}) async {
     final tmp = File(p.join(dir.path, '$_marker.tmp'));
     await tmp.writeAsString(
-      jsonEncode({
-        'kind': kind.name,
-        'staged': DateTime.now().toUtc().toIso8601String(),
-        'created': created.toUtc().toIso8601String(),
-        'files': files,
-      }),
+      jsonEncode({'kind': kind.name, 'staged': DateTime.now().toUtc().toIso8601String(), 'created': created.toUtc().toIso8601String(), 'files': files}),
       flush: true,
     );
     await tmp.rename(p.join(dir.path, _marker));
@@ -142,12 +130,7 @@ class PendingRestore {
     if (files != null) await files.copy(p.join(dir.path, _filesName));
   }
 
-  static Future<BackupManifest> stageFull(
-    String root,
-    File archive, {
-    required int currentSchema,
-    bool move = false,
-  }) async {
+  static Future<BackupManifest> stageFull(String root, File archive, {required int currentSchema, bool move = false}) async {
     final manifest = await inspect(archive);
     final refusal = manifest.refusal(currentSchema: currentSchema);
     if (refusal != null) throw FormatException(refusal);
@@ -192,22 +175,11 @@ class PendingRestore {
     final pending = await read(root);
     if (pending == null) return;
     final dir = dirFor(root);
-    final applier = RestoreApplier(
-      root: root,
-      dbFile: dbFile,
-      prefs: prefs,
-      nightly: nightly,
-      currentSchema: currentSchema,
-      now: now,
-    );
+    final applier = RestoreApplier(root: root, dbFile: dbFile, prefs: prefs, nightly: nightly, currentSchema: currentSchema, now: now);
     try {
       await applier.takeSafetyCopy();
       if (pending.kind == PendingRestoreKind.full) {
-        await applier.applyFull(
-          File(p.join(dir.path, _archiveName)),
-          Directory(p.join(dir.path, 'staging')),
-          (rel) => safeTarget(root, rel),
-        );
+        await applier.applyFull(File(p.join(dir.path, _archiveName)), Directory(p.join(dir.path, 'staging')), (rel) => safeTarget(root, rel));
       } else {
         final database = pending.kind == PendingRestoreKind.snapshot ? File(p.join(dir.path, _snapshotName)) : null;
         final files = File(filesListIn(root));

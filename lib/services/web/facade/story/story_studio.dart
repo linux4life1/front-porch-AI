@@ -103,13 +103,7 @@ class StoryStudio {
     if (p == null) return null;
     final hits = await _pipeline.searchLore(p, query, act: act, index: scene);
     return [
-      for (final h in hits)
-        {
-          'score': h.score,
-          'topic': h.entry.topic,
-          'detail': h.entry.detail,
-          'semantic': _pipeline.loreSearchIsSemantic,
-        },
+      for (final h in hits) {'score': h.score, 'topic': h.entry.topic, 'detail': h.entry.detail, 'semantic': _pipeline.loreSearchIsSemantic},
     ];
   }
 
@@ -150,12 +144,10 @@ class StoryStudio {
 
   Future<void> clearRunLog(String id) => _pipeline.store.clearLog(id);
 
-  Map<String, dynamic> quality(String text, List<String> banned) =>
-      StoryQuality.analyze(text, bannedPhrases: banned).toJson();
+  Map<String, dynamic> quality(String text, List<String> banned) => StoryQuality.analyze(text, bannedPhrases: banned).toJson();
 
   List<Map<String, String>> lenses() => [
-    for (final l in StoryLenses.builtIn)
-      {'id': l.id, 'name': l.name, 'context': l.context, 'glyph': StoryLenses.glyph(l.id)},
+    for (final l in StoryLenses.builtIn) {'id': l.id, 'name': l.name, 'context': l.context, 'glyph': StoryLenses.glyph(l.id)},
   ];
 
   Map<String, dynamic> pacing(int targetWords) {

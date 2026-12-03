@@ -13,16 +13,8 @@ import 'package:front_porch_ai/services/web/util/lorebook_json.dart';
 import 'package:front_porch_ai/services/world_from_wiki/world_from_wiki.dart';
 
 class WorldFromWikiFacade {
-  WorldFromWikiFacade(
-    this._llm,
-    this._storage,
-    this._hub,
-    this._chat, {
-    AppDatabase? db,
-    CharacterRepository? characters,
-  }) : characterSources = db == null || characters == null
-           ? null
-           : WorldCharacterSources(db: db, characters: characters);
+  WorldFromWikiFacade(this._llm, this._storage, this._hub, this._chat, {AppDatabase? db, CharacterRepository? characters})
+    : characterSources = db == null || characters == null ? null : WorldCharacterSources(db: db, characters: characters);
 
   final WorldCharacterSources? characterSources;
 
@@ -56,23 +48,15 @@ class WorldFromWikiFacade {
       'contextChoices': kWorldWikiContextChoices,
       'depth': _storage.webSearchSettings.worldWikiDepth,
       'depthChoices': [
-        for (final d in WorldWikiDepth.values)
-          {'value': d.index, 'label': d.label, 'cards': d.cardTarget, 'blurb': d.blurb},
+        for (final d in WorldWikiDepth.values) {'value': d.index, 'label': d.label, 'cards': d.cardTarget, 'blurb': d.blurb},
       ],
       'sources': ['wiki', if (characterSources != null) 'character'],
       'modes': [
-        for (final m in WorldBuildMode.values)
-          {'value': m.name, 'label': m.label, 'does': m.does, 'never': m.never, 'addedLabel': m.addedLabel},
+        for (final m in WorldBuildMode.values) {'value': m.name, 'label': m.label, 'does': m.does, 'never': m.never, 'addedLabel': m.addedLabel},
       ],
       'characterDepthChoices': [
         for (final d in const [WorldWikiDepth.quick, WorldWikiDepth.full])
-          {
-            'value': d.index,
-            'label': d.label,
-            'cards': worldCharacterCardTarget(d),
-            'blurb': worldCharacterDepthBlurb(d),
-            'time': worldCharacterDepthTime(d),
-          },
+          {'value': d.index, 'label': d.label, 'cards': worldCharacterCardTarget(d), 'blurb': worldCharacterDepthBlurb(d), 'time': worldCharacterDepthTime(d)},
       ],
     };
   }
@@ -80,9 +64,7 @@ class WorldFromWikiFacade {
   Future<WorldFromWikiEngine> _engineFor(Map<String, dynamic> body, String wikiUrl, LLMService svc) async {
     final pick = WorldSourcePick.fromBody(body);
     final sources = characterSources;
-    final source = pick == null || sources == null
-        ? WikiWorldSource(WikiSearchService(getBaseUrl: () => wikiUrl))
-        : await sources.sourceFor(pick);
+    final source = pick == null || sources == null ? WikiWorldSource(WikiSearchService(getBaseUrl: () => wikiUrl)) : await sources.sourceFor(pick);
     return WorldFromWikiEngine(
       source: source,
       llm: svc,
@@ -147,10 +129,7 @@ class WorldFromWikiFacade {
 
   WorldWikiDepth get _depth => WorldWikiDepthX.fromIndex(_storage.webSearchSettings.worldWikiDepth);
 
-  int _contextTokens() => worldWikiContextTokens(
-    setting: _storage.webSearchSettings.worldWikiContextSize,
-    chatContext: _storage.backendSettings.contextSize,
-  );
+  int _contextTokens() => worldWikiContextTokens(setting: _storage.webSearchSettings.worldWikiContextSize, chatContext: _storage.backendSettings.contextSize);
 
   Future<Map<String, dynamic>> testTools() async {
     await _chat.retestToolsFor();
@@ -174,10 +153,7 @@ class WorldFromWikiFacade {
       return {'ok': false, 'error': 'the LLM backend is not ready'};
     }
     final engine = await _engineFor(body, wikiUrl, svc);
-    final result = await engine.scout(
-      worldName: body['name']?.toString() ?? '',
-      premise: body['premise']?.toString() ?? '',
-    );
+    final result = await engine.scout(worldName: body['name']?.toString() ?? '', premise: body['premise']?.toString() ?? '');
     return {
       'ok': true,
       'backend': result.catalog.backend.name,
@@ -224,12 +200,7 @@ class WorldFromWikiFacade {
     if (reviewing) reviewEngine?.abort();
   }
 
-  Future<void> _runWrite(
-    String wikiUrl,
-    List<WorldProposedCard> cards,
-    Map<String, dynamic> body,
-    LLMService svc,
-  ) async {
+  Future<void> _runWrite(String wikiUrl, List<WorldProposedCard> cards, Map<String, dynamic> body, LLMService svc) async {
     _writing = true;
     final engine = _live = await _engineFor(body, wikiUrl, svc);
     final pick = WorldSourcePick.fromBody(body);
@@ -266,16 +237,9 @@ class WorldFromWikiFacade {
         }
       }
       final entries = tree.root.entries.followedBy([for (final p in tree.places) ...p.entries]).toList();
-      final book = Lorebook(
-        entries: entries,
-        recursiveScanning: true,
-        scanDepth: kWorldFromWikiScanDepth,
-        tokenBudget: kWorldFromWikiTokenBudget,
-      );
+      final book = Lorebook(entries: entries, recursiveScanning: true, scanDepth: kWorldFromWikiScanDepth, tokenBudget: kWorldFromWikiTokenBudget);
       final climateOn = body['climateEnabled'] == true && engine.biome != null;
-      final rootDescription = tree.root.description.isNotEmpty
-          ? tree.root.description
-          : body['premise']?.toString() ?? '';
+      final rootDescription = tree.root.description.isNotEmpty ? tree.root.description : body['premise']?.toString() ?? '';
       _hub?.broadcast({
         'event': 'world_wiki_done',
         'name': body['name']?.toString() ?? '',
@@ -292,12 +256,7 @@ class WorldFromWikiFacade {
           'name': tree.root.name,
           'description': tree.root.description,
           'entries': lorebookEntriesToJson(
-            Lorebook(
-              entries: tree.root.entries,
-              recursiveScanning: true,
-              scanDepth: kWorldFromWikiScanDepth,
-              tokenBudget: kWorldFromWikiTokenBudget,
-            ),
+            Lorebook(entries: tree.root.entries, recursiveScanning: true, scanDepth: kWorldFromWikiScanDepth, tokenBudget: kWorldFromWikiTokenBudget),
           ),
           if (tree.root.biome != null) 'biome': tree.root.biome,
         },
@@ -308,12 +267,7 @@ class WorldFromWikiFacade {
               'parentName': p.parentName,
               'description': p.description,
               'entries': lorebookEntriesToJson(
-                Lorebook(
-                  entries: p.entries,
-                  recursiveScanning: true,
-                  scanDepth: kWorldFromWikiScanDepth,
-                  tokenBudget: kWorldFromWikiTokenBudget,
-                ),
+                Lorebook(entries: p.entries, recursiveScanning: true, scanDepth: kWorldFromWikiScanDepth, tokenBudget: kWorldFromWikiTokenBudget),
               ),
               if (p.hasClimate) 'biome': p.biome,
             },

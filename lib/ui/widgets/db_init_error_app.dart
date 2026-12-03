@@ -28,9 +28,7 @@ class DbInitErrorApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = settingsFileCorrupt
-        ? "Front Porch AI couldn't read its settings"
-        : "Front Porch AI couldn't open its database";
+    final title = settingsFileCorrupt ? "Front Porch AI couldn't read its settings" : "Front Porch AI couldn't open its database";
     final advice = settingsFileCorrupt
         ? 'The settings file (shared_preferences.json in the app\'s data '
               'folder) is damaged — this usually happens after a crash or '

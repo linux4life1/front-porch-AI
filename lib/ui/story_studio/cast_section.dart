@@ -38,9 +38,7 @@ class StoryPortrait extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final repo = Provider.of<CharacterRepository>(context, listen: false);
-    final path =
-        member.portrait ??
-        repo.characters.where((c) => c.name == member.name).map((c) => c.imagePath).whereType<String>().firstOrNull;
+    final path = member.portrait ?? repo.characters.where((c) => c.name == member.name).map((c) => c.imagePath).whereType<String>().firstOrNull;
     return StoryAvatar(member.name, imagePath: path, large: large);
   }
 }
@@ -78,12 +76,7 @@ class _CastSectionState extends State<CastSection> {
                 style: StudioType.ui(context, size: 12.5, color: StudioColors.mutedOf(context)),
               ),
             ),
-            StoryButton(
-              'Add character',
-              key: const ValueKey('cast-add'),
-              icon: Icons.add,
-              onPressed: () => _edit(null),
-            ),
+            StoryButton('Add character', key: const ValueKey('cast-add'), icon: Icons.add, onPressed: () => _edit(null)),
           ],
         ),
         const SizedBox(height: 12),
@@ -116,11 +109,7 @@ class _CastSectionState extends State<CastSection> {
     final voices = tts.activeVoices;
     final voice = voices.where((v) => v.id == m.voiceModel).firstOrNull;
     final secret = m.details['secret'] ?? '';
-    final meta = [
-      if (m.role.isNotEmpty) m.role,
-      if (m.desire.isNotEmpty) 'wants ${m.desire}',
-      if (m.flaw.isNotEmpty) 'flaw: ${m.flaw}',
-    ].join(' · ');
+    final meta = [if (m.role.isNotEmpty) m.role, if (m.desire.isNotEmpty) 'wants ${m.desire}', if (m.flaw.isNotEmpty) 'flaw: ${m.flaw}'].join(' · ');
     return StoryCard(
       key: ValueKey('cast-${m.name}'),
       children: [
@@ -142,16 +131,8 @@ class _CastSectionState extends State<CastSection> {
             StoryMenuButton(
               key: ValueKey('cast-menu-${m.name}'),
               entries: [
-                StoryMenuEntry(
-                  m.interview.isEmpty ? 'Interview' : 'Interview again…',
-                  enabled: studio && !running,
-                  onSelect: () => _interview(m),
-                ),
-                StoryMenuEntry(
-                  'Generate portrait',
-                  enabled: igs.isConfigured && !_painting.contains(m.name),
-                  onSelect: () => _paint(m),
-                ),
+                StoryMenuEntry(m.interview.isEmpty ? 'Interview' : 'Interview again…', enabled: studio && !running, onSelect: () => _interview(m)),
+                StoryMenuEntry('Generate portrait', enabled: igs.isConfigured && !_painting.contains(m.name), onSelect: () => _paint(m)),
                 StoryMenuEntry('Edit…', onSelect: () => _edit(m)),
                 StoryMenuEntry('Remove from cast…', danger: true, divider: true, onSelect: () => _remove(m)),
               ],
@@ -174,18 +155,11 @@ class _CastSectionState extends State<CastSection> {
         ] else if (studio)
           Row(
             children: [
-              StoryButton(
-                'Interview ${m.name.split(' ').first}',
-                key: ValueKey('cast-interview-${m.name}'),
-                onPressed: running ? null : () => _interview(m),
-              ),
+              StoryButton('Interview ${m.name.split(' ').first}', key: ValueKey('cast-interview-${m.name}'), onPressed: running ? null : () => _interview(m)),
               const SizedBox(width: 8),
               if (igs.isConfigured && m.portrait == null)
                 StoryButton.ghost('Generate portrait', onPressed: _painting.contains(m.name) ? null : () => _paint(m)),
-              if (_painting.contains(m.name)) ...[
-                const SizedBox(width: 8),
-                const StoryChip('● painting portrait', tone: 'amber'),
-              ],
+              if (_painting.contains(m.name)) ...[const SizedBox(width: 8), const StoryChip('● painting portrait', tone: 'amber')],
             ],
           ),
         Wrap(
@@ -194,8 +168,7 @@ class _CastSectionState extends State<CastSection> {
           children: [
             if ((m.voiceSample ?? '').isNotEmpty) StoryChip('Voice: ${_short(m.voiceSample!)}'),
             if (secret.isNotEmpty) StoryChip('Secret: ${_short(secret)}', tone: 'honey'),
-            if (_painting.contains(m.name) && m.interview.isNotEmpty)
-              const StoryChip('● painting portrait', tone: 'amber'),
+            if (_painting.contains(m.name) && m.interview.isNotEmpty) const StoryChip('● painting portrait', tone: 'amber'),
           ],
         ),
         if (voices.isNotEmpty)
@@ -203,11 +176,7 @@ class _CastSectionState extends State<CastSection> {
             children: [
               Text('Reads aloud as', style: StudioType.ui(context, size: 12, color: muted)),
               const SizedBox(width: 8),
-              StoryChip(
-                voice == null ? 'Default narrator' : voice.name,
-                key: ValueKey('cast-voice-${m.name}'),
-                onTap: () => _pickVoice(m, voices),
-              ),
+              StoryChip(voice == null ? 'Default narrator' : voice.name, key: ValueKey('cast-voice-${m.name}'), onTap: () => _pickVoice(m, voices)),
             ],
           ),
       ],
@@ -241,10 +210,7 @@ class _CastSectionState extends State<CastSection> {
     final prompt = StoryPipelineStudioBible.portraitPrompt(p, m);
     setState(() => _painting.add(m.name));
     try {
-      final bytes = await withImageSource(
-        ImageSource(ImageSourceKind.story, p.title),
-        () => igs.generateImage(prompt: prompt, isPortrait: true),
-      );
+      final bytes = await withImageSource(ImageSource(ImageSourceKind.story, p.title), () => igs.generateImage(prompt: prompt, isPortrait: true));
       final path = await igs.saveAvatarToDisk(bytes, characterName: m.name);
       if (path == null) throw Exception('The image could not be saved.');
       m.portrait = path;
@@ -275,14 +241,10 @@ class _CastSectionState extends State<CastSection> {
                     Expanded(
                       child: Text(
                         v == null ? 'Default narrator' : v.name,
-                        style: StudioType.ui(
-                          context,
-                          weight: (v?.id ?? '') == (m.voiceModel ?? '') ? FontWeight.w700 : FontWeight.w400,
-                        ),
+                        style: StudioType.ui(context, weight: (v?.id ?? '') == (m.voiceModel ?? '') ? FontWeight.w700 : FontWeight.w400),
                       ),
                     ),
-                    if (v != null)
-                      Text(v.engine, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
+                    if (v != null) Text(v.engine, style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
                   ],
                 ),
               ),

@@ -89,9 +89,7 @@ class BackupDbScrub {
               as List)
           .isNotEmpty;
 
-  static List<String> _columns(dynamic db, String schema) => [
-    for (final row in db.select('PRAGMA $schema.table_info($credentials)')) '${row['name']}',
-  ];
+  static List<String> _columns(dynamic db, String schema) => [for (final row in db.select('PRAGMA $schema.table_info($credentials)')) '${row['name']}'];
 
   static Future<void> _run(String path, void Function(dynamic db) body) async {
     final executor = NativeDatabase(File(path), enableMigrations: false, setup: body);

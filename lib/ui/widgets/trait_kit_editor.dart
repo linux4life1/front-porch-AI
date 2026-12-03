@@ -23,14 +23,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/theme/chat_colors.dart';
 
 class TraitKitEditor extends StatefulWidget {
-  const TraitKitEditor({
-    super.key,
-    required this.values,
-    required this.onChanged,
-    this.helper,
-    this.newChatEnabled,
-    this.onNewChatEnabledChanged,
-  });
+  const TraitKitEditor({super.key, required this.values, required this.onChanged, this.helper, this.newChatEnabled, this.onNewChatEnabledChanged});
 
   final List<TraitKitEntry> values;
   final ValueChanged<List<TraitKitEntry>> onChanged;
@@ -117,10 +110,7 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
             ),
           ],
         ),
-        if (widget.helper != null) ...[
-          const SizedBox(height: 4),
-          Text(widget.helper!, style: TextStyle(fontSize: 11, color: textSecondary)),
-        ],
+        if (widget.helper != null) ...[const SizedBox(height: 4), Text(widget.helper!, style: TextStyle(fontSize: 11, color: textSecondary))],
         if (widget.newChatEnabled != null) ...[
           const SizedBox(height: 6),
           Row(
@@ -131,11 +121,7 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
               SizedBox(
                 height: 24,
                 child: FittedBox(
-                  child: Switch(
-                    value: widget.newChatEnabled!,
-                    activeThumbColor: honey,
-                    onChanged: widget.onNewChatEnabledChanged,
-                  ),
+                  child: Switch(value: widget.newChatEnabled!, activeThumbColor: honey, onChanged: widget.onNewChatEnabledChanged),
                 ),
               ),
             ],
@@ -195,26 +181,16 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
                 focusNode: focus,
                 maxLength: TraitKitEntry.maxTextChars,
                 style: const TextStyle(fontSize: 12.5),
-                decoration: const InputDecoration(
-                  counterText: '',
-                  isDense: true,
-                  border: InputBorder.none,
-                  hintText: 'e.g. reads a room in one breath',
-                ),
+                decoration: const InputDecoration(counterText: '', isDense: true, border: InputBorder.none, hintText: 'e.g. reads a room in one breath'),
                 onChanged: (v) => _update(i, (e) => _withText(e, v)),
               ),
             ),
             _tierMenu(i, entry),
             IconButton(
-              tooltip: entry.pinned
-                  ? 'Pinned — a seeded flaw never fades. Tap to unpin.'
-                  : 'Pin so the seeded trait never fades',
+              tooltip: entry.pinned ? 'Pinned — a seeded flaw never fades. Tap to unpin.' : 'Pin so the seeded trait never fades',
               visualDensity: VisualDensity.compact,
               iconSize: 15,
-              icon: Icon(
-                entry.pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                color: entry.pinned ? accent : AppColors.iconSecondary(context),
-              ),
+              icon: Icon(entry.pinned ? Icons.push_pin : Icons.push_pin_outlined, color: entry.pinned ? accent : AppColors.iconSecondary(context)),
               onPressed: () => _update(i, (e) => _with(e, pinned: !e.pinned)),
             ),
             IconButton(
@@ -253,17 +229,9 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
         children: [
           Text(
             entry.kindLabel,
-            style: TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w800,
-              color: entry.isBogey ? ChatColors.bogeyOf(context) : AppColors.porchHoneyOf(context),
-            ),
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: entry.isBogey ? ChatColors.bogeyOf(context) : AppColors.porchHoneyOf(context)),
           ),
-          Icon(
-            Icons.arrow_drop_down,
-            size: 15,
-            color: entry.isBogey ? ChatColors.bogeyOf(context) : AppColors.porchHoneyOf(context),
-          ),
+          Icon(Icons.arrow_drop_down, size: 15, color: entry.isBogey ? ChatColors.bogeyOf(context) : AppColors.porchHoneyOf(context)),
         ],
       ),
     ),
@@ -292,14 +260,12 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
       ],
     ),
     itemBuilder: (context) => [
-      for (final tier in const [TraitKitEntry.tierEmerging, TraitKitEntry.tierDeveloping])
-        PopupMenuItem(value: tier, child: Text(tierLabel(tier))),
+      for (final tier in const [TraitKitEntry.tierEmerging, TraitKitEntry.tierDeveloping]) PopupMenuItem(value: tier, child: Text(tierLabel(tier))),
     ],
     onSelected: (tier) => _update(i, (e) => _reshape(e, tier: tier)),
   );
 
-  static bool _defaultPin(String kind, String tier) =>
-      kind == TraitKitEntry.kindBogey && tier == TraitKitEntry.tierDeveloping;
+  static bool _defaultPin(String kind, String tier) => kind == TraitKitEntry.kindBogey && tier == TraitKitEntry.tierDeveloping;
 
   static TraitKitEntry _reshape(TraitKitEntry e, {String? kind, String? tier}) {
     final nextKind = kind ?? e.kind;
@@ -335,16 +301,7 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
                 const PopupMenuItem(value: '', child: Text('No boon')),
                 for (final b in boons) PopupMenuItem(value: b, child: Text(b)),
               ],
-              onSelected: (b) => _update(
-                i,
-                (e) => TraitKitEntry(
-                  kind: e.kind,
-                  text: e.text,
-                  tier: e.tier,
-                  pinned: e.pinned,
-                  linkedTo: b.isEmpty ? null : b,
-                ),
-              ),
+              onSelected: (b) => _update(i, (e) => TraitKitEntry(kind: e.kind, text: e.text, tier: e.tier, pinned: e.pinned, linkedTo: b.isEmpty ? null : b)),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -369,11 +326,5 @@ class _TraitKitEditorState extends State<TraitKitEditor> {
   static TraitKitEntry _withText(TraitKitEntry e, String text) => _with(e, text: text);
 
   static TraitKitEntry _with(TraitKitEntry e, {String? kind, String? text, String? tier, bool? pinned}) =>
-      TraitKitEntry(
-        kind: kind ?? e.kind,
-        text: text ?? e.text,
-        tier: tier ?? e.tier,
-        pinned: pinned ?? e.pinned,
-        linkedTo: e.linkedTo,
-      );
+      TraitKitEntry(kind: kind ?? e.kind, text: text ?? e.text, tier: tier ?? e.tier, pinned: pinned ?? e.pinned, linkedTo: e.linkedTo);
 }

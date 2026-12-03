@@ -61,12 +61,7 @@ class GroupMemberExtWriter {
         }
 
         if (char.dbId != null) {
-          await db.updateGroupMember(
-            GroupMembersCompanion(
-              id: drift.Value(char.dbId!),
-              frontPorchExtensions: drift.Value(jsonEncode(ext.toJson())),
-            ),
-          );
+          await db.updateGroupMember(GroupMembersCompanion(id: drift.Value(char.dbId!), frontPorchExtensions: drift.Value(jsonEncode(ext.toJson()))));
         }
       }
     }

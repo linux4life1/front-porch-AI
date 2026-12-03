@@ -20,16 +20,7 @@ library;
 
 import 'expression_intensity.dart';
 
-const List<String> kCuratedExpressionSet = [
-  'neutral',
-  'joy',
-  'sadness',
-  'anger',
-  'fear',
-  'surprise',
-  'love',
-  'embarrassment',
-];
+const List<String> kCuratedExpressionSet = ['neutral', 'joy', 'sadness', 'anger', 'fear', 'surprise', 'love', 'embarrassment'];
 
 const List<String> kFullExpressionSet = [
   'admiration',
@@ -65,13 +56,11 @@ const List<String> kFullExpressionSet = [
 const Map<String, String> kExpressionModifiers = {
   'admiration': 'admiring gaze, sparkling wide eyes, raised inner brows, softly parted lips, impressed look',
   'amusement': 'amused lopsided smile, one raised eyebrow, crinkled sparkling eyes, holding back a laugh',
-  'anger':
-      'furious scowl, brows slammed down and drawn together, glaring eyes, clenched jaw, mouth pressed into a hard line',
+  'anger': 'furious scowl, brows slammed down and drawn together, glaring eyes, clenched jaw, mouth pressed into a hard line',
   'annoyance': 'irritated scowl, narrowed eyes, flat pressed lips, twitching raised eyebrow',
   'approval': 'approving warm closed-lip smile, relaxed brows, steady confident gaze, slight nod',
   'caring': 'tender gentle smile, soft warm eyes, inner eyebrows tilted up in sympathy, head tilted slightly',
-  'confusion':
-      'puzzled frown, one eyebrow raised and one lowered, uneven squinting eyes, mouth slightly open, head tilted',
+  'confusion': 'puzzled frown, one eyebrow raised and one lowered, uneven squinting eyes, mouth slightly open, head tilted',
   'curiosity': 'intrigued bright eyes, both eyebrows lifted, small parted mouth, attentive leaning-in look',
   'desire': 'sultry half-lidded eyes, softly parted lips, flushed cheeks, smoldering longing gaze',
   'disappointment': 'deflated expression, mouth corners turned down, drooping eyelids, lowered sighing gaze',
@@ -79,14 +68,12 @@ const Map<String, String> kExpressionModifiers = {
   'disgust': 'revolted grimace, wrinkled nose, curled upper lip, squinted eyes, head pulled back',
   'embarrassment': 'deep blush across cheeks, averted downcast eyes, awkward sheepish small smile, hunched shoulders',
   'excitement': 'thrilled open smile, wide shining eyes, eyebrows raised high, energized expression',
-  'fear':
-      'terrified expression, wide white-rimmed eyes, brows raised and pulled together, mouth open in a silent gasp, pale face',
+  'fear': 'terrified expression, wide white-rimmed eyes, brows raised and pulled together, mouth open in a silent gasp, pale face',
   'gratitude': 'moved grateful soft smile, glistening warm eyes, relaxed brows, touched expression',
   'grief': 'devastated anguish, tears streaming down cheeks, inner brows knotted upward, trembling downturned mouth',
   'joy': 'happy warm smile, raised rounded cheeks, sparkling crescent-moon eyes, relaxed brows, radiant glow',
   'love': 'adoring soft gaze, dreamy gentle half-smile, faint blush, tender sparkling eyes',
-  'nervousness':
-      'anxious tight-lipped smile, darting worried eyes, tense raised brows, biting lower lip, bead of sweat',
+  'nervousness': 'anxious tight-lipped smile, darting worried eyes, tense raised brows, biting lower lip, bead of sweat',
   'optimism': 'hopeful bright expression, gentle upturned smile, lifted shining gaze, open relaxed face',
   'pride': 'confident smirk, chin lifted high, half-lidded self-assured eyes, satisfied expression',
   'realization': 'sudden dawning look, eyes snapping wide open, eyebrows shooting up, lips parted in a small oh',

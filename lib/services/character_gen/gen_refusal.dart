@@ -8,8 +8,7 @@ bool isBackendRefusal(Object error) {
   return _refusalWords.hasMatch(text);
 }
 
-String refusalMessage(Object error) =>
-    error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').replaceFirst(RegExp(r'^API error:\s*'), '').trim();
+String refusalMessage(Object error) => error.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').replaceFirst(RegExp(r'^API error:\s*'), '').trim();
 
 final _statusRefusal = RegExp(r'\b(HTTP|status|code)\s*:?\s*40[123]\b', caseSensitive: false);
 

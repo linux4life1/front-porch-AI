@@ -103,9 +103,7 @@ class StoopTagSelector extends StatelessWidget {
                     color: selected.contains(t) ? stoopTealText(context) : stoopMute(context),
                     fontWeight: selected.contains(t) ? FontWeight.w600 : FontWeight.normal,
                   ),
-                  side: BorderSide(
-                    color: selected.contains(t) ? AppColors.stoopTeal.withValues(alpha: 0.45) : stoopBorderHi(context),
-                  ),
+                  side: BorderSide(color: selected.contains(t) ? AppColors.stoopTeal.withValues(alpha: 0.45) : stoopBorderHi(context)),
                 ),
             ],
           ),

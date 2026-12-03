@@ -117,8 +117,7 @@ mixin ImageGenRemotePrefs on SettingsBase {
       if (decoded is! Map) return {};
       return {
         for (final e in decoded.entries)
-          if (normalizeRemoteApiUrl(e.key.toString()).isNotEmpty)
-            normalizeRemoteApiUrl(e.key.toString()): e.value.toString(),
+          if (normalizeRemoteApiUrl(e.key.toString()).isNotEmpty) normalizeRemoteApiUrl(e.key.toString()): e.value.toString(),
       };
     } catch (_) {
       return {};

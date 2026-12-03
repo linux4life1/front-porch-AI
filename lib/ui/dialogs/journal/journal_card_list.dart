@@ -78,12 +78,7 @@ class JournalCardList extends StatelessWidget {
             padding: const EdgeInsets.only(top: 10, bottom: 6),
             child: Text(
               journalCategoryLabel(category, userName).toUpperCase(),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-                color: AppColors.journalAccentOf(context),
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: AppColors.journalAccentOf(context)),
             ),
           ),
         );

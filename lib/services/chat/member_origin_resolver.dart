@@ -22,11 +22,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 class MemberOriginResolver {
   const MemberOriginResolver._();
 
-  static CharacterCard? resolve({
-    required String? stampedOriginStableId,
-    required String memberName,
-    required Iterable<CharacterCard> libraryCharacters,
-  }) {
+  static CharacterCard? resolve({required String? stampedOriginStableId, required String memberName, required Iterable<CharacterCard> libraryCharacters}) {
     final stamped = stampedOriginStableId?.trim();
     if (stamped != null && stamped.isNotEmpty) {
       for (final c in libraryCharacters) {
@@ -55,11 +51,7 @@ class MemberOriginResolver {
     }
     final originStable = member.originStableId;
     if (originStable != null && originStable.isNotEmpty) {
-      return resolve(
-        stampedOriginStableId: originStable,
-        memberName: member.name,
-        libraryCharacters: libraryCharacters,
-      );
+      return resolve(stampedOriginStableId: originStable, memberName: member.name, libraryCharacters: libraryCharacters);
     }
     final dbId = member.dbId;
     if (dbId != null && dbId.isNotEmpty) {
@@ -67,11 +59,7 @@ class MemberOriginResolver {
         if (c.dbId == dbId) return c;
       }
     }
-    return resolve(
-      stampedOriginStableId: member.stableGroupId,
-      memberName: member.name,
-      libraryCharacters: libraryCharacters,
-    );
+    return resolve(stampedOriginStableId: member.stableGroupId, memberName: member.name, libraryCharacters: libraryCharacters);
   }
 
   static ({String? sourceId, String? libraryDbId}) libraryRagIdentity({
@@ -82,11 +70,7 @@ class MemberOriginResolver {
   }) {
     final stamped = originStableId?.trim();
     final stampedDb = originLibraryDbId?.trim();
-    final resolved = resolve(
-      stampedOriginStableId: originStableId,
-      memberName: memberName,
-      libraryCharacters: libraryCharacters,
-    );
+    final resolved = resolve(stampedOriginStableId: originStableId, memberName: memberName, libraryCharacters: libraryCharacters);
     return (
       sourceId: (stamped != null && stamped.isNotEmpty) ? stamped : resolved?.stableGroupId,
       libraryDbId: (stampedDb != null && stampedDb.isNotEmpty) ? stampedDb : resolved?.dbId,

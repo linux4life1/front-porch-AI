@@ -16,8 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
-import 'package:front_porch_ai/services/chat_service.dart'
-    show defaultApiSystemPrompt, defaultGroupSystemPrompt, defaultKoboldSystemPrompt;
+import 'package:front_porch_ai/services/chat_service.dart' show defaultApiSystemPrompt, defaultGroupSystemPrompt, defaultKoboldSystemPrompt;
 import 'package:front_porch_ai/services/storage/settings/generation_settings.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
@@ -94,12 +93,8 @@ extension PromptSlotStore on PromptSlot {
     PromptSlot.group => storage.presetSettings.setGroupSlotName(name),
   };
 
-  PromptSlotStatus status(StorageService storage) => promptSlotStatus(
-    slot: this,
-    text: shownText(storage),
-    name: savedName(storage),
-    saved: storage.presetSettings.savedPrompts,
-  );
+  PromptSlotStatus status(StorageService storage) =>
+      promptSlotStatus(slot: this, text: shownText(storage), name: savedName(storage), saved: storage.presetSettings.savedPrompts);
 }
 
 String storedGroupText(String text) => text.trim().isEmpty || text == kGroupBuiltIn.text ? '' : text;
@@ -109,12 +104,7 @@ List<Map<String, String>> userSavedPrompts(List<Map<String, String>> saved) => [
     if (!(p['name'] == kSeededPromptName && p['content'] == GenerationSettings.defaultSystemPrompt)) p,
 ];
 
-PromptSlotStatus promptSlotStatus({
-  required PromptSlot slot,
-  required String text,
-  required String? name,
-  required List<Map<String, String>> saved,
-}) {
+PromptSlotStatus promptSlotStatus({required PromptSlot slot, required String text, required String? name, required List<Map<String, String>> saved}) {
   final named = name == null ? null : userSavedPrompts(saved).where((p) => p['name'] == name).firstOrNull;
   if (named != null && named['content'] == text) {
     return OnSavedPrompt(name!, edited: false);

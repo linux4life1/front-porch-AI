@@ -29,14 +29,7 @@ class StructureSceneRow extends StatelessWidget {
   final bool running;
   final StructureBoardActions actions;
 
-  const StructureSceneRow({
-    super.key,
-    required this.project,
-    required this.act,
-    required this.index,
-    required this.running,
-    required this.actions,
-  });
+  const StructureSceneRow({super.key, required this.project, required this.act, required this.index, required this.running, required this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +80,7 @@ class StructureSceneRow extends StatelessWidget {
                       style: StudioType.ui(context, weight: FontWeight.w600),
                     ),
                     if (detail.isNotEmpty)
-                      _SceneDetail(
-                        detail: detail,
-                        newPlaceKey: storySceneIsNewPlace(p, sc) ? ValueKey('story-scene-new-place-$a-$i') : null,
-                      ),
+                      _SceneDetail(detail: detail, newPlaceKey: storySceneIsNewPlace(p, sc) ? ValueKey('story-scene-new-place-$a-$i') : null),
                   ],
                 ),
               ),
@@ -98,39 +88,18 @@ class StructureSceneRow extends StatelessWidget {
               if (studio) ...[
                 StoryTensionBars(sc.tension),
                 const SizedBox(width: 10),
-                if (sc.sceneType.isNotEmpty) ...[
-                  StoryChip(sc.sceneType[0].toUpperCase() + sc.sceneType.substring(1)),
-                  const SizedBox(width: 10),
-                ],
+                if (sc.sceneType.isNotEmpty) ...[StoryChip(sc.sceneType[0].toUpperCase() + sc.sceneType.substring(1)), const SizedBox(width: 10)],
               ],
               status,
               StoryMenuButton(
                 key: ValueKey('story-scene-menu-$a-$i'),
                 entries: [
                   StoryMenuEntry('Write this scene', enabled: !running, onSelect: () => actions.onWriteScene(a, i)),
-                  StoryMenuEntry(
-                    beats.isEmpty ? 'Plan beats' : 'Plan beats again…',
-                    enabled: !running,
-                    onSelect: () => actions.onPlanBeats(a, i),
-                  ),
+                  StoryMenuEntry(beats.isEmpty ? 'Plan beats' : 'Plan beats again…', enabled: !running, onSelect: () => actions.onPlanBeats(a, i)),
                   StoryMenuEntry('Edit title & summary…', onSelect: () => actions.onEditScene(a, i)),
-                  StoryMenuEntry(
-                    'Insert scene after…',
-                    divider: true,
-                    enabled: !running,
-                    onSelect: () => actions.onInsertAfter(a, i),
-                  ),
-                  StoryMenuEntry(
-                    'Rewrite prose…',
-                    enabled: !running && written > 0,
-                    onSelect: () => actions.onRewriteScene(a, i),
-                  ),
-                  StoryMenuEntry(
-                    'Delete scene…',
-                    danger: true,
-                    enabled: !running,
-                    onSelect: () => actions.onDeleteScene(a, i),
-                  ),
+                  StoryMenuEntry('Insert scene after…', divider: true, enabled: !running, onSelect: () => actions.onInsertAfter(a, i)),
+                  StoryMenuEntry('Rewrite prose…', enabled: !running && written > 0, onSelect: () => actions.onRewriteScene(a, i)),
+                  StoryMenuEntry('Delete scene…', danger: true, enabled: !running, onSelect: () => actions.onDeleteScene(a, i)),
                 ],
               ),
             ],

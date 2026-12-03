@@ -155,19 +155,11 @@ class SceneDiscLayer extends Component with HasGameReference<AmbientStageGame> {
           ..shader = Gradient.radial(
             centre,
             r * (6 + 6 * veil),
-            [
-              warm.withValues(alpha: (0.45 + 0.25 * veil) * a),
-              warm.withValues(alpha: (0.12 + 0.1 * veil) * a),
-              warm.withValues(alpha: 0),
-            ],
+            [warm.withValues(alpha: (0.45 + 0.25 * veil) * a), warm.withValues(alpha: (0.12 + 0.1 * veil) * a), warm.withValues(alpha: 0)],
             const [0, 0.35, 1],
           ),
       );
-      canvas.drawCircle(
-        centre,
-        r * (1 + 0.3 * veil),
-        Paint()..color = warm.withValues(alpha: (0.95 - 0.45 * veil) * a),
-      );
+      canvas.drawCircle(centre, r * (1 + 0.3 * veil), Paint()..color = warm.withValues(alpha: (0.95 - 0.45 * veil) * a));
     }
 
     final moon = skyArcAt(minute, rise: kSceneMoonrise, set: kSceneMoonset);

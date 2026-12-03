@@ -177,11 +177,7 @@ class AppTextField extends StatelessWidget {
       return SpellCheckConfiguration(
         spellCheckService: DesktopSpellCheckService(),
         misspelledTextStyle: showMisspellings
-            ? TextStyle(
-                decoration: TextDecoration.underline,
-                decorationColor: StatusColors.misspelling,
-                decorationStyle: TextDecorationStyle.wavy,
-              )
+            ? TextStyle(decoration: TextDecoration.underline, decorationColor: StatusColors.misspelling, decorationStyle: TextDecorationStyle.wavy)
             : const TextStyle(), // no visual — preserves custom coloring
       );
     }
@@ -190,9 +186,7 @@ class AppTextField extends StatelessWidget {
 
   static Widget spellCheckContextMenuBuilder(BuildContext context, EditableTextState editableTextState) {
     final controller = editableTextState.widget.controller;
-    final results = controller is SpellCheckResultsProvider
-        ? (controller as SpellCheckResultsProvider).spellCheckResults
-        : editableTextState.spellCheckResults;
+    final results = controller is SpellCheckResultsProvider ? (controller as SpellCheckResultsProvider).spellCheckResults : editableTextState.spellCheckResults;
     final TextEditingValue value = editableTextState.textEditingValue;
 
     SuggestionSpan? hitSpan;
@@ -212,10 +206,7 @@ class AppTextField extends StatelessWidget {
     final List<ContextMenuButtonItem> baseItems = editableTextState.contextMenuButtonItems;
 
     if (hitSpan == null || hitSpan.suggestions.isEmpty) {
-      return AdaptiveTextSelectionToolbar.buttonItems(
-        anchors: editableTextState.contextMenuAnchors,
-        buttonItems: baseItems,
-      );
+      return AdaptiveTextSelectionToolbar.buttonItems(anchors: editableTextState.contextMenuAnchors, buttonItems: baseItems);
     }
 
     final SuggestionSpan span = hitSpan;
@@ -228,10 +219,7 @@ class AppTextField extends StatelessWidget {
             onPressed: () {
               final TextEditingValue current = editableTextState.textEditingValue;
               if (_spanWord(current.text, span.range) == word) {
-                editableTextState.userUpdateTextEditingValue(
-                  current.replaced(span.range, suggestion),
-                  SelectionChangedCause.tap,
-                );
+                editableTextState.userUpdateTextEditingValue(current.replaced(span.range, suggestion), SelectionChangedCause.tap);
               }
               editableTextState.hideToolbar(false);
             },

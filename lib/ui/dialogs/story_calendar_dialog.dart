@@ -90,8 +90,7 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
   DateTime get _startDate => _chat.timeService.startDate;
   DateTime get _currentDate => StoryClock.dateOnly(_chat.timeService.clock);
 
-  void _shiftMonth(int delta) =>
-      setState(() => _visibleMonth = DateTime.utc(_visibleMonth.year, _visibleMonth.month + delta, 1));
+  void _shiftMonth(int delta) => setState(() => _visibleMonth = DateTime.utc(_visibleMonth.year, _visibleMonth.month + delta, 1));
 
   void _selectOwner(List<ChatParticipant> owners, String id) {
     setState(() {
@@ -137,13 +136,7 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
     );
     if (!mounted) return;
     await _chat.setStoryClock(
-      DateTime.utc(
-        pickedDate.year,
-        pickedDate.month,
-        pickedDate.day,
-        pickedTime?.hour ?? clock.hour,
-        pickedTime?.minute ?? clock.minute,
-      ),
+      DateTime.utc(pickedDate.year, pickedDate.month, pickedDate.day, pickedTime?.hour ?? clock.hour, pickedTime?.minute ?? clock.minute),
     );
     setState(() {
       final c = _chat.timeService.clock;
@@ -197,16 +190,14 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
                 var plannerOn = false;
                 try {
                   plannerOn = Provider.of<StorageService>(context).realismSettings.plannerEnabled;
-                } catch (_) { /* no-op */ }
+                } catch (_) {
+                  /* no-op */
+                }
                 return CalendarTodayHold(enabled: plannerOn, text: _chat.todaySentence, onAbandon: _chat.abandonToday);
               },
             ),
             const SizedBox(height: 10),
-            CalendarMonthNav(
-              visibleMonth: _visibleMonth,
-              onPrevious: () => _shiftMonth(-1),
-              onNext: () => _shiftMonth(1),
-            ),
+            CalendarMonthNav(visibleMonth: _visibleMonth, onPrevious: () => _shiftMonth(-1), onNext: () => _shiftMonth(1)),
             const SizedBox(height: 6),
             CalendarMonthGrid(
               visibleMonth: _visibleMonth,
@@ -223,21 +214,10 @@ class _StoryCalendarDialogState extends State<StoryCalendarDialog> {
               CalendarOwnerPicker(owners: owners, ownerId: _ownerId, onChanged: (id) => _selectOwner(owners, id)),
             ],
             Flexible(
-              child: CalendarDayDetail(
-                loading: _loading,
-                selectedDay: _selectedDay,
-                cardsByDay: _cardsByDay,
-                ownerName: _ownerName,
-                startDate: _startDate,
-              ),
+              child: CalendarDayDetail(loading: _loading, selectedDay: _selectedDay, cardsByDay: _cardsByDay, ownerName: _ownerName, startDate: _startDate),
             ),
             const SizedBox(height: 8),
-            CalendarAnchorControls(
-              startDate: _startDate,
-              canEdit: canEdit,
-              onPickStartDate: _pickStartDate,
-              onPickCurrentDateTime: _pickCurrentDateTime,
-            ),
+            CalendarAnchorControls(startDate: _startDate, canEdit: canEdit, onPickStartDate: _pickStartDate, onPickCurrentDateTime: _pickCurrentDateTime),
           ],
         ),
       ),

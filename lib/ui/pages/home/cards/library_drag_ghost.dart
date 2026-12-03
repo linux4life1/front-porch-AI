@@ -32,19 +32,12 @@ class LibraryDragGhost extends StatelessWidget {
   static const double _frameH = 168;
   static const double _over = 24; // room above and right for the badge
 
-  static Offset anchor(Draggable<Object> draggable, BuildContext context, Offset position) =>
-      const Offset(94, _over + 134);
+  static Offset anchor(Draggable<Object> draggable, BuildContext context, Offset position) => const Offset(94, _over + 134);
 
   @override
   Widget build(BuildContext context) {
     final accent = AppColors.porchTerracottaOf(context);
-    Widget frame({
-      required Color fill,
-      required Color border,
-      required double width,
-      List<BoxShadow>? shadow,
-      Widget? child,
-    }) => Container(
+    Widget frame({required Color fill, required Color border, required double width, List<BoxShadow>? shadow, Widget? child}) => Container(
       width: _frameW,
       height: _frameH,
       clipBehavior: Clip.antiAlias,
@@ -83,9 +76,7 @@ class LibraryDragGhost extends StatelessWidget {
                 fill: AppColors.cardOf(context),
                 border: accent,
                 width: 2.5,
-                shadow: [
-                  BoxShadow(color: InkColors.dimOf(context, 0.5, 0.25), blurRadius: 28, offset: const Offset(0, 12)),
-                ],
+                shadow: [BoxShadow(color: InkColors.dimOf(context, 0.5, 0.25), blurRadius: 28, offset: const Offset(0, 12))],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -97,11 +88,7 @@ class LibraryDragGhost extends StatelessWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary(context),
-                          ),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary(context)),
                         ),
                       ),
                     ),
@@ -119,9 +106,7 @@ class LibraryDragGhost extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: accent,
                   shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(color: InkColors.dimOf(context, 0.4, 0.2), blurRadius: 6, offset: const Offset(0, 2)),
-                  ],
+                  boxShadow: [BoxShadow(color: InkColors.dimOf(context, 0.4, 0.2), blurRadius: 6, offset: const Offset(0, 2))],
                 ),
                 child: Text(
                   '$count',

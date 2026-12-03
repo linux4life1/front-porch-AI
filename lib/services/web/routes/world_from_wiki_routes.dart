@@ -75,10 +75,7 @@ class WebWorldFromWikiRoutes {
 
   Future<shelf.Response> _reviewAdd(shelf.Request r) => _review(r, _facade.startAdd);
 
-  Future<shelf.Response> _review(
-    shelf.Request r,
-    Map<String, dynamic> Function(Map<String, dynamic> body) start,
-  ) async {
+  Future<shelf.Response> _review(shelf.Request r, Map<String, dynamic> Function(Map<String, dynamic> body) start) async {
     Map<String, dynamic> body;
     try {
       body = await RequestBody.readJsonMap(r);

@@ -75,8 +75,7 @@ class Biome {
         for (final e in seasonLabels.entries)
           if (e.value.trim().isNotEmpty) e.key: e.value.trim(),
       },
-    if (seasonStarts.isNotEmpty && !seasonStartsEqualEarth(seasonStarts))
-      'seasonStarts': Map<String, int>.from(seasonStarts),
+    if (seasonStarts.isNotEmpty && !seasonStartsEqualEarth(seasonStarts)) 'seasonStarts': Map<String, int>.from(seasonStarts),
     if (conditionSkin.isNotEmpty) 'conditionSkin': {for (final e in conditionSkin.entries) e.key: e.value.toJson()},
   };
 
@@ -351,7 +350,9 @@ class Biome {
       if (decoded is Map) {
         return Biome.fromJson(Map<String, dynamic>.from(decoded));
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return null;
   }
 

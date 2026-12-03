@@ -9,7 +9,9 @@ Future<void> migrateSessionsContextBudgetV44(AppDatabase db) async {
   try {
     await db.customStatement('ALTER TABLE sessions ADD COLUMN context_budget_json TEXT');
     debugPrint('[DB] v44: added sessions.context_budget_json');
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 }
 
 extension AppDatabaseContextBudget on AppDatabase {
@@ -35,10 +37,7 @@ extension AppDatabaseContextBudget on AppDatabase {
 
   Future<String?> getContextBudgetJson(String sessionId) async {
     try {
-      final rows = await customSelect(
-        'SELECT context_budget_json FROM sessions WHERE id = ?',
-        variables: [Variable(sessionId)],
-      ).get();
+      final rows = await customSelect('SELECT context_budget_json FROM sessions WHERE id = ?', variables: [Variable(sessionId)]).get();
       return rows.isNotEmpty ? rows.first.read<String?>('context_budget_json') : null;
     } catch (_) {
       return null;

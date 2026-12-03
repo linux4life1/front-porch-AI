@@ -27,9 +27,7 @@ const int kSideQuestCooldownMessages = 4;
 enum ObjectiveProposalReason { none, duplicate, todayLine, atCap, cooldown }
 
 class ObjectiveProposalVerdict {
-  const ObjectiveProposalVerdict.accept({required this.primary})
-    : accepted = true,
-      reason = ObjectiveProposalReason.none;
+  const ObjectiveProposalVerdict.accept({required this.primary}) : accepted = true, reason = ObjectiveProposalReason.none;
   const ObjectiveProposalVerdict.reject(this.reason) : accepted = false, primary = false;
 
   final bool accepted;
@@ -47,9 +45,7 @@ String _stem(String w) {
   return s;
 }
 
-Set<String> _stems(String text, Set<String> ignore) => {
-  for (final w in objectiveContentWords(text, ignore: ignore)) _stem(w),
-};
+Set<String> _stems(String text, Set<String> ignore) => {for (final w in objectiveContentWords(text, ignore: ignore)) _stem(w)};
 
 bool objectivesOverlap(String a, String b, {Set<String> ignore = const {}}) {
   final wa = _stems(a, ignore);

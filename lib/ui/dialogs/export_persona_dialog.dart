@@ -129,10 +129,7 @@ class _ExportPersonaDialogState extends State<ExportPersonaDialog> {
         ),
         ElevatedButton(
           onPressed: _export,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.porchAmberOf(context),
-            foregroundColor: AppColors.onAccentOf(context),
-          ),
+          style: ElevatedButton.styleFrom(backgroundColor: AppColors.porchAmberOf(context), foregroundColor: AppColors.onAccentOf(context)),
           child: const Text('Export'),
         ),
       ],

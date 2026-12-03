@@ -52,34 +52,18 @@ class SubjectPicker extends StatelessWidget {
     final hasCharacter = (characterName ?? '').trim().isNotEmpty;
     final choose = onChanged == null ? null : onChooseCharacter;
     final characterEnabled = onChanged != null && (hasCharacter || hasGroup || choose != null);
-    final characterLabel = hasCharacter
-        ? characterName!.trim()
-        : (hasGroup || choose != null ? 'Character…' : 'Character');
+    final characterLabel = hasCharacter ? characterName!.trim() : (hasGroup || choose != null ? 'Character…' : 'Character');
 
     final options = <(ImageGenMode, String, IconData, bool, VoidCallback?)>[
-      (
-        ImageGenMode.customPrompt,
-        'Freeform',
-        Icons.brush,
-        onChanged != null,
-        onChanged == null ? null : () => onChanged!(ImageGenMode.customPrompt),
-      ),
+      (ImageGenMode.customPrompt, 'Freeform', Icons.brush, onChanged != null, onChanged == null ? null : () => onChanged!(ImageGenMode.customPrompt)),
       (
         ImageGenMode.characterPortrait,
         characterLabel,
         Icons.face,
         characterEnabled,
-        !characterEnabled
-            ? null
-            : choose ?? (hasGroup ? () => _showMemberMenu(context) : () => onChanged!(ImageGenMode.characterPortrait)),
+        !characterEnabled ? null : choose ?? (hasGroup ? () => _showMemberMenu(context) : () => onChanged!(ImageGenMode.characterPortrait)),
       ),
-      (
-        ImageGenMode.userAvatar,
-        'Your persona',
-        Icons.person,
-        onChanged != null,
-        onChanged == null ? null : () => onChanged!(ImageGenMode.userAvatar),
-      ),
+      (ImageGenMode.userAvatar, 'Your persona', Icons.person, onChanged != null, onChanged == null ? null : () => onChanged!(ImageGenMode.userAvatar)),
     ];
 
     return Column(
@@ -125,10 +109,7 @@ class SubjectPicker extends StatelessWidget {
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox?;
     if (box == null || overlay == null) return;
     final pos = RelativeRect.fromRect(
-      Rect.fromPoints(
-        box.localToGlobal(Offset.zero, ancestor: overlay),
-        box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay),
-      ),
+      Rect.fromPoints(box.localToGlobal(Offset.zero, ancestor: overlay), box.localToGlobal(box.size.bottomRight(Offset.zero), ancestor: overlay)),
       Offset.zero & overlay.size,
     );
     final idx = await showMenu<int>(

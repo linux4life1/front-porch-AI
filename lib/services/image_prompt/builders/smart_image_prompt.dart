@@ -78,10 +78,7 @@ Future<String> generateSmartImagePrompt(LLMService llm, ImageGenContext ctx, {re
   if (ctx.lightingHint != null && ctx.lightingHint!.isNotEmpty) {
     parts.add('Lighting hint: ${ctx.lightingHint}');
   }
-  if (ctx.isGroupNonObserver &&
-      ctx.currentSpeakerId != null &&
-      ctx.currentSpeakerId!.isNotEmpty &&
-      ctx.mode == ImageGenMode.customPrompt) {
+  if (ctx.isGroupNonObserver && ctx.currentSpeakerId != null && ctx.currentSpeakerId!.isNotEmpty && ctx.mode == ImageGenMode.customPrompt) {
     parts.add('Group scene focus / active speaker: ${ctx.currentSpeakerId}');
   }
   if (!isPurePortrait && ctx.recentMessages != null && ctx.recentMessages!.isNotEmpty) {

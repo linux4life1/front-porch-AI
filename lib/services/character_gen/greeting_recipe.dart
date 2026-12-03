@@ -119,5 +119,4 @@ void stampGreetingRecipe(CharacterCard card, GreetingRecipe recipe) {
   card.rawExtensions = raw;
 }
 
-GreetingRecipe? readGreetingRecipe(CharacterCard? card) =>
-    GreetingRecipe.fromStamp(card?.rawExtensions?[kGreetingRecipeExtensionKey]);
+GreetingRecipe? readGreetingRecipe(CharacterCard? card) => GreetingRecipe.fromStamp(card?.rawExtensions?[kGreetingRecipeExtensionKey]);

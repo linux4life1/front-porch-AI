@@ -13,14 +13,7 @@ import 'kobold_keeper_budget.dart';
 import 'kobold_speed_plan.dart';
 
 class KoboldStatusFacts {
-  const KoboldStatusFacts({
-    required this.lines,
-    required this.choices,
-    required this.verdicts,
-    required this.largestGood,
-    required this.batch,
-    this.warning,
-  });
+  const KoboldStatusFacts({required this.lines, required this.choices, required this.verdicts, required this.largestGood, required this.batch, this.warning});
 
   final List<String> lines;
   final List<int> choices;

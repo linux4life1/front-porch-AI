@@ -20,13 +20,7 @@ class ChatQuerySpec {
   final RegExp? pattern;
   final bool wordBounded;
   final bool caseSensitive;
-  const ChatQuerySpec._({
-    this.bad = false,
-    this.needle,
-    this.pattern,
-    this.wordBounded = false,
-    this.caseSensitive = false,
-  });
+  const ChatQuerySpec._({this.bad = false, this.needle, this.pattern, this.wordBounded = false, this.caseSensitive = false});
 
   bool get isEmpty => !bad && needle != null && needle!.isEmpty;
 }
@@ -109,11 +103,7 @@ bool _wordBounded(String text, int start, int end) {
   return true;
 }
 
-List<ChatFindMatch> scanTranscript(
-  Iterable<({String text, String sender})> messages,
-  ChatQuerySpec spec, {
-  int cap = kFindMatchCap,
-}) {
+List<ChatFindMatch> scanTranscript(Iterable<({String text, String sender})> messages, ChatQuerySpec spec, {int cap = kFindMatchCap}) {
   final hits = <ChatFindMatch>[];
   if (spec.bad || spec.isEmpty) return hits;
   var messageIndex = 0;
@@ -123,28 +113,14 @@ List<ChatFindMatch> scanTranscript(
     for (final r in senderHits) {
       if (hits.length >= cap) return hits;
       hits.add(
-        ChatFindMatch(
-          messageIndex: messageIndex,
-          region: findRegionSender,
-          occurrenceInRegion: occurrence++,
-          startInRegion: r.start,
-          endInRegion: r.end,
-        ),
+        ChatFindMatch(messageIndex: messageIndex, region: findRegionSender, occurrenceInRegion: occurrence++, startInRegion: r.start, endInRegion: r.end),
       );
     }
     final bodyHits = chatQueryRanges(message.text, spec);
     occurrence = 0;
     for (final r in bodyHits) {
       if (hits.length >= cap) return hits;
-      hits.add(
-        ChatFindMatch(
-          messageIndex: messageIndex,
-          region: findRegionBody,
-          occurrenceInRegion: occurrence++,
-          startInRegion: r.start,
-          endInRegion: r.end,
-        ),
-      );
+      hits.add(ChatFindMatch(messageIndex: messageIndex, region: findRegionBody, occurrenceInRegion: occurrence++, startInRegion: r.start, endInRegion: r.end));
     }
     messageIndex++;
   }
@@ -161,13 +137,7 @@ Future<List<ChatFindMatch>?> scanTranscriptBounded(
   Duration timeout = kFindRegexTimeout,
 }) async {
   final port = ReceivePort();
-  final isolate = await Isolate.spawn(_boundedScanEntry, (
-    port.sendPort,
-    messages,
-    query,
-    regexMode,
-    caseSensitive,
-  ), onError: port.sendPort);
+  final isolate = await Isolate.spawn(_boundedScanEntry, (port.sendPort, messages, query, regexMode, caseSensitive), onError: port.sendPort);
   try {
     final reply = await port.first.timeout(timeout);
     if (reply is List<ChatFindMatch>) return reply;

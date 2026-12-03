@@ -66,16 +66,12 @@ class ImageBatchPreparation {
         throw StateError('Settings changed during readiness checks. Prepare again.');
       }
       for (final id in characterIds.toSet()) {
-        final sharedSeed = store.storage.imageGenSettings.imageGenSeed < 0
-            ? Random.secure().nextInt(0x7fffffff)
-            : store.storage.imageGenSettings.imageGenSeed;
+        final sharedSeed = store.storage.imageGenSettings.imageGenSeed < 0 ? Random.secure().nextInt(0x7fffffff) : store.storage.imageGenSettings.imageGenSeed;
         final card = await repository.getActiveCharacterCardById(id);
         if (card == null) {
           throw StateError('A selected character no longer exists.');
         }
-        final existing = missingOnly && kind == 'expressions'
-            ? (await repository.getAvatarImages(id)).map((a) => a.label).toSet()
-            : <String?>{};
+        final existing = missingOnly && kind == 'expressions' ? (await repository.getAvatarImages(id)).map((a) => a.label).toSet() : <String?>{};
         final labels =
             (kind == 'expressions'
                     ? (fullSet ? kFullExpressionSet : kCuratedExpressionSet)

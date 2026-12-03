@@ -61,11 +61,7 @@ class ElevenLabsTtsSettings extends StatelessWidget {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             suffixIcon: IconButton(
-              icon: Icon(
-                obscureApiKey ? Icons.visibility_off : Icons.visibility,
-                color: AppColors.iconSecondary(context),
-                size: 18,
-              ),
+              icon: Icon(obscureApiKey ? Icons.visibility_off : Icons.visibility, color: AppColors.iconSecondary(context), size: 18),
               onPressed: onToggleObscure,
             ),
           ),
@@ -134,9 +130,7 @@ class ElevenLabsTtsSettings extends StatelessWidget {
                                   ? '♂ '
                                   : '⚬ ',
                               style: TextStyle(
-                                color: v.gender == 'Female'
-                                    ? LegendColors.voiceFemaleOf(context)
-                                    : LegendColors.voiceMaleOf(context),
+                                color: v.gender == 'Female' ? LegendColors.voiceFemaleOf(context) : LegendColors.voiceMaleOf(context),
                                 fontSize: 13,
                               ),
                             ),
@@ -172,10 +166,7 @@ class ElevenLabsTtsSettings extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerOf(context),
-            borderRadius: BorderRadius.circular(8),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
           child: Row(
             children: [
               const Icon(

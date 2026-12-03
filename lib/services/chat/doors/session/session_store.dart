@@ -142,10 +142,7 @@ class SessionStore {
     _d.notify();
   }
 
-  String? get absencePhrase => AbsenceTracker.bucketPhrase(
-    absenceGap,
-    thresholdHours: _d.services.storage.realismSettings.absenceThresholdHours,
-  );
+  String? get absencePhrase => AbsenceTracker.bucketPhrase(absenceGap, thresholdHours: _d.services.storage.realismSettings.absenceThresholdHours);
 
   void computeAbsenceGap(List<Message> dbMessages) {
     absenceGap = Duration.zero;

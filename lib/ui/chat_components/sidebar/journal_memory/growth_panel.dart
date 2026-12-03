@@ -40,14 +40,7 @@ class GrowthPanel extends StatelessWidget {
 
   final Widget? dragHandle;
 
-  const GrowthPanel({
-    super.key,
-    required this.chatService,
-    required this.characterId,
-    required this.characterName,
-    this.onJumpToMessage,
-    this.dragHandle,
-  });
+  const GrowthPanel({super.key, required this.chatService, required this.characterId, required this.characterName, this.onJumpToMessage, this.dragHandle});
 
   static String categoryLabel(String category) => switch (category) {
     'stance' => 'stance',
@@ -104,11 +97,7 @@ class GrowthPanel extends StatelessWidget {
                   SizedBox(
                     height: 28,
                     child: FittedBox(
-                      child: Switch(
-                        value: enabled,
-                        onChanged: (v) => storage.memorySettings.setCharacterEvolutionEnabled(v),
-                        activeTrackColor: accent,
-                      ),
+                      child: Switch(value: enabled, onChanged: (v) => storage.memorySettings.setCharacterEvolutionEnabled(v), activeTrackColor: accent),
                     ),
                   ),
                 ],
@@ -126,8 +115,7 @@ class GrowthPanel extends StatelessWidget {
             if (enabled) ...[
               const SizedBox(height: 4),
               if (chatService.growthReview.hasPendingFor(chatService.currentSessionId)) _reviewBanner(context),
-              if (chatService.growthKitOffer case final KitOffer kit)
-                GrowthKitOfferBanner(chatService: chatService, offer: kit),
+              if (chatService.growthKitOffer case final KitOffer kit) GrowthKitOfferBanner(chatService: chatService, offer: kit),
               _cadenceSlider(context, storage, accent),
               if (chatService.hasLegacyGrowthBlobFor(characterId))
                 Padding(
@@ -135,11 +123,7 @@ class GrowthPanel extends StatelessWidget {
                   child: Text(
                     'Growth recorded under the old system still applies — '
                     'it converts to rings at the next check.',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
                   ),
                 ),
               if (active.isEmpty && past.isEmpty && !chatService.hasLegacyGrowthBlobFor(characterId))
@@ -151,17 +135,10 @@ class GrowthPanel extends StatelessWidget {
                     style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
                   ),
                 ),
-              for (final tier in const ['established', 'developing', 'emerging'])
-                ..._tierSection(context, tier, ordinary),
-              if (past.isNotEmpty)
-                GrowthPastSection(past: past, chatService: chatService, onJumpToMessage: onJumpToMessage),
+              for (final tier in const ['established', 'developing', 'emerging']) ..._tierSection(context, tier, ordinary),
+              if (past.isNotEmpty) GrowthPastSection(past: past, chatService: chatService, onJumpToMessage: onJumpToMessage),
               const SizedBox(height: 6),
-              GrowthActionsRow(
-                chatService: chatService,
-                characterId: characterId,
-                characterName: characterName,
-                accent: accent,
-              ),
+              GrowthActionsRow(chatService: chatService, characterId: characterId, characterName: characterName, accent: accent),
             ],
           ],
         );
@@ -190,12 +167,7 @@ class GrowthPanel extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               tier.toUpperCase(),
-              style: TextStyle(
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.1,
-                color: AppColors.textTertiary(context),
-              ),
+              style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, letterSpacing: 1.1, color: AppColors.textTertiary(context)),
             ),
             const SizedBox(width: 8),
             Expanded(child: Divider(height: 1, color: AppColors.borderOf(context).withValues(alpha: 0.4))),

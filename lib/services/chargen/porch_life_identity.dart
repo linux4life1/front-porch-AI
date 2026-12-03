@@ -110,11 +110,7 @@ List<Map<String, dynamic>> _openingSceneToolSchema(Map<String, dynamic> Function
           'carrying': chips('What is in their pockets or hands as the greeting opens.'),
           'character_emotion': {'type': 'string', 'description': 'One word for how they feel as the greeting opens.'},
           'emotion_intensity': {'type': 'string', 'enum': kEmotionIntensities},
-          'time_of_day': {
-            'type': 'string',
-            'enum': StoryClock.periods,
-            'description': 'The part of the day the greeting takes place in.',
-          },
+          'time_of_day': {'type': 'string', 'enum': StoryClock.periods, 'description': 'The part of the day the greeting takes place in.'},
           'story_start_time': {'type': 'string', 'description': 'The clock as the greeting opens, 24-hour "HH:MM".'},
         },
         'required': ['worn', 'carrying'],
@@ -166,11 +162,7 @@ String _clock(Object? raw) {
   return '${h.toString().padLeft(2, '0')}:${m.group(2)}';
 }
 
-Map<String, dynamic>? porchLifeJsonMap(
-  Object? raw, {
-  List<String> chipKeys = _kChipKeys,
-  List<String> scalarKeys = _kSceneKeys,
-}) {
+Map<String, dynamic>? porchLifeJsonMap(Object? raw, {List<String> chipKeys = _kChipKeys, List<String> scalarKeys = _kSceneKeys}) {
   final map = _asStringKeyedMap(raw);
   if (map != null) return map;
   if (raw is! String) return null;
@@ -181,7 +173,9 @@ Map<String, dynamic>? porchLifeJsonMap(
     try {
       final decoded = _asStringKeyedMap(json.decode(cleaned.substring(start, end + 1)));
       if (decoded != null) return decoded;
-    } on FormatException { /* no-op */ }
+    } on FormatException {
+      /* no-op */
+    }
   }
   return {..._regexLists(cleaned, chipKeys), ..._regexScalars(cleaned, scalarKeys)};
 }
@@ -223,9 +217,7 @@ Map<String, dynamic> _regexLists(String raw, List<String> keys) {
       out[key] = json.decode(raw.substring(open, close + 1));
     } catch (_) {
       final inner = raw.substring(open + 1, close);
-      out[key] = [
-        for (final part in inner.split(RegExp(r'"\s*,\s*"'))) part.replaceAll('"', '').trim(),
-      ].where((s) => s.isNotEmpty).toList();
+      out[key] = [for (final part in inner.split(RegExp(r'"\s*,\s*"'))) part.replaceAll('"', '').trim()].where((s) => s.isNotEmpty).toList();
     }
   }
   return out;

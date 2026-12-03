@@ -28,12 +28,7 @@ import 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.
 export 'package:front_porch_ai/ui/settings/tabs/voice_media_tab/voice_media_tab.dart' show CallSystemPromptField;
 
 class VoiceMediaTab extends StatelessWidget {
-  const VoiceMediaTab({
-    super.key,
-    this.dragCallBuffer,
-    required this.onDragCallBufferChanged,
-    required this.availableModels,
-  });
+  const VoiceMediaTab({super.key, this.dragCallBuffer, required this.onDragCallBufferChanged, required this.availableModels});
 
   final double? dragCallBuffer;
   final void Function(double?) onDragCallBufferChanged;
@@ -108,10 +103,7 @@ class _TtsSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _engineDisplayName(storageService.ttsSettings.ttsEngine),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                    Text(_engineDisplayName(storageService.ttsSettings.ttsEngine), style: const TextStyle(fontWeight: FontWeight.bold)),
                     Text(
                       storageService.ttsSettings.ttsEnabled
                           ? () {

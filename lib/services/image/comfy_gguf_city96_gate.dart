@@ -110,9 +110,7 @@ class City96Gate {
     this.probe = const ComfyProcessProbe(),
     Future<int?> Function(String comfyUrl)? pidFor,
     Future<void> Function(File loader, String patched)? write,
-  }) : _locate = locate == null
-           ? ((url) => city96TargetForUrl(url, probe: probe))
-           : ((url) async => (loader: await locate(url), pid: null, refused: null)),
+  }) : _locate = locate == null ? ((url) => city96TargetForUrl(url, probe: probe)) : ((url) async => (loader: await locate(url), pid: null, refused: null)),
        _pidFor = pidFor ?? ((url) async => (await city96TargetForUrl(url, probe: probe)).pid),
        _write = write;
 
@@ -224,16 +222,7 @@ class City96Gate {
     if (judged.refusal != null) {
       return (City96Check(City96State.needsUpdate, _needs(judged.refusal!)), loader, patch);
     }
-    return (
-      City96Check(
-        City96State.needsUpdate,
-        _needs('Its ComfyUI-GGUF loader has not been updated yet.'),
-        true,
-        judged.othersCanWrite,
-      ),
-      loader,
-      patch,
-    );
+    return (City96Check(City96State.needsUpdate, _needs('Its ComfyUI-GGUF loader has not been updated yet.'), true, judged.othersCanWrite), loader, patch);
   }
 
   Future<City96Check> check({required String comfyUrl, required Map<String, dynamic> graph}) async {
@@ -241,11 +230,7 @@ class City96Gate {
     return result;
   }
 
-  Future<City96Check> ensure({
-    required String comfyUrl,
-    required Map<String, dynamic> graph,
-    bool askAgain = false,
-  }) async {
+  Future<City96Check> ensure({required String comfyUrl, required Map<String, dynamic> graph, bool askAgain = false}) async {
     final (result, loader, patch) = await _inspect(comfyUrl, graph);
     if (loader == null || patch == null || !patch.changed) return result;
     if (!patch.recognized || !result.canUpdate) return result;
@@ -257,21 +242,11 @@ class City96Gate {
     } else if (Zone.current[kCity96NoAsk] == true) {
       return City96Check(City96State.needsUpdate, _needs(kCity96ConfirmOnDesktop), true);
     } else if (asker == null) {
-      return City96Check(
-        City96State.needsUpdate,
-        _needs('Open Front Porch on this computer to allow the update.'),
-        true,
-      );
+      return City96Check(City96State.needsUpdate, _needs('Open Front Porch on this computer to allow the update.'), true);
     } else {
-      final answer = await asker(
-        City96Question(loaderPath: loader.path, comfyUrl: comfyUrl, othersCanWrite: result.othersCanWrite),
-      );
+      final answer = await asker(City96Question(loaderPath: loader.path, comfyUrl: comfyUrl, othersCanWrite: result.othersCanWrite));
       if (answer == null) {
-        return City96Check(
-          City96State.needsUpdate,
-          _needs('Open Front Porch on this computer to allow the update.'),
-          true,
-        );
+        return City96Check(City96State.needsUpdate, _needs('Open Front Porch on this computer to allow the update.'), true);
       }
       yes = answer;
       _answers[loader.path] = yes;

@@ -109,9 +109,7 @@ class GroupStateLoad {
 
           final strengths = map['authorNoteStrengths'];
           if (strengths is Map) {
-            _group.authorNoteStrengths = strengths.map(
-              (k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? _store.authorNoteStrength),
-            );
+            _group.authorNoteStrengths = strengths.map((k, v) => MapEntry(k.toString(), (v as num?)?.toInt() ?? _store.authorNoteStrength));
           }
 
           final sysPrompts = map['characterSystemPrompts'];

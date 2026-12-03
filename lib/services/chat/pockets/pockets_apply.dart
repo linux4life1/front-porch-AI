@@ -169,9 +169,7 @@ List<String> applyPocketOps(
         if (op.kind == PocketOpKind.give && op.to.isNotEmpty) {
           onTransfer?.call(op.to, taken);
         }
-        receipts.add(
-          op.kind == PocketOpKind.give && op.to.isNotEmpty ? 'gave ${op.item} to ${op.to}' : 'dropped: ${op.item}',
-        );
+        receipts.add(op.kind == PocketOpKind.give && op.to.isNotEmpty ? 'gave ${op.item} to ${op.to}' : 'dropped: ${op.item}');
         events?.add(PocketEvent(kind: op.kind, item: taken.name, to: op.to, where: op.where, clothing: w != -1));
 
       case PocketOpKind.update:

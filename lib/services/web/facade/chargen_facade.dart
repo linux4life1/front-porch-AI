@@ -47,28 +47,11 @@ class ChargenFacade {
     ..onSaved = ((id, recipe) => _greetings.rememberRecipe(id, recipe))
     ..realismStartsOn = _storage == null ? null : () => _storage.realismSettings.realismDefault;
 
-  late final ChargenOutfit _outfit = ChargenOutfit(
-    _llm,
-    _characters,
-    _hub,
-    busyReason: () => _busyReason(outfit: false),
-    recipeFor: _greetings.recipeFor,
-  );
+  late final ChargenOutfit _outfit = ChargenOutfit(_llm, _characters, _hub, busyReason: () => _busyReason(outfit: false), recipeFor: _greetings.recipeFor);
 
-  late final ChargenGreetings _greetings = ChargenGreetings(
-    _llm,
-    _characters,
-    _hub,
-    busyReason: () => _busyReason(greetings: false),
-  );
+  late final ChargenGreetings _greetings = ChargenGreetings(_llm, _characters, _hub, busyReason: () => _busyReason(greetings: false));
 
-  late final ChargenProfile _profile = ChargenProfile(
-    _characters,
-    _hub,
-    _storage,
-    _create,
-    busyReason: () => _busyReason(profile: false),
-  );
+  late final ChargenProfile _profile = ChargenProfile(_characters, _hub, _storage, _create, busyReason: () => _busyReason(profile: false));
 
   late final ChargenRewrites _rewrites = ChargenRewrites(
     _characters,
@@ -99,15 +82,13 @@ class ChargenFacade {
     return null;
   }
 
-  Map<String, dynamic> startGreeting(Map<String, dynamic> body, {bool add = false}) =>
-      _greetings.startGreeting(body, add: add);
+  Map<String, dynamic> startGreeting(Map<String, dynamic> body, {bool add = false}) => _greetings.startGreeting(body, add: add);
 
   int? writingGreeting(String characterId) => _greetings.writingGreeting(characterId);
 
   bool stopGreeting(String characterId) => _greetings.stopGreeting(characterId);
 
-  Future<Map<String, dynamic>> deleteGreeting(String characterId, int index) =>
-      _greetings.deleteGreeting(characterId, index);
+  Future<Map<String, dynamic>> deleteGreeting(String characterId, int index) => _greetings.deleteGreeting(characterId, index);
 
   Map<String, dynamic>? outfitStatus(String characterId) => _outfit.status(characterId);
 

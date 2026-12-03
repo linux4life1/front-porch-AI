@@ -66,12 +66,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
                   onAction: pipeline.isRunning ? null : () => _buildActs(project, pipeline),
                 )
               else
-                StructureBoard(
-                  project: project,
-                  openActs: _open,
-                  running: pipeline.isRunning,
-                  actions: _boardActions(project, pipeline),
-                ),
+                StructureBoard(project: project, openActs: _open, running: pipeline.isRunning, actions: _boardActions(project, pipeline)),
             ],
           ),
         );
@@ -115,11 +110,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
           onPressed: running || project.acts.isEmpty ? null : () => _autopilot(project, pipeline),
         ),
         const Spacer(),
-        if (total > 0)
-          Text(
-            '$written of $total scenes written',
-            style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context)),
-          ),
+        if (total > 0) Text('$written of $total scenes written', style: StudioType.ui(context, size: 12, color: StudioColors.mutedOf(context))),
       ],
     );
   }
@@ -133,8 +124,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
     }
   }
 
-  Future<void> _buildActs(StoryProject p, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.runActStructurer(p));
+  Future<void> _buildActs(StoryProject p, StoryPipelineService pipeline) => _guarded(() => pipeline.runActStructurer(p));
 
   Future<void> _continueWriting(StoryProject p, StoryPipelineService pipeline) => _guarded(() async {
     final wrote = await pipeline.writeNextScene(p);
@@ -161,17 +151,13 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
     await _guarded(() => pipeline.runAutopilot(p));
   }
 
-  Future<void> _planSequence(StoryProject p, int number, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.planSequenceScenes(p, number));
+  Future<void> _planSequence(StoryProject p, int number, StoryPipelineService pipeline) => _guarded(() => pipeline.planSequenceScenes(p, number));
 
-  Future<void> _generateFullAct(StoryProject p, int act, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.generateFullAct(p, act));
+  Future<void> _generateFullAct(StoryProject p, int act, StoryPipelineService pipeline) => _guarded(() => pipeline.generateFullAct(p, act));
 
-  Future<void> _planBeats(StoryProject p, int act, int scene, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.runBeatDirector(p, act, scene));
+  Future<void> _planBeats(StoryProject p, int act, int scene, StoryPipelineService pipeline) => _guarded(() => pipeline.runBeatDirector(p, act, scene));
 
-  Future<void> _writeScene(StoryProject p, int act, int scene, StoryPipelineService pipeline) =>
-      _guarded(() => pipeline.autoWriteScene(p, act, scene));
+  Future<void> _writeScene(StoryProject p, int act, int scene, StoryPipelineService pipeline) => _guarded(() => pipeline.autoWriteScene(p, act, scene));
 
   Future<void> _rewriteScene(StoryProject p, int act, int scene, StoryPipelineService pipeline) async {
     final sc = p.scenes[act]?[scene];
@@ -247,12 +233,7 @@ class _StoryStructurePageState extends State<StoryStructurePage> {
       p,
       act,
       scene + 1,
-      StoryScene(
-        number: scene + 2,
-        title: title.text.trim(),
-        description: desc.text.trim(),
-        sequence: before?.sequence ?? 0,
-      ),
+      StoryScene(number: scene + 2, title: title.text.trim(), description: desc.text.trim(), sequence: before?.sequence ?? 0),
     );
     await Provider.of<StoryRepository>(context, listen: false).saveProject(p);
     setState(() {});

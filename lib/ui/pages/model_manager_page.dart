@@ -67,10 +67,7 @@ class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerPr
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.cardOf(context),
         title: Text('Delete Model?', style: TextStyle(color: AppColors.textPrimary(context))),
-        content: Text(
-          'Are you sure you want to delete ${path.split(Platform.pathSeparator).last}?',
-          style: TextStyle(color: AppColors.textSecondary(context)),
-        ),
+        content: Text('Are you sure you want to delete ${path.split(Platform.pathSeparator).last}?', style: TextStyle(color: AppColors.textSecondary(context))),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -102,26 +99,18 @@ class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerPr
       try {
         await Provider.of<ModelManager>(context, listen: false).importLocalModel(result.files.single.path!);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Model imported successfully!'), backgroundColor: StatusColors.doneFill),
-          );
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Model imported successfully!'), backgroundColor: StatusColors.doneFill));
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Import failed: $e'), backgroundColor: StatusColors.alertFill));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Import failed: $e'), backgroundColor: StatusColors.alertFill));
         }
       }
     }
   }
 
   Future<void> _changeModelsFolder() async {
-    final picked = await GuardedPicker.getDirectoryPath(
-      context,
-      category: PickerPrefs.catDirectory,
-      dialogTitle: 'Select Models Folder',
-    );
+    final picked = await GuardedPicker.getDirectoryPath(context, category: PickerPrefs.catDirectory, dialogTitle: 'Select Models Folder');
     if (picked != null && mounted) {
       final storage = Provider.of<StorageService>(context, listen: false);
       await storage.setCustomModelsPath(picked);
@@ -185,11 +174,7 @@ class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerPr
                 controller: _tabController,
                 children: [
                   _buildMyModelsTab(modelManager, availableVram),
-                  ModelManagerSearchTab(
-                    controller: _search,
-                    modelManager: modelManager,
-                    availableVram: hardware.hardwareInfo?.vramMb ?? 0,
-                  ),
+                  ModelManagerSearchTab(controller: _search, modelManager: modelManager, availableVram: hardware.hardwareInfo?.vramMb ?? 0),
                 ],
               ),
             ),
@@ -215,9 +200,7 @@ class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerPr
   }
 
   Widget _buildMyModelsTab(ModelManager modelManager, int availableVram) {
-    final localModels = modelManager.localModels
-        .where((m) => _localFilter.isEmpty || m.filename.toLowerCase().contains(_localFilter.toLowerCase()))
-        .toList();
+    final localModels = modelManager.localModels.where((m) => _localFilter.isEmpty || m.filename.toLowerCase().contains(_localFilter.toLowerCase())).toList();
 
     return Column(
       children: [
@@ -306,34 +289,20 @@ class _ModelManagerPageState extends State<ModelManagerPage> with SingleTickerPr
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            color: AppColors.resolve(
-              context,
-              AppColors.porchAmberOf(context).withValues(alpha: 0.1),
-              AppColors.porchAmberOf(context).withValues(alpha: 0.08),
-            ),
-            child: Text(
-              modelManager.statusMessage,
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11),
-            ),
+            color: AppColors.resolve(context, AppColors.porchAmberOf(context).withValues(alpha: 0.1), AppColors.porchAmberOf(context).withValues(alpha: 0.08)),
+            child: Text(modelManager.statusMessage, style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11)),
           ),
 
         Expanded(
           child: localModels.isEmpty
-              ? const ModelManagerEmptyState(
-                  title: 'No models found',
-                  subtitle: 'Import a model or download from HuggingFace',
-                )
+              ? const ModelManagerEmptyState(title: 'No models found', subtitle: 'Import a model or download from HuggingFace')
               : ListView.separated(
                   padding: const EdgeInsets.all(16),
                   itemCount: localModels.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
                     final model = localModels[index];
-                    return LocalModelCard(
-                      model: model,
-                      availableVramMb: availableVram,
-                      onDelete: () => _confirmDelete(context, model.path),
-                    );
+                    return LocalModelCard(model: model, availableVramMb: availableVram, onDelete: () => _confirmDelete(context, model.path));
                   },
                 ),
         ),

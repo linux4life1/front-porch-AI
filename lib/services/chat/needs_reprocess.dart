@@ -78,9 +78,7 @@ class NeedsReprocess {
     final card = speakerForMessage(_messages[index]);
     if (card == null) return body();
     _liveSpeakerWhilePinned = _scope.groups.currentSpeakerId();
-    return _scope.groups
-        .asSpeakerAsync(_getCharacterIdFromCard(card), body)
-        .whenComplete(() => _liveSpeakerWhilePinned = null);
+    return _scope.groups.asSpeakerAsync(_getCharacterIdFromCard(card), body).whenComplete(() => _liveSpeakerWhilePinned = null);
   }
 
   Future<bool> _manualReprocessNeeds(int index, String critique, {Set<String> onlyNeeds = const <String>{}}) async {
@@ -179,12 +177,7 @@ class NeedsReprocess {
     clearEvalCancelled();
     await waitForEvalIdle();
 
-    final bool reprocessOk = await evaluator().reprocessWithUserCritique(
-      msg.displayText,
-      oldNeedsDeltas,
-      critique,
-      onlyNeeds: evalOnly,
-    );
+    final bool reprocessOk = await evaluator().reprocessWithUserCritique(msg.displayText, oldNeedsDeltas, critique, onlyNeeds: evalOnly);
 
     if (!reprocessOk) {
       if (isGroupTurn && preOpActiveSid != null && preOpActiveSid.isNotEmpty) {

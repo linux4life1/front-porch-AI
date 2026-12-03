@@ -70,12 +70,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
   }
 
   Future<void> _pickFile() async {
-    final result = await GuardedPicker.pickFiles(
-      context,
-      category: PickerPrefs.catImport,
-      type: FileType.custom,
-      allowedExtensions: ['json'],
-    );
+    final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImport, type: FileType.custom, allowedExtensions: ['json']);
     if (result == null || result.files.isEmpty) return;
     final pickedName = result.files.single.name;
     try {
@@ -135,9 +130,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
         case LoreImportDestination.world:
           final taken = worlds.worlds.map((w) => w.name).toSet();
           final candidate = uniqueWorldName(_worldNameCtrl.text.trim(), taken.contains);
-          await worlds.saveWorld(
-            World(name: candidate, description: _worldDescCtrl.text.trim(), lorebook: _clonedBook()),
-          );
+          await worlds.saveWorld(World(name: candidate, description: _worldDescCtrl.text.trim(), lorebook: _clonedBook()));
           where = 'the world "$candidate"';
         case LoreImportDestination.characters:
           var count = 0;
@@ -175,9 +168,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
 
     if (!mounted) return;
     Navigator.of(context).pop();
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Imported ${_book!.entries.length} entries into $where.')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Imported ${_book!.entries.length} entries into $where.')));
   }
 
   @override
@@ -233,13 +224,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
   Widget _buildStepIndicator() {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        _stepDot(0, 'Pick a file'),
-        _stepLine(),
-        _stepDot(1, 'Review'),
-        _stepLine(),
-        _stepDot(2, 'Destination'),
-      ],
+      children: [_stepDot(0, 'Pick a file'), _stepLine(), _stepDot(1, 'Review'), _stepLine(), _stepDot(2, 'Destination')],
     );
   }
 
@@ -264,34 +249,17 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
           child: Center(
             child: isActive && !isCurrent
                 ? const Icon(Icons.check, size: 14, color: StatusColors.onFill)
-                : Text(
-                    '${step + 1}',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isActive ? StatusColors.onFill : AppColors.textTertiary(context),
-                    ),
-                  ),
+                : Text('${step + 1}', style: TextStyle(fontSize: 11, color: isActive ? StatusColors.onFill : AppColors.textTertiary(context))),
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context),
-          ),
-        ),
+        Text(label, style: TextStyle(fontSize: 10, color: isActive ? AppColors.textSecondary(context) : AppColors.textTertiary(context))),
       ],
     );
   }
 
   Widget _stepLine() {
-    return Container(
-      width: 24,
-      height: 2,
-      margin: const EdgeInsets.only(bottom: 14),
-      color: AppColors.borderOf(context).withValues(alpha: 0.35),
-    );
+    return Container(width: 24, height: 2, margin: const EdgeInsets.only(bottom: 14), color: AppColors.borderOf(context).withValues(alpha: 0.35));
   }
 
   Widget _buildPickStep() {
@@ -314,11 +282,7 @@ class _ImportLorebookPageState extends State<ImportLorebookPage> {
                     const SizedBox(height: 12),
                     Text(
                       _fileName ?? 'Choose a lorebook file',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary(context),
-                      ),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                     ),
                     const SizedBox(height: 4),
                     Text(

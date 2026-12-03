@@ -22,10 +22,7 @@ class ReasoningToggle extends StatelessWidget {
         decoration: BoxDecoration(
           color: enabled ? accentColor.withValues(alpha: 0.08) : StudioColors.raiseOf(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: enabled ? accentColor.withValues(alpha: 0.5) : StudioColors.lineOf(context).withValues(alpha: 0.2),
-            width: enabled ? 2 : 1,
-          ),
+          border: Border.all(color: enabled ? accentColor.withValues(alpha: 0.5) : StudioColors.lineOf(context).withValues(alpha: 0.2), width: enabled ? 2 : 1),
         ),
         child: Row(
           children: [
@@ -37,19 +34,12 @@ class ReasoningToggle extends StatelessWidget {
                 children: [
                   Text(
                     'Model Thinking',
-                    style: TextStyle(
-                      color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: enabled ? StudioColors.inkOf(context) : StudioColors.proseOf(context), fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     'Let the model reason before generating. Higher quality, but slower',
-                    style: TextStyle(
-                      color: enabled ? accentColor.withValues(alpha: 0.6) : StudioColors.mutedOf(context),
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: enabled ? accentColor.withValues(alpha: 0.6) : StudioColors.mutedOf(context), fontSize: 11),
                   ),
                 ],
               ),

@@ -78,12 +78,7 @@ class TtsContext {
 
   String sanitize(String text) {
     final s = storage.ttsSettings;
-    return sanitizeTtsText(
-      text,
-      replaceCurlyQuotes: s.ttsReplaceCurlyQuotes,
-      ignoreAsterisks: s.ttsIgnoreAsterisks,
-      narrateQuotedOnly: s.ttsNarrateQuotedOnly,
-    );
+    return sanitizeTtsText(text, replaceCurlyQuotes: s.ttsReplaceCurlyQuotes, ignoreAsterisks: s.ttsIgnoreAsterisks, narrateQuotedOnly: s.ttsNarrateQuotedOnly);
   }
 
   Future<bool> ensurePiperVoice(String voice) async {

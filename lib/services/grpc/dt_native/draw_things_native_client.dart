@@ -67,11 +67,7 @@ class DrawThingsNativeClient {
 
   DrawThingsNativeClient({required this.host, required this.port});
 
-  static final _echoMethod = ClientMethod<Uint8List, EchoReply>(
-    '/ImageGenerationService/Echo',
-    (r) => r,
-    EchoReply.decode,
-  );
+  static final _echoMethod = ClientMethod<Uint8List, EchoReply>('/ImageGenerationService/Echo', (r) => r, EchoReply.decode);
   static final _generateMethod = ClientMethod<ImageGenerationRequest, ImageGenerationResponse>(
     '/ImageGenerationService/GenerateImage',
     (r) => r.encode().toList(),

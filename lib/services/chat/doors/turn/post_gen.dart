@@ -63,8 +63,7 @@ class PostGen {
   bool get _callMode => _controls.callMode;
   bool get _clockRunning => _controls.clockRunning;
   StoryClockWriter get _clockWriter => _g.clockWriter;
-  List<LoreEntryRef> _collectLoreRefs({bool? inheritOverride}) =>
-      _g.lore.collectLoreRefs(inheritOverride: inheritOverride);
+  List<LoreEntryRef> _collectLoreRefs({bool? inheritOverride}) => _g.lore.collectLoreRefs(inheritOverride: inheritOverride);
   EpisodeCrumbMinter get _episodeCrumbs => _g.episodeCrumbs;
   List<CharacterCard> get _groupCharacters => _session.groupCharacters;
   bool _isGuestAuthoredMessage(ChatMessage m) => _cast.guests.isGuestAuthoredMessage(m);
@@ -99,10 +98,7 @@ class PostGen {
     }
 
     if (t.epoch == _p.generationEpoch &&
-        emptySpeechAfterPregen(
-          accumulated: t.accumulatedResponse,
-          isContinue: t.mode == GenerationMode.continue_ || _isSeeded(t),
-        )) {
+        emptySpeechAfterPregen(accumulated: t.accumulatedResponse, isContinue: t.mode == GenerationMode.continue_ || _isSeeded(t))) {
       debugPrint('[GpuSwap] empty mouth stream after PRE-GEN attach — not success');
       t.streamTarget.text = kEmptySpeechAfterPregenNotice;
       _p.tokenBroadcast.add('__ERROR__');
@@ -175,9 +171,7 @@ class PostGen {
           if (ref.entry.isTriggered && !ref.entry.constant) ref.entry,
       };
 
-      if (finalResponse.isNotEmpty &&
-          _session.messages.isNotEmpty &&
-          identical(_session.messages.last, t.streamTarget)) {
+      if (finalResponse.isNotEmpty && _session.messages.isNotEmpty && identical(_session.messages.last, t.streamTarget)) {
         _lorebookScanner.scanLatest();
       }
 
@@ -188,9 +182,7 @@ class PostGen {
       }
 
       if (_e.entry.isLiteTurn(t)) {
-        final scored = t.mode == GenerationMode.continue_
-            ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim())
-            : finalResponse;
+        final scored = t.mode == GenerationMode.continue_ ? (_isGuestAuthoredMessage(t.streamTarget) ? '' : newPart.trim()) : finalResponse;
         await _e.group.runLiteGroupGlancePass(t, scored);
         if (t.mode == GenerationMode.continue_ || !_clockRunning) {
           _timeService.clearBodyBeat();
@@ -203,17 +195,11 @@ class PostGen {
             '${_storageService.realismSettings.passageOfTimeDefault} '
             'reason=abort',
           );
-          _clockWriter.abortSlotClockIfThisTurnTicked(
-            () => t.streamTarget,
-            isContinue: t.mode == GenerationMode.continue_,
-          );
+          _clockWriter.abortSlotClockIfThisTurnTicked(() => t.streamTarget, isContinue: t.mode == GenerationMode.continue_);
         } else {
           await maybeAdvanceStoryClockAfterReply(t);
           if (_p.postGenAbortRequested) {
-            _clockWriter.abortSlotClockIfThisTurnTicked(
-              () => t.streamTarget,
-              isContinue: t.mode == GenerationMode.continue_,
-            );
+            _clockWriter.abortSlotClockIfThisTurnTicked(() => t.streamTarget, isContinue: t.mode == GenerationMode.continue_);
           } else {
             _needsPass.wearBodiesAfterClock(t.mode, t.streamTarget);
             _e.entry.tickRefractoryAfterClock(t);
@@ -245,10 +231,7 @@ class PostGen {
       if (!_autoPlayActive && _autoChatBudget.turnRunning && !t.streamTarget.isUser) {
         _autoChatBudget.spendPaused();
       }
-      if (_autoPlayActive &&
-          _observerMode &&
-          _activeGroup != null &&
-          !(!t.streamTarget.isUser && _autoChatPausesAfter(t.streamTarget))) {
+      if (_autoPlayActive && _observerMode && _activeGroup != null && !(!t.streamTarget.isUser && _autoChatPausesAfter(t.streamTarget))) {
         final run = _autoChatBudget.run;
         if (_ttsService != null && _ttsService!.isSpeaking) {
           _e.side.waitForTtsThenContinue(run);

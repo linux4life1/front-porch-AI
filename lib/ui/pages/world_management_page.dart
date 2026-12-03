@@ -46,12 +46,8 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
   @override
   void initState() {
     super.initState();
-    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))
-      ..repeat(reverse: true);
-    _headerGlowAnimation = Tween<double>(
-      begin: 0.3,
-      end: 0.7,
-    ).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
+    _headerAnimController = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
+    _headerGlowAnimation = Tween<double>(begin: 0.3, end: 0.7).animate(CurvedAnimation(parent: _headerAnimController, curve: Curves.easeInOut));
   }
 
   @override
@@ -78,11 +74,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
           body: CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: WorldManagementHeroHeader(
-                  glow: _headerGlowAnimation,
-                  repo: repo,
-                  onNewWorld: (ctx) => _showWorldDialog(ctx, repo),
-                ),
+                child: WorldManagementHeroHeader(glow: _headerGlowAnimation, repo: repo, onNewWorld: (ctx) => _showWorldDialog(ctx, repo)),
               ),
 
               SliverToBoxAdapter(child: WorldManagementStatsSection(repo: repo)),
@@ -95,10 +87,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
                     runSpacing: 8,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      for (final (label, f) in const [
-                        ('All worlds', WorldLibraryFilter.all),
-                        ('Model-made', WorldLibraryFilter.modelMade),
-                      ])
+                      for (final (label, f) in const [('All worlds', WorldLibraryFilter.all), ('Model-made', WorldLibraryFilter.modelMade)])
                         _pill(context, label, f == _filter, () {
                           setState(() {
                             _filter = f;
@@ -107,19 +96,9 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
                         }),
                       const SizedBox(width: 12),
                       if (modelMade && modelMadeCount > 0)
-                        _pill(
-                          context,
-                          'Delete $modelMadeCount model-made places',
-                          true,
-                          () => _confirmDeleteModelMade(context, repo),
-                        ),
+                        _pill(context, 'Delete $modelMadeCount model-made places', true, () => _confirmDeleteModelMade(context, repo)),
                       if (_selected.length >= 2)
-                        _pill(
-                          context,
-                          'Move ${_selected.length} into…',
-                          true,
-                          () => movePlacesInto(context, repo, _selected, () => setState(() {})),
-                        ),
+                        _pill(context, 'Move ${_selected.length} into…', true, () => movePlacesInto(context, repo, _selected, () => setState(() {}))),
                     ],
                   ),
                 ),
@@ -166,12 +145,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
           const SizedBox(width: 10),
           Text(
             text,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary(context),
-              letterSpacing: 0.3,
-            ),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context), letterSpacing: 0.3),
           ),
         ],
       ),
@@ -223,14 +197,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    WorldRepository repo,
-    World p, {
-    World? root,
-    String? startId,
-    bool showInside = false,
-  }) {
+  Widget _row(BuildContext context, WorldRepository repo, World p, {World? root, String? startId, bool showInside = false}) {
     final depth = root == null ? 1 : placeDepthUnder(root.id, p, repo.worldById);
     final parentId = p.parentWorldId;
     return WorldPlaceRow(
@@ -271,13 +238,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
       onPressed: onTap,
       backgroundColor: active ? AppColors.formAccentOf(context).withValues(alpha: 0.16) : Colors.transparent,
       side: BorderSide(color: active ? AppColors.formAccentOf(context) : AppColors.borderOf(context)),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          color: active ? AppColors.formAccentOf(context) : AppColors.textSecondary(context),
-        ),
-      ),
+      label: Text(label, style: TextStyle(fontSize: 12, color: active ? AppColors.formAccentOf(context) : AppColors.textSecondary(context))),
     );
   }
 
@@ -318,9 +279,7 @@ class _WorldManagementPageState extends State<WorldManagementPage> with SingleTi
     if (!mounted) return;
     setState(() => _selected.removeWhere((id) => repo.worldById(id) == null));
     if (failed > 0) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('$failed of ${plan.roots.length} could not be deleted: $firstError')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$failed of ${plan.roots.length} could not be deleted: $firstError')));
     }
   }
 

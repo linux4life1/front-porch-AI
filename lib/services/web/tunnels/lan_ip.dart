@@ -29,7 +29,9 @@ Future<String?> detectPrivateLanIp() async {
         }
       }
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return null;
 }
 

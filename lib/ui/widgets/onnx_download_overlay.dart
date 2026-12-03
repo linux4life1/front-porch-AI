@@ -108,11 +108,7 @@ class _OnnxDownloadOverlayState extends State<OnnxDownloadOverlay> {
                 children: [
                   Text(
                     'Downloading Emotion Model',
-                    style: TextStyle(
-                      color: StatusColors.progressOf(context),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: StatusColors.progressOf(context), fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
                   Text(progress.file, style: TextStyle(color: InkColors.mutedTextOf(context, 0.6), fontSize: 12)),
@@ -132,24 +128,15 @@ class _OnnxDownloadOverlayState extends State<OnnxDownloadOverlay> {
                         '${formatBytes(progress.downloaded)} / ${formatBytes(progress.total)}',
                         style: TextStyle(color: StatusColors.progressOf(context), fontSize: 13),
                       ),
-                      Text(
-                        '${(progress.fraction * 100).toStringAsFixed(0)}%',
-                        style: TextStyle(color: StatusColors.progressOf(context), fontSize: 13),
-                      ),
+                      Text('${(progress.fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: StatusColors.progressOf(context), fontSize: 13)),
                     ],
                   ),
                   const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Speed: ${formatBytes(_currentSpeed.toInt())}/s',
-                        style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12),
-                      ),
-                      Text(
-                        'ETA: ${_formatETA(progress)}',
-                        style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12),
-                      ),
+                      Text('Speed: ${formatBytes(_currentSpeed.toInt())}/s', style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12)),
+                      Text('ETA: ${_formatETA(progress)}', style: TextStyle(color: InkColors.mutedTextOf(context, 0.7), fontSize: 12)),
                     ],
                   ),
                 ],

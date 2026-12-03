@@ -12,13 +12,7 @@ import 'comfy_type_folders.dart';
 
 const _kWeightExts = {'.safetensors', '.gguf', '.ckpt', '.pt', '.pth', '.bin'};
 
-const _kWebuiNames = [
-  'stable-diffusion-webui',
-  'stable-diffusion-webui-forge',
-  'stable-diffusion-webui-directml',
-  'stable-diffusion-webui-reForge',
-  'forge',
-];
+const _kWebuiNames = ['stable-diffusion-webui', 'stable-diffusion-webui-forge', 'stable-diffusion-webui-directml', 'stable-diffusion-webui-reForge', 'forge'];
 
 ComfyMachineLayout currentComfyMachineLayout() {
   final os = Platform.isWindows
@@ -56,12 +50,7 @@ Future<bool> comfyHostIsLocal(String url) async {
   return false;
 }
 
-Future<String?> discoverComfyModelsRoot({
-  int? preferPort,
-  ComfyMachineLayout? layout,
-  List<ComfyProcessSnapshot>? processes,
-  bool scanMachine = true,
-}) async {
+Future<String?> discoverComfyModelsRoot({int? preferPort, ComfyMachineLayout? layout, List<ComfyProcessSnapshot>? processes, bool scanMachine = true}) async {
   final machine = layout ?? currentComfyMachineLayout();
   final procs = processes ?? (scanMachine ? await scanComfyProcesses() : const <ComfyProcessSnapshot>[]);
   final candidates = <String>[];
@@ -81,12 +70,7 @@ Future<String?> discoverComfyModelsRoot({
   return _pickModelsRoot(candidates);
 }
 
-Future<String?> discoverAutomatic1111Root({
-  String? home,
-  List<String>? packageRoots,
-  List<ComfyProcessSnapshot>? processes,
-  bool scanMachine = true,
-}) async {
+Future<String?> discoverAutomatic1111Root({String? home, List<String>? packageRoots, List<ComfyProcessSnapshot>? processes, bool scanMachine = true}) async {
   final procs = processes ?? (scanMachine ? await scanComfyProcesses() : const <ComfyProcessSnapshot>[]);
   for (final proc in procs) {
     if (!_isWebuiCommand(proc.command)) continue;
@@ -113,8 +97,7 @@ Future<String?> discoverAutomatic1111Root({
 
 List<ComfyProcessSnapshot> _preferringPort(List<ComfyProcessSnapshot> procs, int? port) {
   if (port == null) return procs;
-  bool on(ComfyProcessSnapshot proc) =>
-      comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable).port == port;
+  bool on(ComfyProcessSnapshot proc) => comfyLaunchHints(proc.command, cwd: proc.cwd, executable: proc.executable).port == port;
   return [...procs.where(on), ...procs.where((proc) => !on(proc))];
 }
 
@@ -253,15 +236,7 @@ Future<String?> _pickModelsRoot(List<String> candidates) async {
 }
 
 Future<bool> _hasWeights(String root) async {
-  for (final folder in [
-    'diffusion_models',
-    'checkpoints',
-    'loras',
-    'text_encoders',
-    'vae',
-    'Lora',
-    'Stable-diffusion',
-  ]) {
+  for (final folder in ['diffusion_models', 'checkpoints', 'loras', 'text_encoders', 'vae', 'Lora', 'Stable-diffusion']) {
     final dir = Directory(p.join(root, folder));
     if (!await dir.exists()) continue;
     try {
@@ -279,8 +254,7 @@ Future<bool> _hasWeights(String root) async {
 }
 
 Future<bool> _isWebuiRoot(String root) async {
-  return await Directory(p.join(root, 'models', 'Stable-diffusion')).exists() ||
-      await Directory(p.join(root, 'models', 'Lora')).exists();
+  return await Directory(p.join(root, 'models', 'Stable-diffusion')).exists() || await Directory(p.join(root, 'models', 'Lora')).exists();
 }
 
 bool _isWebuiCommand(String command) {
@@ -387,13 +361,7 @@ Future<List<ComfyProcessSnapshot>> _scanWindows() async {
     if (row is! Map) continue;
     final command = row['CommandLine']?.toString() ?? '';
     if (!_interestingCommand(command) && !_isWebuiCommand(command)) continue;
-    snaps.add(
-      ComfyProcessSnapshot(
-        command: command,
-        executable: row['ExecutablePath']?.toString(),
-        pid: int.tryParse('${row['ProcessId']}'),
-      ),
-    );
+    snaps.add(ComfyProcessSnapshot(command: command, executable: row['ExecutablePath']?.toString(), pid: int.tryParse('${row['ProcessId']}')));
   }
   return snaps;
 }

@@ -26,10 +26,7 @@ import 'package:front_porch_ai/services/storage_service.dart';
 
 extension RealismMemoryWiring on RealismGraph {
   JournalStore buildJournalStore() {
-    return JournalStore(
-      getDb: deps.services.db,
-      embedText: (text) async => await deps.services.memory()?.embedText(text),
-    );
+    return JournalStore(getDb: deps.services.db, embedText: (text) async => await deps.services.memory()?.embedText(text));
   }
 
   PorchMemoryImportService buildPorchImport() {
@@ -168,9 +165,7 @@ extension RealismMemoryWiring on RealismGraph {
       getMessages: () => session.messages,
       getUserName: () => deps.services.personas.persona.name,
       getRecap: () => _sessions.summary,
-      getJournalCards: (sessionId, charId) async => [
-        for (final c in await journalStore.cardsFor(sessionId, charId)) cooledForStoryDay(c, time.dayCount),
-      ],
+      getJournalCards: (sessionId, charId) async => [for (final c in await journalStore.cardsFor(sessionId, charId)) cooledForStoryDay(c, time.dayCount)],
       getGrowthEnabled: () => _storageService.memorySettings.characterEvolutionEnabled,
       getReviewFirst: () => _storageService.memorySettings.growthReviewFirst,
       getBoonsBogiesEnabled: () => _storageService.memorySettings.boonsBogiesEnabled,
@@ -297,10 +292,7 @@ extension RealismMemoryWiring on RealismGraph {
         final raw = await llmEvalEngine.fireLLMEval(prompt, label: 'dream');
         return raw == null ? null : llmEvalEngine.stripThinkBlocks(raw);
       },
-      isEnabled: () =>
-          controls.clockRunning &&
-          _storageService.memorySettings.journalEnabled &&
-          _storageService.realismSettings.dreamsEnabled,
+      isEnabled: () => controls.clockRunning && _storageService.memorySettings.journalEnabled && _storageService.realismSettings.dreamsEnabled,
     );
   }
 }

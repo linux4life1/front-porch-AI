@@ -55,11 +55,7 @@ class ThinkingStrengthControl extends StatelessWidget {
         if (showHeading) ...[
           Text(
             thinkingOn == null && onTurnOff == null ? 'Thinking strength' : 'Thinking',
-            style: TextStyle(
-              color: AppColors.textPrimary(context),
-              fontWeight: FontWeight.w600,
-              fontSize: compact ? 13 : 14,
-            ),
+            style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w600, fontSize: compact ? 13 : 14),
           ),
           SizedBox(height: compact ? 6 : 8),
         ],
@@ -89,20 +85,9 @@ class ThinkingStrengthControl extends StatelessWidget {
                   },
                 ),
               if (withOff && chips.isEmpty)
-                _StrengthChip(
-                  id: 'on',
-                  title: 'On',
-                  blurb: 'Think before replying',
-                  selected: !off,
-                  accent: accent,
-                  wide: wide,
-                  onTap: off ? onTurnOn : null,
-                ),
+                _StrengthChip(id: 'on', title: 'On', blurb: 'Think before replying', selected: !off, accent: accent, wide: wide, onTap: off ? onTurnOn : null),
             ];
-            final fitsRow =
-                wide &&
-                chipList.length <= 5 &&
-                constraints.maxWidth >= chipList.length * 112 + (chipList.length - 1) * 8;
+            final fitsRow = wide && chipList.length <= 5 && constraints.maxWidth >= chipList.length * 112 + (chipList.length - 1) * 8;
             if (fitsRow) {
               return IntrinsicHeight(
                 child: Row(
@@ -131,15 +116,7 @@ class ThinkingStrengthControl extends StatelessWidget {
 }
 
 class _StrengthChip extends StatelessWidget {
-  const _StrengthChip({
-    required this.id,
-    required this.selected,
-    required this.accent,
-    required this.wide,
-    required this.onTap,
-    this.title,
-    this.blurb,
-  });
+  const _StrengthChip({required this.id, required this.selected, required this.accent, required this.wide, required this.onTap, this.title, this.blurb});
 
   final String? title;
   final String? blurb;
@@ -173,20 +150,14 @@ class _StrengthChip extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: TextStyle(
-                  color: selected ? AppColors.onAccentOf(context) : AppColors.textPrimary(context),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: selected ? AppColors.onAccentOf(context) : AppColors.textPrimary(context), fontWeight: FontWeight.w700, fontSize: 14),
               ),
               if (blurb.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Text(
                   blurb,
                   style: TextStyle(
-                    color: selected
-                        ? AppColors.onAccentOf(context).withValues(alpha: 0.85)
-                        : AppColors.textTertiary(context),
+                    color: selected ? AppColors.onAccentOf(context).withValues(alpha: 0.85) : AppColors.textTertiary(context),
                     fontSize: 11,
                     height: 1.25,
                   ),

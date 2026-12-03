@@ -26,11 +26,7 @@ const int kGroupSettingBriefProseChars = 300;
 
 const int kGroupSettingBriefFacts = 6;
 
-String groupSettingBrief(
-  GroupWorldChoice choice, {
-  required World? Function(String id) lookup,
-  String? Function(String id)? weatherOf,
-}) {
+String groupSettingBrief(GroupWorldChoice choice, {required World? Function(String id) lookup, String? Function(String id)? weatherOf}) {
   final setting = choice.settingId == null ? null : lookup(choice.settingId!);
   if (setting == null) return '';
   final root = topWorldOf(setting, lookup);
@@ -44,8 +40,7 @@ String groupSettingBrief(
   final out = <String>[
     start.id == root.id ? 'The scene starts in ${root.name}.' : 'The scene starts at ${start.name}, in ${root.name}.',
     if (start.description.trim().isNotEmpty) '${start.name}: ${clip(start.description, kGroupSettingBriefProseChars)}',
-    if (start.id != root.id && root.description.trim().isNotEmpty)
-      '${root.name}: ${clip(root.description, kGroupSettingBriefProseChars)}',
+    if (start.id != root.id && root.description.trim().isNotEmpty) '${root.name}: ${clip(root.description, kGroupSettingBriefProseChars)}',
     if (weatherOf?.call(start.id) case final weather?) 'Weather: $weather.',
   ];
   final facts = <String>[

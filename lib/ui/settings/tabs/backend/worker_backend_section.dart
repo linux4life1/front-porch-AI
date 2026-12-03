@@ -83,9 +83,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
       }
     }
     final different = !off || _pickingDifferent;
-    final kind = off
-        ? RemoteProviderKind.custom
-        : resolveRemoteProviderKind(backendType: storage.workerBackendType, url: storage.workerRemoteApiUrl);
+    final kind = off ? RemoteProviderKind.custom : resolveRemoteProviderKind(backendType: storage.workerBackendType, url: storage.workerRemoteApiUrl);
     final sameHost = workerHostMatchesChat(
       mouthType: storage.backendSettings.backendType,
       mouthUrl: storage.backendSettings.remoteApiUrl,
@@ -95,11 +93,9 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
     final workerUrl = resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl);
     final vaultHasKey = storage.remoteApiKeyFor(workerUrl).isNotEmpty;
     final showUrl = different && !off && !sameHost && remoteProviderShowsUrlField(kind);
-    final showKey =
-        different && !off && workerShowsApiKeyField(sameHost: sameHost, workerKind: kind, vaultHasKey: vaultHasKey);
+    final showKey = different && !off && workerShowsApiKeyField(sameHost: sameHost, workerKind: kind, vaultHasKey: vaultHasKey);
     final showSavedKeyHint = different && !off && !sameHost && remoteProviderNeedsApiKey(kind) && vaultHasKey;
-    final showModel =
-        different && !off && (storage.workerBackendType == 'openRouter' || storage.workerBackendType == 'omlx');
+    final showModel = different && !off && (storage.workerBackendType == 'openRouter' || storage.workerBackendType == 'omlx');
 
     return Column(
       key: const Key('side-jobs-section'),
@@ -121,11 +117,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
           style: theme.textTheme.bodySmall?.copyWith(color: muted),
         ),
         const SizedBox(height: 10),
-        if (different)
-          WorkerLaneStatusBanners(
-            refusedDualLocal: llm.workerRefusedDualLocal,
-            unreadyMessage: llm.workerUnreadyMessage,
-          ),
+        if (different) WorkerLaneStatusBanners(refusedDualLocal: llm.workerRefusedDualLocal, unreadyMessage: llm.workerUnreadyMessage),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: AppColors.cardOf(context), borderRadius: BorderRadius.circular(8)),
@@ -168,10 +160,7 @@ class _WorkerBackendSectionState extends State<WorkerBackendSection> {
                 if (off)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      'Pick a host for Realism evals. Chat speech stays above.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
+                    child: Text('Pick a host for Realism evals. Chat speech stays above.', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
                   )
                 else if (sameHost) ...[
                   const SizedBox(height: 10),
@@ -283,21 +272,11 @@ class _SideJobsModeToggle extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _ModePill(
-            key: const Key('side-jobs-same-as-chat'),
-            label: 'Same as chat',
-            selected: !different,
-            onTap: onSame,
-          ),
+          child: _ModePill(key: const Key('side-jobs-same-as-chat'), label: 'Same as chat', selected: !different, onTap: onSame),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: _ModePill(
-            key: const Key('side-jobs-different-host'),
-            label: 'Different host…',
-            selected: different,
-            onTap: onDifferent,
-          ),
+          child: _ModePill(key: const Key('side-jobs-different-host'), label: 'Different host…', selected: different, onTap: onDifferent),
         ),
       ],
     );
@@ -329,11 +308,7 @@ class _ModePill extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: selected ? AppColors.onAccentOf(context) : AppColors.textSecondary(context),
-            ),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: selected ? AppColors.onAccentOf(context) : AppColors.textSecondary(context)),
           ),
         ),
       ),
@@ -353,10 +328,7 @@ class WorkerLaneStatusBanners extends StatelessWidget {
     if (text.isEmpty) return const SizedBox.shrink();
     return Column(
       children: [
-        WorkerLaneWarnBanner(
-          text,
-          key: refusedDualLocal ? const Key('worker-dual-local-banner') : const Key('worker-unready-banner'),
-        ),
+        WorkerLaneWarnBanner(text, key: refusedDualLocal ? const Key('worker-dual-local-banner') : const Key('worker-unready-banner')),
         const SizedBox(height: 10),
       ],
     );

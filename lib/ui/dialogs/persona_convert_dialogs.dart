@@ -29,11 +29,7 @@ class PersonaToCharacterChoice {
   final bool swapMacros;
 }
 
-Future<bool?> showCharacterToPersonaDialog(
-  BuildContext context, {
-  required String characterName,
-  required bool hasMacros,
-}) {
+Future<bool?> showCharacterToPersonaDialog(BuildContext context, {required String characterName, required bool hasMacros}) {
   return showWarmDialogOf<bool>(
     context,
     builder: (_) => _ConvertDialog(
@@ -51,11 +47,7 @@ Future<bool?> showCharacterToPersonaDialog(
   );
 }
 
-Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(
-  BuildContext context, {
-  required String personaName,
-  required bool hasMacros,
-}) {
+Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(BuildContext context, {required String personaName, required bool hasMacros}) {
   return showWarmDialogOf<PersonaToCharacterChoice>(
     context,
     builder: (_) => _ConvertDialog(
@@ -69,16 +61,8 @@ Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(
           'personality, scenario and greetings around it. The persona stays.',
       hasMacros: hasMacros,
       actions: (swap) => [
-        (
-          label: 'Manual',
-          key: 'persona-to-char-manual',
-          value: PersonaToCharacterChoice(PersonaToCharacterMode.manual, swapMacros: swap),
-        ),
-        (
-          label: 'AI Assist',
-          key: 'persona-to-char-ai',
-          value: PersonaToCharacterChoice(PersonaToCharacterMode.aiAssist, swapMacros: swap),
-        ),
+        (label: 'Manual', key: 'persona-to-char-manual', value: PersonaToCharacterChoice(PersonaToCharacterMode.manual, swapMacros: swap)),
+        (label: 'AI Assist', key: 'persona-to-char-ai', value: PersonaToCharacterChoice(PersonaToCharacterMode.aiAssist, swapMacros: swap)),
       ],
     ),
   );
@@ -87,13 +71,7 @@ Future<PersonaToCharacterChoice?> showPersonaToCharacterDialog(
 typedef _ConvertAction = ({String label, String key, Object value});
 
 class _ConvertDialog extends StatefulWidget {
-  const _ConvertDialog({
-    required this.title,
-    required this.icon,
-    required this.body,
-    required this.hasMacros,
-    required this.actions,
-  });
+  const _ConvertDialog({required this.title, required this.icon, required this.body, required this.hasMacros, required this.actions});
 
   final String title;
   final IconData icon;
@@ -143,12 +121,7 @@ class _ConvertDialogState extends State<_ConvertDialog> {
       actions: [
         warmDialogCancel(context),
         for (final a in widget.actions(_swap))
-          warmDialogConfirm(
-            context,
-            key: ValueKey(a.key),
-            label: a.label,
-            onPressed: () => Navigator.of(context).pop(a.value),
-          ),
+          warmDialogConfirm(context, key: ValueKey(a.key), label: a.label, onPressed: () => Navigator.of(context).pop(a.value)),
       ],
     );
   }

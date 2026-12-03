@@ -138,9 +138,7 @@ class ChatStateSnapshot {
                 .map(
                   (c) => {
                     'name': c.name,
-                    'charId': c.imagePath != null
-                        ? p.basenameWithoutExtension(c.imagePath!)
-                        : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_'),
+                    'charId': c.imagePath != null ? p.basenameWithoutExtension(c.imagePath!) : c.name.replaceAll(RegExp(r'[^\w\s]'), '').replaceAll(' ', '_'),
                     'hasAvatar': c.imagePath != null && c.imagePath!.isNotEmpty,
                     'dbId': c.dbId,
                   },
@@ -175,11 +173,7 @@ class ChatStateSnapshot {
       'expressionLabel': _chat.currentExpressionLabel,
       'absencePhrase': _chat.absenceBannerPhrase,
       'cast': _castJson(),
-      'guestActivity': {
-        'status': _chat.guestActivityStatus,
-        'isError': _chat.guestActivityIsError,
-        'busy': _chat.isGuestBusy,
-      },
+      'guestActivity': {'status': _chat.guestActivityStatus, 'isError': _chat.guestActivityIsError, 'busy': _chat.isGuestBusy},
       'regenerableHostBelowGuests': _chat.regenerableHostBelowGuestsIndex,
       'director': {
         'directing': _chat.observerMode,
@@ -198,28 +192,14 @@ class ChatStateSnapshot {
         'narrating': _chat.isNarrating,
       },
       'exitUndo': _chat.exitUndoName == null ? null : {'name': _chat.exitUndoName, 'isUser': _chat.exitUndoIsUserStep},
-      'stoppedReply': _chat.stoppedReplyNotice == null
-          ? null
-          : {'notice': _chat.stoppedReplyNotice, 'canRetry': _chat.canRetryStoppedReply},
+      'stoppedReply': _chat.stoppedReplyNotice == null ? null : {'notice': _chat.stoppedReplyNotice, 'canRetry': _chat.canRetryStoppedReply},
       'pendingDetection': _chat.pendingGuestDetection?.name,
       'pendingMint': _chat.pendingPlaceMint == null
           ? null
-          : {
-              'name': _chat.pendingPlaceMint!.name,
-              'descriptor': _chat.pendingPlaceMint!.descriptor,
-              'settingName': _chat.pendingPlaceMint!.settingName,
-            },
-      'pendingPlaceMove': _chat.pendingPlaceMove == null
-          ? null
-          : {'id': _chat.pendingPlaceMove!.id, 'name': _chat.pendingPlaceMove!.name},
-      'pendingPicker': _chat.pendingGuestPickerFilter == null
-          ? null
-          : {'filter': _chat.pendingGuestPickerFilter, 'full': _chat.pendingGuestPickerFull},
-      'chanceTime': {
-        'pending': _chat.isAwaitingChanceTime,
-        'event': ?_chat.webChanceTimeDisplay,
-        ...chanceTimeKindWire(_chat),
-      },
+          : {'name': _chat.pendingPlaceMint!.name, 'descriptor': _chat.pendingPlaceMint!.descriptor, 'settingName': _chat.pendingPlaceMint!.settingName},
+      'pendingPlaceMove': _chat.pendingPlaceMove == null ? null : {'id': _chat.pendingPlaceMove!.id, 'name': _chat.pendingPlaceMove!.name},
+      'pendingPicker': _chat.pendingGuestPickerFilter == null ? null : {'filter': _chat.pendingGuestPickerFilter, 'full': _chat.pendingGuestPickerFull},
+      'chanceTime': {'pending': _chat.isAwaitingChanceTime, 'event': ?_chat.webChanceTimeDisplay, ...chanceTimeKindWire(_chat)},
       'imagePromptReview': ?_chat.pendingImagePromptReview,
       'pendingSkip': ?_chat.pendingSkip?.toJson(),
       'milestone': ?milestoneWire(_chat),
@@ -245,9 +225,7 @@ class ChatStateSnapshot {
     final placeholders = _placeholderCastIds(isGroup);
     return _chat.cast.map((p) {
       final card = p.card;
-      final avatarUrl = (isGroup && groupId != null)
-          ? '/api/groups/$groupId/members/${card.dbId}/avatar'
-          : '/api/characters/${card.dbId}/avatar';
+      final avatarUrl = (isGroup && groupId != null) ? '/api/groups/$groupId/members/${card.dbId}/avatar' : '/api/characters/${card.dbId}/avatar';
       return {
         'id': p.id,
         'dbId': card.dbId,
@@ -255,9 +233,7 @@ class ChatStateSnapshot {
         'isHost': p.isHost,
         'isLite': p.isLite,
         'realismEnabled': p.realismEnabled,
-        'emotion': !p.realismEnabled
-            ? null
-            : (isGroup ? _chat.getEmotionForGroupCharacter(card) : _chat.characterEmotion),
+        'emotion': !p.realismEnabled ? null : (isGroup ? _chat.getEmotionForGroupCharacter(card) : _chat.characterEmotion),
         'isNext': card.dbId != null && card.dbId == nextDbId,
         'queued': _chat.queuedSpeaker?.name == p.name,
         'presence': isGroup ? _chat.groupMemberPresence(p.id)?.name : null,

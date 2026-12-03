@@ -46,13 +46,7 @@ Future<void> showAvatarGallery({
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.55),
     builder: (_) => _AvatarGalleryDialog(
-      controller: AvatarGalleryController(
-        libraryCard: character,
-        repository: repository,
-        storage: storage,
-        mode: mode,
-        chat: chatService,
-      ),
+      controller: AvatarGalleryController(libraryCard: character, repository: repository, storage: storage, mode: mode, chat: chatService),
     ),
   );
 }
@@ -122,15 +116,9 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
     final zip = await pickZipBytes(context);
     if (zip == null) return;
     final pack = decodeSpritePack(zip);
-    final (added, unrecognized, skipped) = await _c.importSpritePack([
-      for (final e in pack.entries) (bytes: e.bytes, emotion: e.emotion),
-    ], pack.unrecognized);
+    final (added, unrecognized, skipped) = await _c.importSpritePack([for (final e in pack.entries) (bytes: e.bytes, emotion: e.emotion)], pack.unrecognized);
     if (!mounted) return;
-    final parts = <String>[
-      'Imported $added',
-      if (skipped > 0) '$skipped skipped (30 cap)',
-      if (unrecognized > 0) '$unrecognized unrecognized',
-    ];
+    final parts = <String>['Imported $added', if (skipped > 0) '$skipped skipped (30 cap)', if (unrecognized > 0) '$unrecognized unrecognized'];
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(parts.join(' · '))));
   }
 
@@ -145,11 +133,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
           constraints: const BoxConstraints(maxWidth: 460, maxHeight: 420),
           child: Padding(
             padding: const EdgeInsets.all(18),
-            child: EmotionPicker(
-              previewBytes: preview,
-              onPick: (e) => Navigator.pop(dctx, e),
-              onCancel: () => Navigator.pop(dctx),
-            ),
+            child: EmotionPicker(previewBytes: preview, onPick: (e) => Navigator.pop(dctx, e), onCancel: () => Navigator.pop(dctx)),
           ),
         ),
       ),
@@ -157,9 +141,7 @@ class _AvatarGalleryDialogState extends State<_AvatarGalleryDialog> {
   }
 
   Future<void> _confirmDelete(String avatarId) async {
-    final img =
-        _c.looks.where((l) => l.id == avatarId).firstOrNull ??
-        _c.expressions.where((e) => e.id == avatarId).firstOrNull;
+    final img = _c.looks.where((l) => l.id == avatarId).firstOrNull ?? _c.expressions.where((e) => e.id == avatarId).firstOrNull;
     if (img == null) return;
     final ok = await showWarmDialog<bool>(
       context,

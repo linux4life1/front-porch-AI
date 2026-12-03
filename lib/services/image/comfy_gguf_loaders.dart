@@ -105,10 +105,7 @@ Map<String, dynamic> _asInputMap(Object? value) {
   return value.map((key, item) => MapEntry(key.toString(), item));
 }
 
-({Map<String, dynamic> required, Map<String, dynamic> optional})? _loaderInputs(
-  Map<String, dynamic> info,
-  String className,
-) {
+({Map<String, dynamic> required, Map<String, dynamic> optional})? _loaderInputs(Map<String, dynamic> info, String className) {
   final node = info[className];
   if (node is! Map) return null;
   final input = node['input'];
@@ -321,10 +318,7 @@ Map<String, dynamic> graphToPost({
     return ready.graph;
   }
   if (ready.useUnetStarter) {
-    throw const ComfyGraphNotReady(
-      ComfyGraphBlock.needsUnetGraph,
-      'This GGUF file needs an unet workflow. Pick one in Image Studio.',
-    );
+    throw const ComfyGraphNotReady(ComfyGraphBlock.needsUnetGraph, 'This GGUF file needs an unet workflow. Pick one in Image Studio.');
   }
   final missing = ready.missingClass;
   if (missing != null && missing.isNotEmpty) {

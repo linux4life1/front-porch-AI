@@ -48,13 +48,7 @@ extension StoryProjectShape on StoryProject {
     if (engineMode == StoryEngineMode.quick || sequences.isEmpty) {
       final previous = {for (final s in sequences) s.number: s};
       sequences = [
-        for (var i = 0; i < acts.length; i++)
-          StorySequence(
-            number: i + 1,
-            act: acts[i].number,
-            title: acts[i].title,
-            summary: previous[i + 1]?.summary ?? '',
-          ),
+        for (var i = 0; i < acts.length; i++) StorySequence(number: i + 1, act: acts[i].number, title: acts[i].title, summary: previous[i + 1]?.summary ?? ''),
       ];
       scenes.forEach((act, list) {
         for (final s in list) {

@@ -72,10 +72,7 @@ class _DirectorToolsState extends State<DirectorTools> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 8),
-        Text(
-          widget.queuedName == null ? 'Cue who speaks next' : 'Cue who speaks next — ${widget.queuedName} is held',
-          style: label,
-        ),
+        Text(widget.queuedName == null ? 'Cue who speaks next' : 'Cue who speaks next — ${widget.queuedName} is held', style: label),
         const SizedBox(height: 4),
         Wrap(
           spacing: 6,
@@ -170,10 +167,7 @@ class _DirectorToolsState extends State<DirectorTools> {
               isDense: true,
               style: TextStyle(color: amber, fontSize: 11),
               underline: const SizedBox.shrink(),
-              items: [
-                for (final n in kDirectorTurnBudgetChoices)
-                  DropdownMenuItem(value: n, child: Text(n == 0 ? 'No limit' : '$n turns')),
-              ],
+              items: [for (final n in kDirectorTurnBudgetChoices) DropdownMenuItem(value: n, child: Text(n == 0 ? 'No limit' : '$n turns'))],
               onChanged: (v) {
                 if (v != null) widget.onTurnBudget(v);
               },
@@ -211,13 +205,7 @@ class _Pinned extends StatelessWidget {
           Expanded(
             child: Text(text, style: TextStyle(color: AppColors.textPrimary(context), fontSize: 11)),
           ),
-          IconButton(
-            tooltip: clearTooltip,
-            visualDensity: VisualDensity.compact,
-            iconSize: 14,
-            icon: const Icon(Icons.close),
-            onPressed: onClear,
-          ),
+          IconButton(tooltip: clearTooltip, visualDensity: VisualDensity.compact, iconSize: 14, icon: const Icon(Icons.close), onPressed: onClear),
         ],
       ),
     );

@@ -118,9 +118,7 @@ bool includeInFullBackup(String relative) {
     if (rel == dir || rel.startsWith('$dir/')) return false;
   }
   final name = p.posix.basename(rel);
-  if (rel.startsWith('KoboldManager/') &&
-      !rel.substring('KoboldManager/'.length).contains('/') &&
-      RegExp(r'\.db(-wal|-shm|-journal)?$').hasMatch(name)) {
+  if (rel.startsWith('KoboldManager/') && !rel.substring('KoboldManager/'.length).contains('/') && RegExp(r'\.db(-wal|-shm|-journal)?$').hasMatch(name)) {
     return false;
   }
   if (name.endsWith(BackupManifest.fileExtension)) return false;

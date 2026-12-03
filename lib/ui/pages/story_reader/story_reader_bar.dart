@@ -149,18 +149,8 @@ class ReadAloudButton extends StatelessWidget {
       );
     }
     if (compact) {
-      return StoryIconButton(
-        Icons.play_arrow,
-        key: const ValueKey('reader-read-aloud'),
-        tooltip: 'Read aloud',
-        onPressed: onReadAloud,
-      );
+      return StoryIconButton(Icons.play_arrow, key: const ValueKey('reader-read-aloud'), tooltip: 'Read aloud', onPressed: onReadAloud);
     }
-    return StoryButton.ghost(
-      'Read aloud',
-      key: const ValueKey('reader-read-aloud'),
-      icon: Icons.play_arrow,
-      onPressed: onReadAloud,
-    );
+    return StoryButton.ghost('Read aloud', key: const ValueKey('reader-read-aloud'), icon: Icons.play_arrow, onPressed: onReadAloud);
   }
 }

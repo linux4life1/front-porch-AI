@@ -138,11 +138,7 @@ bool slotSnapIsFrozen(DateTime clock, {DateTime? greetingClock, DateTime? knownB
   return true;
 }
 
-DateTime? directionalNeighbourStamp({
-  required int index,
-  required Map<int, DateTime> earlierAfter,
-  required Map<int, DateTime> laterBefore,
-}) {
+DateTime? directionalNeighbourStamp({required int index, required Map<int, DateTime> earlierAfter, required Map<int, DateTime> laterBefore}) {
   DateTime? earlier;
   var earlierDist = 1 << 30;
   DateTime? later;
@@ -232,14 +228,7 @@ DateTime? answeredUserClock(
   if (!slotHasAuthoredClock(slot) && slotClockBefore(slot) == null && slotClockAfter(slot) == null) {
     return null;
   }
-  return resolveSlotAfter(
-    slot,
-    isTip: false,
-    liveClock: liveClock,
-    startDate: startDate,
-    greetingClock: greetingClock,
-    neighbourStamp: neighbourStamp,
-  );
+  return resolveSlotAfter(slot, isTip: false, liveClock: liveClock, startDate: startDate, greetingClock: greetingClock, neighbourStamp: neighbourStamp);
 }
 
 bool slotHasStoredClockData(Map<String, dynamic>? slot, {DateTime? greetingClock}) {

@@ -110,11 +110,7 @@ class _WorldPickRow extends StatelessWidget {
             if (isRoot)
               Icon(Icons.public, size: 18, color: StudioColors.honeyOf(context))
             else
-              Icon(
-                isStart ? Icons.star : Icons.star_border,
-                size: 14,
-                color: isStart ? StudioColors.honeyOf(context) : StudioColors.lineOf(context),
-              ),
+              Icon(isStart ? Icons.star : Icons.star_border, size: 14, color: isStart ? StudioColors.honeyOf(context) : StudioColors.lineOf(context)),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -125,10 +121,7 @@ class _WorldPickRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (isRoot && startName != null) ...[
-              const SizedBox(width: 8),
-              StoryChip('starts at $startName', tone: 'amber'),
-            ],
+            if (isRoot && startName != null) ...[const SizedBox(width: 8), StoryChip('starts at $startName', tone: 'amber')],
           ],
         ),
       ),

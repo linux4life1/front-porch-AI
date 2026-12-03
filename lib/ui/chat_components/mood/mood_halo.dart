@@ -28,14 +28,7 @@ const int kMoodHaloCount = 18;
 
 @immutable
 class MoodMote {
-  const MoodMote({
-    required this.angle,
-    required this.radius,
-    required this.size,
-    required this.phase,
-    required this.speed,
-    required this.life,
-  });
+  const MoodMote({required this.angle, required this.radius, required this.size, required this.phase, required this.speed, required this.life});
   final double angle;
   final double radius;
   final double size;
@@ -66,28 +59,16 @@ List<MoodMote> scatterMotes([int seed = kMoodHaloSeed, int count = kMoodHaloCoun
     case MoodTone.sour:
       return (x: math.cos(m.angle) * m.radius + math.sin(time * 6 + m.phase) * 0.05, y: 0.9 - t * 1.6, alpha: fade);
     case MoodTone.low:
-      return (
-        x: math.cos(m.angle) * m.radius + math.sin(time * 1.5 + m.phase) * 0.08,
-        y: -0.9 + t * 1.8,
-        alpha: fade * 0.6,
-      );
+      return (x: math.cos(m.angle) * m.radius + math.sin(time * 1.5 + m.phase) * 0.08, y: -0.9 + t * 1.8, alpha: fade * 0.6);
     case MoodTone.anxious:
       final j = math.sin(time * 37 + m.phase * 11);
       final k = math.cos(time * 29 + m.phase * 7);
       return (x: math.cos(m.angle) * m.radius + j * 0.06, y: math.sin(m.angle) * m.radius + k * 0.06, alpha: fade);
     case MoodTone.lifted:
       final a = m.angle + time * 0.9;
-      return (
-        x: math.cos(a) * m.radius,
-        y: math.sin(a) * m.radius,
-        alpha: fade * (0.5 + 0.5 * math.sin(time * 9 + m.phase * 20)),
-      );
+      return (x: math.cos(a) * m.radius, y: math.sin(a) * m.radius, alpha: fade * (0.5 + 0.5 * math.sin(time * 9 + m.phase * 20)));
     case MoodTone.warm:
-      return (
-        x: math.cos(m.angle) * m.radius + math.sin(time + m.phase * 7) * 0.07,
-        y: math.sin(m.angle) * m.radius - t * 0.6,
-        alpha: fade * 0.5,
-      );
+      return (x: math.cos(m.angle) * m.radius + math.sin(time + m.phase * 7) * 0.07, y: math.sin(m.angle) * m.radius - t * 0.6, alpha: fade * 0.5);
     case MoodTone.charged:
       final on = math.sin(time * 14 + m.phase * 40) > 0.75;
       return (x: math.cos(m.angle) * m.radius, y: math.sin(m.angle) * m.radius, alpha: on ? 1 : 0);

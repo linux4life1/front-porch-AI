@@ -55,8 +55,7 @@ Map<String, dynamic> groupMemberSeedFromExtensions(FrontPorchExtensions? ext) {
   });
 }
 
-Map<String, dynamic> groupMemberSeedFromCard(CharacterCard card) =>
-    groupMemberSeedFromExtensions(card.frontPorchExtensions);
+Map<String, dynamic> groupMemberSeedFromCard(CharacterCard card) => groupMemberSeedFromExtensions(card.frontPorchExtensions);
 
 Map<String, dynamic> groupMemberStartingSeed(FrontPorchExtensions? ext, [Map<String, dynamic> edits = const {}]) {
   final fromCard = groupMemberSeedFromExtensions(ext);
@@ -76,10 +75,9 @@ Map<String, dynamic> groupMemberStartingSeed(FrontPorchExtensions? ext, [Map<Str
   return seed;
 }
 
-GroupRealismBlobs cardGroupRealismBlobs(Map<String, FrontPorchExtensions?> membersById, {required bool needsEnabled}) =>
-    buildGroupRealismBlobs(
-      seeds: {for (final e in membersById.entries) e.key: groupMemberStartingSeed(e.value)},
-      needsEnabled: needsEnabled,
-      timeOfDay: 'morning',
-      dayCount: 1,
-    );
+GroupRealismBlobs cardGroupRealismBlobs(Map<String, FrontPorchExtensions?> membersById, {required bool needsEnabled}) => buildGroupRealismBlobs(
+  seeds: {for (final e in membersById.entries) e.key: groupMemberStartingSeed(e.value)},
+  needsEnabled: needsEnabled,
+  timeOfDay: 'morning',
+  dayCount: 1,
+);

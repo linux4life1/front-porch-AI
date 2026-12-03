@@ -31,14 +31,7 @@ class MilestoneEntry {
   final String? emotion;
   final DateTime? wallTime;
 
-  const MilestoneEntry({
-    required this.kind,
-    required this.text,
-    this.storyDay,
-    this.position,
-    this.emotion,
-    this.wallTime,
-  });
+  const MilestoneEntry({required this.kind, required this.text, this.storyDay, this.position, this.emotion, this.wallTime});
 }
 
 class MilestoneFeed {
@@ -91,41 +84,19 @@ class MilestoneFeed {
       final salient = card.pinned || card.emotionIntensity == 'strong' || kind != 'memory';
       if (!salient) continue;
       final (day, _) = JournalStore.stampOf(card);
-      entries.add(
-        MilestoneEntry(
-          kind: kind,
-          text: card.content,
-          storyDay: day,
-          position: pos,
-          emotion: card.emotionLabel,
-          wallTime: card.createdAt,
-        ),
-      );
+      entries.add(MilestoneEntry(kind: kind, text: card.content, storyDay: day, position: pos, emotion: card.emotionLabel, wallTime: card.createdAt));
     }
 
     for (var i = 0; i < messages.length; i++) {
       final m = messages[i];
       if (m.activeMetadata?['is_chance_time_narration'] != true) continue;
-      entries.add(
-        MilestoneEntry(
-          kind: 'chance',
-          text: m.text.replaceAll('[🎰 CHANCE TIME! ', '').replaceAll(']', ''),
-          position: i,
-        ),
-      );
+      entries.add(MilestoneEntry(kind: 'chance', text: m.text.replaceAll('[🎰 CHANCE TIME! ', '').replaceAll(']', ''), position: i));
     }
 
     for (final ring in await db.getGrowthRings(sessionId, characterId)) {
       final pos = _maxPosition(ring.sourceMessageIds);
       if (pos != null) timeIndex.add((ring.createdAt, pos));
-      entries.add(
-        MilestoneEntry(
-          kind: 'ring',
-          text: ring.retired ? '${ring.content} (outgrown)' : ring.content,
-          position: pos,
-          wallTime: ring.createdAt,
-        ),
-      );
+      entries.add(MilestoneEntry(kind: 'ring', text: ring.retired ? '${ring.content} (outgrown)' : ring.content, position: pos, wallTime: ring.createdAt));
     }
 
     for (final o in await db.getObjectivesForCharacter(characterId, chatId: sessionId)) {

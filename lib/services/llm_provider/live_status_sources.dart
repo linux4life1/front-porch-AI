@@ -25,8 +25,7 @@ import 'package:front_porch_ai/services/omlx_status_poller.dart';
 import 'package:front_porch_ai/services/worker_backend.dart';
 
 class LiveStatusSources {
-  LiveStatusSources({required bool Function() isGenerationActive})
-    : _omlx = OmlxStatusPoller(isActive: isGenerationActive);
+  LiveStatusSources({required bool Function() isGenerationActive}) : _omlx = OmlxStatusPoller(isActive: isGenerationActive);
 
   final OmlxStatusPoller _omlx;
   final LmStudioLogStreamer _lmStudio = LmStudioLogStreamer();
@@ -45,8 +44,7 @@ class LiveStatusSources {
     } else {
       _omlx.stop();
     }
-    final isLocalOpenAi =
-        active == BackendType.openRouter && (mouthUrl.contains('localhost') || mouthUrl.contains('127.0.0.1'));
+    final isLocalOpenAi = active == BackendType.openRouter && (mouthUrl.contains('localhost') || mouthUrl.contains('127.0.0.1'));
     if (isLocalOpenAi) {
       _startLmStudioIfConfirmed(mouthUrl);
     } else {
@@ -68,6 +66,8 @@ class LiveStatusSources {
       if (resp.statusCode == 200) {
         await _lmStudio.start();
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 }

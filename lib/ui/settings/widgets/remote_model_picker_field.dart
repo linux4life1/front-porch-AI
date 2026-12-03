@@ -54,9 +54,7 @@ class RemoteModelPickerField extends StatelessWidget {
             Text('Model', style: theme.textTheme.bodySmall),
             TextButton.icon(
               onPressed: fetching ? null : onRefresh,
-              icon: fetching
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.refresh, size: 16),
+              icon: fetching ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.refresh, size: 16),
               label: Text(fetching ? 'Loading...' : 'Refresh Models'),
               style: TextButton.styleFrom(padding: EdgeInsets.zero),
             ),
@@ -125,18 +123,12 @@ class _PickerTrigger extends StatelessWidget {
                 children: [
                   Text(
                     selectedId.isNotEmpty ? selectedId : 'Tap to select a model...',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: selectedId.isNotEmpty ? null : AppColors.textTertiary(context),
-                    ),
+                    style: TextStyle(fontSize: 13, color: selectedId.isNotEmpty ? null : AppColors.textTertiary(context)),
                     overflow: TextOverflow.ellipsis,
                   ),
                   if (selectedId.isNotEmpty && match.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(
-                      match.first.pricingLabel,
-                      style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-                    ),
+                    Text(match.first.pricingLabel, style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
                   ],
                 ],
               ),

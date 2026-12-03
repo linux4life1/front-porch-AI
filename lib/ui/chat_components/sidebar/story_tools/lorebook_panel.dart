@@ -93,10 +93,7 @@ class LoreEntryRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(
-                color: injected ? AppColors.textPrimary(context) : AppColors.textSecondary(context),
-                fontSize: 12,
-              ),
+              style: TextStyle(color: injected ? AppColors.textPrimary(context) : AppColors.textSecondary(context), fontSize: 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -206,14 +203,7 @@ class LorebookSection extends StatelessWidget {
 
   final Widget? dragHandle;
 
-  const LorebookSection({
-    super.key,
-    required this.character,
-    required this.activeLore,
-    this.chatService,
-    this.draft,
-    this.dragHandle,
-  });
+  const LorebookSection({super.key, required this.character, required this.activeLore, this.chatService, this.draft, this.dragHandle});
 
   @override
   Widget build(BuildContext context) {
@@ -226,12 +216,7 @@ class LorebookSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SidebarSubHeader(
-          icon: Icons.menu_book,
-          label: 'Lorebook',
-          accent: AppColors.porchHoneyOf(context),
-          dragHandle: dragHandle,
-        ),
+        SidebarSubHeader(icon: Icons.menu_book, label: 'Lorebook', accent: AppColors.porchHoneyOf(context), dragHandle: dragHandle),
         const SizedBox(height: 4),
         Padding(
           padding: const EdgeInsets.only(left: 20.0),
@@ -289,14 +274,8 @@ class GroupLorebookSection extends StatelessWidget {
           trailing: activeEntries.isNotEmpty
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: AppColors.bondHighOf(context).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    '${activeEntries.length}',
-                    style: TextStyle(fontSize: 10, color: AppColors.bondHighOf(context)),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.bondHighOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
+                  child: Text('${activeEntries.length}', style: TextStyle(fontSize: 10, color: AppColors.bondHighOf(context))),
                 )
               : null,
         ),
@@ -310,16 +289,10 @@ class GroupLorebookSection extends StatelessWidget {
               if (chatService.groupLorebookUnreadable)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: Text(
-                    kGroupLorebookUnreadableSidebarNote,
-                    style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 12),
-                  ),
+                  child: Text(kGroupLorebookUnreadableSidebarNote, style: TextStyle(color: AppColors.porchAmberOf(context), fontSize: 12)),
                 ),
               if (activeEntries.isEmpty)
-                Text(
-                  'No active lorebook entries.',
-                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
-                )
+                Text('No active lorebook entries.', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12))
               else
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

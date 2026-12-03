@@ -9,14 +9,7 @@ import 'package:front_porch_ai/services/chat/composer_draft_store.dart';
 import 'package:front_porch_ai/services/database_rebind.dart';
 
 class ComposerDraftKeeper extends StatefulWidget {
-  const ComposerDraftKeeper({
-    super.key,
-    required this.sessionId,
-    required this.draftOwner,
-    required this.fresh,
-    required this.controller,
-    required this.child,
-  });
+  const ComposerDraftKeeper({super.key, required this.sessionId, required this.draftOwner, required this.fresh, required this.controller, required this.child});
 
   final String? sessionId;
 
@@ -83,11 +76,7 @@ class _ComposerDraftKeeperState extends State<ComposerDraftKeeper> {
   void _persist() {
     final owner = _keyOwner;
     if (owner == null) return;
-    unawaited(
-      _store
-          .saveDraft(sessionId: _keySessionId, ownerKey: owner, fresh: _keyFresh, text: _lastText)
-          .catchError((Object _) {}),
-    );
+    unawaited(_store.saveDraft(sessionId: _keySessionId, ownerKey: owner, fresh: _keyFresh, text: _lastText).catchError((Object _) {}));
   }
 
   void _flush() {

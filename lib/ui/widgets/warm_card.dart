@@ -36,9 +36,7 @@ class WarmCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: accent?.withValues(alpha: 0.25) ?? AppColors.borderOf(context).withValues(alpha: 0.15),
-        ),
+        border: Border.all(color: accent?.withValues(alpha: 0.25) ?? AppColors.borderOf(context).withValues(alpha: 0.15)),
       ),
       child: Padding(padding: padding, child: child),
     );

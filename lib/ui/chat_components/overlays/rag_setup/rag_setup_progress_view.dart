@@ -47,11 +47,7 @@ class RagSetupProgressView extends StatelessWidget {
             else if (hasError)
               Icon(Icons.error_outline, color: StatusColors.dangerOf(context), size: 28)
             else
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5, color: ChatColors.memoryOf(context)),
-              ),
+              SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5, color: ChatColors.memoryOf(context))),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -81,22 +77,12 @@ class RagSetupProgressView extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surfaceContainerOf(context),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: hasError
-                  ? StatusColors.dangerOf(context).withValues(alpha: 0.3)
-                  : AppColors.borderOf(context).withValues(alpha: 0.12),
-            ),
+            border: Border.all(color: hasError ? StatusColors.dangerOf(context).withValues(alpha: 0.3) : AppColors.borderOf(context).withValues(alpha: 0.12)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                embeddings.setupStatus,
-                style: TextStyle(
-                  color: hasError ? StatusColors.dangerOf(context) : AppColors.textSecondary(context),
-                  fontSize: 13,
-                ),
-              ),
+              Text(embeddings.setupStatus, style: TextStyle(color: hasError ? StatusColors.dangerOf(context) : AppColors.textSecondary(context), fontSize: 13)),
               if (showProgress) ...[
                 SizedBox(height: 10),
                 ClipRRect(
@@ -109,10 +95,7 @@ class RagSetupProgressView extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 4),
-                Text(
-                  '${(progress * 100).toStringAsFixed(0)}%',
-                  style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                ),
+                Text('${(progress * 100).toStringAsFixed(0)}%', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
               ],
               if (!showProgress && !hasError && !isDone) ...[
                 SizedBox(height: 10),
@@ -153,11 +136,7 @@ class RagSetupProgressView extends StatelessWidget {
                     SizedBox(width: 6),
                     Text(
                       'Troubleshooting',
-                      style: TextStyle(
-                        color: StatusColors.warningOf(context),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: TextStyle(color: StatusColors.warningOf(context), fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -166,23 +145,11 @@ class RagSetupProgressView extends StatelessWidget {
                     embeddings.setupError!.contains('download') ||
                     embeddings.setupError!.contains('HTTP') ||
                     embeddings.setupError!.contains('network')) ...[
-                  Text(
-                    '• Check your internet connection',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
-                  Text(
-                    '• Verify you can access huggingface.co',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
-                  Text(
-                    '• Try again — the server may be temporarily busy',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                  Text('• Check your internet connection', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Verify you can access huggingface.co', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Try again — the server may be temporarily busy', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   SizedBox(height: 4),
-                  Text(
-                    '• If this persists, try clearing the model folder:',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                  Text('• If this persists, try clearing the model folder:', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                   Text(
                     Platform.isWindows
                         ? '  %LOCALAPPDATA%/front-porch-ai/embeddings/'
@@ -191,29 +158,13 @@ class RagSetupProgressView extends StatelessWidget {
                         : '  ~/.cache/front-porch-ai/embeddings/',
                     style: TextStyle(color: AppColors.textTertiary(context), fontSize: 10, fontFamily: 'monospace'),
                   ),
-                ] else if (embeddings.setupError!.contains('onnxruntime') ||
-                    embeddings.setupError!.contains('.dll')) ...[
-                  Text(
-                    '• A conflicting ONNX Runtime library may be installed',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
-                  Text(
-                    '• Check for onnxruntime.dll in C:\\Windows\\System32\\',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
-                  Text(
-                    '• Remove or rename the conflicting file and retry',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                ] else if (embeddings.setupError!.contains('onnxruntime') || embeddings.setupError!.contains('.dll')) ...[
+                  Text('• A conflicting ONNX Runtime library may be installed', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Check for onnxruntime.dll in C:\\Windows\\System32\\', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• Remove or rename the conflicting file and retry', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ] else ...[
-                  Text(
-                    '• Try clicking Retry — transient errors often resolve',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
-                  Text(
-                    '• If this persists, restart the application',
-                    style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
-                  ),
+                  Text('• Try clicking Retry — transient errors often resolve', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
+                  Text('• If this persists, restart the application', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11)),
                 ],
               ],
             ),

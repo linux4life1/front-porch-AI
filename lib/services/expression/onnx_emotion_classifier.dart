@@ -54,7 +54,9 @@ class OnnxEmotionClassifier implements ExpressionClassifier {
           if (vocab.existsSync()) return (e.path, vocab.path);
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     return null;
   }
 
@@ -88,9 +90,7 @@ class OnnxEmotionClassifier implements ExpressionClassifier {
       return EmotionResult(
         emotion: scored.first.$1,
         confidence: scored.first.$2,
-        topCandidates: [
-          for (final (label, score) in scored.take(3)) EmotionCandidate(emotion: label, confidence: score),
-        ],
+        topCandidates: [for (final (label, score) in scored.take(3)) EmotionCandidate(emotion: label, confidence: score)],
       );
     } catch (e) {
       debugPrint('[Expr-Native] in-process classify failed: $e');

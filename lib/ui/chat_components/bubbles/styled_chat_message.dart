@@ -127,44 +127,16 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
 
   void _refreshStyles(StorageService storageService) {
     final character = widget.character;
-    final fontFamily = storageService.uiSettings.getChatFontFamily(
-      character,
-      themePreset: widget.themePreset,
-      themeOverrides: widget.themeOverrides,
-    );
+    final fontFamily = storageService.uiSettings.getChatFontFamily(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final textColor = widget.isUser
-        ? storageService.uiSettings.getUserTextColor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          )
-        : storageService.uiSettings.getAiTextColor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          );
+        ? storageService.uiSettings.getUserTextColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides)
+        : storageService.uiSettings.getAiTextColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final dialogueColor = widget.isUser
-        ? storageService.uiSettings.userBubbleDialogueColorFor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          )
-        : storageService.uiSettings.getDialogueColor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          );
+        ? storageService.uiSettings.userBubbleDialogueColorFor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides)
+        : storageService.uiSettings.getDialogueColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final actionColor = widget.isUser
-        ? storageService.uiSettings.userBubbleActionColorFor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          )
-        : storageService.uiSettings.getActionColor(
-            character,
-            themePreset: widget.themePreset,
-            themeOverrides: widget.themeOverrides,
-          );
+        ? storageService.uiSettings.userBubbleActionColorFor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides)
+        : storageService.uiSettings.getActionColor(character, themePreset: widget.themePreset, themeOverrides: widget.themeOverrides);
     final pageInk = widget.onPage && AppColors.isLight(context);
     final key = (
       fontFamily,
@@ -214,12 +186,7 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
       final imageUrl = match.group(2)!;
 
       widgets.add(
-        ExternalImageWidget(
-          url: imageUrl,
-          altText: altText,
-          allowed: widget.externalImagesAllowed,
-          onRequestPermission: widget.onRequestImagePermission,
-        ),
+        ExternalImageWidget(url: imageUrl, altText: altText, allowed: widget.externalImagesAllowed, onRequestPermission: widget.onRequestImagePermission),
       );
 
       lastEnd = match.end;
@@ -248,17 +215,9 @@ class _StyledChatMessageState extends State<StyledChatMessage> {
     int lastEnd = 0;
     for (final t in tokens) {
       if (t.start > lastEnd) {
-        spans.addAll(
-          findSplit.expand(segment.substring(lastEnd, t.start), _plainStyle, offset: segmentOffset + lastEnd),
-        );
+        spans.addAll(findSplit.expand(segment.substring(lastEnd, t.start), _plainStyle, offset: segmentOffset + lastEnd));
       }
-      spans.addAll(
-        findSplit.expand(
-          t.matchText,
-          t.type == StyledTokenType.dialogue ? _dialogueStyle : _actionStyle,
-          offset: segmentOffset + t.start,
-        ),
-      );
+      spans.addAll(findSplit.expand(t.matchText, t.type == StyledTokenType.dialogue ? _dialogueStyle : _actionStyle, offset: segmentOffset + t.start));
       lastEnd = t.end;
     }
     if (lastEnd < segment.length) {

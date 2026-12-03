@@ -13,10 +13,7 @@ class ExpressionPromptReplacement {
   final bool caseSensitive;
   Map<String, Object> toJson() => {'find': find, 'replace': replace, 'caseSensitive': caseSensitive};
   static ExpressionPromptReplacement fromJson(Object? value) {
-    if (value is! Map ||
-        value['find'] is! String ||
-        value['replace'] is! String ||
-        (value.containsKey('caseSensitive') && value['caseSensitive'] is! bool)) {
+    if (value is! Map || value['find'] is! String || value['replace'] is! String || (value.containsKey('caseSensitive') && value['caseSensitive'] is! bool)) {
       throw const FormatException('Each replacement needs literal find and replace text.');
     }
     return ExpressionPromptReplacement(

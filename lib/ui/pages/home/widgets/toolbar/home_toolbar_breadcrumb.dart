@@ -88,11 +88,7 @@ class HomeToolbarBreadcrumb extends StatelessWidget {
             Flexible(child: crumb('My Characters', null)),
             if (hidden.isNotEmpty) ...[
               separator,
-              _HiddenLevels(
-                names: [for (final f in hidden) f.name],
-                onTap: () => onFolderJump(hidden.last.id),
-                style: crumbStyle,
-              ),
+              _HiddenLevels(names: [for (final f in hidden) f.name], onTap: () => onFolderJump(hidden.last.id), style: crumbStyle),
             ],
             for (final level in shown) ...[separator, Flexible(child: crumb(level.name, level.id))],
             if (current != null) ...[
@@ -215,8 +211,7 @@ class _DashedOutline extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
-    final outline = Path()
-      ..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(0.75), const Radius.circular(8)));
+    final outline = Path()..addRRect(RRect.fromRectAndRadius((Offset.zero & size).deflate(0.75), const Radius.circular(8)));
     for (final metric in outline.computeMetrics()) {
       for (var d = 0.0; d < metric.length; d += 7) {
         canvas.drawPath(metric.extractPath(d, d + 4), paint);

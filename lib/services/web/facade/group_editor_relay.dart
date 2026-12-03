@@ -130,18 +130,14 @@ class GroupEditorRelay {
       if (r.containsKey('storyStartTime')) {
         g.storyStartTime = r['storyStartTime'] as String?;
       }
-      g.realismVerificationEnabled = r['verificationEnabled'] is bool
-          ? r['verificationEnabled'] as bool
-          : g.realismVerificationEnabled;
+      g.realismVerificationEnabled = r['verificationEnabled'] is bool ? r['verificationEnabled'] as bool : g.realismVerificationEnabled;
       if (r['verificationStrictness'] is num) {
         g.realismVerificationStrictness = (r['verificationStrictness'] as num).toInt().clamp(1, 5);
       }
       if (r['verificationMaxReprocesses'] is num) {
         g.realismVerificationMaxReprocesses = (r['verificationMaxReprocesses'] as num).toInt().clamp(1, 5);
       }
-      g.needsDirectorAuthority = r['directorAuthority'] is bool
-          ? r['directorAuthority'] as bool
-          : g.needsDirectorAuthority;
+      g.needsDirectorAuthority = r['directorAuthority'] is bool ? r['directorAuthority'] as bool : g.needsDirectorAuthority;
     }
     final notes = f['characterAuthorNotes'];
     if (notes is Map) {
@@ -176,9 +172,7 @@ class GroupEditorRelay {
       case 'remove':
         if (!await ops.remove(groupId, '${body['memberId']}')) return null;
       case 'bringBack':
-        final row = (await roster.removedMembers(
-          groupId,
-        )).where((r) => body['memberId'] == null || r.id == body['memberId']).firstOrNull;
+        final row = (await roster.removedMembers(groupId)).where((r) => body['memberId'] == null || r.id == body['memberId']).firstOrNull;
         if (row == null) return null;
         await ops.bringBack(groupId, row);
       default:

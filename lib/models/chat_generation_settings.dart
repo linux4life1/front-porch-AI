@@ -111,16 +111,13 @@ class ChatGenerationSettings {
   double resolveDynamicTempRange(StorageService s) => dynamicTempRange ?? s.generationSettings.dynamicTempRange;
   int resolveMaxLength(StorageService s) => maxLength ?? s.generationSettings.maxLength;
   int resolveMinLength(StorageService s) => minLength ?? s.generationSettings.minLength;
-  int resolveContextSize(StorageService s) =>
-      s.backendSettings.promptContext(contextSize ?? s.backendSettings.contextSize);
+  int resolveContextSize(StorageService s) => s.backendSettings.promptContext(contextSize ?? s.backendSettings.contextSize);
   List<String> resolveStopSequences(StorageService s) => stopSequences ?? s.generationSettings.stopSequences.toList();
   List<String> resolveBannedPhrases(StorageService s) => bannedPhrases ?? s.realismSettings.bannedPhrases.toList();
   bool resolveReasoningEnabled(StorageService s) => reasoningEnabled ?? s.backendSettings.reasoningEnabled;
   String resolveReasoningEffort(StorageService s) => reasoningEffort ?? s.backendSettings.reasoningEffort;
-  bool resolveOutputSanitizerEnabled(StorageService s) =>
-      outputSanitizerEnabled ?? s.generationSettings.outputSanitizerEnabled;
-  List<OutputSanitizerRule> resolveOutputSanitizerRules(StorageService s) =>
-      outputSanitizerRules ?? s.generationSettings.outputSanitizerRules.toList();
+  bool resolveOutputSanitizerEnabled(StorageService s) => outputSanitizerEnabled ?? s.generationSettings.outputSanitizerEnabled;
+  List<OutputSanitizerRule> resolveOutputSanitizerRules(StorageService s) => outputSanitizerRules ?? s.generationSettings.outputSanitizerRules.toList();
 
   Map<String, dynamic> toJson() {
     final map = <String, dynamic>{};

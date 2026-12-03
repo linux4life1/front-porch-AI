@@ -38,12 +38,7 @@ class StoryQuickProse {
     try {
       final sceneBeats = project.beats[sId];
       final actScenes = project.scenes[actIndex];
-      if (sceneBeats == null ||
-          beatIndex < 0 ||
-          beatIndex >= sceneBeats.length ||
-          actScenes == null ||
-          sceneIndex < 0 ||
-          sceneIndex >= actScenes.length) {
+      if (sceneBeats == null || beatIndex < 0 || beatIndex >= sceneBeats.length || actScenes == null || sceneIndex < 0 || sceneIndex >= actScenes.length) {
         _ctx.setStatus('Drafter', 'That beat is no longer part of this scene.');
         return;
       }
@@ -104,14 +99,7 @@ ${nextBeat != null ? '## Next Beat Preview (end just before this)\n${nextBeat.de
 Write the prose now. Return ONLY the prose text, no commentary.''';
 
       final draft = StoryJson.stripThinkTags(
-        await _llm.callLLM(
-          drafterPrompt,
-          maxLength: 1024,
-          stage: StoryStageParams.prose,
-          project: project,
-          role: StoryRole.prose,
-          label: 'Drafter',
-        ),
+        await _llm.callLLM(drafterPrompt, maxLength: 1024, stage: StoryStageParams.prose, project: project, role: StoryRole.prose, label: 'Drafter'),
       ).trim();
 
       project.prose[bId] = BeatProse(draft: draft);
@@ -134,14 +122,7 @@ $draft
 Return ONLY the polished prose text.''';
 
       final edited = StoryJson.stripThinkTags(
-        await _llm.callLLM(
-          editorPrompt,
-          maxLength: 1024,
-          stage: StoryStageParams.editing,
-          project: project,
-          role: StoryRole.prose,
-          label: 'Editor',
-        ),
+        await _llm.callLLM(editorPrompt, maxLength: 1024, stage: StoryStageParams.editing, project: project, role: StoryRole.prose, label: 'Editor'),
       ).trim();
       project.prose[bId] = BeatProse(draft: draft, final_: edited);
 
@@ -207,11 +188,7 @@ ${sceneText.toString().substring(0, sceneText.length.clamp(0, 3000))}
             final entry = StoryLoreEntry.fromJson(up);
             entry.validFromAct = actIndex + 1;
             entry.validFromScene =
-                (project.scenes[actIndex]?.indexOf(
-                      project.scenes[actIndex]!.firstWhere((s) => true, orElse: () => project.scenes[actIndex]!.first),
-                    ) ??
-                    0) +
-                1;
+                (project.scenes[actIndex]?.indexOf(project.scenes[actIndex]!.firstWhere((s) => true, orElse: () => project.scenes[actIndex]!.first)) ?? 0) + 1;
             if (!project.lore.any((l) => l.topic == entry.topic)) {
               project.lore.add(entry);
             }

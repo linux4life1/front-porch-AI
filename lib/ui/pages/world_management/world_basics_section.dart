@@ -84,11 +84,7 @@ class WorldBasicsSection extends StatelessWidget {
                   children: [
                     Text(
                       'Cover image',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary(context)),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -106,9 +102,9 @@ class WorldBasicsSection extends StatelessWidget {
                             final encoded = await compute(encodeWorldCoverDataUrl, bytes);
                             if (encoded == null) {
                               if (pageContext.mounted) {
-                                ScaffoldMessenger.of(pageContext).showSnackBar(
-                                  const SnackBar(content: Text('Could not use that image (unsupported or too large).')),
-                                );
+                                ScaffoldMessenger.of(
+                                  pageContext,
+                                ).showSnackBar(const SnackBar(content: Text('Could not use that image (unsupported or too large).')));
                               }
                               return;
                             }
@@ -200,16 +196,9 @@ class WorldBasicsSection extends StatelessWidget {
             ),
           if (draft.parentWorldId == null && !draft.climateEnabled && wording.pausedPlacesTitle != null) ...[
             const SizedBox(height: 8),
-            WorldWeatherNote(
-              key: const Key('world-paused-places-note'),
-              title: wording.pausedPlacesTitle!,
-              body: wording.pausedPlacesBody,
-            ),
+            WorldWeatherNote(key: const Key('world-paused-places-note'), title: wording.pausedPlacesTitle!, body: wording.pausedPlacesBody),
           ],
-          if (draft.climateEnabled && !wording.isPlace) ...[
-            const SizedBox(height: 8),
-            WorldClimateSection(draft: draft, setDialogState: setDialogState),
-          ],
+          if (draft.climateEnabled && !wording.isPlace) ...[const SizedBox(height: 8), WorldClimateSection(draft: draft, setDialogState: setDialogState)],
           const SizedBox(height: 12),
           _draftSwitch(
             context,
@@ -234,13 +223,7 @@ class WorldBasicsSection extends StatelessWidget {
     );
   }
 
-  Widget _draftSwitch(
-    BuildContext context, {
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-  }) {
+  Widget _draftSwitch(BuildContext context, {required String title, required String subtitle, required bool value, required ValueChanged<bool> onChanged}) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [

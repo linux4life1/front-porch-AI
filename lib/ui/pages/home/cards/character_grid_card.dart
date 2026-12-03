@@ -88,12 +88,8 @@ class CharacterGridCard extends StatelessWidget {
         data: picks ?? character,
         delay: kFolderDragHoldDelay,
         dragAnchorStrategy: picks == null ? childDragAnchorStrategy : LibraryDragGhost.anchor,
-        feedback: picks == null
-            ? _singleFeedback(context)
-            : LibraryDragGhost(count: picks.count, name: character.name, cover: _ghostCover(context)),
-        childWhenDragging: picks == null
-            ? Opacity(opacity: 0.3, child: _buildCharacterCardInner(context, character))
-            : face,
+        feedback: picks == null ? _singleFeedback(context) : LibraryDragGhost(count: picks.count, name: character.name, cover: _ghostCover(context)),
+        childWhenDragging: picks == null ? Opacity(opacity: 0.3, child: _buildCharacterCardInner(context, character)) : face,
         onDragStarted: onDragStarted,
         onDragEnd: (_) => onDragEnded?.call(),
         child: face,
@@ -102,12 +98,7 @@ class CharacterGridCard extends StatelessWidget {
   }
 
   Widget _ghostCover(BuildContext context) => character.imagePath != null
-      ? CharacterGridCardCover(
-          character: character,
-          file: onResolveCharImage(character),
-          imageCacheEpoch: imageCacheEpoch,
-          size: 32,
-        )
+      ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 32)
       : ColoredBox(
           color: AppColors.surfaceContainerOf(context),
           child: Icon(Icons.person, size: 40, color: AppColors.iconSecondary(context)),
@@ -123,12 +114,7 @@ class CharacterGridCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: AppCorners.of(context).circular(12)),
         child: character.imagePath != null
-            ? CharacterGridCardCover(
-                character: character,
-                file: onResolveCharImage(character),
-                imageCacheEpoch: imageCacheEpoch,
-                size: 48,
-              )
+            ? CharacterGridCardCover(character: character, file: onResolveCharImage(character), imageCacheEpoch: imageCacheEpoch, size: 48)
             : Icon(Icons.person, size: 64, color: AppColors.iconSecondary(context)),
       ),
     ),
@@ -136,10 +122,7 @@ class CharacterGridCard extends StatelessWidget {
 
   Widget _guestBadge(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-    decoration: BoxDecoration(
-      color: AppColors.relationshipAccent.withValues(alpha: 0.9),
-      borderRadius: BorderRadius.circular(6),
-    ),
+    decoration: BoxDecoration(color: AppColors.relationshipAccent.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(6)),
     child: const Text(
       'Guest',
       style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: StatusColors.onFill),
@@ -159,9 +142,7 @@ class CharacterGridCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: AppCorners.of(context).circular(16),
         side: BorderSide(
-          color: isSelectedCard
-              ? AppColors.porchTerracottaOf(context)
-              : AppColors.borderOf(context).withValues(alpha: 0.3),
+          color: isSelectedCard ? AppColors.porchTerracottaOf(context) : AppColors.borderOf(context).withValues(alpha: 0.3),
           width: isSelectedCard ? 2.5 : 1,
         ),
       ),
@@ -182,11 +163,7 @@ class CharacterGridCard extends StatelessWidget {
                   final isTiny = constraints.maxWidth < 160;
 
                   if (isTiny) {
-                    return CharacterGridCardTinyBody(
-                      character: character,
-                      onResolveCharImage: onResolveCharImage,
-                      imageCacheEpoch: imageCacheEpoch,
-                    );
+                    return CharacterGridCardTinyBody(character: character, onResolveCharImage: onResolveCharImage, imageCacheEpoch: imageCacheEpoch);
                   }
                   return CharacterGridCardFullBody(
                     character: character,

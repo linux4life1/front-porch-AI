@@ -111,10 +111,7 @@ class PlanRegister {
     plan.add(id: 'item_intro', text: itemIntroBlock);
 
     if (kStateZoneSectionIds.any((id) => plan.section(id).text.isNotEmpty)) {
-      plan.section('state_frame').text = buildStateZoneFrame(
-        userName: t.userName,
-        characterName: t.speakingCharacter.name,
-      );
+      plan.section('state_frame').text = buildStateZoneFrame(userName: t.userName, characterName: t.speakingCharacter.name);
     }
   }
 

@@ -105,12 +105,7 @@ class CreatorBackendModels {
     state.contextSizeController.text = storage.backendSettings.contextSize.toString();
   }
 
-  Future<void> reloadKoboldWithModel(
-    String modelPath,
-    LLMProvider llmProvider,
-    StorageService storage,
-    BackendManager backendManager,
-  ) async {
+  Future<void> reloadKoboldWithModel(String modelPath, LLMProvider llmProvider, StorageService storage, BackendManager backendManager) async {
     if (state.isReloadingKobold) return;
     final kobold = llmProvider.koboldService;
 
@@ -119,9 +114,7 @@ class CreatorBackendModels {
 
     try {
       final execPath = await backendManager.engineForStart();
-      final problem = execPath == null
-          ? 'Error: Backend executable not found'
-          : await koboldLaunchProblem(storage, pickedModel: modelPath);
+      final problem = execPath == null ? 'Error: Backend executable not found' : await koboldLaunchProblem(storage, pickedModel: modelPath);
       if (execPath == null || problem != null) {
         state.isReloadingKobold = false;
         state.koboldStatus = problem!;

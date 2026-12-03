@@ -24,8 +24,7 @@ import 'package:path/path.dart' as p;
 import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/services.dart';
 import 'package:front_porch_ai/services/portrait_promotion.dart';
-import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart'
-    show SpritePackResult, SpritePackTooLarge, decodeSpritePack;
+import 'package:front_porch_ai/ui/dialogs/avatar_gallery/avatar_gallery_io.dart' show SpritePackResult, SpritePackTooLarge, decodeSpritePack;
 import 'package:front_porch_ai/utils/emotion_labels.dart';
 import 'package:front_porch_ai/utils/portrait_image_cache.dart';
 
@@ -140,8 +139,7 @@ class CharacterAuthoringFacade {
 
     if (wasFavorite) await setFavorite(id, null); // → portrait
     if (card.primeAvatarIndex == removedPrimeIdx) {
-      final remaining = (await _repo.getAvatarImages(id)).where((a) => !a.isLook).toList()
-        ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+      final remaining = (await _repo.getAvatarImages(id)).where((a) => !a.isLook).toList()..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
       final newPrime = remaining.isNotEmpty ? remaining.first.displayOrder + 1 : 1;
       await _repo.setPrimeAvatar(id, newPrime);
       card.primeAvatarIndex = newPrime;
@@ -203,12 +201,7 @@ class CharacterAuthoringFacade {
       if (target != null) {
         final file = target.resolveFile(_storage.characterBaseDir(card.name).path);
         if (file.existsSync()) {
-          await bootstrapPortraitIfMissing(
-            card: card,
-            storage: _storage,
-            bytes: await file.readAsBytes(),
-            updateCharacter: _repo.updateCharacter,
-          );
+          await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: await file.readAsBytes(), updateCharacter: _repo.updateCharacter);
           return true;
         }
       }

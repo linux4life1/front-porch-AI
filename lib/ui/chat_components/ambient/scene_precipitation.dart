@@ -156,15 +156,7 @@ class ScenePrecipitation extends Component with HasGameReference<AmbientStageGam
       // theme-keep: no tint of its own; the atlas call tints per drop.
       ..color = const Color(0xFFFFFFFF)
       ..strokeWidth = 1;
-    canvas.drawAtlas(
-      atlas,
-      _transforms.sublist(0, i),
-      _sprites.sublist(0, i),
-      _tints.sublist(0, i),
-      BlendMode.modulate,
-      null,
-      _paint,
-    );
+    canvas.drawAtlas(atlas, _transforms.sublist(0, i), _sprites.sublist(0, i), _tints.sublist(0, i), BlendMode.modulate, null, _paint);
     _splashes.observe(sim.drops, sim.time, h);
     if (_splashes.live.isEmpty) return;
     _ring.color = colour;
@@ -180,10 +172,7 @@ class ScenePrecipitation extends Component with HasGameReference<AmbientStageGam
       _paint
         ..color = _ring.color
         ..strokeWidth = 1.6;
-      canvas.drawPoints(PointMode.points, [
-        Offset(s.x - 3 - 6 * p, h - 1 - lift),
-        Offset(s.x + 3 + 6 * p, h - 1 - lift * 0.8),
-      ], _paint);
+      canvas.drawPoints(PointMode.points, [Offset(s.x - 3 - 6 * p, h - 1 - lift), Offset(s.x + 3 + 6 * p, h - 1 - lift * 0.8)], _paint);
     }
   }
 

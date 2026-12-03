@@ -40,12 +40,10 @@ String koboldKcppsId(StorageService storage, {required bool worker}) {
   return storage.backendSettings.activeKcppsPath?.trim() ?? '';
 }
 
-String mouthLaneApiKey(StorageService storage) => storage.remoteApiKeyFor(
-  resolvedLaneApiUrl(storage.backendSettings.backendType, storage.backendSettings.remoteApiUrl),
-);
+String mouthLaneApiKey(StorageService storage) =>
+    storage.remoteApiKeyFor(resolvedLaneApiUrl(storage.backendSettings.backendType, storage.backendSettings.remoteApiUrl));
 
-String workerLaneApiKey(StorageService storage) =>
-    storage.remoteApiKeyFor(resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl));
+String workerLaneApiKey(StorageService storage) => storage.remoteApiKeyFor(resolvedLaneApiUrl(storage.workerBackendType, storage.workerRemoteApiUrl));
 
 bool savedPairSupportsGpuSwap(StorageService storage) => workerGpuSwapSupported(
   mouthType: storage.backendSettings.backendType,

@@ -40,12 +40,7 @@ class StreamedText extends StatelessWidget {
           if (caret)
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
-              child: Container(
-                width: 2,
-                height: 16,
-                margin: const EdgeInsets.only(left: 2),
-                color: StudioColors.amberOf(context),
-              ),
+              child: Container(width: 2, height: 16, margin: const EdgeInsets.only(left: 2), color: StudioColors.amberOf(context)),
             ),
         ],
       ),

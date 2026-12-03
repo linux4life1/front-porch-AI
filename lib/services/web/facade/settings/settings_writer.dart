@@ -50,8 +50,7 @@ class SettingsWriter {
   String? _intelMacRefusal(Map<String, dynamic> body) {
     bool kobold(Object? type) => parseBackendWireName(type?.toString() ?? '') == BackendType.kobold;
     final switches =
-        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) ||
-        (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
+        (kobold(body['backend']) && _llm.activeBackend != BackendType.kobold) || (kobold(body['workerBackend']) && !kobold(_storage.workerBackendType));
     return switches && _llm.backendManager.isIntelMac ? kIntelMacLocalUnsupported : null;
   }
 
@@ -371,10 +370,7 @@ class SettingsWriter {
       await PromptSlot.group.writeText(_storage, body['groupSystemPrompt'] as String);
     }
     final pool = userSavedPrompts(_storage.presetSettings.savedPrompts);
-    for (final (key, slot) in const [
-      ('systemPromptName', PromptSlot.oneToOne),
-      ('groupSystemPromptName', PromptSlot.group),
-    ]) {
+    for (final (key, slot) in const [('systemPromptName', PromptSlot.oneToOne), ('groupSystemPromptName', PromptSlot.group)]) {
       if (!body.containsKey(key)) continue;
       final name = body[key];
       final kept = name is String && pool.any((p) => p['name'] == name);

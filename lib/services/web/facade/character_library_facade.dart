@@ -66,9 +66,7 @@ class CharacterLibraryFacade {
   Future<int> deleteFolderWithCharacters(String id) async {
     if (!_folderExists(id)) return -1;
     final filenames = _folders.getCharactersInFolderRecursive(id).toSet();
-    final cards = _repo.characters
-        .where((c) => c.imagePath != null && filenames.contains(p.basename(c.imagePath!)))
-        .toList();
+    final cards = _repo.characters.where((c) => c.imagePath != null && filenames.contains(p.basename(c.imagePath!))).toList();
     final deleted = await _repo.deleteCharacters(cards, chatsDir: _storage.chatsDir);
     await _folders.deleteFolder(id);
     return deleted;
@@ -168,7 +166,9 @@ class CharacterLibraryFacade {
     } finally {
       try {
         if (tmp.existsSync()) await tmp.delete();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 }

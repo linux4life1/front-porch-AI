@@ -178,8 +178,7 @@ class _StudioStoveState extends State<StudioStove> {
             Wrap(
               spacing: 4,
               children: [
-                if (widget.backend == 'comfyui')
-                  TextButton(onPressed: widget.onGraphs, child: const Text('Change graph')),
+                if (widget.backend == 'comfyui') TextButton(onPressed: widget.onGraphs, child: const Text('Change graph')),
                 if (widget.onModels != null) TextButton(onPressed: widget.onModels, child: const Text('Change model')),
                 TextButton(onPressed: widget.onGetModel, child: const Text('Get a model from CivitAI')),
               ],
@@ -191,12 +190,10 @@ class _StudioStoveState extends State<StudioStove> {
                 children: [
                   if (widget.status.isNotEmpty) Text(widget.status, style: TextStyle(color: primary)),
                   if (widget.loaderSupportAction != null) widget.loaderSupportAction!,
-                  if (widget.onUpdateLoader != null)
-                    TextButton(onPressed: widget.onUpdateLoader, child: const Text('Update loader…')),
+                  if (widget.onUpdateLoader != null) TextButton(onPressed: widget.onUpdateLoader, child: const Text('Update loader…')),
                 ],
               ),
-            if (widget.checkpointOnly)
-              Text(kStudioCheckpointSupport, style: TextStyle(color: secondary, fontSize: 12, height: 1.35)),
+            if (widget.checkpointOnly) Text(kStudioCheckpointSupport, style: TextStyle(color: secondary, fontSize: 12, height: 1.35)),
             if (widget.support.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -221,10 +218,7 @@ class _StudioStoveState extends State<StudioStove> {
                 ],
               ),
             if (widget.loraBlocked) ...[
-              Text(
-                'Generate stays off until you pick a matching LoRA or press Use anyway.',
-                style: TextStyle(color: secondary, fontSize: 12, height: 1.35),
-              ),
+              Text('Generate stays off until you pick a matching LoRA or press Use anyway.', style: TextStyle(color: secondary, fontSize: 12, height: 1.35)),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(onPressed: widget.onAnyway, child: const Text('Use anyway')),
@@ -254,22 +248,11 @@ class _StudioStoveState extends State<StudioStove> {
                   ),
               ],
             ),
-            StudioSizeFields(
-              key: ValueKey('${widget.width}x${widget.height}'),
-              width: widget.width,
-              height: widget.height,
-              onChanged: widget.onSize,
-            ),
-            Text(
-              studioSizeNote(widget.width, widget.height),
-              style: TextStyle(color: secondary, fontSize: 12, height: 1.35),
-            ),
+            StudioSizeFields(key: ValueKey('${widget.width}x${widget.height}'), width: widget.width, height: widget.height, onChanged: widget.onSize),
+            Text(studioSizeNote(widget.width, widget.height), style: TextStyle(color: secondary, fontSize: 12, height: 1.35)),
             Align(
               alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => setState(() => _open = !_open),
-                child: Text(_open ? 'Advanced ▾ $summary' : 'Advanced ▸ $summary'),
-              ),
+              child: TextButton(onPressed: () => setState(() => _open = !_open), child: Text(_open ? 'Advanced ▾ $summary' : 'Advanced ▸ $summary')),
             ),
             if (_open) ...[
               StudioStoveKnobs(
@@ -296,11 +279,7 @@ class _StudioStoveState extends State<StudioStove> {
                 Expanded(
                   child: Text(widget.readyLine, style: TextStyle(color: secondary, fontSize: 12)),
                 ),
-                if (widget.showGenerate)
-                  FilledButton(
-                    onPressed: widget.generateEnabled ? widget.onGenerate : null,
-                    child: const Text('Generate'),
-                  ),
+                if (widget.showGenerate) FilledButton(onPressed: widget.generateEnabled ? widget.onGenerate : null, child: const Text('Generate')),
               ],
             ),
             if (widget.generating) const StudioGenProgress(),
@@ -334,10 +313,7 @@ class _StudioStoveState extends State<StudioStove> {
                     child: Text(widget.url, style: TextStyle(color: secondary, fontSize: 12)),
                   ),
               if (widget.reachable)
-                Text(
-                  'Reachable · ${widget.diffusionCount} diffusion files · ${widget.loraCount} LoRAs',
-                  style: TextStyle(color: secondary, fontSize: 12),
-                )
+                Text('Reachable · ${widget.diffusionCount} diffusion files · ${widget.loraCount} LoRAs', style: TextStyle(color: secondary, fontSize: 12))
               else if (widget.backend == 'comfyui' || (widget.checkedDown))
                 Text('Not running', style: TextStyle(color: secondary, fontSize: 12)),
               if (widget.onRetry != null) TextButton(onPressed: widget.onRetry, child: const Text('Check')),

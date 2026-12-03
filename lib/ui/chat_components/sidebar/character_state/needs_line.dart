@@ -46,11 +46,7 @@ class NeedsLine extends StatelessWidget {
             Expanded(
               child: Text(
                 'Needs',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: allowed ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: allowed ? AppColors.textPrimary(context) : AppColors.textTertiary(context)),
               ),
             ),
             SizedBox(

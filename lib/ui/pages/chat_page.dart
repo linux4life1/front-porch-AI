@@ -157,11 +157,7 @@ class _ChatPageState extends State<ChatPage> {
         amendment: storage.generationSettings.additionalSystemPrompt,
       );
       if (!mounted || chat.promptPickerPendingFor != pendingFor) return;
-      await chat.applyPromptSourceChoice(
-        preset: choice?.preset.wireName,
-        remember: choice?.remember ?? false,
-        askEveryChat: choice?.askEveryChat ?? false,
-      );
+      await chat.applyPromptSourceChoice(preset: choice?.preset.wireName, remember: choice?.remember ?? false, askEveryChat: choice?.askEveryChat ?? false);
     } finally {
       _promptPickerOpen = false;
     }
@@ -200,8 +196,7 @@ class _ChatPageState extends State<ChatPage> {
     if (mounted) setState(() {});
   }
 
-  void _sendCurrentMessage(ChatService chatService) =>
-      sendComposerMessage(chatService, controller: _controller, pendingImage: _pendingImage);
+  void _sendCurrentMessage(ChatService chatService) => sendComposerMessage(chatService, controller: _controller, pendingImage: _pendingImage);
 
   Future<void> _editCharacter(CharacterCard character, {bool ensureRelationshipVisible = false}) async {
     await showEditCharacterDialog(context, character, ensureRelationshipVisible: ensureRelationshipVisible);
@@ -261,8 +256,7 @@ class _ChatPageState extends State<ChatPage> {
                 chatService: chatService,
                 coverFor: _speakers.coverFor,
                 sidebarOpen: _sidebarWidth > 0,
-                onToggleSidebar: () =>
-                    setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
+                onToggleSidebar: () => setState(() => _sidebarWidth = _sidebarWidth > 0 ? 0 : SidebarTokens.widthFromEnvironment()),
               ),
               body: Row(
                 children: [

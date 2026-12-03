@@ -52,10 +52,7 @@ class StoryBannedPhrasesCard extends StatelessWidget {
           Wrap(
             spacing: 6,
             runSpacing: 6,
-            children: [
-              for (final p in all.take(10)) StoryChip('“$p”'),
-              if (all.length > 10) StoryChip('+ ${all.length - 10} more'),
-            ],
+            children: [for (final p in all.take(10)) StoryChip('“$p”'), if (all.length > 10) StoryChip('+ ${all.length - 10} more')],
           ),
           Text(
             [

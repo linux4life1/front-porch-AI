@@ -19,15 +19,7 @@ const int kConvertedLongSide = 1536;
 enum PackPictureKind { png, jpeg, webp, other }
 
 PackPictureKind packPictureKind(Uint8List raw) {
-  if (raw.length > 8 &&
-      raw[0] == 137 &&
-      raw[1] == 80 &&
-      raw[2] == 78 &&
-      raw[3] == 71 &&
-      raw[4] == 13 &&
-      raw[5] == 10 &&
-      raw[6] == 26 &&
-      raw[7] == 10) {
+  if (raw.length > 8 && raw[0] == 137 && raw[1] == 80 && raw[2] == 78 && raw[3] == 71 && raw[4] == 13 && raw[5] == 10 && raw[6] == 26 && raw[7] == 10) {
     return PackPictureKind.png;
   }
   if (raw.length > 3 && raw[0] == 0xFF && raw[1] == 0xD8 && raw[2] == 0xFF) {
@@ -124,9 +116,7 @@ PackConversion _answer(Object? message) {
   if (message is List && message.length == 3) {
     final png = message[0];
     if (png is Uint8List) return PackConversion.png(png);
-    return PackConversion.refused(
-      PackBaseRefusal(message[1] as String? ?? _notPicture.message, tooLarge: message[2] == true),
-    );
+    return PackConversion.refused(PackBaseRefusal(message[1] as String? ?? _notPicture.message, tooLarge: message[2] == true));
   }
   return const PackConversion.refused(_notPicture);
 }
@@ -156,9 +146,7 @@ Future<PackConversion> _convert(
   void Function()? onExit,
 ) async {
   if (raw.length > kMaxConvertBytes) {
-    return const PackConversion.refused(
-      PackBaseRefusal('That file is too large to convert. Please use a PNG picture.', tooLarge: true),
-    );
+    return const PackConversion.refused(PackBaseRefusal('That file is too large to convert. Please use a PNG picture.', tooLarge: true));
   }
   final reply = ReceivePort();
   final failed = ReceivePort();
@@ -178,13 +166,7 @@ Future<PackConversion> _convert(
   });
   Isolate? isolate;
   try {
-    isolate = await Isolate.spawn(
-      entry,
-      PackConvertJob(raw, reply.sendPort),
-      errorsAreFatal: true,
-      onError: failed.sendPort,
-      onExit: exited.sendPort,
-    );
+    isolate = await Isolate.spawn(entry, PackConvertJob(raw, reply.sendPort), errorsAreFatal: true, onError: failed.sendPort, onExit: exited.sendPort);
     onSpawn?.call(isolate);
     return await answer.future.timeout(timeout, onTimeout: () => const PackConversion.refused(_tookTooLong));
   } catch (e) {
@@ -193,10 +175,7 @@ Future<PackConversion> _convert(
   } finally {
     if (isolate != null) {
       isolate.kill(priority: Isolate.immediate);
-      await gone.future.timeout(
-        _exitWait,
-        onTimeout: () => debugPrint('[ExpressionPack] a conversion isolate did not exit in time'),
-      );
+      await gone.future.timeout(_exitWait, onTimeout: () => debugPrint('[ExpressionPack] a conversion isolate did not exit in time'));
     }
     reply.close();
     failed.close();

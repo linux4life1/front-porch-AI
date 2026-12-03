@@ -40,10 +40,7 @@ class PortraitPreview extends StatelessWidget {
         final thumb = _thumb(width);
         final caption = _caption(context);
         if (box.maxWidth < _sideBySideMin) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [thumb, const SizedBox(height: 6), caption],
-          );
+          return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [thumb, const SizedBox(height: 6), caption]);
         }
         return Row(
           children: [
@@ -79,10 +76,7 @@ class PortraitPreview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Saved & set as the card image.',
-          style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 11.5),
-        ),
+        Text('Saved & set as the card image.', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context), fontSize: 11.5)),
         const SizedBox(height: 4),
         Row(
           children: [

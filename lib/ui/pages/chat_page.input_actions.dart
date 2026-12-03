@@ -35,13 +35,7 @@ import 'package:front_porch_ai/ui/pages/chat_page.session_dialogs.dart';
 import 'package:front_porch_ai/ui/pages/chat_page.regen_shortcut.dart';
 
 class ChatManagementMenu extends StatelessWidget {
-  const ChatManagementMenu({
-    super.key,
-    required this.chatService,
-    required this.onImport,
-    required this.onExport,
-    required this.onConvertToGroup,
-  });
+  const ChatManagementMenu({super.key, required this.chatService, required this.onImport, required this.onExport, required this.onConvertToGroup});
 
   final ChatService chatService;
   final VoidCallback onImport;
@@ -94,9 +88,7 @@ class ChatManagementMenu extends StatelessWidget {
             value: 'import',
             enabled: !chatService.isGenerating && !chatService.isSettlingTurn && !chatService.isImporting,
             child: Tooltip(
-              message: (!chatService.isGenerating && !chatService.isSettlingTurn)
-                  ? 'Import a chat file'
-                  : 'Wait until the current reply finishes, then import',
+              message: (!chatService.isGenerating && !chatService.isSettlingTurn) ? 'Import a chat file' : 'Wait until the current reply finishes, then import',
               child: const Row(children: [Icon(Icons.file_upload, size: 20), SizedBox(width: 12), Text('Import Chat')]),
             ),
           ),
@@ -117,13 +109,7 @@ class ChatManagementMenu extends StatelessWidget {
           if (chatService.activeCharacter != null || chatService.activeGroup != null)
             const PopupMenuItem(
               value: 'to_story',
-              child: Row(
-                children: [
-                  Icon(Icons.auto_stories_outlined, size: 20),
-                  SizedBox(width: 12),
-                  Text('Turn Into a Story…'),
-                ],
-              ),
+              child: Row(children: [Icon(Icons.auto_stories_outlined, size: 20), SizedBox(width: 12), Text('Turn Into a Story…')]),
             ),
           if (chatService.activeCharacter != null && chatService.activeGroup == null)
             PopupMenuItem(
@@ -188,10 +174,7 @@ class ChatInputActionStrip {
             return const SizedBox.shrink();
           }
           return IconButton(
-            icon: Icon(
-              Icons.auto_awesome,
-              color: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context)),
-            ),
+            icon: Icon(Icons.auto_awesome, color: AppColors.resolve(context, AppColors.formAccentOf(context), AppColors.formAccentOf(context))),
             padding: EdgeInsets.zero,
             tooltip: 'Image Studio',
             onPressed: onOpenImageStudio,
@@ -213,11 +196,7 @@ class ChatInputActionStrip {
         child: Consumer2<LLMProvider, OpenRouterService>(
           builder: (context, llm, _, _) {
             final apiReady = llm.composerConnectionReady;
-            final hint = chatComposerHint(
-              apiReady: apiReady,
-              observerMode: chatService.observerMode,
-              reason: llm.composerConnectionHint,
-            );
+            final hint = chatComposerHint(apiReady: apiReady, observerMode: chatService.observerMode, reason: llm.composerConnectionHint);
             final storage = Provider.of<StorageService>(context);
             return ReadingSizeScope(
               textScale: storage.uiSettings.textScale,
@@ -242,10 +221,7 @@ class ChatInputActionStrip {
                   filled: true,
                   fillColor: AppColors.surfaceContainerOf(context),
                   isDense: true,
-                  border: OutlineInputBorder(
-                    borderRadius: AppCorners.of(context).circular(20),
-                    borderSide: BorderSide.none,
-                  ),
+                  border: OutlineInputBorder(borderRadius: AppCorners.of(context).circular(20), borderSide: BorderSide.none),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 ),
               ),
@@ -282,20 +258,13 @@ class ChatInputActionStrip {
           if (sttService.isTranscribing) {
             return Padding(
               padding: EdgeInsets.symmetric(horizontal: 8.0),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context)),
-              ),
+              child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.formAccentOf(context))),
             );
           }
           return Tooltip(
             message: sttService.isRecording ? 'Stop recording' : 'Voice input',
             child: IconButton(
-              icon: Icon(
-                sttService.isRecording ? Icons.stop_circle : Icons.mic,
-                color: sttService.isRecording ? danger : AppColors.iconSecondary(context),
-              ),
+              icon: Icon(sttService.isRecording ? Icons.stop_circle : Icons.mic, color: sttService.isRecording ? danger : AppColors.iconSecondary(context)),
               onPressed: chatService.isGenerating
                   ? null
                   : () async {
@@ -307,9 +276,7 @@ class ChatInputActionStrip {
                             chatService.sendMessage(text);
                           } else {
                             controller.text = controller.text.isEmpty ? text : '${controller.text} $text';
-                            controller.selection = TextSelection.fromPosition(
-                              TextPosition(offset: controller.text.length),
-                            );
+                            controller.selection = TextSelection.fromPosition(TextPosition(offset: controller.text.length));
                           }
                         }
                       } else {
@@ -333,9 +300,7 @@ class ChatInputActionStrip {
           autoPlayPaused: chatService.autoPlayPaused,
           turnsLeft: chatService.autoChatTurnsLeft,
           onStopAutoPlay: chatService.stopAutoPlay,
-          nextTooltip: chatService.nextCharacter != null
-              ? 'Next: ${chatService.nextCharacter!.name}'
-              : 'Trigger next character',
+          nextTooltip: chatService.nextCharacter != null ? 'Next: ${chatService.nextCharacter!.name}' : 'Trigger next character',
           onToggleAutoPlay: chatService.autoPlayActive ? chatService.pauseAutoPlay : chatService.startAutoPlay,
           onNextCharacter: chatService.triggerNextCharacter,
           playColor: AppColors.porchAmberOf(context),

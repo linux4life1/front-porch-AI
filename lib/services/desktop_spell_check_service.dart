@@ -47,10 +47,7 @@ class DesktopSpellCheckService implements SpellCheckService {
 
       return rawResults.map((dynamic item) {
         final map = item as Map<dynamic, dynamic>;
-        return SuggestionSpan(
-          TextRange(start: map['startIndex'] as int, end: map['endIndex'] as int),
-          (map['suggestions'] as List<dynamic>).cast<String>(),
-        );
+        return SuggestionSpan(TextRange(start: map['startIndex'] as int, end: map['endIndex'] as int), (map['suggestions'] as List<dynamic>).cast<String>());
       }).toList();
     } catch (_) {
       return null;

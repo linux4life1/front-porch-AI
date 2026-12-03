@@ -142,12 +142,7 @@ class ChaosModeService {
     }
   }
 
-  List<String> spinWheelEvents({
-    bool allowPair = false,
-    bool allowUser = true,
-    GroupMemberRealism? memberBag,
-    bool? hardLockOverride,
-  }) {
+  List<String> spinWheelEvents({bool allowPair = false, bool allowUser = true, GroupMemberRealism? memberBag, bool? hardLockOverride}) {
     return buildChaosWheel(
       includeAdult: memberBag == null ? spicyActive : memberSpicyActive(memberBag),
       allowPair: allowPair,
@@ -208,8 +203,7 @@ class ChaosModeService {
   int memberCooldown(GroupMemberRealism? bag) => bag?.chaosCooldown ?? 0;
   String? memberPending(GroupMemberRealism? bag) => bag?.chaosPendingEvent;
 
-  bool memberHasPending(GroupMemberRealism? bag) =>
-      bag?.chaosPendingEvent != null && !(bag?.chaosEventDelivered ?? false);
+  bool memberHasPending(GroupMemberRealism? bag) => bag?.chaosPendingEvent != null && !(bag?.chaosEventDelivered ?? false);
 
   bool memberSpicyActive(GroupMemberRealism? bag) => memberNsfw(bag) && adultAllowed;
 

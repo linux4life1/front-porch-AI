@@ -23,13 +23,7 @@ import 'package:path/path.dart' as path;
 import 'package:front_porch_ai/services/gpu_backend_resolver.dart';
 import 'package:front_porch_ai/services/kobold/kobold.dart';
 
-Future<File?> findEngineFile({
-  required String binDir,
-  required String wanted,
-  required bool onLinux,
-  required GpuBackend backend,
-  required bool avx2,
-}) async {
+Future<File?> findEngineFile({required String binDir, required String wanted, required bool onLinux, required GpuBackend backend, required bool avx2}) async {
   if (!onLinux) {
     final file = File(path.join(binDir, wanted));
     return await file.exists() ? file : null;

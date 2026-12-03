@@ -44,27 +44,18 @@ String _koboldRolePurpose(String role) => switch (role) {
 typedef EnsureKobold = Future<KoboldLaunchResult?> Function({bool forGpuSwap, String? modelPath, String? kcppsPath});
 
 class LaneHostFactory {
-  LaneHostFactory({
-    required KoboldService kobold,
-    required StorageService storage,
-    required BackendManager backendManager,
-    required EnsureKobold ensureKobold,
-  }) : _kobold = kobold,
-       _storage = storage,
-       _backendManager = backendManager,
-       _ensureKobold = ensureKobold;
+  LaneHostFactory({required KoboldService kobold, required StorageService storage, required BackendManager backendManager, required EnsureKobold ensureKobold})
+    : _kobold = kobold,
+      _storage = storage,
+      _backendManager = backendManager,
+      _ensureKobold = ensureKobold;
 
   final KoboldService _kobold;
   final StorageService _storage;
   final BackendManager _backendManager;
   final EnsureKobold _ensureKobold;
 
-  KoboldProcessHost koboldSwapHost({
-    required String role,
-    required String model,
-    required String kcpps,
-    Future<KoboldStagedRole> Function()? stage,
-  }) {
+  KoboldProcessHost koboldSwapHost({required String role, required String model, required String kcpps, Future<KoboldStagedRole> Function()? stage}) {
     Duration limit() {
       final file = File(_rolePair(role, model, kcpps).model);
       return koboldLoadTimeout(file.existsSync() ? file.lengthSync() : 0);
@@ -108,22 +99,14 @@ class LaneHostFactory {
     return (model: chat.modelPath, kcpps: chat.kcppsPath ?? '');
   }
 
-  Future<KoboldStagedRole> stageRole({
-    required String role,
-    required String model,
-    required String kcpps,
-    KoboldKnobs? trial,
-    String? asName,
-  }) {
+  Future<KoboldStagedRole> stageRole({required String role, required String model, required String kcpps, KoboldKnobs? trial, String? asName}) {
     final chat = resolveKoboldLaunch(_storage);
     final chatKcpps = chat.kcppsPath ?? '';
     final isChat = role == kKoboldChatRole;
     final m = isChat ? chat.modelPath : model;
     final k = isChat ? chatKcpps : kcpps;
     final asChat =
-        isChat ||
-        (normalizeLocalModelPath(m) == normalizeLocalModelPath(chat.modelPath) &&
-            normalizeLocalModelPath(k) == normalizeLocalModelPath(chatKcpps));
+        isChat || (normalizeLocalModelPath(m) == normalizeLocalModelPath(chat.modelPath) && normalizeLocalModelPath(k) == normalizeLocalModelPath(chatKcpps));
     final b = _storage.backendSettings;
     return stageKoboldRole(
       storage: _storage,
@@ -144,14 +127,7 @@ class LaneHostFactory {
     );
   }
 
-  GpuSwapHost? hostForLane({
-    required String role,
-    required String type,
-    required String url,
-    required String model,
-    required String key,
-    String kcpps = '',
-  }) {
+  GpuSwapHost? hostForLane({required String role, required String type, required String url, required String model, required String key, String kcpps = ''}) {
     final kind = localSwapKindFor(backendType: type, apiUrl: url);
     if (kind == null) return null;
     if (kind == LocalSwapKind.koboldProcess) {

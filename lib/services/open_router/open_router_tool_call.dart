@@ -83,8 +83,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
       if (streamed != null) return streamed;
       final rejected = streamErr;
       final status = streamStatus ?? 0;
-      if (rejected != null &&
-          openRouterThinkingOffRejected(modelName: modelName, status: status, params: params, err: rejected)) {
+      if (rejected != null && openRouterThinkingOffRejected(modelName: modelName, status: status, params: params, err: rejected)) {
         rememberMandatoryReasoning(modelName);
         debugPrint(
           '[RemoteAPI] $modelName cannot disable reasoning — retrying '
@@ -92,12 +91,7 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
         );
         return await retry();
       }
-      if (rejected != null &&
-          learnReasoningEffortFromError(
-            model: modelName,
-            errorMessage: openRouterApiErrorMessage(rejected, status),
-            body: rejected,
-          )) {
+      if (rejected != null && learnReasoningEffortFromError(model: modelName, errorMessage: openRouterApiErrorMessage(rejected, status), body: rejected)) {
         debugPrint(
           '[RemoteAPI] $modelName rejected reasoning.effort '
           '"${params.reasoningEffort}" — retrying tools with '
@@ -113,14 +107,11 @@ Future<LlmToolResponse?> sendOpenRouterToolCall({
       tools: tools,
       toolChoice: params.toolChoice,
       basePayload: payload,
-      post: (payload) =>
-          client.post(Uri.parse('$apiUrl/chat/completions'), headers: headers, body: jsonEncode(payload)),
+      post: (payload) => client.post(Uri.parse('$apiUrl/chat/completions'), headers: headers, body: jsonEncode(payload)),
     );
     if (response.statusCode == 429 || response.statusCode >= 500) {
       final err = openRouterApiErrorMessage(response.body, response.statusCode);
-      final detail = err == 'HTTP ${response.statusCode}'
-          ? ''
-          : ': ${err.length > 240 ? '${err.substring(0, 240)}…' : err}';
+      final detail = err == 'HTTP ${response.statusCode}' ? '' : ': ${err.length > 240 ? '${err.substring(0, 240)}…' : err}';
       throw LlmToolTransportException('tool call HTTP ${response.statusCode} (server busy/unavailable)$detail');
     }
     if (response.statusCode != 200) {

@@ -72,9 +72,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                     children: [
                       Icon(
                         storage.expressionSettings.expressionEnabled ? Icons.mood : Icons.mood_outlined,
-                        color: storage.expressionSettings.expressionEnabled
-                            ? AppColors.porchAmberOf(context)
-                            : AppColors.textTertiary(context),
+                        color: storage.expressionSettings.expressionEnabled ? AppColors.porchAmberOf(context) : AppColors.textTertiary(context),
                         size: 20,
                       ),
                       const SizedBox(width: 12),
@@ -106,10 +104,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                       children: [
                         Icon(Icons.psychology, size: 16, color: AppColors.textSecondary(context)),
                         const SizedBox(width: 8),
-                        Text(
-                          'Classification:',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                        ),
+                        Text('Classification:', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButton<String>(
@@ -129,9 +124,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                             },
                           ),
                         ),
-                        Consumer<ExpressionClassifierService>(
-                          builder: (context, expressionService, _) => _OnnxDownloadButton(expressionService),
-                        ),
+                        Consumer<ExpressionClassifierService>(builder: (context, expressionService, _) => _OnnxDownloadButton(expressionService)),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -167,10 +160,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                         Icon(Icons.casino, size: 16, color: AppColors.textSecondary(context)),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'Re-roll if same sprite repeats',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                          ),
+                          child: Text('Re-roll if same sprite repeats', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                         ),
                         Switch(
                           value: storage.expressionSettings.expressionRerollSame,
@@ -185,10 +175,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                         Icon(Icons.celebration, size: 16, color: AppColors.textSecondary(context)),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'Expression Emoji Burst',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                          ),
+                          child: Text('Expression Emoji Burst', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                         ),
                         Switch(
                           value: storage.expressionSettings.expressionEmojiBurst,
@@ -202,10 +189,7 @@ class VoiceMediaExpressionSection extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            'Burst emoji size',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                          ),
+                          Text('Burst emoji size', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                           Text(
                             '${storage.expressionSettings.expressionEmojiBurstSize.round()} px',
                             style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
@@ -288,26 +272,18 @@ class _OnnxDownloadButton extends StatelessWidget {
       message: 'Download ONNX model for local expression classification',
       child: IconButton(
         icon: service.isDownloading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.logReady),
-              )
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.logReady))
             : const Icon(Icons.download_rounded, size: 20),
         onPressed: service.isDownloading
             ? null
             : () async {
                 final ok = await service.triggerOnnxDownload();
                 if (!ok && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Download failed. Check your internet connection and try again.')),
-                  );
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Download failed. Check your internet connection and try again.')));
                 }
               },
         style: IconButton.styleFrom(
-          backgroundColor: service.isDownloading
-              ? AppColors.textTertiary(context).withValues(alpha: 0.3)
-              : AppColors.logReady.withValues(alpha: 0.2),
+          backgroundColor: service.isDownloading ? AppColors.textTertiary(context).withValues(alpha: 0.3) : AppColors.logReady.withValues(alpha: 0.2),
           foregroundColor: AppColors.logReady,
         ),
       ),

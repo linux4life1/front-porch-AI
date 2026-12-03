@@ -20,8 +20,7 @@ import 'dart:convert';
 
 import '../settings_base.dart';
 
-String _shiftKey(String workflowId, bool edit) =>
-    '${edit ? 'edit' : 'create'}|$workflowId';
+String _shiftKey(String workflowId, bool edit) => '${edit ? 'edit' : 'create'}|$workflowId';
 
 Map<String, double> _decodeShifts(String? raw) {
   if (raw == null || raw.isEmpty) return {};
@@ -46,14 +45,9 @@ mixin ComfyShiftPrefs on SettingsBase {
     _comfyShifts = _decodeShifts(prefs?.getString(k('comfy_shifts')));
   }
 
-  double? comfyShiftFor(String workflowId, {required bool edit}) =>
-      _comfyShifts[_shiftKey(workflowId, edit)];
+  double? comfyShiftFor(String workflowId, {required bool edit}) => _comfyShifts[_shiftKey(workflowId, edit)];
 
-  Future<void> setComfyShift(
-    String workflowId,
-    double value, {
-    required bool edit,
-  }) async {
+  Future<void> setComfyShift(String workflowId, double value, {required bool edit}) async {
     _comfyShifts[_shiftKey(workflowId, edit)] = value;
     await prefs?.setString(k('comfy_shifts'), jsonEncode(_comfyShifts));
     notify();

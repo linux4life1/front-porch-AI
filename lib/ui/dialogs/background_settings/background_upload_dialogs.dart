@@ -26,21 +26,13 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
-void showDeleteBackgroundConfirmation(
-  BuildContext context, {
-  required String id,
-  required String filePath,
-  required String name,
-}) {
+void showDeleteBackgroundConfirmation(BuildContext context, {required String id, required String filePath, required String name}) {
   showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppColors.surfaceOf(ctx),
       title: Text('Delete Background', style: TextStyle(color: AppColors.textPrimary(ctx))),
-      content: Text(
-        'Are you sure you want to delete "$name"? This action cannot be undone.',
-        style: TextStyle(color: AppColors.textSecondary(ctx)),
-      ),
+      content: Text('Are you sure you want to delete "$name"? This action cannot be undone.', style: TextStyle(color: AppColors.textSecondary(ctx))),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -101,11 +93,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                   onPressed: isUploading
                       ? null
                       : () async {
-                          final result = await GuardedPicker.pickFiles(
-                            context,
-                            category: PickerPrefs.catImage,
-                            type: FileType.image,
-                          );
+                          final result = await GuardedPicker.pickFiles(context, category: PickerPrefs.catImage, type: FileType.image);
                           if (result != null && result.files.isNotEmpty) {
                             final path = await PickerPrefs.localPathOrTemp(result.files.single);
                             if (path == null) return;
@@ -150,9 +138,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
               }
 
               if (storageService.uiSettings.hasCustomBackgroundWithName(name)) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('A background with this name already exists')));
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('A background with this name already exists')));
                 return;
               }
 
@@ -164,9 +150,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
               final extension = path.extension(selectedImagePath!).toLowerCase();
               final allowedExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tiff'];
               if (!allowedExtensions.contains(extension)) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Invalid image format. Allowed: JPG, PNG, WEBP, GIF, BMP, TIFF')),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invalid image format. Allowed: JPG, PNG, WEBP, GIF, BMP, TIFF')));
                 return;
               }
 
@@ -192,10 +176,7 @@ Future<void> showAddCustomBackgroundDialog(BuildContext context) async {
                 ? SizedBox(
                     width: 16,
                     height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary(context)),
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation<Color>(AppColors.textPrimary(context))),
                   )
                 : Text('Upload', style: TextStyle(color: AppColors.textPrimary(context))),
           ),

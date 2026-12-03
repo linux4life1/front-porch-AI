@@ -34,10 +34,7 @@ class PorchExporter {
   final ChatService chat;
   final StorageService storage;
 
-  Future<({String fileName, Uint8List bytes})> exportCards(
-    List<CharacterCard> cards, {
-    void Function(int done, int total, String name)? onProgress,
-  }) async {
+  Future<({String fileName, Uint8List bytes})> exportCards(List<CharacterCard> cards, {void Function(int done, int total, String name)? onProgress}) async {
     if (cards.isEmpty) {
       throw const PorchRefused('Pick at least one character to export.');
     }
@@ -63,10 +60,7 @@ class PorchExporter {
     }
     final image = card.imagePath;
     final portrait = image == null || image.isEmpty ? null : storage.resolveCharacterImage(image);
-    final cardPng = await V2CardService().encodeCharacterCardToPngBytes(
-      card,
-      portrait != null && await portrait.exists() ? portrait.path : null,
-    );
+    final cardPng = await V2CardService().encodeCharacterCardToPngBytes(card, portrait != null && await portrait.exists() ? portrait.path : null);
 
     final star = card.frontPorchExtensions?.favoriteAvatarId;
     final looks = <PorchImage>[];
@@ -77,11 +71,7 @@ class PorchExporter {
       for (final a in await repo.getAvatarImages(dbId)) {
         final file = a.resolveFile(base);
         if (!await file.exists()) continue;
-        final img = PorchImage(
-          bytes: await file.readAsBytes(),
-          label: a.isLook ? null : a.label,
-          starred: star != null && a.id == star,
-        );
+        final img = PorchImage(bytes: await file.readAsBytes(), label: a.isLook ? null : a.label, starred: star != null && a.id == star);
         (a.isLook ? looks : expressions).add(img);
       }
     }
@@ -101,5 +91,4 @@ class PorchExporter {
 
 Future<Uint8List> _encodeOff(PorchCharacter c) => Isolate.run(() => encodePorch(c, appVersion: appVersion));
 
-Future<Uint8List> _packOff(List<({String name, Uint8List bytes})> files) =>
-    Isolate.run(() => encodePorchPack(files, appVersion: appVersion));
+Future<Uint8List> _packOff(List<({String name, Uint8List bytes})> files) => Isolate.run(() => encodePorchPack(files, appVersion: appVersion));

@@ -41,8 +41,7 @@ class StoryQuickPlanning {
       final charContext = StoryContext.characterCards(project);
       final world = _ctx.worldFor(project);
       StoryWorldContext.copyLore(project, world);
-      final systemPrompt =
-          StoryPrompts.storyArchitect(project) + (project.faithfulMode ? faithfulArchitectDirective : '');
+      final systemPrompt = StoryPrompts.storyArchitect(project) + (project.faithfulMode ? faithfulArchitectDirective : '');
 
       final prompt =
           '''$systemPrompt
@@ -58,13 +57,7 @@ bible. You are encouraged to create additional supporting characters, antagonist
 enrich the world -- but the imported characters must remain central to the narrative.
 ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is the SOURCE TRUTH for the story. The plot, character arcs, and key events MUST follow what happened in these conversations. The story bible should structure these chat events into a coherent narrative arc -- do NOT invent a completely different plot. You are novelizing what happened, not writing a new story.' : ''}''';
 
-      final response = await _llm.callLLM(
-        prompt,
-        maxLength: 8192,
-        stage: StoryStageParams.bible,
-        project: project,
-        label: 'Story Architect',
-      );
+      final response = await _llm.callLLM(prompt, maxLength: 8192, stage: StoryStageParams.bible, project: project, label: 'Story Architect');
       final json = StoryQuickXml.parse('architect', response);
 
       if (json == null) {
@@ -97,10 +90,7 @@ ${chatContext.isNotEmpty ? '\nCRITICAL: Chat history is provided above. This is 
       }
 
       if (json['world_lore'] != null) {
-        project.lore = mergeParsedLore(
-          project.lore,
-          (json['world_lore'] as List).map((l) => StoryLoreEntry.fromJson(l)),
-        );
+        project.lore = mergeParsedLore(project.lore, (json['world_lore'] as List).map((l) => StoryLoreEntry.fromJson(l)));
       }
 
       await _ctx.repository.saveProject(project);
@@ -157,8 +147,7 @@ Threads: ${jsonEncode(project.threads.map((t) => t.toJson()).toList())}''';
 
     try {
       final act = project.acts[actIndex];
-      final systemPrompt =
-          StoryPrompts.sceneWeaver(actNum, project.promptTier) + (project.faithfulMode ? faithfulSceneDirective : '');
+      final systemPrompt = StoryPrompts.sceneWeaver(actNum, project.promptTier) + (project.faithfulMode ? faithfulSceneDirective : '');
       final previousContext = StoryContext.previousActs(project, actIndex);
       final chatContext = await _history.context(project);
       final world = _ctx.worldFor(project);
@@ -230,9 +219,7 @@ Active Threads: ${scene.activeThreadIds.join(', ')}
 Scene Valence: ${scene.valence}''';
 
       final response = await _llm.callLLM(prompt, maxLength: 6144, project: project, label: 'Beat Director');
-      debugPrint(
-        '[BeatDirector] Raw response (first 500): ${response.length > 500 ? response.substring(0, 500) : response}',
-      );
+      debugPrint('[BeatDirector] Raw response (first 500): ${response.length > 500 ? response.substring(0, 500) : response}');
       final json = StoryQuickXml.parse('beats', response);
 
       if (json == null || json['beats'] == null) {

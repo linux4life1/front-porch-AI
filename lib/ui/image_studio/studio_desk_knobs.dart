@@ -37,10 +37,7 @@ class StudioDeskKnobs extends StatelessWidget {
     context.watch<StorageService>();
     final backend = settings.imageGenBackend;
     final drawThings = backend == 'drawthings';
-    final surface = imageSurfaceFor(
-      backend: ImageGenBackend.fromKey(backend),
-      modelName: edit ? settings.imageGenEditModel : settings.imageGenModel,
-    );
+    final surface = imageSurfaceFor(backend: ImageGenBackend.fromKey(backend), modelName: edit ? settings.imageGenEditModel : settings.imageGenModel);
     final primary = AppColors.textPrimary(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -78,10 +75,7 @@ class StudioDeskKnobs extends StatelessWidget {
         else
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Style and Prompt format are in Create mode.',
-              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-            ),
+            child: Text('Style and Prompt format are in Create mode.', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           ),
       ],
     );
@@ -115,12 +109,7 @@ class StudioDeskKnobs extends StatelessWidget {
           if (port != null && port > 0) settings.setDrawThingsGrpcPort(port);
         },
       ),
-      _shiftRow(
-        context,
-        primary,
-        shift,
-        (value) => edit ? settings.setEditShift(value) : settings.setDrawThingsShift(value),
-      ),
+      _shiftRow(context, primary, shift, (value) => edit ? settings.setEditShift(value) : settings.setDrawThingsShift(value)),
       Row(
         children: [
           Text('Seed mode', style: TextStyle(color: primary)),
@@ -185,9 +174,7 @@ class StudioDeskKnobs extends StatelessWidget {
   }
 
   List<Widget> _promptStyle(BuildContext context) {
-    final style = ImageGenService.styleLabels.containsKey(settings.imageGenStyle)
-        ? settings.imageGenStyle
-        : 'photorealistic';
+    final style = ImageGenService.styleLabels.containsKey(settings.imageGenStyle) ? settings.imageGenStyle : 'photorealistic';
     return [
       const SizedBox(height: 8),
       DropdownButtonFormField<String>(
@@ -195,10 +182,7 @@ class StudioDeskKnobs extends StatelessWidget {
         initialValue: style,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Style'),
-        items: [
-          for (final entry in ImageGenService.styleLabels.entries)
-            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-        ],
+        items: [for (final entry in ImageGenService.styleLabels.entries) DropdownMenuItem(value: entry.key, child: Text(entry.value))],
         onChanged: (value) {
           if (!(canWrite?.call() ?? true)) return;
           if (value != null) settings.setImageGenStyle(value);

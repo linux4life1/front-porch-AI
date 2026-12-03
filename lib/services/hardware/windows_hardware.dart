@@ -146,9 +146,7 @@ Future<HardwareInfo> detectWindowsHardware({required bool hasCuda, required bool
             }
           }
           final adapterRam = topGpu['AdapterRAM'];
-          final int adapterRamInt = adapterRam is int
-              ? adapterRam
-              : (adapterRam is String ? int.tryParse(adapterRam) ?? 0 : 0);
+          final int adapterRamInt = adapterRam is int ? adapterRam : (adapterRam is String ? int.tryParse(adapterRam) ?? 0 : 0);
           if (adapterRamInt > 0 && vramMb == 0) {
             vramMb = (adapterRamInt / (1024 * 1024)).round();
           }
@@ -178,10 +176,7 @@ Future<HardwareInfo> detectWindowsHardware({required bool hasCuda, required bool
     print('Windows GPU detection failed: $e');
   }
 
-  final ramResult = await Process.run('powershell', [
-    '-command',
-    'Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory | ConvertTo-Json',
-  ]);
+  final ramResult = await Process.run('powershell', ['-command', 'Get-CimInstance Win32_ComputerSystem | Select-Object TotalPhysicalMemory | ConvertTo-Json']);
 
   int ramMb = 0;
   if (ramResult.exitCode == 0) {

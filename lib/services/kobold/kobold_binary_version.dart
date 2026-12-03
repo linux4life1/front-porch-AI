@@ -60,8 +60,7 @@ class KoboldBinaryVersion {
       final list = json['builds'] is List ? json['builds'] as List : [json];
       return [
         for (final b in list)
-          if (b is Map && b['version'] is String && b['size'] is int)
-            (version: b['version'] as String, size: b['size'] as int),
+          if (b is Map && b['version'] is String && b['size'] is int) (version: b['version'] as String, size: b['size'] as int),
       ];
     } catch (e) {
       debugPrint('[Kobold] the engine version record could not be read: $e');

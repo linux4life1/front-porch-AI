@@ -54,8 +54,7 @@ FittedAccent fitAccent(Color pick, AppPalette palette, {required bool dark, doub
   return FittedAccent(color, inkOn(color), adjusted: color != solid);
 }
 
-bool _reads(Color c, List<Color> grounds, double minRatio) =>
-    grounds.every((g) => contrastRatio(c, g) >= minRatio) && contrastRatio(inkOn(c), c) >= 4.5;
+bool _reads(Color c, List<Color> grounds, double minRatio) => grounds.every((g) => contrastRatio(c, g) >= minRatio) && contrastRatio(inkOn(c), c) >= 4.5;
 
 AppThemePalettes withCustomAccent(AppThemePalettes base, Color pick, {double minRatio = 4.5}) => AppThemePalettes(
   dark: _withAccent(base.dark, fitAccent(pick, base.dark, dark: true, minRatio: minRatio)),
@@ -63,8 +62,7 @@ AppThemePalettes withCustomAccent(AppThemePalettes base, Color pick, {double min
 );
 
 bool customAccentAdjusted(AppThemePalettes base, Color pick, {double minRatio = 4.5}) =>
-    fitAccent(pick, base.dark, dark: true, minRatio: minRatio).adjusted ||
-    fitAccent(pick, base.light, dark: false, minRatio: minRatio).adjusted;
+    fitAccent(pick, base.dark, dark: true, minRatio: minRatio).adjusted || fitAccent(pick, base.light, dark: false, minRatio: minRatio).adjusted;
 
 AppPalette _withAccent(AppPalette p, FittedAccent a) => AppPalette(
   background: p.background,

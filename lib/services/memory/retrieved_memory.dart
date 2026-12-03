@@ -18,11 +18,7 @@ class RetrievedMemory {
     required this.score,
   });
 
-  static List<RetrievedMemory> excludingPositions(
-    List<RetrievedMemory> memories,
-    Set<int> positions, {
-    required String currentSessionId,
-  }) {
+  static List<RetrievedMemory> excludingPositions(List<RetrievedMemory> memories, Set<int> positions, {required String currentSessionId}) {
     if (positions.isEmpty) return memories;
     return [
       for (final m in memories)

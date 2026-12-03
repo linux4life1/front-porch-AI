@@ -69,12 +69,7 @@ bool windowsSpelledAs(Win32Api api, String finalPath, String path) {
   return windowsSamePath(finalPath, api.longPath(verbatim) ?? verbatim);
 }
 
-Future<PathFacts?> windowsPathFacts(
-  String path, {
-  required bool folder,
-  Win32Api files = kWin32,
-  Win32SecurityApi security = kWin32Security,
-}) async {
+Future<PathFacts?> windowsPathFacts(String path, {required bool folder, Win32Api files = kWin32, Win32SecurityApi security = kWin32Security}) async {
   final me = security.currentUserSid();
   if (me == null) return null;
   final (handle, err) = files.createFile(

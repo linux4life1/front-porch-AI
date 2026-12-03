@@ -58,9 +58,7 @@ double koboldComputeBytes({
 
   final full = koboldContextCells(contextSize);
   final sliding = info.hasSlidingWindow;
-  final window = slidingWindowOn && sliding
-      ? koboldWindowCells(contextSize: contextSize, slidingWindow: info.slidingWindow ?? 0, batchSize: b)
-      : full;
+  final window = slidingWindowOn && sliding ? koboldWindowCells(contextSize: contextSize, slidingWindow: info.slidingWindow ?? 0, batchSize: b) : full;
   final masks = 2.0 * (full + (sliding ? window : 0));
 
   final heads = info.nHeads;
@@ -86,12 +84,7 @@ double _feedForwardFloats(GGUFModelInfo info) {
   final dense = 3.0 * (info.ffnDim ?? 4 * embd) + 2.0 * embd;
   if (!info.isMoe) return dense;
   final used = info.expertUsedCount ?? 8;
-  final moe =
-      3.0 * (info.expertFfnDim ?? 0) * used +
-      2.0 * embd * used +
-      2.0 * embd +
-      3.0 * (info.expertCount ?? 0) +
-      3.0 * (info.expertSharedFfnDim ?? 0);
+  final moe = 3.0 * (info.expertFfnDim ?? 0) * used + 2.0 * embd * used + 2.0 * embd + 3.0 * (info.expertCount ?? 0) + 3.0 * (info.expertSharedFfnDim ?? 0);
   final hasDense = (info.leadingDenseBlockCount ?? 0) > 0;
   return hasDense && dense > moe ? dense : moe;
 }

@@ -200,11 +200,7 @@ String buildGrowthPrompt({
   return b.toString();
 }
 
-String buildGrowthInjection({
-  required String charName,
-  required List<GrowthRingData> activeRings,
-  required String legacyBlob,
-}) {
+String buildGrowthInjection({required String charName, required List<GrowthRingData> activeRings, required String legacyBlob}) {
   if (legacyBlob.trim().isNotEmpty) {
     return '\n\n[Character Growth — the following reflects how $charName has '
         'changed through interactions. These traits build on the original '

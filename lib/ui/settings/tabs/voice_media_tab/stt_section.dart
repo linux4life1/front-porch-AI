@@ -64,10 +64,7 @@ class VoiceMediaSttSection extends StatelessWidget {
                       const Text('Enable Voice Input', style: TextStyle(fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  Switch(
-                    value: storageService.sttSettings.sttEnabled,
-                    onChanged: (val) => storageService.sttSettings.setSttEnabled(val),
-                  ),
+                  Switch(value: storageService.sttSettings.sttEnabled, onChanged: (val) => storageService.sttSettings.setSttEnabled(val)),
                 ],
               ),
               if (storageService.sttSettings.sttEnabled) ...[
@@ -79,10 +76,7 @@ class VoiceMediaSttSection extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Whisper Model',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                          ),
+                          Text('Whisper Model', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                           const SizedBox(height: 4),
                           DropdownButtonFormField<String>(
                             initialValue: storageService.sttSettings.whisperModel,
@@ -135,14 +129,7 @@ class VoiceMediaSttSection extends StatelessWidget {
                                       }
                                     },
                               icon: sttService.isDownloading
-                                  ? SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: AppColors.textSecondary(context),
-                                      ),
-                                    )
+                                  ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textSecondary(context)))
                                   : const Icon(Icons.download, size: 18),
                               label: Text(sttService.isDownloading ? sttService.downloadStatus : 'Download Model'),
                               style: OutlinedButton.styleFrom(
@@ -173,9 +160,7 @@ class VoiceMediaSttSection extends StatelessWidget {
                               sttService.isSelectedModelDownloaded ? Icons.check_circle : Icons.info_outline,
                               size: 13,
                               // theme-keep: download-ready status green
-                              color: sttService.isSelectedModelDownloaded
-                                  ? AppColors.logReady
-                                  : AppColors.textTertiary(context),
+                              color: sttService.isSelectedModelDownloaded ? AppColors.logReady : AppColors.textTertiary(context),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -212,16 +197,10 @@ class VoiceMediaSttSection extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    'Microphone',
-                                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context)),
-                                  ),
+                                  Text('Microphone', style: TextStyle(fontSize: 12, color: AppColors.textSecondary(context))),
                                   const SizedBox(height: 4),
                                   DropdownButtonFormField<String>(
-                                    initialValue:
-                                        sttService.inputDevices.any((d) => d.id == sttService.selectedDeviceId)
-                                        ? sttService.selectedDeviceId
-                                        : null,
+                                    initialValue: sttService.inputDevices.any((d) => d.id == sttService.selectedDeviceId) ? sttService.selectedDeviceId : null,
                                     isExpanded: true,
                                     decoration: InputDecoration(
                                       filled: true,

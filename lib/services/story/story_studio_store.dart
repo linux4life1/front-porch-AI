@@ -102,9 +102,8 @@ class StoryStudioStore {
     return File(path.join(root.path, projectId, name));
   }
 
-  static String _clip(String text) => text.length <= maxFieldChars
-      ? text
-      : '${text.substring(0, maxFieldChars)}\n… (${text.length - maxFieldChars} more characters)';
+  static String _clip(String text) =>
+      text.length <= maxFieldChars ? text : '${text.substring(0, maxFieldChars)}\n… (${text.length - maxFieldChars} more characters)';
 
   Future<List<StoryRunEntry>> entries(String projectId) async {
     final cached = _logs[projectId];
@@ -117,7 +116,9 @@ class StoryStudioStore {
           if (line.trim().isEmpty) continue;
           try {
             loaded.add(StoryRunEntry.fromJson(jsonDecode(line) as Map<String, dynamic>));
-          } on FormatException { /* no-op */ }
+          } on FormatException {
+            /* no-op */
+          }
         }
       }
     } catch (e) {

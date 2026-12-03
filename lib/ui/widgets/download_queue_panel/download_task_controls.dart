@@ -21,13 +21,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class DownloadTaskControls extends StatelessWidget {
-  const DownloadTaskControls({
-    super.key,
-    required this.task,
-    required this.onPause,
-    required this.onResume,
-    required this.onCancel,
-  });
+  const DownloadTaskControls({super.key, required this.task, required this.onPause, required this.onResume, required this.onCancel});
 
   final DownloadTask task;
   final ValueChanged<String> onPause;

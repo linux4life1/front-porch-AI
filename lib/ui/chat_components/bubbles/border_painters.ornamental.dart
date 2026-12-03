@@ -45,10 +45,7 @@ class VineBorderPainter extends ThemeBorderPainter {
       origin.dy + sin(dirAngle) * length * 0.5 + rng.nextDouble() * 6 - 3,
     );
     final curlAngle = dirAngle + rng.nextDouble() * 1.5 - 0.75;
-    final end = Offset(
-      origin.dx + cos(dirAngle) * length + cos(curlAngle) * 4,
-      origin.dy + sin(dirAngle) * length + sin(curlAngle) * 4,
-    );
+    final end = Offset(origin.dx + cos(dirAngle) * length + cos(curlAngle) * 4, origin.dy + sin(dirAngle) * length + sin(curlAngle) * 4);
     path.moveTo(origin.dx, origin.dy);
     path.quadraticBezierTo(mid.dx, mid.dy, end.dx, end.dy);
   }
@@ -96,13 +93,7 @@ class VineBorderPainter extends ThemeBorderPainter {
         if (rng.nextDouble() < 0.3 && edgeLen > 40) {
           final midX = (p0.dx + p1.dx) / 2 + cos(outwardAngle + pi / 2) * perpOffset;
           final midY = (p0.dy + p1.dy) / 2 + sin(outwardAngle + pi / 2) * perpOffset;
-          _addTendril(
-            offshootPath,
-            Offset(midX, midY),
-            outwardAngle + (rng.nextDouble() - 0.5) * 0.8,
-            8 + rng.nextDouble() * 12,
-            rng,
-          );
+          _addTendril(offshootPath, Offset(midX, midY), outwardAngle + (rng.nextDouble() - 0.5) * 0.8, 8 + rng.nextDouble() * 12, rng);
         }
       }
       canvas.drawPath(path, vinePaint);
@@ -148,12 +139,7 @@ class FloralBorderPainter extends ThemeBorderPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth;
-    final corners = [
-      Offset(4, 4),
-      Offset(size.width - 4, 4),
-      Offset(size.width - 4, size.height - 4),
-      Offset(4, size.height - 4),
-    ];
+    final corners = [Offset(4, 4), Offset(size.width - 4, 4), Offset(size.width - 4, size.height - 4), Offset(4, size.height - 4)];
     for (final center in corners) {
       for (int r = 0; r < 3; r++) {
         canvas.drawCircle(center, 4.0 + r * 3.0, paint);
@@ -222,20 +208,10 @@ class GearBorderPainter extends ThemeBorderPainter {
         if (i == 0) {
           path.moveTo(pos.dx + cos(rootL) * rootR, pos.dy + sin(rootL) * rootR);
         }
-        path.quadraticBezierTo(
-          pos.dx + cos(ctrlAngle) * ctrlR,
-          pos.dy + sin(ctrlAngle) * ctrlR,
-          pos.dx + cos(tipL) * outerR,
-          pos.dy + sin(tipL) * outerR,
-        );
+        path.quadraticBezierTo(pos.dx + cos(ctrlAngle) * ctrlR, pos.dy + sin(ctrlAngle) * ctrlR, pos.dx + cos(tipL) * outerR, pos.dy + sin(tipL) * outerR);
         path.lineTo(pos.dx + cos(tipR) * outerR, pos.dy + sin(tipR) * outerR);
         final ctrlRAngle = (tipR + rootR_) * 0.5 - pi * 0.015 / teeth;
-        path.quadraticBezierTo(
-          pos.dx + cos(ctrlRAngle) * ctrlR,
-          pos.dy + sin(ctrlRAngle) * ctrlR,
-          pos.dx + cos(rootR_) * rootR,
-          pos.dy + sin(rootR_) * rootR,
-        );
+        path.quadraticBezierTo(pos.dx + cos(ctrlRAngle) * ctrlR, pos.dy + sin(ctrlRAngle) * ctrlR, pos.dx + cos(rootR_) * rootR, pos.dy + sin(rootR_) * rootR);
         path.lineTo(pos.dx + cos(nextRootL) * rootR, pos.dy + sin(nextRootL) * rootR);
       }
       path.close();

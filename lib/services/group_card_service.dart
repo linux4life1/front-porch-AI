@@ -35,15 +35,13 @@ class GroupCardService {
       try {
         final bytes = await File(sourceImagePath).readAsBytes();
         visual = img.decodeImage(bytes);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     if (visual == null) {
-      final avatarPaths = groupCard.members
-          .map((c) => c.imagePath)
-          .whereType<String>()
-          .where((p) => p.isNotEmpty)
-          .toList();
+      final avatarPaths = groupCard.members.map((c) => c.imagePath).whereType<String>().where((p) => p.isNotEmpty).toList();
 
       if (avatarPaths.isNotEmpty) {
         final collageBytes = await createGroupAvatarCollage(avatarPaths);
@@ -58,11 +56,7 @@ class GroupCardService {
     final jsonString = jsonEncode(payload);
     final base64Data = base64Encode(utf8.encode(jsonString));
 
-    final encoded = PngMetadataUtils.encodeWithTextChunk(
-      visual ?? img.Image(width: 512, height: 512),
-      groupChunkKeyword,
-      base64Data,
-    );
+    final encoded = PngMetadataUtils.encodeWithTextChunk(visual ?? img.Image(width: 512, height: 512), groupChunkKeyword, base64Data);
 
     await File(outputPath).writeAsBytes(encoded);
   }

@@ -80,11 +80,7 @@ class SnapshotFiles {
       final known = index[rel];
       String? sha;
       int? size;
-      if (known is List &&
-          known.length == 4 &&
-          known[0] == stat.size &&
-          known[1] == mtime &&
-          File(blobPath('${known[2]}')).existsSync()) {
+      if (known is List && known.length == 4 && known[0] == stat.size && known[1] == mtime && File(blobPath('${known[2]}')).existsSync()) {
         sha = '${known[2]}';
         size = known[3] as int;
       } else {

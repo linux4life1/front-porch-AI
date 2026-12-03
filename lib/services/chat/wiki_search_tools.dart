@@ -64,11 +64,7 @@ const List<Map<String, dynamic>> kWikiPageTools = [
       'parameters': {
         'type': 'object',
         'properties': {
-          'title': {
-            'type': 'string',
-            'maxLength': kWebSearchQueryMaxChars,
-            'description': 'Exact article / tiddler title to open.',
-          },
+          'title': {'type': 'string', 'maxLength': kWebSearchQueryMaxChars, 'description': 'Exact article / tiddler title to open.'},
           'page': {'type': 'string', 'maxLength': kWebSearchQueryMaxChars, 'description': 'Alias for title.'},
         },
       },

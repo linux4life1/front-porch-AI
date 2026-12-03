@@ -20,10 +20,7 @@ class QuickConfigStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CreatorInputLabel(text),
-        if (helper != null) ...[
-          const SizedBox(height: 4),
-          Text(helper, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 12, height: 1.5)),
-        ],
+        if (helper != null) ...[const SizedBox(height: 4), Text(helper, style: TextStyle(color: StudioColors.mutedOf(context), fontSize: 12, height: 1.5))],
         const SizedBox(height: 6),
       ],
     );
@@ -91,18 +88,9 @@ class QuickConfigStep extends StatelessWidget {
                 initiallyExpanded: true,
                 children: [
                   _inputLabel(context, 'Character Name'),
-                  _textField(
-                    context,
-                    controller: state.nameController,
-                    hint: 'Morgana, Kaito, Vex...',
-                    accent: quickAccent,
-                  ),
+                  _textField(context, controller: state.nameController, hint: 'Morgana, Kaito, Vex...', accent: quickAccent),
                   const SizedBox(height: 16),
-                  _inputLabel(
-                    context,
-                    'Describe them (optional)',
-                    helper: 'A sentence or two is plenty. Leave it blank and the AI will invent someone.',
-                  ),
+                  _inputLabel(context, 'Describe them (optional)', helper: 'A sentence or two is plenty. Leave it blank and the AI will invent someone.'),
                   _textField(
                     context,
                     controller: state.conceptController,
@@ -159,11 +147,7 @@ class QuickConfigStep extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 16),
-                  _inputLabel(
-                    context,
-                    'Number of Greetings',
-                    helper: 'How many first messages to generate (1 main + alternates).',
-                  ),
+                  _inputLabel(context, 'Number of Greetings', helper: 'How many first messages to generate (1 main + alternates).'),
                   AlternateGreetingsSlider(
                     value: state.quickGreetingCount,
                     accentColor: quickAccent,

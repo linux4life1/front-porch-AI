@@ -27,10 +27,7 @@ class PersonaSelectorDropdown extends StatelessWidget {
             children: [
               Icon(Icons.person_off, size: 16, color: context.creatorPalette?.muted ?? AppColors.textTertiary(context)),
               const SizedBox(width: 8),
-              Text(
-                'None (Blank Slate)',
-                style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
-              ),
+              Text('None (Blank Slate)', style: TextStyle(color: context.creatorPalette?.prose ?? AppColors.textSecondary(context))),
             ],
           ),
         ),

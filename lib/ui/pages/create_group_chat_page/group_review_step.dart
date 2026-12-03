@@ -99,10 +99,7 @@ class GroupReviewStep extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                d.nameController.text.isEmpty ? 'Unnamed Group' : d.nameController.text,
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
+              Text(d.nameController.text.isEmpty ? 'Unnamed Group' : d.nameController.text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Wrap(spacing: 6, children: d.members.map((c) => Chip(label: Text(c.name))).toList()),
               const SizedBox(height: 12),
@@ -112,22 +109,16 @@ class GroupReviewStep extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: Text(
-                      groupSettingSummary(d.worldChoice, worlds.worldById, groupWeatherLabels(worlds)),
-                      key: const ValueKey('group-review-setting'),
-                    ),
+                    child: Text(groupSettingSummary(d.worldChoice, worlds.worldById, groupWeatherLabels(worlds)), key: const ValueKey('group-review-setting')),
                   ),
                   TextButton(onPressed: () => d.goToStep(GroupWizardSteps.setting), child: const Text('Change')),
                 ],
               ),
-              if (d.chaosModeEnabled)
-                Text('Chaos Mode enabled', style: TextStyle(color: AccentColors.chaosInkOf(context))),
+              if (d.chaosModeEnabled) Text('Chaos Mode enabled', style: TextStyle(color: AccentColors.chaosInkOf(context))),
               if (d.directorMode) Text('Director Mode', style: TextStyle(color: AccentColors.amberOf(context))),
               Text(
                 d.realismEnabled ? 'Realism Engine: Enabled for group' : 'Realism Engine: Disabled for group',
-                style: TextStyle(
-                  color: d.realismEnabled ? AccentColors.tealOf(context) : AppColors.textSecondary(context),
-                ),
+                style: TextStyle(color: d.realismEnabled ? AccentColors.tealOf(context) : AppColors.textSecondary(context)),
               ),
               for (final c in d.members)
                 if (TraitKitEntry.groupWizardLine(c.frontPorchExtensions?.traitKit ?? const []) case final kitLine?)

@@ -97,11 +97,7 @@ class _KoboldSpeedTestButtonState extends State<KoboldSpeedTestButton> {
         ],
         if (line != null) ...[
           const SizedBox(height: 8),
-          Text(
-            line,
-            key: const ValueKey('local-model-speed-test-line'),
-            style: keText(context, size: 14, height: 1.45),
-          ),
+          Text(line, key: const ValueKey('local-model-speed-test-line'), style: keText(context, size: 14, height: 1.45)),
         ],
       ],
     );

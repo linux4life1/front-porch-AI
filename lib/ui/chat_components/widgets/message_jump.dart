@@ -51,12 +51,7 @@ Future<void> jumpToMessage({
   for (var step = 0; step < 500; step++) {
     final ctx = keyOf(target)?.currentContext;
     if (ctx != null) {
-      await Scrollable.ensureVisible(
-        ctx,
-        alignment: alignment,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-      );
+      await Scrollable.ensureVisible(ctx, alignment: alignment, duration: const Duration(milliseconds: 250), curve: Curves.easeOutCubic);
       return;
     }
 
@@ -72,11 +67,10 @@ Future<void> jumpToMessage({
     final pos = controller.position;
     final older = index < lowest;
     final delta = pos.viewportDimension * 0.9;
-    final next =
-        (older
-                ? (reverse ? pos.pixels + delta : pos.pixels - delta)
-                : (reverse ? pos.pixels - delta : pos.pixels + delta))
-            .clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    final next = (older ? (reverse ? pos.pixels + delta : pos.pixels - delta) : (reverse ? pos.pixels - delta : pos.pixels + delta)).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
     if ((next - pos.pixels).abs() < 0.5) return; // pinned at an edge — bail
     controller.jumpTo(next);
     await WidgetsBinding.instance.endOfFrame;

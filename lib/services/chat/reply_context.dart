@@ -12,8 +12,7 @@ const kReplyContextKey = 'context_snapshot';
 
 const kReplyContextTextKeep = 20;
 
-ContextViewerSnapshot? replyContextOf(ChatMessage m) =>
-    ContextViewerSnapshot.tryParse(m.activeMetadata?[kReplyContextKey]);
+ContextViewerSnapshot? replyContextOf(ChatMessage m) => ContextViewerSnapshot.tryParse(m.activeMetadata?[kReplyContextKey]);
 
 void trimReplyContextTexts(List<ChatMessage> messages, {int keep = kReplyContextTextKeep}) {
   final seenMeta = Set<Map>.identity();

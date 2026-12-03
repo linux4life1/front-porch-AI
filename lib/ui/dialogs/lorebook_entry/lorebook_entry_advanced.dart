@@ -136,42 +136,22 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
         LoreFieldRow(
           label: 'Sticky',
           subtitle: 'Stays force-active this many messages',
-          child: LoreIntField(
-            value: d.sticky == 0 ? null : d.sticky,
-            emptyValue: 0,
-            onChanged: (v) => d.sticky = (v ?? 0).clamp(0, 9999),
-          ),
+          child: LoreIntField(value: d.sticky == 0 ? null : d.sticky, emptyValue: 0, onChanged: (v) => d.sticky = (v ?? 0).clamp(0, 9999)),
         ),
         LoreFieldRow(
           label: 'Cooldown',
           subtitle: 'Cannot re-trigger for this many messages',
-          child: LoreIntField(
-            value: d.cooldown == 0 ? null : d.cooldown,
-            emptyValue: 0,
-            onChanged: (v) => d.cooldown = (v ?? 0).clamp(0, 9999),
-          ),
+          child: LoreIntField(value: d.cooldown == 0 ? null : d.cooldown, emptyValue: 0, onChanged: (v) => d.cooldown = (v ?? 0).clamp(0, 9999)),
         ),
         LoreFieldRow(
           label: 'Delay',
           subtitle: 'Silent until the chat reaches this length',
-          child: LoreIntField(
-            value: d.delay == 0 ? null : d.delay,
-            emptyValue: 0,
-            onChanged: (v) => d.delay = (v ?? 0).clamp(0, 9999),
-          ),
+          child: LoreIntField(value: d.delay == 0 ? null : d.delay, emptyValue: 0, onChanged: (v) => d.delay = (v ?? 0).clamp(0, 9999)),
         ),
 
         const LoreSectionHeader(icon: Icons.autorenew, label: 'Chain reactions'),
-        LoreToggle(
-          label: 'Can be triggered by other lore',
-          value: !d.excludeRecursion,
-          onChanged: (v) => _set(() => d.excludeRecursion = !v),
-        ),
-        LoreToggle(
-          label: 'Can trigger other lore',
-          value: !d.preventRecursion,
-          onChanged: (v) => _set(() => d.preventRecursion = !v),
-        ),
+        LoreToggle(label: 'Can be triggered by other lore', value: !d.excludeRecursion, onChanged: (v) => _set(() => d.excludeRecursion = !v)),
+        LoreToggle(label: 'Can trigger other lore', value: !d.preventRecursion, onChanged: (v) => _set(() => d.preventRecursion = !v)),
         LoreFieldRow(
           label: 'Only via chaining, level',
           subtitle: '0 = off; N = activates on chain sweep N+',
@@ -214,11 +194,7 @@ class _LorebookEntryAdvancedTabState extends State<LorebookEntryAdvancedTab> {
         LoreFieldRow(
           label: 'Weight',
           subtitle: 'Random-pick weight within the group',
-          child: LoreIntField(
-            value: d.groupWeight,
-            emptyValue: 100,
-            onChanged: (v) => d.groupWeight = (v ?? 100).clamp(1, 10000),
-          ),
+          child: LoreIntField(value: d.groupWeight, emptyValue: 100, onChanged: (v) => d.groupWeight = (v ?? 100).clamp(1, 10000)),
         ),
         LoreToggle(
           label: 'Prioritize in group',

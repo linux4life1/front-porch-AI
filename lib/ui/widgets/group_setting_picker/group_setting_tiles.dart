@@ -70,9 +70,7 @@ class GroupChoiceTile extends StatelessWidget {
       label: subtitle == null ? title : '$title, $subtitle',
       excludeSemantics: true,
       child: Material(
-        color: framed
-            ? AppColors.cardOf(context)
-            : (selected ? AppColors.surfaceContainerOf(context) : Colors.transparent),
+        color: framed ? AppColors.cardOf(context) : (selected ? AppColors.surfaceContainerOf(context) : Colors.transparent),
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -86,10 +84,7 @@ class GroupChoiceTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 1),
                   child: Icon(mark, size: 18, color: selected ? accent : AppColors.textTertiary(context)),
                 ),
-                if (leading != null) ...[
-                  const SizedBox(width: 8),
-                  Padding(padding: const EdgeInsets.only(top: 1), child: leading!),
-                ],
+                if (leading != null) ...[const SizedBox(width: 8), Padding(padding: const EdgeInsets.only(top: 1), child: leading!)],
                 const SizedBox(width: 10),
                 Expanded(child: _texts(context)),
               ],
@@ -156,12 +151,7 @@ class GroupPickerHeading extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 11,
-          letterSpacing: 0.8,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textTertiary(context),
-        ),
+        style: TextStyle(fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w600, color: AppColors.textTertiary(context)),
       ),
     );
   }

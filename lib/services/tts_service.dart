@@ -71,14 +71,11 @@ class TtsService extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> speak(String text, {String? voiceKey, String? messageId}) =>
-      _speaker.speak(text, voiceKey: voiceKey, messageId: messageId);
+  Future<void> speak(String text, {String? voiceKey, String? messageId}) => _speaker.speak(text, voiceKey: voiceKey, messageId: messageId);
 
-  Future<void> speakStreaming(Stream<String> sentenceStream, {String? voiceKey}) =>
-      _streamer.speakStreaming(sentenceStream, voiceKey: voiceKey);
+  Future<void> speakStreaming(Stream<String> sentenceStream, {String? voiceKey}) => _streamer.speakStreaming(sentenceStream, voiceKey: voiceKey);
 
-  Future<File?> generateAudioFile(String text, {String? voiceKey}) =>
-      _headless.generateAudioFile(text, voiceKey: voiceKey);
+  Future<File?> generateAudioFile(String text, {String? voiceKey}) => _headless.generateAudioFile(text, voiceKey: voiceKey);
 
   TtsEngine get activeEngine {
     switch (_storageService.ttsSettings.ttsEngine) {

@@ -22,14 +22,7 @@ import 'package:front_porch_ai/ui/character_creator/world_from_wiki/steps/world_
 import 'package:front_porch_ai/ui/theme/studio_colors.dart';
 
 class BookModeSection extends StatelessWidget {
-  const BookModeSection({
-    super.key,
-    required this.mode,
-    required this.onChanged,
-    required this.wide,
-    required this.enabled,
-    this.hasChat = true,
-  });
+  const BookModeSection({super.key, required this.mode, required this.onChanged, required this.wide, required this.enabled, this.hasChat = true});
 
   final WorldBuildMode mode;
   final ValueChanged<WorldBuildMode> onChanged;
@@ -89,10 +82,7 @@ class BookModeSection extends StatelessWidget {
                 m.label,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink),
               ),
-              if (isDefault) ...[
-                const SizedBox(width: 8),
-                WorldChip(hasChat ? 'default with a chat' : 'default for Card only', accent: on),
-              ],
+              if (isDefault) ...[const SizedBox(width: 8), WorldChip(hasChat ? 'default with a chat' : 'default for Card only', accent: on)],
             ],
           ),
           const SizedBox(height: 6),

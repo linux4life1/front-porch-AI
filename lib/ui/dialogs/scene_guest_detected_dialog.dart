@@ -55,10 +55,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              '“${detected.name}” has joined your chat with $hostName.',
-              style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, height: 1.4),
-            ),
+            Text('“${detected.name}” has joined your chat with $hostName.', style: TextStyle(color: AppColors.textPrimary(context), fontSize: 15, height: 1.4)),
             if (detected.descriptor.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
               Container(
@@ -69,10 +66,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.borderOf(context)),
                 ),
-                child: Text(
-                  detected.descriptor.trim(),
-                  style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.4),
-                ),
+                child: Text(detected.descriptor.trim(), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 13, height: 1.4)),
               ),
             ],
             const SizedBox(height: 12),
@@ -89,11 +83,7 @@ class SceneGuestDetectedDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(false),
           child: Text('Ignore', style: TextStyle(color: AppColors.textSecondary(context))),
         ),
-        ElevatedButton.icon(
-          onPressed: () => Navigator.of(context).pop(true),
-          icon: const Icon(Icons.add, size: 16),
-          label: const Text('Add as Scene Guest'),
-        ),
+        ElevatedButton.icon(onPressed: () => Navigator.of(context).pop(true), icon: const Icon(Icons.add, size: 16), label: const Text('Add as Scene Guest')),
       ],
     );
   }

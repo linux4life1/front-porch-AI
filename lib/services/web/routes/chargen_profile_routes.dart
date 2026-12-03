@@ -56,14 +56,10 @@ class WebChargenProfileRoutes {
 
   Future<shelf.Response> _profile(shelf.Request r) async {
     final result = await _facade.profile(characterId: _queryId(r));
-    return _answer(
-      result,
-      () => {'pending': result['pending'], if (result.containsKey('creating')) 'creating': result['creating']},
-    );
+    return _answer(result, () => {'pending': result['pending'], if (result.containsKey('creating')) 'creating': result['creating']});
   }
 
-  Future<shelf.Response> _rewrite(Map<String, dynamic> body) async =>
-      _answer(await _facade.startProfileRewrite(body), _started);
+  Future<shelf.Response> _rewrite(Map<String, dynamic> body) async => _answer(await _facade.startProfileRewrite(body), _started);
 
   shelf.Response _stop(Map<String, dynamic> body) => JsonResponse.ok({'stopped': _facade.stopProfile(body)});
 
@@ -71,10 +67,7 @@ class WebChargenProfileRoutes {
 
   Future<shelf.Response> _continue(Map<String, dynamic> body) async {
     final result = await _facade.startContinue(body);
-    return _answer(
-      result,
-      () => result['phase'] == 'saved' ? {'status': 'saved'} : {'status': 'started', 'phase': 'complete'},
-    );
+    return _answer(result, () => result['phase'] == 'saved' ? {'status': 'saved'} : {'status': 'started', 'phase': 'complete'});
   }
 
   shelf.Response _rewriteAll(Map<String, dynamic> body) {
@@ -100,8 +93,7 @@ class WebChargenProfileRoutes {
 
   shelf.Response _lorebook(Map<String, dynamic> body) => _answer(_facade.startRewrite('lorebook', body), _started);
 
-  shelf.Response _rewriteStop(Map<String, dynamic> body) =>
-      JsonResponse.ok({'stopped': _facade.stopRewrite(_id(body))});
+  shelf.Response _rewriteStop(Map<String, dynamic> body) => JsonResponse.ok({'stopped': _facade.stopRewrite(_id(body))});
 
   shelf.Response _outfit(shelf.Request r) {
     final id = _queryId(r);

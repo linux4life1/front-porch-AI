@@ -268,9 +268,7 @@ class UpdateService extends ChangeNotifier {
       final effectivelyBeta = isPrerelease || hasBetaString;
       if (wantPrerelease != effectivelyBeta) continue;
 
-      final stamp =
-          DateTime.tryParse((release['published_at'] ?? release['created_at'] ?? '') as String) ??
-          DateTime.fromMillisecondsSinceEpoch(0);
+      final stamp = DateTime.tryParse((release['published_at'] ?? release['created_at'] ?? '') as String) ?? DateTime.fromMillisecondsSinceEpoch(0);
       if (best == null || stamp.isAfter(bestStamp!)) {
         best = release;
         bestStamp = stamp;

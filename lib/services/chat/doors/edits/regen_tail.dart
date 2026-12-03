@@ -30,8 +30,7 @@ class RegenTail {
   late final RealismScope _scope = _s.graph().scope;
   GroupChat? get _activeGroup => _session.activeGroup;
 
-  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) =>
-      resolveGroupSpeakerForMessage(_session.groupCharacters, msg);
+  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) => resolveGroupSpeakerForMessage(_session.groupCharacters, msg);
   bool _isGuestAuthoredMessage(ChatMessage m) => _d.cast.isGuestAuthored(m);
   void _restoreRealismStateForSpeaker(ChatMessage msg) => _s.graph().restores.forSpeaker(msg);
   Future<void> _saveChat({bool replaceAll = false}) => _d.saveChat(replaceAll: replaceAll);
@@ -67,15 +66,9 @@ class RegenTail {
     required int rejectedSwipeIndex,
     required int preGenLen,
   }) async {
-    final appendedReply =
-        _session.messages.length > preGenLen &&
-        !_session.messages.last.isUser &&
-        _session.messages.last.sender != 'System';
+    final appendedReply = _session.messages.length > preGenLen && !_session.messages.last.isUser && _session.messages.last.sender != 'System';
     if (!appendedReply) {
-      final ghostIdx = _session.messages.indexWhere(
-        (m) => !m.isUser && m.sender != 'System' && m.text.isEmpty,
-        preGenLen,
-      );
+      final ghostIdx = _session.messages.indexWhere((m) => !m.isUser && m.sender != 'System' && m.text.isEmpty, preGenLen);
       if (ghostIdx >= 0) _session.messages.removeAt(ghostIdx);
       _session.messages.insert(preGenLen, lastMsg);
       _s.graph().clockReader.applyTipClock();
@@ -89,9 +82,7 @@ class RegenTail {
     }
     if (_session.messages.isNotEmpty && !_session.messages.last.isUser && _session.messages.last.sender != 'System') {
       final newText = _session.messages.last.text;
-      final newMetadata = _session.messages.last.activeMetadata != null
-          ? Map<String, dynamic>.from(_session.messages.last.activeMetadata!)
-          : null;
+      final newMetadata = _session.messages.last.activeMetadata != null ? Map<String, dynamic>.from(_session.messages.last.activeMetadata!) : null;
       final newThinkingMs = _session.messages.last.thinkingDurationMs;
       final tempBefore = _session.messages.last.metadata?['pockets_before'];
       _session.messages.removeLast();

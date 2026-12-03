@@ -22,14 +22,7 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class MemberNoteSwitch extends StatelessWidget {
-  const MemberNoteSwitch({
-    super.key,
-    required this.label,
-    required this.on,
-    required this.onChanged,
-    required this.switchKey,
-    required this.child,
-  });
+  const MemberNoteSwitch({super.key, required this.label, required this.on, required this.onChanged, required this.switchKey, required this.child});
 
   final String label;
   final bool on;
@@ -49,15 +42,8 @@ class MemberNoteSwitch extends StatelessWidget {
             SizedBox(
               height: 24,
               child: Tooltip(
-                message: on
-                    ? 'Turn the note off without losing what you wrote.'
-                    : 'The note is kept but starts new chats without it.',
-                child: Switch(
-                  key: switchKey,
-                  value: on,
-                  activeTrackColor: AppColors.porchAmberOf(context),
-                  onChanged: onChanged,
-                ),
+                message: on ? 'Turn the note off without losing what you wrote.' : 'The note is kept but starts new chats without it.',
+                child: Switch(key: switchKey, value: on, activeTrackColor: AppColors.porchAmberOf(context), onChanged: onChanged),
               ),
             ),
           ],

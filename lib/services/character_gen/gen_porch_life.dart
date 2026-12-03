@@ -42,9 +42,7 @@ class GenPorchLife {
       dislikes: merged.dislikes,
       intimateInto: merged.intimateInto,
       intimateNotInto: merged.intimateNotInto,
-      inventory: outfitRead || prior.inventory.isEmpty
-          ? Pockets.cardJsonFrom(worn: merged.worn, carrying: merged.carrying)
-          : null,
+      inventory: outfitRead || prior.inventory.isEmpty ? Pockets.cardJsonFrom(worn: merged.worn, carrying: merged.carrying) : null,
       characterEmotion: scene(identity.characterEmotion),
       emotionIntensity: scene(identity.emotionIntensity),
       timeOfDay: scene(identity.timeOfDay),
@@ -133,9 +131,7 @@ Respond with ONLY the JSON:''';
     }
     if (data == null) return null;
 
-    return data.containsKey('raw')
-        ? parsePorchLifeIdentity(data['raw'], nsfw: nsfwEnabled)
-        : parsePorchLifeIdentity(data, nsfw: nsfwEnabled);
+    return data.containsKey('raw') ? parsePorchLifeIdentity(data['raw'], nsfw: nsfwEnabled) : parsePorchLifeIdentity(data, nsfw: nsfwEnabled);
   }
 
   String _intimateKeys(bool nsfwEnabled) => nsfwEnabled

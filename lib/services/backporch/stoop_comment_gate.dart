@@ -24,9 +24,7 @@ final _schemePrefixRe = RegExp(
   caseSensitive: false,
 );
 
-final _unicodeDotRe = RegExp(
-  '[\u3002\uff61\uff0e\u2024\ufe52\u30fb\u00b7\u2027\u2219\u22c5\u2e31\uff65\u2022\u06d4\u066b\u0701\u16eb\u02d9\ua4f8]',
-);
+final _unicodeDotRe = RegExp('[\u3002\uff61\uff0e\u2024\ufe52\u30fb\u00b7\u2027\u2219\u22c5\u2e31\uff65\u2022\u06d4\u066b\u0701\u16eb\u02d9\ua4f8]');
 
 final _ipv6EasyRe = RegExp(r'(::|\[[0-9a-f:]+\]|(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4})', caseSensitive: false);
 
@@ -36,10 +34,7 @@ final _hexLetterRe = RegExp(r'[a-f]', caseSensitive: false);
 
 final _idnHostRe = RegExp(r'[\p{L}\p{N}][\p{L}\p{N}.-]*\.[\p{L}]{2,}', unicode: true);
 
-final _hexOrShortIpv4Re = RegExp(
-  r'(?:\b0x[0-9a-f]{1,8}\b|\b(?:1\d{2}|2[0-4]\d|25[0-5])\.\d{1,3}\b)',
-  caseSensitive: false,
-);
+final _hexOrShortIpv4Re = RegExp(r'(?:\b0x[0-9a-f]{1,8}\b|\b(?:1\d{2}|2[0-4]\d|25[0-5])\.\d{1,3}\b)', caseSensitive: false);
 
 final _percentUxxxxRe = RegExp(r'%u([0-9a-fA-F]{4})', caseSensitive: false);
 
@@ -116,11 +111,7 @@ bool _hasIpv6(String text) {
 
 bool stoopCommentBodyHasLink(String body) {
   final text = _normalizeStoopCommentForLinkCheck(body);
-  return _linkRe.hasMatch(text) ||
-      _schemePrefixRe.hasMatch(text) ||
-      _hasIpv6(text) ||
-      _idnHostRe.hasMatch(text) ||
-      _hexOrShortIpv4Re.hasMatch(text);
+  return _linkRe.hasMatch(text) || _schemePrefixRe.hasMatch(text) || _hasIpv6(text) || _idnHostRe.hasMatch(text) || _hexOrShortIpv4Re.hasMatch(text);
 }
 
 bool stoopCanComment(BackporchUser? user) {
@@ -141,12 +132,7 @@ bool stoopCanReplyToComment({required StoopComment comment, required BackporchUs
   return true;
 }
 
-bool stoopCanDeleteComment({
-  required StoopComment comment,
-  required BackporchUser? user,
-  String? cardOwnerId,
-  bool canModerate = false,
-}) {
+bool stoopCanDeleteComment({required StoopComment comment, required BackporchUser? user, String? cardOwnerId, bool canModerate = false}) {
   if (user == null) return false;
   if (comment.deleted) return false;
   if (canModerate || user.isModerator) return true;
@@ -155,12 +141,7 @@ bool stoopCanDeleteComment({
   return false;
 }
 
-bool stoopCanDeleteReply({
-  required StoopCommentReply reply,
-  required BackporchUser? user,
-  String? cardOwnerId,
-  bool canModerate = false,
-}) {
+bool stoopCanDeleteReply({required StoopCommentReply reply, required BackporchUser? user, String? cardOwnerId, bool canModerate = false}) {
   if (user == null) return false;
   if (reply.deleted) return false;
   if (canModerate || user.isModerator) return true;

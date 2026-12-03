@@ -83,13 +83,12 @@ class RealismPrefsSnapshot {
       promiseLedgerEnabled = prefs?.getBool(k('promise_ledger_enabled')) ?? true,
       bannedPhrases = _readBannedPhrases(prefs, k);
 
-  static OneShotMode _readOneShotMode(SharedPreferences? prefs, String Function(String) k) =>
-      switch (prefs?.getString(k('realism_one_shot_mode'))) {
-        'on' => OneShotMode.on,
-        'off' => OneShotMode.off,
-        'auto' => OneShotMode.auto,
-        _ => (prefs?.getBool(k('realism_one_shot_eval')) ?? false) ? OneShotMode.on : OneShotMode.auto,
-      };
+  static OneShotMode _readOneShotMode(SharedPreferences? prefs, String Function(String) k) => switch (prefs?.getString(k('realism_one_shot_mode'))) {
+    'on' => OneShotMode.on,
+    'off' => OneShotMode.off,
+    'auto' => OneShotMode.auto,
+    _ => (prefs?.getBool(k('realism_one_shot_eval')) ?? false) ? OneShotMode.on : OneShotMode.auto,
+  };
 
   static List<String>? _readBannedPhrases(SharedPreferences? prefs, String Function(String) k) {
     final bannedJson = prefs?.getString(k('banned_phrases'));

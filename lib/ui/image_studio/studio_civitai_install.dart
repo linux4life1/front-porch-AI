@@ -11,18 +11,9 @@ import 'package:front_porch_ai/services/image/civitai_fetch.dart';
 import 'package:front_porch_ai/services/image/civitai_version.dart';
 import 'package:front_porch_ai/services/image/studio_model_roots.dart';
 
-typedef CivitaiSaveCall =
-    Future<String> Function(
-      CivitaiDownloadPlan plan, {
-      void Function(int received, int? total)? onProgress,
-      CivitaiCancel? cancel,
-    });
+typedef CivitaiSaveCall = Future<String> Function(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel});
 
-Future<String> saveCivitaiToDisk(
-  CivitaiDownloadPlan plan, {
-  void Function(int received, int? total)? onProgress,
-  CivitaiCancel? cancel,
-}) {
+Future<String> saveCivitaiToDisk(CivitaiDownloadPlan plan, {void Function(int received, int? total)? onProgress, CivitaiCancel? cancel}) {
   return downloadCivitaiPlan(plan, onProgress: onProgress, cancel: cancel);
 }
 

@@ -220,9 +220,7 @@ class BookSourceSection extends StatelessWidget {
 
   Widget _avatar(BuildContext context, CharacterCard c) {
     final path = c.imagePath;
-    final initials = c.name.trim().isEmpty
-        ? '?'
-        : c.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0].toUpperCase()).join();
+    final initials = c.name.trim().isEmpty ? '?' : c.name.trim().split(RegExp(r'\s+')).take(2).map((w) => w[0].toUpperCase()).join();
     final fallback = CircleAvatar(
       radius: 17,
       backgroundColor: StudioColors.raiseOf(context),
@@ -233,14 +231,7 @@ class BookSourceSection extends StatelessWidget {
     );
     if (path == null || path.isEmpty) return fallback;
     return ClipOval(
-      child: Image.file(
-        File(path),
-        width: 34,
-        height: 34,
-        fit: BoxFit.cover,
-        cacheWidth: 68,
-        errorBuilder: (_, _, _) => fallback,
-      ),
+      child: Image.file(File(path), width: 34, height: 34, fit: BoxFit.cover, cacheWidth: 68, errorBuilder: (_, _, _) => fallback),
     );
   }
 

@@ -17,14 +17,11 @@ class StatusColors {
 
   static Color dangerOf(BuildContext context) => AppColors.resolve(context, Colors.redAccent, const Color(0xFFB71C1C));
 
-  static Color warningOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.orangeAccent, const Color(0xFF9A3412));
+  static Color warningOf(BuildContext context) => AppColors.resolve(context, Colors.orangeAccent, const Color(0xFF9A3412));
 
-  static Color successOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.greenAccent, const Color(0xFF1B5E20));
+  static Color successOf(BuildContext context) => AppColors.resolve(context, Colors.greenAccent, const Color(0xFF1B5E20));
 
-  static Color successFillOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.greenAccent.shade700, const Color(0xFF1B5E20));
+  static Color successFillOf(BuildContext context) => AppColors.resolve(context, Colors.greenAccent.shade700, const Color(0xFF1B5E20));
 
   static final Color dangerFill = Colors.redAccent.shade700;
 
@@ -32,8 +29,7 @@ class StatusColors {
 
   static Color cautionOf(BuildContext context) => AppColors.resolve(context, Colors.orange, const Color(0xFF9A3412));
 
-  static Color progressOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF1DE9B6), const Color(0xFF00695C));
+  static Color progressOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF1DE9B6), const Color(0xFF00695C));
 
   static Color infoOf(BuildContext context) => AppColors.resolve(context, Colors.tealAccent, const Color(0xFF00695C));
 
@@ -48,30 +44,21 @@ class StatusColors {
   static const Color warningFill = Colors.orangeAccent;
   static const Color onWarningFill = Colors.black87;
 
-  static Color warningPanelOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFF7C2D12), const Color(0xFFFEF3C7));
+  static Color warningPanelOf(BuildContext context) => AppColors.resolve(context, const Color(0xFF7C2D12), const Color(0xFFFEF3C7));
 
   static Color dangerWashOf(BuildContext context, double alpha) =>
       AppColors.resolve(context, Colors.redAccent.withValues(alpha: alpha), Colors.red.withValues(alpha: alpha));
 
-  static Color errorPanelOf(BuildContext context) =>
-      AppColors.resolve(context, Colors.red.withValues(alpha: 0.1), Colors.red.withValues(alpha: 0.08));
+  static Color errorPanelOf(BuildContext context) => AppColors.resolve(context, Colors.red.withValues(alpha: 0.1), Colors.red.withValues(alpha: 0.08));
 
-  static Color noticeDangerOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFF2B3A5), const Color(0xFFB71C1C));
-  static Color noticeWarnOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFE8CF96), const Color(0xFF92400E));
+  static Color noticeDangerOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFF2B3A5), const Color(0xFFB71C1C));
+  static Color noticeWarnOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFE8CF96), const Color(0xFF92400E));
 
-  static Color warningWashOf(BuildContext context, double alpha) => AppColors.resolve(
-    context,
-    Colors.orangeAccent.withValues(alpha: alpha),
-    const Color(0xFF9A3412).withValues(alpha: alpha),
-  );
+  static Color warningWashOf(BuildContext context, double alpha) =>
+      AppColors.resolve(context, Colors.orangeAccent.withValues(alpha: alpha), const Color(0xFF9A3412).withValues(alpha: alpha));
 
   static final Color errorFill = Colors.red.shade700;
 
-  static Color climateDangerOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFE0644C), const Color(0xFFB71C1C));
-  static Color climateWarnOf(BuildContext context) =>
-      AppColors.resolve(context, const Color(0xFFE3B341), const Color(0xFF92400E));
+  static Color climateDangerOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFE0644C), const Color(0xFFB71C1C));
+  static Color climateWarnOf(BuildContext context) => AppColors.resolve(context, const Color(0xFFE3B341), const Color(0xFF92400E));
 }

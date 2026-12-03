@@ -116,13 +116,7 @@ class Reprocessor {
     var result = FeelingsRescore.unreadable;
     try {
       final ok = await _d.services.lanes.withWorkerLane(
-        () => _rescoreFeelingsHeld(
-          msg,
-          index: index,
-          speaker: speaker,
-          sid: sid,
-          stamp: Map<String, dynamic>.from(rawStamp),
-        ),
+        () => _rescoreFeelingsHeld(msg, index: index, speaker: speaker, sid: sid, stamp: Map<String, dynamic>.from(rawStamp)),
       );
       if (ok) result = FeelingsRescore.scored;
     } catch (e, st) {
@@ -161,11 +155,7 @@ class Reprocessor {
     _s.objectives().activeObjectives = await _objectivesBeforeTurn(speaker, msg.activeMetadata?['objective_turn_ops']);
     final now = _s.graph().snapshot.capture();
     final nowCadence = _relationshipService.captureCadenceAndFeelings();
-    final nowTiers = {
-      'bond': _relationshipService.relationshipTier,
-      'long_term': _relationshipService.longTermTier,
-      'trust': _relationshipService.trustTier,
-    };
+    final nowTiers = {'bond': _relationshipService.relationshipTier, 'long_term': _relationshipService.longTermTier, 'trust': _relationshipService.trustTier};
 
     try {
       return await _rescoreFromSnapshot(
@@ -224,9 +214,7 @@ class Reprocessor {
     final scored =
         !_d.services.graph().evalStatus.cancelled &&
         pending[kFeelingsUnscoredMeta] != true &&
-        (pending.containsKey('bond_delta') ||
-            pending.containsKey('trust_delta') ||
-            pending.containsKey('trust_repair_verdict'));
+        (pending.containsKey('bond_delta') || pending.containsKey('trust_delta') || pending.containsKey('trust_repair_verdict'));
     if (!scored) {
       debugPrint(
         '[Realism:Rescore] ${speaker.name}: no readable answer — the reply '
@@ -309,8 +297,7 @@ class Reprocessor {
     }
     return [
       for (final o in all)
-        if ((o.active || setAside.contains(o.id)) && !created.contains(o.id))
-          demoted.contains(o.id) ? o.copyWith(isPrimary: true) : o,
+        if ((o.active || setAside.contains(o.id)) && !created.contains(o.id)) demoted.contains(o.id) ? o.copyWith(isPrimary: true) : o,
     ];
   }
 

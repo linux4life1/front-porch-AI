@@ -29,12 +29,7 @@ class JsonResponse {
     return shelf.Response.ok(jsonEncode(data), headers: _merge(extraHeaders));
   }
 
-  static shelf.Response error(
-    int status,
-    String message, {
-    Map<String, Object?> extra = const {},
-    Map<String, String>? extraHeaders,
-  }) {
+  static shelf.Response error(int status, String message, {Map<String, Object?> extra = const {}, Map<String, String>? extraHeaders}) {
     return shelf.Response(status, body: jsonEncode({'error': message, ...extra}), headers: _merge(extraHeaders));
   }
 

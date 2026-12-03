@@ -190,24 +190,12 @@ class IdentityChipLists extends StatelessWidget {
         hours != null &&
         onHoursChanged != null;
     final hasTastes = likes != null && onLikesChanged != null && dislikes != null && onDislikesChanged != null;
-    final hasIntimate =
-        showIntimate &&
-        intimateInto != null &&
-        onIntimateIntoChanged != null &&
-        intimateNotInto != null &&
-        onIntimateNotIntoChanged != null;
+    final hasIntimate = showIntimate && intimateInto != null && onIntimateIntoChanged != null && intimateNotInto != null && onIntimateNotIntoChanged != null;
 
     final hasWardrobe = worn != null && onWornChanged != null && carrying != null && onCarryingChanged != null;
     final hasBirthday = birthday != null && onBirthdayChanged != null;
 
-    if (!hasAmbitions &&
-        traitKitEditor == null &&
-        !hasPlanLines &&
-        !hasWork &&
-        !hasBirthday &&
-        !hasTastes &&
-        !hasIntimate &&
-        !hasWardrobe) {
+    if (!hasAmbitions && traitKitEditor == null && !hasPlanLines && !hasWork && !hasBirthday && !hasTastes && !hasIntimate && !hasWardrobe) {
       return const SizedBox.shrink();
     }
 
@@ -242,10 +230,7 @@ class IdentityChipLists extends StatelessWidget {
           const SizedBox(height: 20),
         ],
 
-        if (hasPlanLines) ...[
-          PlanLinesEditor(enabled: true, values: planLines!, onChanged: onPlanLinesChanged!),
-          const SizedBox(height: 20),
-        ],
+        if (hasPlanLines) ...[PlanLinesEditor(enabled: true, values: planLines!, onChanged: onPlanLinesChanged!), const SizedBox(height: 20)],
 
         if (hasWork) ...[
           _header(Icons.work_outline, 'Work', AppColors.taskAccent),
@@ -274,11 +259,7 @@ class IdentityChipLists extends StatelessWidget {
         ],
 
         if (hasTastes) ...[
-          _header(
-            Icons.favorite_outline,
-            'Likes & Dislikes',
-            context.creatorPalette?.amber ?? AppColors.formAccentOf(context),
-          ),
+          _header(Icons.favorite_outline, 'Likes & Dislikes', context.creatorPalette?.amber ?? AppColors.formAccentOf(context)),
           const SizedBox(height: 12),
           _card(
             context,
@@ -337,26 +318,12 @@ class IdentityChipLists extends StatelessWidget {
                   'With the engine on these own the sign: pinning, struggle, or '
                   'being fled from that they warm to raises desire (and can '
                   'raise bond), not humiliation.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.35,
-                    color: context.creatorPalette?.prose ?? AppColors.textSecondary(context),
-                  ),
+                  style: TextStyle(fontSize: 12, height: 1.35, color: context.creatorPalette?.prose ?? AppColors.textSecondary(context)),
                 ),
                 const SizedBox(height: 14),
-                ChipListEditor(
-                  label: 'Warms to',
-                  values: intimateInto!,
-                  onChanged: onIntimateIntoChanged!,
-                  hintText: 'e.g. slow mornings',
-                ),
+                ChipListEditor(label: 'Warms to', values: intimateInto!, onChanged: onIntimateIntoChanged!, hintText: 'e.g. slow mornings'),
                 const SizedBox(height: 16),
-                ChipListEditor(
-                  label: 'Not interested in',
-                  values: intimateNotInto!,
-                  onChanged: onIntimateNotIntoChanged!,
-                  hintText: 'e.g. an audience',
-                ),
+                ChipListEditor(label: 'Not interested in', values: intimateNotInto!, onChanged: onIntimateNotIntoChanged!, hintText: 'e.g. an audience'),
               ],
             ),
           ),

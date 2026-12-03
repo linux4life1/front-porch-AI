@@ -55,11 +55,7 @@ class GpuLayersField extends StatelessWidget {
                 children: [
                   Text(
                     manual ? 'Graphics memory: set by you' : 'Graphics memory: Automatic',
-                    style: TextStyle(
-                      fontSize: dense ? 13 : 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary(context),
-                    ),
+                    style: TextStyle(fontSize: dense ? 13 : 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary(context)),
                   ),
                   const SizedBox(height: 2),
                   Text(

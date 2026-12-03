@@ -57,21 +57,10 @@ class ProseQuality {
     final dialoguePct = (dialogueRatio * 100).round();
     return [
       QualityChip('$wordCount words'),
-      QualityChip(
-        'Dialogue $dialoguePct%',
-        dialoguePct >= 10 && dialoguePct <= 70 ? QualityTone.good : QualityTone.warn,
-      ),
-      rhythm >= 5
-          ? const QualityChip('Rhythm varied', QualityTone.good)
-          : const QualityChip('Rhythm flat', QualityTone.warn),
-      QualityChip(
-        'Sensory ${sensoryPer100.toStringAsFixed(1)} / 100',
-        sensoryPer100 >= 5 ? QualityTone.good : QualityTone.warn,
-      ),
-      QualityChip(
-        'Adverbs ${adverbsPer100.toStringAsFixed(1)}',
-        adverbsPer100 > 3 ? QualityTone.warn : QualityTone.plain,
-      ),
+      QualityChip('Dialogue $dialoguePct%', dialoguePct >= 10 && dialoguePct <= 70 ? QualityTone.good : QualityTone.warn),
+      rhythm >= 5 ? const QualityChip('Rhythm varied', QualityTone.good) : const QualityChip('Rhythm flat', QualityTone.warn),
+      QualityChip('Sensory ${sensoryPer100.toStringAsFixed(1)} / 100', sensoryPer100 >= 5 ? QualityTone.good : QualityTone.warn),
+      QualityChip('Adverbs ${adverbsPer100.toStringAsFixed(1)}', adverbsPer100 > 3 ? QualityTone.warn : QualityTone.plain),
       if (bannedCount > 0) QualityChip('$bannedCount banned phrase${bannedCount == 1 ? '' : 's'}', QualityTone.bad),
     ];
   }
@@ -131,11 +120,7 @@ abstract final class StoryQuality {
       dialogueWords += _words(m.group(1) ?? m.group(2) ?? '').length;
     }
 
-    final lengths = prose
-        .split(RegExp(r'(?<=[.!?]["”]?)\s+'))
-        .map((s) => _words(s).length)
-        .where((n) => n > 0)
-        .toList();
+    final lengths = prose.split(RegExp(r'(?<=[.!?]["”]?)\s+')).map((s) => _words(s).length).where((n) => n > 0).toList();
     var rhythm = 0.0;
     if (lengths.length > 1) {
       final mean = lengths.reduce((a, b) => a + b) / lengths.length;
@@ -143,9 +128,7 @@ abstract final class StoryQuality {
       rhythm = sqrt(variance);
     }
 
-    final adverbs = RegExp(
-      r'\b[a-zA-Z]+ly\b',
-    ).allMatches(prose).where((m) => !_notAdverbs.contains(m.group(0)!.toLowerCase())).length;
+    final adverbs = RegExp(r'\b[a-zA-Z]+ly\b').allMatches(prose).where((m) => !_notAdverbs.contains(m.group(0)!.toLowerCase())).length;
 
     final lower = prose.toLowerCase();
     var bannedCount = 0;
@@ -172,23 +155,13 @@ abstract final class StoryQuality {
     );
   }
 
-  static List<String> overusedPhrases(
-    String recentProse, {
-    Iterable<String> exclude = const [],
-    int threshold = 3,
-    int limit = 12,
-  }) {
+  static List<String> overusedPhrases(String recentProse, {Iterable<String> exclude = const [], int threshold = 3, int limit = 12}) {
     final excluded = {
       for (final e in exclude)
         for (final part in e.toLowerCase().split(RegExp(r'\s+')))
           if (part.isNotEmpty) part,
     };
-    final words = recentProse
-        .toLowerCase()
-        .replaceAll(RegExp("[^a-z0-9'\\s]"), ' ')
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .toList();
+    final words = recentProse.toLowerCase().replaceAll(RegExp("[^a-z0-9'\\s]"), ' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final counts = <String, int>{};
     for (var size = 2; size <= 4; size++) {
       for (var i = 0; i + size <= words.length; i++) {
@@ -218,10 +191,6 @@ abstract final class StoryQuality {
 
   static String recentProse(StoryProject project, int act, int scene, {int scenesBack = 4}) {
     final before = project.orderedScenes.takeWhile((r) => !(r.act == act && r.index == scene)).toList();
-    return before.reversed
-        .take(scenesBack)
-        .map((r) => project.sceneText(r.act, r.index))
-        .where((t) => t.isNotEmpty)
-        .join('\n\n');
+    return before.reversed.take(scenesBack).map((r) => project.sceneText(r.act, r.index)).where((t) => t.isNotEmpty).join('\n\n');
   }
 }

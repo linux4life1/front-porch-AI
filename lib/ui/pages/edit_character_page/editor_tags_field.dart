@@ -22,13 +22,7 @@ import 'package:front_porch_ai/ui/pages/edit_character_page/edit_character_form_
 import 'package:front_porch_ai/ui/theme/app_colors.dart';
 
 class EditorTagsField extends StatelessWidget {
-  const EditorTagsField({
-    super.key,
-    required this.tags,
-    required this.controller,
-    required this.onChanged,
-    this.showLabel = true,
-  });
+  const EditorTagsField({super.key, required this.tags, required this.controller, required this.onChanged, this.showLabel = true});
 
   final bool showLabel;
   final List<String> tags;

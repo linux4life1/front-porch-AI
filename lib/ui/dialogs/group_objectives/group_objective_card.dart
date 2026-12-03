@@ -21,8 +21,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:front_porch_ai/database/database.dart';
 import 'package:front_porch_ai/services/chat/chat.dart';
-import 'package:front_porch_ai/ui/chat_components/sidebar/story_tools/story_tools.dart'
-    show AmbitionServedChip, ObjectiveSetAsideTag;
+import 'package:front_porch_ai/ui/chat_components/sidebar/story_tools/story_tools.dart' show AmbitionServedChip, ObjectiveSetAsideTag;
 import 'package:front_porch_ai/ui/theme/theme.dart';
 
 import 'objective_text_prompt.dart';
@@ -69,9 +68,7 @@ class GroupObjectiveCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.cardOf(context),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isPrimary ? AccentColors.goldEdgeOf(context) : AppColors.borderOf(context).withValues(alpha: 0.2),
-        ),
+        border: Border.all(color: isPrimary ? AccentColors.goldEdgeOf(context) : AppColors.borderOf(context).withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,10 +76,7 @@ class GroupObjectiveCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  obj.objective,
-                  style: TextStyle(fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal),
-                ),
+                child: Text(obj.objective, style: TextStyle(fontWeight: isPrimary ? FontWeight.w600 : FontWeight.normal)),
               ),
               IconButton(
                 icon: Icon(Icons.delete_outline, size: 18, color: StatusColors.dangerOf(context)),
@@ -96,10 +90,7 @@ class GroupObjectiveCard extends StatelessWidget {
           ObjectiveSetAsideTag(dormant: objectiveIsDormant(obj)),
           if (tasks.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(
-              '$completedCount / $countable tasks complete',
-              style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-            ),
+            Text('$completedCount / $countable tasks complete', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context))),
             const SizedBox(height: 4),
             ...tasks.asMap().entries.map((entry) {
               final i = entry.key;
@@ -123,12 +114,7 @@ class GroupObjectiveCard extends StatelessWidget {
                 secondary: IconButton(
                   icon: const Icon(Icons.edit, size: 14),
                   onPressed: () async {
-                    final newText = await promptForObjectiveText(
-                      context,
-                      title: 'Edit task',
-                      confirmLabel: 'Save',
-                      initial: t['description']?.toString(),
-                    );
+                    final newText = await promptForObjectiveText(context, title: 'Edit task', confirmLabel: 'Save', initial: t['description']?.toString());
                     if (newText != null) {
                       await onEditTask(i, newText);
                     }

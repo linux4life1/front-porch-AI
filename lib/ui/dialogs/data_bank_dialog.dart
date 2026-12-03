@@ -90,11 +90,9 @@ class _DataBankDialogState extends State<DataBankDialog> {
 
     if (!embeddingService.isAvailable) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Embedding service not available. Start the ONNX server or enable an API source.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Embedding service not available. Start the ONNX server or enable an API source.')));
       return;
     }
 
@@ -110,11 +108,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
       if (vector != null) {
         final bytes = Float32List.fromList(vector.map((d) => d.toDouble()).cast<double>().toList());
         await db.updateDataBankEntry(
-          DataBankEntriesCompanion(
-            id: drift.Value(entry.id),
-            embedding: drift.Value(Uint8List.view(bytes.buffer)),
-            dimensions: drift.Value(vector.length),
-          ),
+          DataBankEntriesCompanion(id: drift.Value(entry.id), embedding: drift.Value(Uint8List.view(bytes.buffer)), dimensions: drift.Value(vector.length)),
         );
         if (mounted) setState(() => _embeddedCount++);
       }
@@ -136,8 +130,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
   String _startTitle = '';
   String _startContent = '';
 
-  bool get _formDirty =>
-      _isEditing && (_titleController.text != _startTitle || _contentController.text != _startContent);
+  bool get _formDirty => _isEditing && (_titleController.text != _startTitle || _contentController.text != _startContent);
 
   Future<void> _requestCancel() async {
     if (_formDirty && !await confirmDiscardChanges(context)) return;
@@ -172,11 +165,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
       );
     } else {
       await db.insertDataBankEntry(
-        DataBankEntriesCompanion(
-          characterId: drift.Value(widget.characterId),
-          title: drift.Value(title),
-          content: drift.Value(content),
-        ),
+        DataBankEntriesCompanion(characterId: drift.Value(widget.characterId), title: drift.Value(title), content: drift.Value(content)),
       );
     }
 
@@ -216,9 +205,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
 
       if (fullText.trim().isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('File contains no extractable text.')));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('File contains no extractable text.')));
         }
         setState(() => _importing = false);
         return;
@@ -233,11 +220,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
       for (int i = 0; i < chunks.length; i++) {
         final chunkTitle = chunks.length == 1 ? fileName : '$fileName (${i + 1}/${chunks.length})';
         await db.insertDataBankEntry(
-          DataBankEntriesCompanion(
-            characterId: drift.Value(widget.characterId),
-            title: drift.Value(chunkTitle),
-            content: drift.Value(chunks[i]),
-          ),
+          DataBankEntriesCompanion(characterId: drift.Value(widget.characterId), title: drift.Value(chunkTitle), content: drift.Value(chunks[i])),
         );
       }
 
@@ -299,11 +282,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context)),
-                  ),
+                  SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.porchAmberOf(context))),
                   const SizedBox(width: 8),
                   Text(_importStatus, style: TextStyle(fontSize: 11, color: AppColors.porchAmberOf(context))),
                 ],
@@ -330,10 +309,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
                 onEmbed: _embedAll,
               ),
               const SizedBox(height: 4),
-              Text(
-                'Supports: .txt, .md, .pdf, .json, .csv, .xml, .html, .yml',
-                style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
-              ),
+              Text('Supports: .txt, .md, .pdf, .json, .csv, .xml, .html, .yml', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
               const SizedBox(height: 8),
 
               Expanded(
@@ -345,11 +321,7 @@ class _DataBankDialogState extends State<DataBankDialog> {
                         itemCount: _entries.length,
                         itemBuilder: (context, index) {
                           final entry = _entries[index];
-                          return DataBankEntryTile(
-                            entry: entry,
-                            onEdit: () => _startEditing(entry),
-                            onDelete: () => _deleteEntry(entry.id),
-                          );
+                          return DataBankEntryTile(entry: entry, onEdit: () => _startEditing(entry), onDelete: () => _deleteEntry(entry.id));
                         },
                       ),
               ),

@@ -107,13 +107,7 @@ class StoryLoreEntry {
   int validFromAct;
   int validFromScene;
 
-  StoryLoreEntry({
-    required this.topic,
-    required this.detail,
-    this.relatedTo = const [],
-    this.validFromAct = 1,
-    this.validFromScene = 1,
-  });
+  StoryLoreEntry({required this.topic, required this.detail, this.relatedTo = const [], this.validFromAct = 1, this.validFromScene = 1});
 
   Map<String, dynamic> toJson() => {
     'topic': topic,
@@ -167,8 +161,7 @@ class StoryKnot {
 
   Map<String, dynamic> toJson() => {'description': description, 'interaction': interaction};
 
-  factory StoryKnot.fromJson(Map<String, dynamic> json) =>
-      StoryKnot(description: json['description'] ?? '', interaction: json['interaction'] ?? '');
+  factory StoryKnot.fromJson(Map<String, dynamic> json) => StoryKnot(description: json['description'] ?? '', interaction: json['interaction'] ?? '');
 }
 
 class StoryAct {
@@ -178,13 +171,7 @@ class StoryAct {
   List<String> focusThreadIds;
   List<StoryKnot> knots;
 
-  StoryAct({
-    required this.number,
-    this.title = '',
-    this.description = '',
-    this.focusThreadIds = const [],
-    this.knots = const [],
-  });
+  StoryAct({required this.number, this.title = '', this.description = '', this.focusThreadIds = const [], this.knots = const []});
 
   Map<String, dynamic> toJson() => {
     'number': number,
@@ -384,15 +371,8 @@ class BeatProse {
 
   BeatProse({this.draft, this.final_, this.fix});
 
-  Map<String, dynamic> toJson() => {
-    if (draft != null) 'draft': draft,
-    if (final_ != null) 'final': final_,
-    if (fix != null) 'fix': fix!.toJson(),
-  };
+  Map<String, dynamic> toJson() => {if (draft != null) 'draft': draft, if (final_ != null) 'final': final_, if (fix != null) 'fix': fix!.toJson()};
 
-  factory BeatProse.fromJson(Map<String, dynamic> json) => BeatProse(
-    draft: json['draft'],
-    final_: json['final'],
-    fix: json['fix'] is Map<String, dynamic> ? ContinuityFix.fromJson(json['fix']) : null,
-  );
+  factory BeatProse.fromJson(Map<String, dynamic> json) =>
+      BeatProse(draft: json['draft'], final_: json['final'], fix: json['fix'] is Map<String, dynamic> ? ContinuityFix.fromJson(json['fix']) : null);
 }

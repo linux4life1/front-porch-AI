@@ -48,11 +48,7 @@ class ImageStudioPackWorkspace {
   String get packConfigMode {
     final settings = _storage.imageGenSettings;
     final backend = ImageGenBackend.fromKey(settings.imageGenBackend);
-    return backend == ImageGenBackend.comfyUi ||
-            backend == ImageGenBackend.remote ||
-            ImageReferenceResolver.packEditMode(settings)
-        ? 'edit'
-        : 'create';
+    return backend == ImageGenBackend.comfyUi || backend == ImageGenBackend.remote || ImageReferenceResolver.packEditMode(settings) ? 'edit' : 'create';
   }
 
   Future<Map<String, Object?>> packPortrait(String id) async {

@@ -9,15 +9,7 @@ const kCreatorInputsExtensionKey = 'creator_inputs';
 
 const _stampConceptChars = 4000;
 
-void stampCreatorInputs(
-  CharacterCard card,
-  GenRunInputs inputs,
-  String mode, {
-  String? imagePrompt,
-  String? artStyle,
-  String? age,
-  String? sex,
-}) {
+void stampCreatorInputs(CharacterCard card, GenRunInputs inputs, String mode, {String? imagePrompt, String? artStyle, String? age, String? sex}) {
   final raw = Map<String, dynamic>.from(card.rawExtensions ?? {});
   final concept = inputs.concept;
   final questions = inputs.interviewQuestions;
@@ -36,14 +28,9 @@ void stampCreatorInputs(
   card.rawExtensions = raw;
 }
 
-({
-  String concept,
-  List<String> loreCategories,
-  String loreDepth,
-  String mode,
-  List<InterviewQuestion>? interviewQuestions,
-})?
-readCreatorInputs(CharacterCard? card) {
+({String concept, List<String> loreCategories, String loreDepth, String mode, List<InterviewQuestion>? interviewQuestions})? readCreatorInputs(
+  CharacterCard? card,
+) {
   final raw = card?.rawExtensions?[kCreatorInputsExtensionKey];
   if (raw is! Map) return null;
   String text(String k) => raw[k] is String ? raw[k] as String : '';

@@ -29,10 +29,7 @@ Future<void> applyRemoteProvider({
   TextEditingController? keyController,
   TextEditingController? modelController,
 }) async {
-  final current = resolveRemoteProviderKind(
-    backendType: storage.backendSettings.backendType,
-    url: storage.backendSettings.remoteApiUrl,
-  );
+  final current = resolveRemoteProviderKind(backendType: storage.backendSettings.backendType, url: storage.backendSettings.remoteApiUrl);
   if (current == kind) return;
 
   final backend = switch (kind) {

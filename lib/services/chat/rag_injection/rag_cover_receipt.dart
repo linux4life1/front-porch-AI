@@ -311,9 +311,7 @@ Map<String, dynamic> buildRagReceipt({
           'pos': m.positionStart,
           'day': days[m],
           'other_chat': m.sessionId != currentSessionId,
-          'preview': m.content.length <= kRagReceiptPreviewChars
-              ? m.content
-              : '${m.content.substring(0, kRagReceiptPreviewChars)}…',
+          'preview': m.content.length <= kRagReceiptPreviewChars ? m.content : '${m.content.substring(0, kRagReceiptPreviewChars)}…',
         },
     ],
   };

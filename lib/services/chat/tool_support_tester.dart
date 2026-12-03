@@ -107,10 +107,7 @@ class ToolSupportTester {
       'tool call — no other text.';
 
   bool _canAsk({bool force = false}) =>
-      !_testing &&
-      !isBusy() &&
-      isBackendReady() &&
-      (force || (modelKnown() && (workerLaneReadyForPing == null || workerLaneReadyForPing!())));
+      !_testing && !isBusy() && isBackendReady() && (force || (modelKnown() && (workerLaneReadyForPing == null || workerLaneReadyForPing!())));
 
   Future<void> test({bool force = false}) async {
     if (!_canAsk(force: force)) return;
@@ -223,10 +220,7 @@ class ToolSupportTester {
         Timer.run(onBackendMaybeChanged);
         return;
       }
-      if (verdict != null &&
-          !_testing &&
-          _forcedIdentity != identity &&
-          probe.supportFor(identity) == ToolCallSupport.untested) {
+      if (verdict != null && !_testing && _forcedIdentity != identity && probe.supportFor(identity) == ToolCallSupport.untested) {
         verdict ? probe.markSupported(identity) : probe.markXmlOnly(identity);
         return;
       }

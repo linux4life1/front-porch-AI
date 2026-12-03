@@ -19,15 +19,7 @@
 import 'kcpps_risky_keys.dart';
 
 class _Renamed {
-  const _Renamed(
-    this.old,
-    this.current, {
-    this.acts = kcppsIsOn,
-    this.update,
-    this.inverted = false,
-    this.nullIsMissing = false,
-    this.keepOld = false,
-  });
+  const _Renamed(this.old, this.current, {this.acts = kcppsIsOn, this.update, this.inverted = false, this.nullIsMissing = false, this.keepOld = false});
 
   final String old;
   final String current;
@@ -42,12 +34,9 @@ class _Renamed {
   final bool keepOld;
 
   bool usedIn(Map<String, dynamic> preset) =>
-      preset.containsKey(old) &&
-      acts(preset[old]) &&
-      (!preset.containsKey(current) || (nullIsMissing && preset[current] == null));
+      preset.containsKey(old) && acts(preset[old]) && (!preset.containsKey(current) || (nullIsMissing && preset[current] == null));
 
-  Map<String, Object?> updateFor(Object? value) =>
-      update?.call(value) ?? {current: inverted ? !kcppsIsOn(value) : value};
+  Map<String, Object?> updateFor(Object? value) => update?.call(value) ?? {current: inverted ? !kcppsIsOn(value) : value};
 }
 
 bool _present(Object? value) => true;

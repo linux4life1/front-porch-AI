@@ -57,14 +57,7 @@ class MediaDoor extends ChangeNotifier {
        _setStatus = setStatus,
        _sceneChanged = sceneChanged,
        _characterIdFor = characterIdFor,
-       _photos = PhotoTurns(
-         session: session,
-         storage: storage,
-         imageGen: imageGen,
-         llmProvider: llmProvider,
-         saveChat: saveChat,
-         sceneChanged: sceneChanged,
-       ),
+       _photos = PhotoTurns(session: session, storage: storage, imageGen: imageGen, llmProvider: llmProvider, saveChat: saveChat, sceneChanged: sceneChanged),
        _crafter = ImagePromptCrafter(
          session: session,
          storage: storage,
@@ -100,9 +93,7 @@ class MediaDoor extends ChangeNotifier {
     getGlobalDefault: () => _storage.webSearchSettings.webSearchDefault,
   );
 
-  late final WikiSearchService wikiSearchService = WikiSearchService(
-    getBaseUrl: () => _storage.webSearchSettings.wikiUrlForChat(_session.currentSessionId),
-  );
+  late final WikiSearchService wikiSearchService = WikiSearchService(getBaseUrl: () => _storage.webSearchSettings.wikiUrlForChat(_session.currentSessionId));
 
   String? get pendingImagePromptReview => _pendingImagePromptReview;
 
@@ -126,8 +117,7 @@ class MediaDoor extends ChangeNotifier {
     return _imageCommand ??= ImageCommandService(
       isConfigured: () => _imageGen()?.isConfigured ?? false,
       isBusy: _isBusy,
-      onStatus: (message, {bool sticky = false}) =>
-          _setStatus(message, isError: message.startsWith('⚠'), sticky: sticky),
+      onStatus: (message, {bool sticky = false}) => _setStatus(message, isError: message.startsWith('⚠'), sticky: sticky),
       craftPrompt: (request) async {
         final crafted = await _craftImageCommandPrompt(request);
         if (crafted == null || crafted.trim().isEmpty) return '';
@@ -210,11 +200,9 @@ class MediaDoor extends ChangeNotifier {
 
   Future<String?> persistTurnImage(Uint8List? bytes) => _photos.persistTurnImage(bytes);
 
-  Future<bool> runBlindPhotoCaption(ChatMessage userMsg, String imagePath, String? token) =>
-      _photos.runBlindPhotoCaption(userMsg, imagePath, token);
+  Future<bool> runBlindPhotoCaption(ChatMessage userMsg, String imagePath, String? token) => _photos.runBlindPhotoCaption(userMsg, imagePath, token);
 
-  Future<void> runVisionPhotoCaption(ChatMessage userMsg, String imagePath, String? token) =>
-      _photos.runVisionPhotoCaption(userMsg, imagePath, token);
+  Future<void> runVisionPhotoCaption(ChatMessage userMsg, String imagePath, String? token) => _photos.runVisionPhotoCaption(userMsg, imagePath, token);
 
   Future<List<String>?> buildTurnImages(GenerationMode mode) => _photos.buildTurnImages(mode);
 
@@ -254,12 +242,7 @@ class MediaDoor extends ChangeNotifier {
     final parsed = parseLookupForce(raw);
     if (!parsed.attempted) return null;
     if (parsed.error != null) return parsed.error;
-    return lookupForceUnavailable(
-      webQuery: parsed.webQuery,
-      wikiQuery: parsed.wikiQuery,
-      webEnabled: webSearchDefault,
-      hasWiki: wikiLookupAvailable,
-    );
+    return lookupForceUnavailable(webQuery: parsed.webQuery, wikiQuery: parsed.wikiQuery, webEnabled: webSearchDefault, hasWiki: wikiLookupAvailable);
   }
 
   void announceLookupForce(String message) {
@@ -288,10 +271,7 @@ class MediaDoor extends ChangeNotifier {
   Future<void> seedWikiForNewSession() async {
     final sid = _session.currentSessionId;
     if (sid == null || sid.isEmpty) return;
-    final url = _storage.webSearchSettings.wikiUrlToSeedForNewChat(
-      isGroup: _session.activeGroup != null,
-      characterId: _session.activeCharacter?.stableGroupId,
-    );
+    final url = _storage.webSearchSettings.wikiUrlToSeedForNewChat(isGroup: _session.activeGroup != null, characterId: _session.activeCharacter?.stableGroupId);
     if (url == null) return;
     await _storage.webSearchSettings.setChatWikiUrl(sid, url);
   }

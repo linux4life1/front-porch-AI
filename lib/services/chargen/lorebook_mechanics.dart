@@ -20,13 +20,7 @@ import 'package:front_porch_ai/models/models.dart';
 import 'package:front_porch_ai/services/chargen/char_macro.dart';
 
 class GeneratedLoreEntry {
-  const GeneratedLoreEntry({
-    required this.name,
-    required this.key,
-    required this.content,
-    required this.category,
-    this.secondary = '',
-  });
+  const GeneratedLoreEntry({required this.name, required this.key, required this.content, required this.category, this.secondary = ''});
 
   final String name;
   final String key;

@@ -63,12 +63,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
     );
   }
 
-  Future<WorldVerdict> _reviewShelf(
-    WorldShelf shelf, {
-    required List<String> lines,
-    required String worldName,
-    required String premise,
-  }) async {
+  Future<WorldVerdict> _reviewShelf(WorldShelf shelf, {required List<String> lines, required String worldName, required String premise}) async {
     final head =
         'World: ${worldName.trim().isEmpty ? 'Untitled' : worldName.trim()}\n'
         'Premise: ${premise.trim()}\n'
@@ -89,11 +84,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
         'anything invented or from another setting. Name index titles '
         'that belong on the shelf and are missing. Pass only a shelf a fan '
         'would accept. Call $kWorldShelfReviewToolName once.\n';
-    final index = budget.clipForReply(
-      lines.join('\n'),
-      want: kWorldScoutReplyFloor,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
+    final index = budget.clipForReply(lines.join('\n'), want: kWorldScoutReplyFloor, fixedTokens: worldWikiEstimateTokens(head) + 64);
     final prompt = '${head}INDEX TITLES:\n$index';
     final resp = await askToolsTwice(
       llm,
@@ -138,11 +129,7 @@ extension WorldScoutReviewLoop on WorldScoutRunner {
         'already serves the setting, and return the COMPLETE corrected '
         'shelf ($lo–$hi cards, places included) with $kWorldScoutToolName.\n'
         '$kWorldScoutPrompt\n${worldMomentRule(moment)}\n';
-    final index = budget.clipForReply(
-      lines.join('\n'),
-      want: kWorldScoutReplyWant,
-      fixedTokens: worldWikiEstimateTokens(head) + 64,
-    );
+    final index = budget.clipForReply(lines.join('\n'), want: kWorldScoutReplyWant, fixedTokens: worldWikiEstimateTokens(head) + 64);
     final prompt = '${head}INDEX TITLES:\n$index\n\nCall $kWorldScoutToolName once.';
     final resp = await askToolsTwice(
       llm,

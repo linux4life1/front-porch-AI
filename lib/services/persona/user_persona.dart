@@ -14,14 +14,7 @@ class UserPersona {
 
   String get displayLabel => title.isNotEmpty ? title : name;
 
-  UserPersona({
-    required this.id,
-    this.title = '',
-    this.name = 'User',
-    this.persona = '',
-    this.avatarPath,
-    this.birthday = '',
-  });
+  UserPersona({required this.id, this.title = '', this.name = 'User', this.persona = '', this.avatarPath, this.birthday = ''});
 
   UserPersona copyWith({String? title, String? name, String? persona, String? avatarPath, String? birthday}) {
     return UserPersona(
@@ -35,14 +28,7 @@ class UserPersona {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'name': name,
-      'persona': persona,
-      'avatar_path': avatarPath,
-      if (birthday.isNotEmpty) 'birthday': birthday,
-    };
+    return {'id': id, 'title': title, 'name': name, 'persona': persona, 'avatar_path': avatarPath, if (birthday.isNotEmpty) 'birthday': birthday};
   }
 
   factory UserPersona.fromJson(Map<String, dynamic> json) {

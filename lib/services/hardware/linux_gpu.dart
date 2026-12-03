@@ -9,11 +9,7 @@ import 'package:front_porch_ai/utils/utils.dart';
 import 'free_memory.dart';
 
 class LinuxGpuPaths {
-  const LinuxGpuPaths({
-    this.drm = '/sys/class/drm',
-    this.kfdDevice = '/dev/kfd',
-    this.amdgpuIds = '/usr/share/libdrm/amdgpu.ids',
-  });
+  const LinuxGpuPaths({this.drm = '/sys/class/drm', this.kfdDevice = '/dev/kfd', this.amdgpuIds = '/usr/share/libdrm/amdgpu.ids'});
 
   final String drm;
 
@@ -55,9 +51,7 @@ Future<LinuxGpuFacts> readLinuxGpu({String? lspci, LinuxGpuPaths paths = const L
       try {
         final ids = File(paths.amdgpuIds);
         if (await ids.exists()) {
-          name =
-              amdgpuIdsName(await ids.readAsString(), device: first.first.device!, revision: first.first.revision) ??
-              name;
+          name = amdgpuIdsName(await ids.readAsString(), device: first.first.device!, revision: first.first.revision) ?? name;
         }
       } on FileSystemException catch (e) {
         debugPrint('[Hardware] amdgpu.ids unreadable: $e');

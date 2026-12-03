@@ -47,8 +47,7 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
   @override
   void initState() {
     super.initState();
-    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))
-      ..repeat(reverse: true);
+    _pulseController = AnimationController(vsync: this, duration: const Duration(milliseconds: 1500))..repeat(reverse: true);
     _waveController = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _initCall();
@@ -150,40 +149,19 @@ class _CallOverlayState extends State<CallOverlay> with TickerProviderStateMixin
                       const SizedBox(height: 20),
                       Text(
                         'VOICE CALL',
-                        style: TextStyle(
-                          color: AppColors.textTertiary(context),
-                          fontSize: 12,
-                          letterSpacing: 3,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12, letterSpacing: 3, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         _formatDuration(stt.call.duration),
-                        style: TextStyle(
-                          color: AppColors.textSecondary(context),
-                          fontSize: 16,
-                          fontWeight: FontWeight.w300,
-                          fontFamily: 'monospace',
-                        ),
+                        style: TextStyle(color: AppColors.textSecondary(context), fontSize: 16, fontWeight: FontWeight.w300, fontFamily: 'monospace'),
                       ),
                       const Spacer(flex: 2),
-                      CallAvatar(
-                        pulse: _pulseController,
-                        character: widget.character,
-                        status: status,
-                        amp: amplitude,
-                        size: avatarSize,
-                      ),
+                      CallAvatar(pulse: _pulseController, character: widget.character, status: status, amp: amplitude, size: avatarSize),
                       const SizedBox(height: 18),
                       Text(
                         widget.character.name,
-                        style: TextStyle(
-                          color: AppColors.textPrimary(context),
-                          fontSize: 24,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: -0.5,
-                        ),
+                        style: TextStyle(color: AppColors.textPrimary(context), fontSize: 24, fontWeight: FontWeight.w600, letterSpacing: -0.5),
                       ),
                       const SizedBox(height: 10),
                       CallRealismStrip(chat: chat),

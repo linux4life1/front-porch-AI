@@ -76,16 +76,9 @@ bool usesMediaWikiActionApi(Uri wikiBase) {
 
 Uri mediawikiSearchUri(Uri wikiBase, String query) {
   if (usesMediaWikiActionApi(wikiBase)) {
-    return mediawikiActionApiUri(wikiBase).replace(
-      queryParameters: {
-        'action': 'query',
-        'list': 'search',
-        'srsearch': query,
-        'srlimit': '3',
-        'srprop': 'snippet',
-        'format': 'json',
-      },
-    );
+    return mediawikiActionApiUri(
+      wikiBase,
+    ).replace(queryParameters: {'action': 'query', 'list': 'search', 'srsearch': query, 'srlimit': '3', 'srprop': 'snippet', 'format': 'json'});
   }
   return Uri.parse('${wikiBase.origin}/w/rest.php/v1/search/page').replace(queryParameters: {'q': query, 'limit': '3'});
 }
@@ -123,16 +116,9 @@ List<String> parseMediaWikiSearchTitles(String body, {int maxTitles = 2}) {
 
 Uri mediawikiExtractUri(Uri wikiBase, List<String> titles) {
   final joined = titles.where((t) => t.trim().isNotEmpty).take(2).join('|');
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'query',
-      'prop': 'extracts',
-      'explaintext': '1',
-      'redirects': '1',
-      'titles': joined,
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'query', 'prop': 'extracts', 'explaintext': '1', 'redirects': '1', 'titles': joined, 'format': 'json'});
 }
 
 String parseMediaWikiExtracts(String body) {
@@ -164,9 +150,7 @@ String parseMediaWikiExtracts(String body) {
 }
 
 Uri mediawikiParseUri(Uri wikiBase, String title) {
-  return mediawikiActionApiUri(
-    wikiBase,
-  ).replace(queryParameters: {'action': 'parse', 'page': title, 'prop': 'text', 'redirects': '1', 'format': 'json'});
+  return mediawikiActionApiUri(wikiBase).replace(queryParameters: {'action': 'parse', 'page': title, 'prop': 'text', 'redirects': '1', 'format': 'json'});
 }
 
 final _scriptRe = RegExp(r'<script[\s\S]*?</script>', caseSensitive: false);
@@ -211,39 +195,11 @@ bool skipWikiStudioTitle(String title) {
   if (lower.contains('image gallery') || lower.contains('/gallery')) {
     return true;
   }
-  const junkExt = <String>[
-    '.png',
-    '.jpg',
-    '.jpeg',
-    '.gif',
-    '.svg',
-    '.webp',
-    '.ico',
-    '.bmp',
-    '.mp3',
-    '.mp4',
-    '.webm',
-    '.ogg',
-    '.wav',
-    '.m4a',
-    '.aac',
-  ];
+  const junkExt = <String>['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp', '.mp3', '.mp4', '.webm', '.ogg', '.wav', '.m4a', '.aac'];
   for (final ext in junkExt) {
     if (lower.endsWith(ext)) return true;
   }
-  const ns = <String>[
-    'file:',
-    'media:',
-    'category:',
-    'template:',
-    'user:',
-    'talk:',
-    'special:',
-    'module:',
-    'help:',
-    'mediawiki:',
-    'interface:',
-  ];
+  const ns = <String>['file:', 'media:', 'category:', 'template:', 'user:', 'talk:', 'special:', 'module:', 'help:', 'mediawiki:', 'interface:'];
   for (final n in ns) {
     if (lower.startsWith(n)) return true;
   }
@@ -262,12 +218,7 @@ Uri mediawikiActionApiUri(Uri wikiBase) {
       if (p.isNotEmpty && p != 'api.php' && p != 'index.php' && p != 'index.html') p,
   ];
   if (segs.isNotEmpty) {
-    return Uri(
-      scheme: wikiBase.scheme,
-      host: wikiBase.host,
-      port: wikiBase.hasPort ? wikiBase.port : null,
-      path: '/${segs.join('/')}/api.php',
-    );
+    return Uri(scheme: wikiBase.scheme, host: wikiBase.host, port: wikiBase.hasPort ? wikiBase.port : null, path: '/${segs.join('/')}/api.php');
   }
   return Uri.parse('${wikiBase.origin}/api.php');
 }
@@ -287,16 +238,9 @@ Uri mediawikiAllPagesUri(Uri wikiBase, {String? apcontinue}) {
 }
 
 Uri mediawikiStudioSearchUri(Uri wikiBase, String query) {
-  return mediawikiActionApiUri(wikiBase).replace(
-    queryParameters: {
-      'action': 'query',
-      'list': 'search',
-      'srsearch': query,
-      'srlimit': '50',
-      'srprop': 'snippet',
-      'format': 'json',
-    },
-  );
+  return mediawikiActionApiUri(
+    wikiBase,
+  ).replace(queryParameters: {'action': 'query', 'list': 'search', 'srsearch': query, 'srlimit': '50', 'srprop': 'snippet', 'format': 'json'});
 }
 
 ({List<String> titles, String? apcontinue}) parseMediaWikiAllPages(String body) {

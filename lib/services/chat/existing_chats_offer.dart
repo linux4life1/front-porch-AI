@@ -35,9 +35,7 @@ bool existingChatsFeatureAllowed(RealismSettings rs, ExistingChatsFeature featur
 };
 
 class ExistingChatsOffer {
-  ExistingChatsOffer(this._db, this._chat, {List<CharacterCard>? cards, RealismSettings? realism})
-    : _cards = cards ?? const [],
-      _realism = realism;
+  ExistingChatsOffer(this._db, this._chat, {List<CharacterCard>? cards, RealismSettings? realism}) : _cards = cards ?? const [], _realism = realism;
 
   final AppDatabase _db;
   final ChatService? _chat;
@@ -71,17 +69,11 @@ class ExistingChatsOffer {
       } else if (chat.id == _openSessionId) {
         await _switchOpenOn(feature);
       } else if (feature == ExistingChatsFeature.needs) {
-        await _db.customUpdate(
-          'UPDATE sessions SET needs_sim_enabled = 1 WHERE id = ?',
-          variables: [Variable(chat.id)],
-        );
+        await _db.customUpdate('UPDATE sessions SET needs_sim_enabled = 1 WHERE id = ?', variables: [Variable(chat.id)]);
       } else if (feature == ExistingChatsFeature.realism) {
         await _db.customUpdate('UPDATE sessions SET realism_enabled = 1 WHERE id = ?', variables: [Variable(chat.id)]);
       } else if (!chat.isGroup) {
-        await _db.customUpdate(
-          'UPDATE sessions SET nsfw_cooldown_enabled = 1 WHERE id = ?',
-          variables: [Variable(chat.id)],
-        );
+        await _db.customUpdate('UPDATE sessions SET nsfw_cooldown_enabled = 1 WHERE id = ?', variables: [Variable(chat.id)]);
       } else {
         await _db.customUpdate(
           'UPDATE sessions SET group_realism_state = ? WHERE id = ?',
@@ -114,9 +106,7 @@ class ExistingChatsOffer {
     if (open != null && _chat != null && !_chat.realismChatSwitch) {
       off.add(_OffChat(open, isGroup: _chat.isGroupMode, open: true));
     }
-    final rows = await (_db.select(
-      _db.sessions,
-    )..where((t) => t.deletedAt.isNull() & t.realismEnabled.equals(false))).get();
+    final rows = await (_db.select(_db.sessions)..where((t) => t.deletedAt.isNull() & t.realismEnabled.equals(false))).get();
     for (final r in rows) {
       if (r.id == open) continue;
       off.add(_OffChat(r.id, isGroup: r.groupId != null));
@@ -130,9 +120,7 @@ class ExistingChatsOffer {
     if (open != null && _chat != null && !_chat.needsSimEnabled) {
       off.add(_OffChat(open, isGroup: _chat.isGroupMode, open: true));
     }
-    final rows = await (_db.select(
-      _db.sessions,
-    )..where((t) => t.deletedAt.isNull() & t.needsSimEnabled.equals(false))).get();
+    final rows = await (_db.select(_db.sessions)..where((t) => t.deletedAt.isNull() & t.needsSimEnabled.equals(false))).get();
     for (final r in rows) {
       if (r.id == open) continue;
       final isGroup = r.groupId != null;
@@ -156,9 +144,7 @@ class ExistingChatsOffer {
     if (open != null && _chat != null && !_chat.afterglowChatSwitch) {
       off.add(_OffChat(open, isGroup: _chat.isGroupMode, open: true));
     }
-    final solo = await (_db.select(
-      _db.sessions,
-    )..where((t) => t.deletedAt.isNull() & t.groupId.isNull() & t.nsfwCooldownEnabled.equals(false))).get();
+    final solo = await (_db.select(_db.sessions)..where((t) => t.deletedAt.isNull() & t.groupId.isNull() & t.nsfwCooldownEnabled.equals(false))).get();
     for (final r in solo) {
       if (r.id == open) continue;
       off.add(_OffChat(r.id, isGroup: false));

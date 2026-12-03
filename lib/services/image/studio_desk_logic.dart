@@ -77,9 +77,7 @@ bool deskOffersGraphTitle(String title, {required bool edit}) {
 }
 
 List<String> deskGraphChoices({required bool edit, required List<DeskGraphRow> live}) {
-  final bundled = edit
-      ? [for (final preset in kComfyEditPresets) preset.id]
-      : const ['sd', 'z_image_turbo', 'flux', 'qwen_image'];
+  final bundled = edit ? [for (final preset in kComfyEditPresets) preset.id] : const ['sd', 'z_image_turbo', 'flux', 'qwen_image'];
   final seen = bundled.toSet();
   final out = <String>[...bundled];
   for (final row in live) {
@@ -150,21 +148,12 @@ Future<List<DeskLoraCheck>> deskLoraChecks({required ImageGenSettings settings, 
   return out;
 }
 
-Map<String, dynamic>? _deskGraph({
-  required bool edit,
-  required String workflowId,
-  required String uploadedWorkflowJson,
-  Map<String, dynamic>? liveTemplate,
-}) {
+Map<String, dynamic>? _deskGraph({required bool edit, required String workflowId, required String uploadedWorkflowJson, Map<String, dynamic>? liveTemplate}) {
   if (edit && workflowId != kComfyUploadedWorkflowId) {
     if (liveTemplate != null && liveTemplate.isNotEmpty) return liveTemplate;
     return comfyEditPresetById(workflowId)?.template;
   }
-  return loadComfyCreateSource(
-    workflowId: workflowId,
-    uploadedWorkflowJson: uploadedWorkflowJson,
-    liveTemplate: liveTemplate,
-  );
+  return loadComfyCreateSource(workflowId: workflowId, uploadedWorkflowJson: uploadedWorkflowJson, liveTemplate: liveTemplate);
 }
 
 Map<String, dynamic> _graphWithChoices({
@@ -222,12 +211,7 @@ StudioReadiness deskReadiness({
   if (objectInfo == null) {
     return const StudioReadiness(StudioReady.unreachable);
   }
-  final source = _deskGraph(
-    edit: edit,
-    workflowId: workflowId,
-    uploadedWorkflowJson: uploadedWorkflowJson,
-    liveTemplate: liveTemplate,
-  );
+  final source = _deskGraph(edit: edit, workflowId: workflowId, uploadedWorkflowJson: uploadedWorkflowJson, liveTemplate: liveTemplate);
   final api = source == null || source.isEmpty ? null : ensureComfyApiGraph(source, objectInfo: objectInfo);
   if (api == null) {
     return const StudioReadiness(StudioReady.missingFile, null, kStudioGraphUnreadable);
@@ -239,15 +223,7 @@ StudioReadiness deskReadiness({
   final ownShift = adapted.ownShifts.values.firstOrNull?.toDouble();
   StudioReadiness verdict(StudioReady kind, {String? missingClass, String? message}) =>
       StudioReadiness(kind, missingClass, message, null, slots, false, tokens, ownShift);
-  final graph = uploaded
-      ? api
-      : _graphWithChoices(
-          adapted: adapted,
-          workflowId: workflowId,
-          modelChoices: modelChoices,
-          primaryFile: primaryFile,
-          edit: edit,
-        );
+  final graph = uploaded ? api : _graphWithChoices(adapted: adapted, workflowId: workflowId, modelChoices: modelChoices, primaryFile: primaryFile, edit: edit);
   final retarget = retargetForFile(graph: graph, primaryFile: primaryFile, uploaded: uploaded, objectInfo: objectInfo);
   if (retarget.unreachable) return verdict(StudioReady.unreachable);
   if (!uploaded && retarget.useUnetStarter) {
@@ -278,19 +254,13 @@ StudioReadiness deskReadiness({
           objectInfo: objectInfo,
         );
   if (unfilled == null || unfilled.isNotEmpty) {
-    final emptyFolder = unfilled == null
-        ? null
-        : comfyEmptySlotWords(slots: adapted.slots, unfilled: unfilled, objectInfo: objectInfo);
+    final emptyFolder = unfilled == null ? null : comfyEmptySlotWords(slots: adapted.slots, unfilled: unfilled, objectInfo: objectInfo);
     return verdict(
       StudioReady.missingFile,
       message: emptyFolder ?? studioUnfilledWords(unfilled: unfilled, slots: adapted.slots, primaryFile: primaryFile),
     );
   }
-  final unlisted = comfyUnlistedFileWords(
-    graph: retarget.graph,
-    objectInfo: objectInfo,
-    loras: [for (final lora in loras) lora.file],
-  );
+  final unlisted = comfyUnlistedFileWords(graph: retarget.graph, objectInfo: objectInfo, loras: [for (final lora in loras) lora.file]);
   if (unlisted != null) {
     return verdict(StudioReady.missingFile, message: unlisted);
   }

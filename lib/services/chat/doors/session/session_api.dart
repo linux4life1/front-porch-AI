@@ -37,8 +37,7 @@ extension ChatServiceSessionState on ChatService {
 
   String? selectedLookFor(String characterId) => sessionStore.selectedLookFor(characterId);
 
-  Future<void> setLookForCharacter(String characterId, String? lookId) =>
-      sessionStore.setLookForCharacter(characterId, lookId);
+  Future<void> setLookForCharacter(String characterId, String? lookId) => sessionStore.setLookForCharacter(characterId, lookId);
 }
 
 extension ChatServiceSessionStateSave on ChatService {
@@ -61,8 +60,7 @@ extension ChatServiceSessionWindow on ChatService {
 
   Future<bool> hasMultipleSavedSessions(CharacterCard card) => sessionStore.window.hasMultipleSavedSessions(card);
 
-  Future<void> loadOlderHistory({int count = kSessionOlderPage}) =>
-      sessionStore.hydrator.loadOlderHistory(count: count);
+  Future<void> loadOlderHistory({int count = kSessionOlderPage}) => sessionStore.hydrator.loadOlderHistory(count: count);
 }
 
 extension ChatServiceFind on ChatService {
@@ -73,17 +71,8 @@ extension ChatServiceFind on ChatService {
 }
 
 extension ChatServiceSessionManage on ChatService {
-  Future<void> startFreshChatWith({
-    CharacterCard? character,
-    GroupChat? group,
-    GroupChatRepository? groupRepo,
-    required String personaId,
-  }) => sessionStore.prep.startFreshChatWith(
-    character: character,
-    group: group,
-    groupRepo: groupRepo,
-    personaId: personaId,
-  );
+  Future<void> startFreshChatWith({CharacterCard? character, GroupChat? group, GroupChatRepository? groupRepo, required String personaId}) =>
+      sessionStore.prep.startFreshChatWith(character: character, group: group, groupRepo: groupRepo, personaId: personaId);
 
   Future<void> persistSessionPersona() => sessionStore.prep.persistSessionPersona();
 }
@@ -93,8 +82,7 @@ extension ChatServiceSessionFork on ChatService {
 
   Future<void> renameSession(String sessionId, String name) => sessionStore.forker.renameSession(sessionId, name);
 
-  Future<void> updateSessionDescription(String sessionId, String description) =>
-      sessionStore.forker.updateSessionDescription(sessionId, description);
+  Future<void> updateSessionDescription(String sessionId, String description) => sessionStore.forker.updateSessionDescription(sessionId, description);
 
   Future<void> forkFromMessage(int messageIndex) => sessionStore.forker.forkFromMessage(messageIndex);
 }

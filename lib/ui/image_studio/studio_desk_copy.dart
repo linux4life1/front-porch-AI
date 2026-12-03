@@ -38,24 +38,12 @@ const List<(int, int, String)> kStudioSizeChips = [
   (1024, 1536, '1024×1536'),
 ];
 
-String studioSizeNote(int width, int height) =>
-    'Sends $width×$height. Each side snaps to a multiple of 64, from 256 to 2048.';
+String studioSizeNote(int width, int height) => 'Sends $width×$height. Each side snaps to a multiple of 64, from 256 to 2048.';
 
-String studioAdvancedSummary({
-  required int steps,
-  required double cfg,
-  required String sampler,
-  required String scheduler,
-  bool showSampler = true,
-}) => showSampler ? '$steps steps · cfg $cfg · $sampler · $scheduler' : '$steps steps · cfg $cfg';
+String studioAdvancedSummary({required int steps, required double cfg, required String sampler, required String scheduler, bool showSampler = true}) =>
+    showSampler ? '$steps steps · cfg $cfg · $sampler · $scheduler' : '$steps steps · cfg $cfg';
 
-String studioWorkflowWhy({
-  required String workflowId,
-  required String primaryFile,
-  required bool uploaded,
-  String uploadedTitle = '',
-  int uploadedNodes = 0,
-}) {
+String studioWorkflowWhy({required String workflowId, required String primaryFile, required bool uploaded, String uploadedTitle = '', int uploadedNodes = 0}) {
   if (uploaded) {
     final title = uploadedTitle.trim().isEmpty ? 'workflow' : uploadedTitle.trim();
     return 'Workflow · your file · $title · $uploadedNodes nodes';
@@ -146,8 +134,7 @@ class StudioSupportRow {
 }) {
   final known = slots.isNotEmpty
       ? slots
-      : (edit ? comfyEditPresetById(workflowId)?.modelSlots : comfyCreatePresetById(workflowId)?.modelSlots) ??
-            const <ComfyModelSlot>[];
+      : (edit ? comfyEditPresetById(workflowId)?.modelSlots : comfyCreatePresetById(workflowId)?.modelSlots) ?? const <ComfyModelSlot>[];
   if (known.isEmpty) {
     return (checkpointOnly: false, rows: const <StudioSupportRow>[]);
   }

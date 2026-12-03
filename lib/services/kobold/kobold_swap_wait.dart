@@ -23,9 +23,8 @@ class KoboldSwapTimeout implements Exception {
   final Duration waited;
 
   @override
-  String toString() => restarted
-      ? 'KoboldCpp did not finish loading within ${waited.inSeconds}s'
-      : 'KoboldCpp did not act on the reload within ${waited.inSeconds}s';
+  String toString() =>
+      restarted ? 'KoboldCpp did not finish loading within ${waited.inSeconds}s' : 'KoboldCpp did not act on the reload within ${waited.inSeconds}s';
 }
 
 class KoboldSwapFailed implements Exception {
@@ -42,8 +41,7 @@ Duration koboldLoadTimeout(int sizeBytes) {
   return Duration(seconds: (60 + 8 * gigabytes).round().clamp(60, 900));
 }
 
-bool koboldIsNewProcess(double uptimeSeconds, Duration sinceRequest) =>
-    uptimeSeconds < sinceRequest.inMilliseconds / 1000 - 0.25;
+bool koboldIsNewProcess(double uptimeSeconds, Duration sinceRequest) => uptimeSeconds < sinceRequest.inMilliseconds / 1000 - 0.25;
 
 const Duration _pollEvery = Duration(milliseconds: 150);
 

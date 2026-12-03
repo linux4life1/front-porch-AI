@@ -31,8 +31,7 @@ class SceneBackdrop {
   int get version => cover.hashCode;
 
   @override
-  bool operator ==(Object other) =>
-      other is SceneBackdrop && other.placeId == placeId && other.placeName == placeName && other.cover == cover;
+  bool operator ==(Object other) => other is SceneBackdrop && other.placeId == placeId && other.placeName == placeName && other.cover == cover;
 
   @override
   int get hashCode => Object.hash(placeId, placeName, version);

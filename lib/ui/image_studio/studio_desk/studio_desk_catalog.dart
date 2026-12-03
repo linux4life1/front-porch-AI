@@ -13,12 +13,7 @@ import 'package:front_porch_ai/ui/image_studio/studio_desk_copy.dart';
 import 'studio_desk_host.dart';
 
 class StudioDeskCatalog {
-  StudioDeskCatalog(
-    this._host, {
-    required this.onLoraFacts,
-    required this.listA1111Models,
-    required this.listDrawThingsModels,
-  });
+  StudioDeskCatalog(this._host, {required this.onLoraFacts, required this.listA1111Models, required this.listDrawThingsModels});
 
   final StudioDeskHost _host;
 
@@ -86,10 +81,7 @@ class StudioDeskCatalog {
     final stored = storedLoraFacts(settings);
     return [
       for (final slot in settings.imageGenLoraSlots)
-        if (slot.file.trim().isNotEmpty)
-          stored[slot.file] ??
-              _loraFacts[slot.file] ??
-              DeskLoraCheck(slot.file, ImageModelFamily.detectFromName(slot.file)),
+        if (slot.file.trim().isNotEmpty) stored[slot.file] ?? _loraFacts[slot.file] ?? DeskLoraCheck(slot.file, ImageModelFamily.detectFromName(slot.file)),
     ];
   }
 
@@ -131,11 +123,7 @@ class StudioDeskCatalog {
     });
   }
 
-  void _rememberLoraFacts(
-    Map<String, DeskLoraCheck> facts, {
-    Map<String, String> dtLoraVersions = const {},
-    Map<String, String> dtModelVersions = const {},
-  }) {
+  void _rememberLoraFacts(Map<String, DeskLoraCheck> facts, {Map<String, String> dtLoraVersions = const {}, Map<String, String> dtModelVersions = const {}}) {
     _host.rebuildState(() {
       _loraFacts = facts;
       _dtLoraVersions = dtLoraVersions;
@@ -144,12 +132,7 @@ class StudioDeskCatalog {
     onLoraFacts();
   }
 
-  void showInstalledFiles({
-    required List<String> checkpoints,
-    required List<String> unet,
-    required List<String> gguf,
-    required List<String> loras,
-  }) {
+  void showInstalledFiles({required List<String> checkpoints, required List<String> unet, required List<String> gguf, required List<String> loras}) {
     _host.rebuildState(() {
       _checkpoints = checkpoints;
       _unet = unet;
@@ -178,9 +161,7 @@ class StudioDeskCatalog {
   Future<void> _refreshLocal(ImageGenSettings settings, {required bool force, bool soft = false}) async {
     final backend = settings.imageGenBackend;
     final drawThings = backend == 'drawthings';
-    final url = drawThings
-        ? '${settings.drawThingsGrpcHost}:${settings.drawThingsGrpcPort}'
-        : settings.localImageGenUrl;
+    final url = drawThings ? '${settings.drawThingsGrpcHost}:${settings.drawThingsGrpcPort}' : settings.localImageGenUrl;
     if (!force && _catalogUrl == url) return;
     final gen = _service();
     if (gen == null) return;

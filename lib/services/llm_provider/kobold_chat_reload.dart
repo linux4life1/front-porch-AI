@@ -27,15 +27,11 @@ import 'package:front_porch_ai/services/llm_provider/lane_host_factory.dart';
 import 'package:front_porch_ai/services/storage_service.dart';
 
 class KoboldChatReload {
-  KoboldChatReload({
-    required KoboldService kobold,
-    required StorageService storage,
-    required LaneHostFactory hosts,
-    required EnsureKobold ensureKobold,
-  }) : _kobold = kobold,
-       _storage = storage,
-       _hosts = hosts,
-       _ensureKobold = ensureKobold;
+  KoboldChatReload({required KoboldService kobold, required StorageService storage, required LaneHostFactory hosts, required EnsureKobold ensureKobold})
+    : _kobold = kobold,
+      _storage = storage,
+      _hosts = hosts,
+      _ensureKobold = ensureKobold;
 
   final KoboldService _kobold;
   final StorageService _storage;
@@ -47,12 +43,7 @@ class KoboldChatReload {
     final asked = resolveKoboldLaunch(_storage);
     final model = _kobold.loadedModelPath;
     final kcpps = _kobold.loadedKcppsPath;
-    final was = (
-      model: model,
-      kcpps: kcpps,
-      asked: asked,
-      staged: await readStagedKoboldConfig(koboldAdminDirFor(_storage), kStagedChatConfig),
-    );
+    final was = (model: model, kcpps: kcpps, asked: asked, staged: await readStagedKoboldConfig(koboldAdminDirFor(_storage), kStagedChatConfig));
     try {
       await _hosts.koboldSwapHost(role: kKoboldChatRole, model: '', kcpps: '').restore();
       await recordKoboldModelInUse(_storage);
@@ -124,9 +115,7 @@ class KoboldChatReload {
       contextSize: koboldExpectedContext(config),
     );
     try {
-      await _hosts
-          .koboldSwapHost(role: kKoboldTrialRole, model: staged.modelPath, kcpps: '', stage: () async => staged)
-          .restore();
+      await _hosts.koboldSwapHost(role: kKoboldTrialRole, model: staged.modelPath, kcpps: '', stage: () async => staged).restore();
     } on KoboldSwapFailed catch (e) {
       debugPrint('[Presets] the trial $name did not load: $e');
       return false;

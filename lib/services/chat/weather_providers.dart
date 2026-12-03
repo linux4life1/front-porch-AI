@@ -28,10 +28,5 @@ DailyWeather dailyWeather(Ref ref, {required String sessionSeed, required int da
     WeatherEngine.weatherFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date);
 
 @riverpod
-SegmentWeather segmentWeather(
-  Ref ref, {
-  required String sessionSeed,
-  required int dayCount,
-  required DateTime date,
-  required int hour,
-}) => WeatherSegments.segmentWeatherFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date, hour: hour);
+SegmentWeather segmentWeather(Ref ref, {required String sessionSeed, required int dayCount, required DateTime date, required int hour}) =>
+    WeatherSegments.segmentWeatherFor(sessionSeed: sessionSeed, dayCount: dayCount, date: date, hour: hour);

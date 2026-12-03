@@ -120,9 +120,7 @@ class JournalStore {
       JournalMemoriesCompanion(
         content: contentChanged ? Value(content) : const Value.absent(),
         emotionLabel: feelingChanged ? Value(feeling) : const Value.absent(),
-        originalEmotionLabel: feelingChanged && card.originalEmotionLabel == null
-            ? Value(card.emotionLabel)
-            : const Value.absent(),
+        originalEmotionLabel: feelingChanged && card.originalEmotionLabel == null ? Value(card.emotionLabel) : const Value.absent(),
         heat: const Value(JournalPhysics.kMaxHeat),
         embedding: contentChanged ? const Value(null) : const Value.absent(),
         dimensions: contentChanged ? const Value(0) : const Value.absent(),
@@ -149,11 +147,7 @@ class JournalStore {
     final db = getDb();
     if (db == null) return;
     final stored = recap.trim().isEmpty ? null : recap.trim();
-    await db.customUpdate(
-      'UPDATE sessions SET summary = ? WHERE id = ?',
-      variables: [Variable(stored), Variable(sessionId)],
-      updates: {db.sessions},
-    );
+    await db.customUpdate('UPDATE sessions SET summary = ? WHERE id = ?', variables: [Variable(stored), Variable(sessionId)], updates: {db.sessions});
   }
 
   Future<int> invalidateCardsCitingFrom(String sessionId, int fromPosition) async {
@@ -202,7 +196,9 @@ class JournalStore {
           if (positions.whereType<num>().any((p) => p.toInt() >= cursor)) {
             continue;
           }
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
       await db.insertJournalCard(
         JournalMemoriesCompanion(
@@ -237,10 +233,7 @@ class JournalStore {
       meta = <String, dynamic>{};
     }
     meta.addAll(merge);
-    await db.updateJournalCard(
-      card.id,
-      JournalMemoriesCompanion(metadata: Value(jsonEncode(meta)), updatedAt: Value(DateTime.now())),
-    );
+    await db.updateJournalCard(card.id, JournalMemoriesCompanion(metadata: Value(jsonEncode(meta)), updatedAt: Value(DateTime.now())));
   }
 
   Future<void> setPinned(String id, bool pinned) async {
@@ -284,10 +277,7 @@ class JournalStore {
       final vector = await embed(card.content);
       if (vector == null || vector.isEmpty) return; // embedder unavailable
       final bytes = Float32List.fromList(vector.map((e) => e.toDouble()).toList());
-      await db.updateJournalCard(
-        card.id,
-        JournalMemoriesCompanion(embedding: Value(Uint8List.view(bytes.buffer)), dimensions: Value(vector.length)),
-      );
+      await db.updateJournalCard(card.id, JournalMemoriesCompanion(embedding: Value(Uint8List.view(bytes.buffer)), dimensions: Value(vector.length)));
     }
   }
 

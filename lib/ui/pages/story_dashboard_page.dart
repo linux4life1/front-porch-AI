@@ -60,8 +60,7 @@ class _StoryDashboardPageState extends State<StoryDashboardPage> {
     }
   }
 
-  StoryStudioActions get _actions =>
-      StoryStudioActions(context: context, projectId: widget.projectId, onChanged: () => setState(() {}));
+  StoryStudioActions get _actions => StoryStudioActions(context: context, projectId: widget.projectId, onChanged: () => setState(() {}));
 
   void _open(StudioSection s) => setState(() {
     _section = s;

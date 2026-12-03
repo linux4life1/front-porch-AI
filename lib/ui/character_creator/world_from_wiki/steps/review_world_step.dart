@@ -238,9 +238,7 @@ class _WorldFromWikiReviewWorldStepState extends State<WorldFromWikiReviewWorldS
               const SizedBox(width: 12),
               TextButton(
                 key: Key('world-review-add-$placeKey'),
-                onPressed: state.busy
-                    ? null
-                    : () => setState(() => _addOpenFor = _addOpenFor == placeKey ? null : placeKey),
+                onPressed: state.busy ? null : () => setState(() => _addOpenFor = _addOpenFor == placeKey ? null : placeKey),
                 style: TextButton.styleFrom(foregroundColor: amber),
                 child: const Text('+ Add a card here'),
               ),

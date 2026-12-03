@@ -51,11 +51,7 @@ Future<int?> _freeSystemMb() async {
     return r.exitCode == 0 ? vmStatAvailableMb('${r.stdout}') : null;
   }
   if (Platform.isWindows) {
-    final r = await Process.run('powershell', const [
-      '-NoProfile',
-      '-Command',
-      '(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory',
-    ]);
+    final r = await Process.run('powershell', const ['-NoProfile', '-Command', '(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory']);
     return r.exitCode == 0 ? windowsFreeMb('${r.stdout}') : null;
   }
   return null;
@@ -91,11 +87,7 @@ Future<List<({int id, String total, String? used})>> amdDrmCards([String root = 
     final total = File('${entry.path}/device/mem_info_vram_total');
     if (n == null || !await total.exists()) continue;
     final used = File('${entry.path}/device/mem_info_vram_used');
-    cards.add((
-      id: int.parse(n.group(1)!),
-      total: (await total.readAsString()).trim(),
-      used: await used.exists() ? (await used.readAsString()).trim() : null,
-    ));
+    cards.add((id: int.parse(n.group(1)!), total: (await total.readAsString()).trim(), used: await used.exists() ? (await used.readAsString()).trim() : null));
   }
   cards.sort((a, b) => a.id.compareTo(b.id));
   return cards;

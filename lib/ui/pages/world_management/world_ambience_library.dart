@@ -104,12 +104,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
             children: [
               Text(
                 'YOUR SOUNDS',
-                style: TextStyle(
-                  color: AppColors.textSecondary(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                ),
+                style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6),
               ),
               const Spacer(),
               TextButton.icon(
@@ -212,11 +207,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
                     s.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: AppColors.textPrimary(context),
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(color: AppColors.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 1),
                   Text(
@@ -227,10 +218,7 @@ class _WorldAmbienceLibraryPanelState extends State<WorldAmbienceLibraryPanel> {
                 ],
               ),
             ),
-            if (isSelected) ...[
-              const SizedBox(width: 8),
-              Icon(Icons.check_circle, size: 18, color: AppColors.formAccentOf(context)),
-            ],
+            if (isSelected) ...[const SizedBox(width: 8), Icon(Icons.check_circle, size: 18, color: AppColors.formAccentOf(context))],
           ],
         ),
       ),

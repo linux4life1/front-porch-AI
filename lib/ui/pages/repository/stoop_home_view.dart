@@ -74,13 +74,19 @@ class _StoopHomeViewState extends State<StoopHomeView> {
       List<StoopFollowedCreator> followed = const [];
       try {
         profile = await _api.creatorProfile(token, userId);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         downloads = await _api.myDownloads(token);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       try {
         followed = await _api.myFollowing(token);
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       if (mounted) {
         setState(() {
           _mine = items;
@@ -171,11 +177,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
             _sectionRow('Following', hint: 'tap a creator to visit their porch'),
             Wrap(spacing: 10, runSpacing: 10, children: [for (final f in _followed) _followedChip(f)]),
           ],
-          if (_downloads.isNotEmpty) ...[
-            const SizedBox(height: 22),
-            _sectionRow('Downloads', hint: 'cards you’ve brought home'),
-            _downloadsGrid(),
-          ],
+          if (_downloads.isNotEmpty) ...[const SizedBox(height: 22), _sectionRow('Downloads', hint: 'cards you’ve brought home'), _downloadsGrid()],
         ],
       ),
     );
@@ -265,10 +267,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
             Text(f.displayName, style: TextStyle(color: stoopCream(context), fontSize: 13)),
             StoopVerifiedBadge(verification: f.verification, size: 13),
             const SizedBox(width: 8),
-            Text(
-              '${f.followers} ${f.followers == 1 ? 'follower' : 'followers'}',
-              style: TextStyle(color: stoopFaint(context), fontSize: 11.5),
-            ),
+            Text('${f.followers} ${f.followers == 1 ? 'follower' : 'followers'}', style: TextStyle(color: stoopFaint(context), fontSize: 11.5)),
           ],
         ),
       ),
@@ -286,8 +285,7 @@ class _StoopHomeViewState extends State<StoopHomeView> {
         mainAxisSpacing: 12,
       ),
       itemCount: _downloads.length,
-      itemBuilder: (_, i) =>
-          StoopCardTile(card: _downloads[i], onTap: () => showStoopDetail(context, _downloads[i].id)),
+      itemBuilder: (_, i) => StoopCardTile(card: _downloads[i], onTap: () => showStoopDetail(context, _downloads[i].id)),
     );
   }
 

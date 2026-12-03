@@ -62,12 +62,7 @@ class GrowthStore {
     _kitSeedCache = 0;
   }
 
-  Future<void> refresh(
-    String sessionId, {
-    required List<String> charIds,
-    String? activeCharId,
-    bool isGroup = false,
-  }) async {
+  Future<void> refresh(String sessionId, {required List<String> charIds, String? activeCharId, bool isGroup = false}) async {
     final db = getDb();
     if (db == null) return;
     final epoch = ++_refreshEpoch;
@@ -105,7 +100,9 @@ class GrowthStore {
           if (p.isNotEmpty || s.isNotEmpty) legacy[activeCharId] = (p, s);
         }
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
 
     final cursor = await db.getGrowthCursor(sessionId);
     final kitSeed = await db.getKitSeedState(sessionId);
@@ -196,29 +193,17 @@ class GrowthStore {
     onBbCap: bbCapHold,
   );
 
-  Future<void> reinforceBoon(
-    GrowthRingData ring, {
-    required int advanceCount,
-    required String metadata,
-    List<int> sourcePositions = const [],
-  }) => _writer.reinforceBoon(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
+  Future<void> reinforceBoon(GrowthRingData ring, {required int advanceCount, required String metadata, List<int> sourcePositions = const []}) =>
+      _writer.reinforceBoon(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
 
-  Future<void> reinforceBogey(
-    GrowthRingData ring, {
-    required int advanceCount,
-    required String metadata,
-    List<int> sourcePositions = const [],
-  }) => _writer.reinforceBogey(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
+  Future<void> reinforceBogey(GrowthRingData ring, {required int advanceCount, required String metadata, List<int> sourcePositions = const []}) =>
+      _writer.reinforceBogey(ring, advanceCount: advanceCount, metadata: metadata, sourcePositions: sourcePositions);
 
   Future<void> restoreUndo(GrowthRingData ring, BbUndo undo) => _writer.restoreUndo(ring, undo);
 
   GrowthBbWriter get bb => _writer.bb;
 
-  late final GrowthBogeyStore bogeys = GrowthBogeyStore(
-    writer: _writer.bb,
-    ringsFor: ringsFor,
-    patchCached: _patchCached,
-  );
+  late final GrowthBogeyStore bogeys = GrowthBogeyStore(writer: _writer.bb, ringsFor: ringsFor, patchCached: _patchCached);
 
   void _patchCached(GrowthRingData next) {
     if (!_cacheValid(next.sessionId)) return;
@@ -227,8 +212,7 @@ class GrowthStore {
     _ringCache[next.characterId] = [for (final r in rows) r.id == next.id ? next : r];
   }
 
-  Future<void> reinforceRing(GrowthRingData ring, {List<int> sourcePositions = const []}) =>
-      _writer.reinforceRing(ring, sourcePositions: sourcePositions);
+  Future<void> reinforceRing(GrowthRingData ring, {List<int> sourcePositions = const []}) => _writer.reinforceRing(ring, sourcePositions: sourcePositions);
 
   Future<void> reviseRing(GrowthRingData ring, {required String content, String? category, String? metadata}) =>
       _writer.reviseRing(ring, content: content, category: category, metadata: metadata);
@@ -249,8 +233,7 @@ class GrowthStore {
     return removed;
   }
 
-  Future<void> deleteAllFor(String sessionId, String characterId, {required String caller}) =>
-      _deleter.deleteAllFor(sessionId, characterId, caller: caller);
+  Future<void> deleteAllFor(String sessionId, String characterId, {required String caller}) => _deleter.deleteAllFor(sessionId, characterId, caller: caller);
 
   Future<List<GrowthRingData>> fadeUnreinforced(String sessionId, String characterId, Set<String> reinforcedIds) =>
       _writer.fadeUnreinforced(sessionId, characterId, reinforcedIds);
@@ -261,14 +244,7 @@ class GrowthStore {
     final (pers, scen) = blob;
     final text = [if (pers.isNotEmpty) pers, if (scen.isNotEmpty) scen].join('\n\n');
     if (text.isNotEmpty) {
-      await addRing(
-        sessionId: sessionId,
-        characterId: characterId,
-        content: text,
-        category: GrowthPhysics.kArchiveCategory,
-        pinned: true,
-        retired: true,
-      );
+      await addRing(sessionId: sessionId, characterId: characterId, content: text, category: GrowthPhysics.kArchiveCategory, pinned: true, retired: true);
     }
     await discardLegacyBlob(sessionId, characterId, isGroup: isGroup);
   }

@@ -55,10 +55,7 @@ class SuperGrokCard extends StatelessWidget {
               SuperGrokPhase.waiting => _waiting(context),
               SuperGrokPhase.signedIn => _signedIn(context),
             },
-            if (auth.error != null) ...[
-              const SizedBox(height: 8),
-              _note(context, auth.error!, AppColors.negativeAccentOf(context)),
-            ],
+            if (auth.error != null) ...[const SizedBox(height: 8), _note(context, auth.error!, AppColors.negativeAccentOf(context))],
           ],
         ),
       ),
@@ -106,12 +103,7 @@ class SuperGrokCard extends StatelessWidget {
       'credits.',
       style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
     ),
-    if (onUseApiKey != null)
-      TextButton(
-        key: const Key('super-grok-use-key'),
-        onPressed: onUseApiKey,
-        child: const Text('Use an xAI API key instead'),
-      ),
+    if (onUseApiKey != null) TextButton(key: const Key('super-grok-use-key'), onPressed: onUseApiKey, child: const Text('Use an xAI API key instead')),
   ];
 
   List<Widget> _waiting(BuildContext context) => [
@@ -124,12 +116,7 @@ class SuperGrokCard extends StatelessWidget {
     SelectableText(
       auth.userCode ?? '',
       key: const Key('super-grok-code'),
-      style: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 2,
-        color: AppColors.porchAmberOf(context),
-      ),
+      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 2, color: AppColors.porchAmberOf(context)),
     ),
     const SizedBox(height: 8),
     Wrap(
@@ -178,20 +165,13 @@ class SuperGrokCard extends StatelessWidget {
       'to use an xAI API key instead.',
       style: TextStyle(fontSize: 12, color: AppColors.textTertiary(context)),
     ),
-    if (auth.accessNote != null) ...[
-      const SizedBox(height: 8),
-      _note(context, auth.accessNote!, AppColors.taskAccentOf(context)),
-    ],
+    if (auth.accessNote != null) ...[const SizedBox(height: 8), _note(context, auth.accessNote!, AppColors.taskAccentOf(context))],
     const SizedBox(height: 10),
     Wrap(
       spacing: 8,
       runSpacing: 6,
       children: [
-        TextButton.icon(
-          onPressed: auth.checkAccess,
-          icon: const Icon(Icons.refresh, size: 16),
-          label: const Text('Check access'),
-        ),
+        TextButton.icon(onPressed: auth.checkAccess, icon: const Icon(Icons.refresh, size: 16), label: const Text('Check access')),
         TextButton.icon(
           key: const Key('super-grok-sign-out'),
           onPressed: auth.signOut,
@@ -201,10 +181,7 @@ class SuperGrokCard extends StatelessWidget {
       ],
     ),
     const SizedBox(height: 4),
-    Text(
-      'Unofficial — xAI may block this sign-in at any time.',
-      style: TextStyle(fontSize: 11, color: AppColors.taskAccentOf(context)),
-    ),
+    Text('Unofficial — xAI may block this sign-in at any time.', style: TextStyle(fontSize: 11, color: AppColors.taskAccentOf(context))),
   ];
 
   Widget _note(BuildContext context, String text, Color color) => Container(
@@ -218,13 +195,7 @@ class SuperGrokCard extends StatelessWidget {
     child: Text(text, style: TextStyle(fontSize: 12, color: color)),
   );
 
-  Widget _button(
-    BuildContext context, {
-    required Key key,
-    required IconData icon,
-    required String label,
-    required VoidCallback onPressed,
-  }) => SizedBox(
+  Widget _button(BuildContext context, {required Key key, required IconData icon, required String label, required VoidCallback onPressed}) => SizedBox(
     width: double.infinity,
     child: ElevatedButton.icon(
       key: key,

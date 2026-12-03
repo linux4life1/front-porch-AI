@@ -29,12 +29,7 @@ import 'package:front_porch_ai/ui/theme/app_colors.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
-Future<void> exportHomeSelectionPorch(
-  BuildContext context,
-  Set<String> selectedIds, {
-  required bool groupsLeftOut,
-  required VoidCallback onSaved,
-}) async {
+Future<void> exportHomeSelectionPorch(BuildContext context, Set<String> selectedIds, {required bool groupsLeftOut, required VoidCallback onSaved}) async {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final cards = [
     for (final c in repo.characters)
@@ -103,24 +98,16 @@ Future<void> importHomePorchPaths(BuildContext context, List<String> paths) =>
     _importPorch(context, [for (final p in paths) (name: path.basename(p), read: () => File(p).readAsBytes())]);
 
 Future<void> _importPorch(BuildContext context, List<({String name, Future<Uint8List> Function() read})> files) async {
-  final importer = PorchImporter(
-    repo: Provider.of<CharacterRepository>(context, listen: false),
-    chat: Provider.of<ChatService>(context, listen: false),
-  );
+  final importer = PorchImporter(repo: Provider.of<CharacterRepository>(context, listen: false), chat: Provider.of<ChatService>(context, listen: false));
   final report = await _withPorchProgress(
     context,
     'Importing characters',
     'The import didn’t finish. Try again; if it keeps failing, import '
         'fewer files at a time.',
-    (progress) async =>
-        importer.importFiles([for (final f in files) (name: f.name, bytes: await f.read())], onProgress: progress),
+    (progress) async => importer.importFiles([for (final f in files) (name: f.name, bytes: await f.read())], onProgress: progress),
   );
   if (report == null || !context.mounted) return;
-  await _porchMessage(
-    context,
-    report.imported.isEmpty ? 'Nothing new imported' : 'Characters imported',
-    report.message,
-  );
+  await _porchMessage(context, report.imported.isEmpty ? 'Nothing new imported' : 'Characters imported', report.message);
 }
 
 Future<T?> _withPorchProgress<T>(
@@ -143,11 +130,7 @@ Future<T?> _withPorchProgress<T>(
       children: [
         ValueListenableBuilder<double?>(
           valueListenable: fraction,
-          builder: (ctx, v, _) => LinearProgressIndicator(
-            value: v,
-            color: AppColors.porchHoneyOf(ctx),
-            backgroundColor: AppColors.surfaceContainerOf(ctx),
-          ),
+          builder: (ctx, v, _) => LinearProgressIndicator(value: v, color: AppColors.porchHoneyOf(ctx), backgroundColor: AppColors.surfaceContainerOf(ctx)),
         ),
         const SizedBox(height: 12),
         ValueListenableBuilder<String>(valueListenable: status, builder: (_, s, _) => WarmDialogText(s)),

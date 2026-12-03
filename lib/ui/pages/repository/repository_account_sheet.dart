@@ -119,10 +119,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
                       ),
                       Text(user.email, style: TextStyle(color: stoopCream2(context), fontSize: 13)),
                       if (user.pendingEmail != null)
-                        Text(
-                          '→ ${user.pendingEmail} (awaiting confirmation)',
-                          style: TextStyle(color: stoopAmberText(context), fontSize: 12),
-                        ),
+                        Text('→ ${user.pendingEmail} (awaiting confirmation)', style: TextStyle(color: stoopAmberText(context), fontSize: 12)),
                     ],
                   ),
                 ),
@@ -134,15 +131,9 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               value: user.nsfwEnabled,
               onChanged: _nsfwBusy ? null : _toggleNsfw,
-              secondary: Icon(
-                user.nsfwEnabled ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                color: stoopMute(context),
-              ),
+              secondary: Icon(user.nsfwEnabled ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: stoopMute(context)),
               title: Text('Show NSFW content', style: TextStyle(color: stoopCream(context))),
-              subtitle: Text(
-                'Off by default. When on, adult cards appear in The Stoop.',
-                style: TextStyle(color: stoopMute(context), fontSize: 12),
-              ),
+              subtitle: Text('Off by default. When on, adult cards appear in The Stoop.', style: TextStyle(color: stoopMute(context), fontSize: 12)),
             ),
             const SizedBox(height: 10),
             SwitchListTile(
@@ -167,17 +158,12 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               ),
               title: Text('Two-factor authentication', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                user.twoFactorEnabled
-                    ? 'On — a code is required at sign-in.'
-                    : 'Off — add an authenticator app to protect your account.',
+                user.twoFactorEnabled ? 'On — a code is required at sign-in.' : 'Off — add an authenticator app to protect your account.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
               trailing: Text(
                 user.twoFactorEnabled ? 'On' : 'Off',
-                style: TextStyle(
-                  color: user.twoFactorEnabled ? stoopTealText(context) : stoopMute(context),
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(color: user.twoFactorEnabled ? stoopTealText(context) : stoopMute(context), fontWeight: FontWeight.w600),
               ),
               onTap: () => showStoopTwoFactor(context),
             ),
@@ -187,9 +173,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               leading: Icon(Icons.alternate_email_rounded, color: stoopMute(context)),
               title: Text('Change email', style: TextStyle(color: stoopCream(context))),
               subtitle: Text(
-                user.pendingEmail != null
-                    ? 'Waiting on ${user.pendingEmail} to confirm'
-                    : 'A confirmation link goes to the new address first.',
+                user.pendingEmail != null ? 'Waiting on ${user.pendingEmail} to confirm' : 'A confirmation link goes to the new address first.',
                 style: TextStyle(color: stoopMute(context), fontSize: 12),
               ),
               onTap: () => showStoopChangeEmail(context),
@@ -209,10 +193,7 @@ class _StoopAccountSheetState extends State<_StoopAccountSheet> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               leading: Icon(Icons.delete_forever_outlined, color: danger),
               title: Text('Delete my account', style: TextStyle(color: danger)),
-              subtitle: Text(
-                'Permanently erase your account and uploads',
-                style: TextStyle(color: stoopMute(context), fontSize: 12),
-              ),
+              subtitle: Text('Permanently erase your account and uploads', style: TextStyle(color: stoopMute(context), fontSize: 12)),
               onTap: _confirmDelete,
             ),
           ],

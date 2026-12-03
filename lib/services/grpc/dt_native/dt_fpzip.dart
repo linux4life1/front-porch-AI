@@ -78,8 +78,7 @@ class DtFpzip {
   DynamicLibrary? _lib;
   String? _loadError;
 
-  static String get _libName =>
-      Platform.isWindows ? 'fpzip.dll' : (Platform.isMacOS ? 'libfpzip.dylib' : 'libfpzip.so');
+  static String get _libName => Platform.isWindows ? 'fpzip.dll' : (Platform.isMacOS ? 'libfpzip.dylib' : 'libfpzip.so');
 
   static List<String> candidatePaths() {
     final paths = <String>[];

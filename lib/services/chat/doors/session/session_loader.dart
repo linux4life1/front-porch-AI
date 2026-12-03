@@ -158,11 +158,11 @@ class SessionLoader {
       } else if (stat?.previewSwipes != null) {
         try {
           final swipes = List<String>.from(jsonDecode(stat!.previewSwipes!));
-          preview = (stat.previewIndex >= 0 && stat.previewIndex < swipes.length)
-              ? swipes[stat.previewIndex]
-              : (swipes.isNotEmpty ? swipes.first : '');
+          preview = (stat.previewIndex >= 0 && stat.previewIndex < swipes.length) ? swipes[stat.previewIndex] : (swipes.isNotEmpty ? swipes.first : '');
           if (preview.length > 50) preview = '${preview.substring(0, 50)}...';
-        } catch (_) { /* no-op */ }
+        } catch (_) {
+          /* no-op */
+        }
       }
 
       sessions.add({

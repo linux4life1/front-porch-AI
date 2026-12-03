@@ -41,10 +41,7 @@ RemoteProviderKind resolveRemoteProviderKind({required String backendType, requi
 }
 
 bool remoteProviderNeedsApiKey(RemoteProviderKind kind) => switch (kind) {
-  RemoteProviderKind.openRouter ||
-  RemoteProviderKind.nanoGpt ||
-  RemoteProviderKind.xai ||
-  RemoteProviderKind.custom => true,
+  RemoteProviderKind.openRouter || RemoteProviderKind.nanoGpt || RemoteProviderKind.xai || RemoteProviderKind.custom => true,
   RemoteProviderKind.kobold || RemoteProviderKind.lmStudio || RemoteProviderKind.omlx => false,
 };
 

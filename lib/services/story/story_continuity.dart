@@ -80,13 +80,7 @@ abstract final class StoryContinuity {
     }).toList();
   }
 
-  static String forPrompt(
-    StoryProject project,
-    int act,
-    int scene, {
-    Iterable<String> cast = const [],
-    int limit = 40,
-  }) {
+  static String forPrompt(StoryProject project, int act, int scene, {Iterable<String> cast = const [], int limit = 40}) {
     final present = cast.map(_norm).toSet();
     final facts = knownAt(project, act, scene);
     if (facts.isEmpty) return 'No hard facts recorded yet.';
@@ -135,14 +129,7 @@ abstract final class StoryContinuity {
     }
     final previous = rel.feeling;
     if (_norm(previous) != _norm(feeling)) {
-      rel.history.add(
-        RelationshipShift(
-          sceneId: sceneId,
-          from: previous.isEmpty ? '—' : previous,
-          to: feeling.trim(),
-          reason: reason.trim(),
-        ),
-      );
+      rel.history.add(RelationshipShift(sceneId: sceneId, from: previous.isEmpty ? '—' : previous, to: feeling.trim(), reason: reason.trim()));
       rel.feeling = feeling.trim();
     }
     if (note.trim().isNotEmpty) rel.note = note.trim();

@@ -91,9 +91,7 @@ class PorchAccordionState extends State<PorchAccordion> {
         color: AppColors.cardOf(context),
         shape: RoundedRectangleBorder(
           borderRadius: AppCorners.of(context).circular(SidebarTokens.cardRadius),
-          side: BorderSide(
-            color: _expanded ? accent.withValues(alpha: 0.25) : AppColors.borderOf(context).withValues(alpha: 0.15),
-          ),
+          side: BorderSide(color: _expanded ? accent.withValues(alpha: 0.25) : AppColors.borderOf(context).withValues(alpha: 0.15)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -108,8 +106,7 @@ class PorchAccordionState extends State<PorchAccordion> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (widget.dragHandle != null)
-                      GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.dragHandle!),
+                    if (widget.dragHandle != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.dragHandle!),
                     const SizedBox(width: 4),
                     AnimatedRotation(
                       turns: _expanded ? 0.25 : 0.0,
@@ -133,11 +130,7 @@ class PorchAccordionState extends State<PorchAccordion> {
                                 child: Text(
                                   widget.title,
                                   softWrap: true,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                    color: AppColors.textPrimary(context),
-                                  ),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textPrimary(context)),
                                 ),
                               ),
                               if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
@@ -155,8 +148,7 @@ class PorchAccordionState extends State<PorchAccordion> {
                         },
                       ),
                     ),
-                    if (widget.trailing != null)
-                      GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.trailing!),
+                    if (widget.trailing != null) GestureDetector(behavior: HitTestBehavior.opaque, onTap: () {}, child: widget.trailing!),
                   ],
                 ),
               ),

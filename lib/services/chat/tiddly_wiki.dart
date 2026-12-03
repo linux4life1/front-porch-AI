@@ -28,23 +28,7 @@ const int kTiddlyTextHeadChars = 400;
 
 final _storeScriptRe = RegExp(r'<script\b([^>]*)>(.*?)</script>', caseSensitive: false, dotAll: true);
 final _transcludeRe = RegExp(r'\{\{[^}]*\}\}');
-final _junkExt = [
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
-  '.svg',
-  '.webp',
-  '.ico',
-  '.bmp',
-  '.mp3',
-  '.mp4',
-  '.webm',
-  '.ogg',
-  '.wav',
-  '.m4a',
-  '.aac',
-];
+final _junkExt = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp', '.mp3', '.mp4', '.webm', '.ogg', '.wav', '.m4a', '.aac'];
 
 class TiddlyTiddler {
   const TiddlyTiddler({required this.title, required this.text, this.tags = const []});
@@ -74,8 +58,7 @@ class TiddlyIndex {
 
 bool looksLikeTiddlyStoreHtml(String html) {
   final lower = html.toLowerCase();
-  return lower.contains('tiddlywiki-tiddler-store') ||
-      (lower.contains('application/json') && html.contains('"title"') && html.contains('"text"'));
+  return lower.contains('tiddlywiki-tiddler-store') || (lower.contains('application/json') && html.contains('"title"') && html.contains('"text"'));
 }
 
 Uri tiddlyFetchUri(Uri base) {

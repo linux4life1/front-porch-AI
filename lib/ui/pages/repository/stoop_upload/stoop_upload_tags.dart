@@ -16,12 +16,7 @@ void stoopUploadToggleTag(List<String> tags, String tag, int max) {
   }
 }
 
-void stoopUploadAddTag({
-  required List<String> pool,
-  required List<String> tags,
-  required String raw,
-  required int max,
-}) {
+void stoopUploadAddTag({required List<String> pool, required List<String> tags, required String raw, required int max}) {
   final tag = raw.trim();
   if (tag.isEmpty) return;
   final lower = tag.toLowerCase();

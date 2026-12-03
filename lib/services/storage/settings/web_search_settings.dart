@@ -42,11 +42,8 @@ String wikiHostLabel(String url) {
 }
 
 class WebSearchSettings with SettingsBase {
-  WebSearchSettings({
-    FlutterSecureStorage secureStorage = const FlutterSecureStorage(
-      mOptions: MacOsOptions(usesDataProtectionKeychain: false),
-    ),
-  }) : _secureStorage = secureStorage;
+  WebSearchSettings({FlutterSecureStorage secureStorage = const FlutterSecureStorage(mOptions: MacOsOptions(usesDataProtectionKeychain: false))})
+    : _secureStorage = secureStorage;
 
   static const _apiKeyName = 'search_api_key';
 

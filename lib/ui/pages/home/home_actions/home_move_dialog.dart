@@ -49,10 +49,7 @@ void showHomeMoveToFolderDialog(
           ListTile(
             leading: Icon(Icons.home_outlined, color: AppColors.porchHoneyOf(context)),
             title: Text('Home (no folder)', style: TextStyle(color: AppColors.textPrimary(context))),
-            subtitle: Text(
-              'Move back out to the library top level',
-              style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
-            ),
+            subtitle: Text('Move back out to the library top level', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             onTap: () async {
               Navigator.pop(context);
@@ -63,25 +60,16 @@ void showHomeMoveToFolderDialog(
           if (folders.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'No folders yet. Create one below.',
-                style: TextStyle(color: AppColors.textTertiary(context)),
-              ),
+              child: Text('No folders yet. Create one below.', style: TextStyle(color: AppColors.textTertiary(context))),
             ),
           ...folders.map((folder) {
             final folderPath = folderService.getFolderPath(folder.id);
             final isSubfolder = folder.parentId != null;
             final memberCount = folder.characterPaths.length + folder.groupIds.length;
             return ListTile(
-              leading: Icon(
-                isSubfolder ? Icons.subdirectory_arrow_right : Icons.folder,
-                color: AppColors.porchAmberOf(context),
-              ),
+              leading: Icon(isSubfolder ? Icons.subdirectory_arrow_right : Icons.folder, color: AppColors.porchAmberOf(context)),
               title: Text(folderPath, style: TextStyle(color: AppColors.textPrimary(context))),
-              subtitle: Text(
-                '$memberCount item${memberCount == 1 ? '' : 's'}',
-                style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12),
-              ),
+              subtitle: Text('$memberCount item${memberCount == 1 ? '' : 's'}', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 12)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               onTap: () async {
                 Navigator.pop(context);
@@ -145,20 +133,12 @@ Future<void> moveHomeSelectionToFolder(
 void snackHomeMoved(BuildContext context, int moved, String? folderId) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text(
-        folderId == null
-            ? 'Moved $moved item${moved == 1 ? '' : 's'} out of the folder'
-            : 'Moved $moved item${moved == 1 ? '' : 's'} to folder',
-      ),
+      content: Text(folderId == null ? 'Moved $moved item${moved == 1 ? '' : 's'} out of the folder' : 'Moved $moved item${moved == 1 ? '' : 's'} to folder'),
     ),
   );
 }
 
-void showHomeMoveSelectionDialog(
-  BuildContext context, {
-  required SelectionTally picks,
-  required LibrarySelection selection,
-}) {
+void showHomeMoveSelectionDialog(BuildContext context, {required SelectionTally picks, required LibrarySelection selection}) {
   final repo = Provider.of<CharacterRepository>(context, listen: false);
   final folderService = Provider.of<FolderService>(context, listen: false);
   final chars = picks.characters;

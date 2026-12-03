@@ -28,8 +28,7 @@ Map<String, dynamic> worldSummaryJson(World w, {required WorldLocationsRelay loc
   'description': w.description,
   'entryCount': w.lorebook.entries.length,
   'enabledEntryCount': w.lorebook.enabledEntryCount,
-  if (w.climateEnabled)
-    'biomeId': (w.biomeJson != null && w.biomeJson!.isNotEmpty) ? 'custom' : (w.biomeId ?? 'temperate'),
+  if (w.climateEnabled) 'biomeId': (w.biomeJson != null && w.biomeJson!.isNotEmpty) ? 'custom' : (w.biomeId ?? 'temperate'),
   if (w.climateEnabled) 'climateName': Biome.resolve(biomeId: w.biomeId, biomeJson: w.biomeJson).displayName,
   'injectDescription': w.injectDescription,
   'climateEnabled': w.climateEnabled,
@@ -52,8 +51,7 @@ Map<String, dynamic> worldDetailJson(World w, {required WorldLocationsRelay loca
   'id': w.id,
   'name': w.name,
   'description': w.description,
-  if (w.climateEnabled)
-    'biomeId': (w.biomeJson != null && w.biomeJson!.isNotEmpty) ? 'custom' : (w.biomeId ?? 'temperate'),
+  if (w.climateEnabled) 'biomeId': (w.biomeJson != null && w.biomeJson!.isNotEmpty) ? 'custom' : (w.biomeId ?? 'temperate'),
   if (w.climateEnabled) 'biome': Biome.tryParse(w.biomeJson)?.toJson(),
   'injectDescription': w.injectDescription,
   'climateEnabled': w.climateEnabled,
@@ -66,8 +64,7 @@ Map<String, dynamic> worldDetailJson(World w, {required WorldLocationsRelay loca
   if (w.ambience != null) 'ambience': w.ambience,
   if (w.customAmbience != null) 'customAmbience': w.customAmbience,
   'ambienceOptions': [
-    for (final p in ScenePlaceLoop.values)
-      {'id': p.file, 'label': p.label, 'description': kScenePlaceLoopFeel[p.file] ?? ''},
+    for (final p in ScenePlaceLoop.values) {'id': p.file, 'label': p.label, 'description': kScenePlaceLoopFeel[p.file] ?? ''},
   ],
 
   'parentWorldId': w.parentWorldId,

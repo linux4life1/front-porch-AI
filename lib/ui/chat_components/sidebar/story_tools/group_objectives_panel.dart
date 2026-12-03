@@ -57,8 +57,7 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
   @override
   void didUpdateWidget(GroupObjectivesPanel old) {
     super.didUpdateWidget(old);
-    if (old.member.name != widget.member.name ||
-        _chat.characterIdFor(old.member) != _chat.characterIdFor(widget.member)) {
+    if (old.member.name != widget.member.name || _chat.characterIdFor(old.member) != _chat.characterIdFor(widget.member)) {
       setState(() => _loading = true);
       _load();
     }
@@ -199,8 +198,7 @@ class _GroupObjectivesPanelState extends State<GroupObjectivesPanel> {
             style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: AppColors.textTertiary(context)),
           )
         else
-          for (final s in secondaries)
-            Padding(padding: const EdgeInsets.only(bottom: 6), child: _card(s, isPrimary: false)),
+          for (final s in secondaries) Padding(padding: const EdgeInsets.only(bottom: 6), child: _card(s, isPrimary: false)),
       ],
     );
   }

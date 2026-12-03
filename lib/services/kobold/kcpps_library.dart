@@ -13,12 +13,7 @@ List<File> kcppsPresetFiles(String dir) {
   final folder = Directory(dir);
   try {
     if (!folder.existsSync()) return [];
-    return folder
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.toLowerCase().endsWith('.kcpps'))
-        .where((f) => !isAppOwnedKcpps(f.path))
-        .toList()
+    return folder.listSync().whereType<File>().where((f) => f.path.toLowerCase().endsWith('.kcpps')).where((f) => !isAppOwnedKcpps(f.path)).toList()
       ..sort((a, b) => kcppsPresetName(a.path).toLowerCase().compareTo(kcppsPresetName(b.path).toLowerCase()));
   } on FileSystemException catch (e) {
     debugPrint('[Presets] cannot list $dir: $e');

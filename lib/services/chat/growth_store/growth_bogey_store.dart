@@ -39,8 +39,7 @@ class GrowthBogeyStore {
   Future<void> recordGauge(GrowthRingData ring, {required int pressure, required int cooldown}) =>
       _writer.recordBogeyGauge(ring, pressure: pressure, cooldown: cooldown);
 
-  Future<void> setArc(GrowthRingData ring, {required int falterRun, required bool quiet}) =>
-      _writer.setBogeyArc(ring, falterRun: falterRun, quiet: quiet);
+  Future<void> setArc(GrowthRingData ring, {required int falterRun, required bool quiet}) => _writer.setBogeyArc(ring, falterRun: falterRun, quiet: quiet);
 
   Future<void> fire(GrowthRingData ring, {required String text, required int cooldown, required int advance}) =>
       _writer.fireBogey(ring, text: text, cooldown: cooldown, advance: advance);

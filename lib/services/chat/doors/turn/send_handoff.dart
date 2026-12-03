@@ -59,8 +59,7 @@ class SendHandoff {
   void notifyListeners() => _s.notify();
   bool _sceneChanged(String? token) => _cast.sceneChanged(token);
   Future<void> generateGuestTurn(CharacterCard guest) => _cast.guests.generateGuestTurn(guest);
-  Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) =>
-      _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
+  Future<void> _runAwayPulse({required String userText, required bool fromUserSend}) => _cast.away.runAwayPulse(userText: userText, fromUserSend: fromUserSend);
 
   Future<void> sendDecayAndGenerate({
     required CharacterCard? addressedGuest,
@@ -96,17 +95,11 @@ class SendHandoff {
     }
     _hasCompletedExchange = true;
     if (_storageService.generationSettings.dynamicResponses) {
-      debugPrint(
-        '[DynamicResponses] First exchange done, arming idle timer (interval=${_storageService.generationSettings.dynamicResponseInterval}s)',
-      );
+      debugPrint('[DynamicResponses] First exchange done, arming idle timer (interval=${_storageService.generationSettings.dynamicResponseInterval}s)');
       _resetIdleTimer();
     }
 
-    await maybeRunSceneGuestChimeIns(
-      userText: userMsg.promptText,
-      typedText: AtMentionText.routingText(userMsg),
-      exclude: addressedGuest,
-    );
+    await maybeRunSceneGuestChimeIns(userText: userMsg.promptText, typedText: AtMentionText.routingText(userMsg), exclude: addressedGuest);
 
     if (imagePath != null) {
       await mediaDoor.runVisionPhotoCaption(userMsg, imagePath, sessionToken);
@@ -147,9 +140,7 @@ class SendHandoff {
     if (_activeGroup != null || _sceneGuest.cards.isEmpty || _isTurnBusy || _entrancesInFlight) {
       return;
     }
-    final primaryResponse = _session.messages.isNotEmpty && !_session.messages.last.isUser
-        ? _session.messages.last.displayText
-        : '';
+    final primaryResponse = _session.messages.isNotEmpty && !_session.messages.last.isUser ? _session.messages.last.displayText : '';
     final token = _session.currentSessionId;
     await turnEngine.entry.sceneGuestDirector().runChimeIns(
       userText: userText,

@@ -59,9 +59,6 @@ class WebPersonaConvertRoutes {
   Future<shelf.Response> _portrait(shelf.Request request, String id) async {
     final picture = await _facade.portrait(id);
     if (picture == null) return shelf.Response.notFound('No portrait');
-    return shelf.Response.ok(
-      picture.bytes,
-      headers: {'Content-Type': picture.contentType, 'Cache-Control': 'private, max-age=60'},
-    );
+    return shelf.Response.ok(picture.bytes, headers: {'Content-Type': picture.contentType, 'Cache-Control': 'private, max-age=60'});
   }
 }

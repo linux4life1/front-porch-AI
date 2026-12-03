@@ -118,12 +118,7 @@ class ChatScenePrompts {
       _showingSkip = false;
       return;
     }
-    final answer = await showSkipConfirmDialog(
-      context,
-      question: question,
-      changes: chat,
-      isLive: () => identical(chat.pendingSkip, question),
-    );
+    final answer = await showSkipConfirmDialog(context, question: question, changes: chat, isLive: () => identical(chat.pendingSkip, question));
     _showingSkip = false;
     if (identical(chat.pendingSkip, question)) {
       chat.answerSkip(answer);
@@ -177,8 +172,7 @@ class ChatScenePrompts {
     final accepted = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (_) =>
-          SceneGuestDetectedDialog(detected: detected, hostName: chat.activeCharacter?.name ?? 'your character'),
+      builder: (_) => SceneGuestDetectedDialog(detected: detected, hostName: chat.activeCharacter?.name ?? 'your character'),
     );
     _showingGuestDetection = false;
     if (accepted == true) {
@@ -199,11 +193,7 @@ class ChatScenePrompts {
     final characters = chat.activeGroup != null ? chat.joinableGroupCharacters : chat.joinableGuestCharacters;
     final selected = await showDialog<CharacterCard>(
       context: context,
-      builder: (_) => SceneGuestPickerDialog(
-        characters: characters,
-        initialFilter: initial,
-        resolveImage: (card) => coverFor(chat, card),
-      ),
+      builder: (_) => SceneGuestPickerDialog(characters: characters, initialFilter: initial, resolveImage: (card) => coverFor(chat, card)),
     );
     _showingGuestPicker = false;
     chat.dismissGuestPicker();
@@ -217,29 +207,17 @@ class ChatScenePrompts {
   }
 }
 
-Future<void> showConvertToGroupPicker(
-  BuildContext context,
-  ChatService chat, {
-  required File? Function(ChatService chat, CharacterCard card) coverFor,
-}) async {
+Future<void> showConvertToGroupPicker(BuildContext context, ChatService chat, {required File? Function(ChatService chat, CharacterCard card) coverFor}) async {
   final selected = await showDialog<CharacterCard>(
     context: context,
-    builder: (_) => SceneGuestPickerDialog(
-      characters: chat.joinableGuestCharacters,
-      initialFilter: '',
-      resolveImage: (card) => coverFor(chat, card),
-    ),
+    builder: (_) => SceneGuestPickerDialog(characters: chat.joinableGuestCharacters, initialFilter: '', resolveImage: (card) => coverFor(chat, card)),
   );
   if (selected != null) {
     await chat.joinFull(selected);
   }
 }
 
-Future<void> showChatImageStudio(
-  BuildContext context,
-  ChatService chatService, {
-  required VoidCallback onAvatarsRefreshed,
-}) async {
+Future<void> showChatImageStudio(BuildContext context, ChatService chatService, {required VoidCallback onAvatarsRefreshed}) async {
   final personaService = Provider.of<UserPersonaService>(context, listen: false);
   final llmProvider = Provider.of<LLMProvider>(context, listen: false);
   final character = chatService.activeCharacter;
@@ -253,7 +231,9 @@ Future<void> showChatImageStudio(
     if (worlds.isNotEmpty) {
       worldInfo = worlds.first.description;
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
 
   List<String>? recentMessages;
   String? lastMessage;
@@ -322,10 +302,7 @@ Future<void> showChatImageStudio(
       characterDbId: character?.dbId,
       characterImagePath: character?.imagePath,
       groupCharacters: chatService.isGroupMode
-          ? [
-              for (final c in chatService.groupCharacters)
-                (name: c.name, description: c.description, dbId: (chatService.originLibraryCardFor(c) ?? c).dbId),
-            ]
+          ? [for (final c in chatService.groupCharacters) (name: c.name, description: c.description, dbId: (chatService.originLibraryCardFor(c) ?? c).dbId)]
           : const [],
       scenario: cleanVisualSourceText(character?.scenario ?? ''),
       worldInfo: cleanVisualSourceText(worldInfo ?? ''),

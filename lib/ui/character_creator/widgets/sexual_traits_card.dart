@@ -86,11 +86,7 @@ class SexualTraitsCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                CreatorHintField(
-                  state: state,
-                  controller: state.customKinksController,
-                  hint: 'e.g. foot worship, roleplay, praise kink...',
-                ),
+                CreatorHintField(state: state, controller: state.customKinksController, hint: 'e.g. foot worship, roleplay, praise kink...'),
               ],
             ),
           ),

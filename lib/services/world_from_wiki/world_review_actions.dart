@@ -74,18 +74,12 @@ List<Map<String, dynamic>> worldDirectionToolSchema() => [
   },
 ];
 
-WorldDirection parseWorldDirection(
-  List<LlmToolCall> calls, {
-  required Iterable<String> known,
-  Iterable<String> places = const [],
-}) {
+WorldDirection parseWorldDirection(List<LlmToolCall> calls, {required Iterable<String> known, Iterable<String> places = const []}) {
   final byKey = {for (final n in known) n.trim().toLowerCase(): n.trim()};
   final placeByKey = {for (final p in places) p.trim().toLowerCase(): p.trim()};
   for (final call in calls) {
     if (call.name != kWorldDirectionToolName) continue;
-    List<String> names(Object? raw) => [
-      for (final v in (raw is List ? raw : const [])) ?byKey[v.toString().trim().toLowerCase()],
-    ];
+    List<String> names(Object? raw) => [for (final v in (raw is List ? raw : const [])) ?byKey[v.toString().trim().toLowerCase()]];
     final adds = <WorldDirectionAdd>[];
     final rawAdd = call.arguments['add'];
     if (rawAdd is List) {
@@ -96,11 +90,7 @@ WorldDirection parseWorldDirection(
         adds.add((name: name, place: placeByKey[place] ?? ''));
       }
     }
-    return WorldDirection(
-      rewrite: names(call.arguments['rewrite']).toSet().toList(),
-      add: adds,
-      drop: names(call.arguments['drop']).toSet().toList(),
-    );
+    return WorldDirection(rewrite: names(call.arguments['rewrite']).toSet().toList(), add: adds, drop: names(call.arguments['drop']).toSet().toList());
   }
   return const WorldDirection();
 }
@@ -201,9 +191,7 @@ extension WorldReviewActions on WorldFromWikiEngine {
       pause: retryPause,
       timeout: callTimeout,
     );
-    final sorted = resp == null
-        ? const WorldDirection()
-        : parseWorldDirection(resp.calls, known: entryNames, places: placeNames);
+    final sorted = resp == null ? const WorldDirection() : parseWorldDirection(resp.calls, known: entryNames, places: placeNames);
     return sorted.isEmpty ? matchDirectionNames(note, entryNames) : sorted;
   }
 
@@ -221,37 +209,15 @@ extension WorldReviewActions on WorldFromWikiEngine {
     final problems = <String, List<String>>{};
     for (final e in entries) {
       final key = e.name.trim().toLowerCase();
-      final card =
-          shelfCards[key] ?? WorldProposedCard(name: e.name, keys: e.keys, role: _roleOf(e), sourceTitles: [e.name]);
+      final card = shelfCards[key] ?? WorldProposedCard(name: e.name, keys: e.keys, role: _roleOf(e), sourceTitles: [e.name]);
       cards.add(card);
       articles.add(_clip(await joinSources(card.sourceTitles)));
-      current[key] = WorldCraftDraft(
-        name: e.name,
-        keys: e.keys,
-        content: e.content,
-        role: card.role,
-        group: card.group,
-      );
+      current[key] = WorldCraftDraft(name: e.name, keys: e.keys, content: e.content, role: card.role, group: card.group);
       problems[key] = ['The author says: ${note.trim()}'];
     }
     onProgress?.call(worldProgressDirected(cards.length));
-    final revised = await reviseEntries(
-      cards,
-      articles,
-      problems: problems,
-      current: current,
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
-    final reviewed = await reviewBatch(
-      cards: cards,
-      articles: articles,
-      drafts: revised,
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
+    final revised = await reviseEntries(cards, articles, problems: problems, current: current, worldName: worldName, premise: premise, extraLore: extraLore);
+    final reviewed = await reviewBatch(cards: cards, articles: articles, drafts: revised, worldName: worldName, premise: premise, extraLore: extraLore);
     final polished = polishWorldDrafts(reviewed, allNames: shelfNames);
     return {for (final d in polished) d.name.trim().toLowerCase(): d};
   }
@@ -276,13 +242,7 @@ extension WorldReviewActions on WorldFromWikiEngine {
     onProgress?.call(worldProgressAdding(card.name));
     final article = _clip(await articleForCard(card));
     if (article.trim().isEmpty) return null;
-    final written = await writeBatch(
-      cards: [card],
-      articles: [article],
-      worldName: worldName,
-      premise: premise,
-      extraLore: extraLore,
-    );
+    final written = await writeBatch(cards: [card], articles: [article], worldName: worldName, premise: premise, extraLore: extraLore);
     final reviewed = await reviewBatch(
       cards: [card],
       articles: [article],

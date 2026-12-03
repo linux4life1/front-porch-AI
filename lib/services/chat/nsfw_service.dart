@@ -72,12 +72,8 @@ class NsfwService {
   bool get refractoryOpened => _refractory.opened;
   bool get clockRunning => _isClockRunning();
 
-  ({String chip, String prompt}) get refractoryWords => describeRefractory(
-    _refractory.minutes,
-    clockRunning: _isClockRunning(),
-    soft: _refractory.soft,
-    peaks: _refractory.peaksLastHour,
-  );
+  ({String chip, String prompt}) get refractoryWords =>
+      describeRefractory(_refractory.minutes, clockRunning: _isClockRunning(), soft: _refractory.soft, peaks: _refractory.peaksLastHour);
 
   int get refractoryPeaksLastHour => _refractory.peaksLastHour;
 
@@ -149,23 +145,14 @@ class NsfwService {
     _refractory = r;
   }
 
-  void applyClimaxEffects({
-    required int turns,
-    int? fixedMinutes,
-    bool soft = false,
-    bool newPeak = true,
-    int tailMinutes = 0,
-  }) {
+  void applyClimaxEffects({required int turns, int? fixedMinutes, bool soft = false, bool newPeak = true, int tailMinutes = 0}) {
     if (soft) {
       if (newPeak) {
         final peak = (_refractory.peaksLastHour + 1).clamp(1, kPeakCap);
         _arousalLevel = (_arousalLevel - softPeakCost(_arousalLevel, peak)).clamp(-100, 100);
         _heatLevel = HeatMeter.afterClimax(heat: _heatLevel, soft: true);
         final stamps = [..._refractory.peaks, 0];
-        _refractory = Refractory.tenderness(
-          stamps.length <= kPeakCap ? stamps : stamps.sublist(stamps.length - kPeakCap),
-          tailMinutes: tailMinutes,
-        );
+        _refractory = Refractory.tenderness(stamps.length <= kPeakCap ? stamps : stamps.sublist(stamps.length - kPeakCap), tailMinutes: tailMinutes);
       } else {
         _refractory = Refractory.tenderness(_refractory.peaks, keepTail: _refractory.tail);
       }
@@ -217,12 +204,7 @@ class NsfwService {
     _nsfwCooldownEnabled = nsfwCooldownEnabled;
   }
 
-  void loadNsfwScalars({
-    required bool nsfwCooldownEnabled,
-    required int arousalLevel,
-    int heatLevel = 0,
-    Refractory refractory = Refractory.none,
-  }) {
+  void loadNsfwScalars({required bool nsfwCooldownEnabled, required int arousalLevel, int heatLevel = 0, Refractory refractory = Refractory.none}) {
     _loadedMemberId = null;
     _nsfwCooldownEnabled = nsfwCooldownEnabled;
     _arousalLevel = arousalLevel.clamp(-100, 100);

@@ -32,8 +32,7 @@ PreferredSizeWidget? studioCivitaiStatus({
           Row(
             children: [
               Expanded(child: Text(line, maxLines: 2, overflow: TextOverflow.ellipsis)),
-              if (progress != null && onCancel != null)
-                TextButton(onPressed: onCancel, child: const Text('Cancel download')),
+              if (progress != null && onCancel != null) TextButton(onPressed: onCancel, child: const Text('Cancel download')),
             ],
           ),
         ],
@@ -71,13 +70,7 @@ class StudioCivitaiBasePicker extends StatelessWidget {
 
   Widget _option(BuildContext context, String api, String label) {
     final picked = api == base;
-    return ListTile(
-      dense: true,
-      selected: picked,
-      title: Text(label),
-      trailing: picked ? const Icon(Icons.check, size: 18) : null,
-      onTap: () => onBase(api),
-    );
+    return ListTile(dense: true, selected: picked, title: Text(label), trailing: picked ? const Icon(Icons.check, size: 18) : null, onTap: () => onBase(api));
   }
 
   Widget _menu(BuildContext context, List<CivitaiBaseGroup> groups) {
@@ -147,11 +140,7 @@ class StudioCivitaiBasePicker extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             value: installedOnly,
             title: const Text('Only installed models'),
-            subtitle: Text(
-              scanning
-                  ? 'Looking through the models folder…'
-                  : 'Limits the bases to ones that match model files on this computer.',
-            ),
+            subtitle: Text(scanning ? 'Looking through the models folder…' : 'Limits the bases to ones that match model files on this computer.'),
             onChanged: (next) {
               if (next == null) return;
               onInstalledOnly(next);

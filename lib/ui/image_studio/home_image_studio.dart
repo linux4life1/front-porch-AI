@@ -13,11 +13,7 @@ import 'image_studio.dart';
 
 Future<void> showHomeImageStudio(BuildContext context) {
   final llm = context.read<LLMProvider?>()?.activeService;
-  return showWarmDialogOf<void>(
-    context,
-    barrierDismissible: false,
-    builder: (_) => HomeImageStudio(llmService: llm?.isReady == true ? llm : null),
-  );
+  return showWarmDialogOf<void>(context, barrierDismissible: false, builder: (_) => HomeImageStudio(llmService: llm?.isReady == true ? llm : null));
 }
 
 class HomeImageStudio extends StatefulWidget {

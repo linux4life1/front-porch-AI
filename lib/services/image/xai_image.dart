@@ -22,11 +22,7 @@ List<ImageModelInfo> parseXaiImageModels(String raw) {
   return [
     for (final row in rows)
       if (row is Map && (row['id']?.toString() ?? '').isNotEmpty)
-        ImageModelInfo(
-          id: row['id'].toString(),
-          name: row['id'].toString() == 'grok-imagine-image' ? 'Grok Imagine' : row['id'].toString(),
-          canEdit: true,
-        ),
+        ImageModelInfo(id: row['id'].toString(), name: row['id'].toString() == 'grok-imagine-image' ? 'Grok Imagine' : row['id'].toString(), canEdit: true),
   ];
 }
 
@@ -69,10 +65,5 @@ Map<String, dynamic> xaiImagePayload({
   'prompt': prompt,
   'n': 1,
   'response_format': 'b64_json',
-  if (editImage != null)
-    'image': {'url': editImage, 'type': 'image_url'}
-  else ...{
-    'aspect_ratio': aspectRatio,
-    'resolution': resolution,
-  },
+  if (editImage != null) 'image': {'url': editImage, 'type': 'image_url'} else ...{'aspect_ratio': aspectRatio, 'resolution': resolution},
 };

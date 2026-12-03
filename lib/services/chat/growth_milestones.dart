@@ -69,16 +69,7 @@ class GrowthMilestones {
     String? tier,
     MilestoneProposal? proposal,
   }) {
-    final run = _proposals.then(
-      (_) => _propose(
-        sessionId: sessionId,
-        characterId: characterId,
-        kind: kind,
-        ringId: ringId,
-        tier: tier,
-        proposal: proposal,
-      ),
-    );
+    final run = _proposals.then((_) => _propose(sessionId: sessionId, characterId: characterId, kind: kind, ringId: ringId, tier: tier, proposal: proposal));
     _proposals = run.then<void>(
       (_) {},
       onError: (Object e) {
@@ -165,15 +156,8 @@ class GrowthMilestones {
     final db = getDb();
     if (db == null) return const [];
     final q = db.select(db.growthMoments)
-      ..where(
-        (m) => characterId == null
-            ? m.sessionId.equals(sessionId)
-            : m.sessionId.equals(sessionId) & m.characterId.equals(characterId),
-      )
-      ..orderBy([
-        (m) => OrderingTerm.desc(m.createdAt),
-        (m) => OrderingTerm.desc(const CustomExpression<int>('rowid')),
-      ]);
+      ..where((m) => characterId == null ? m.sessionId.equals(sessionId) : m.sessionId.equals(sessionId) & m.characterId.equals(characterId))
+      ..orderBy([(m) => OrderingTerm.desc(m.createdAt), (m) => OrderingTerm.desc(const CustomExpression<int>('rowid'))]);
     return q.get();
   }
 
@@ -195,8 +179,7 @@ class GrowthMilestones {
     return waiting.isEmpty ? null : waiting.last; // oldest: list is newest-first
   }
 
-  Future<void> markShown(String id, int userMessages) =>
-      _write(id, GrowthMomentsCompanion(shownAt: Value(userMessages), seen: const Value(true)));
+  Future<void> markShown(String id, int userMessages) => _write(id, GrowthMomentsCompanion(shownAt: Value(userMessages), seen: const Value(true)));
 
   Future<void> markSeen(String id) => _write(id, const GrowthMomentsCompanion(seen: Value(true)));
 
@@ -228,11 +211,7 @@ class GrowthMilestones {
     for (final r in rings) {
       if (r.id == m.ringId) ring = r;
     }
-    final needsRing =
-        kind.isMaster ||
-        kind == MilestoneKind.overcome ||
-        kind == MilestoneKind.boonFaded ||
-        kind == MilestoneKind.bogeyFaded;
+    final needsRing = kind.isMaster || kind == MilestoneKind.overcome || kind == MilestoneKind.boonFaded || kind == MilestoneKind.bogeyFaded;
     if (needsRing && (ring == null || ring.retired)) {
       await _close(id, accepted: false);
       return MilestoneOutcome.ringGone;
@@ -276,11 +255,7 @@ class GrowthMilestones {
           strength: ring.strength > BoonsBogies.kBoonMasterStrength ? ring.strength : BoonsBogies.kBoonMasterStrength,
         );
       case MilestoneKind.masterBogey:
-        await store.bb.crownMaster(
-          ring!,
-          advance: BoonsBogies.kBogeyMasterFires,
-          strength: BoonsBogies.bogeyStrength(BoonsBogies.kBogeyMasterFires),
-        );
+        await store.bb.crownMaster(ring!, advance: BoonsBogies.kBogeyMasterFires, strength: BoonsBogies.bogeyStrength(BoonsBogies.kBogeyMasterFires));
       case MilestoneKind.overcome:
         await store.retireRing(ring!.id);
       case MilestoneKind.boonFaded:
@@ -308,9 +283,7 @@ class GrowthMilestones {
     final db = getDb();
     if (db == null) return const [];
     final live = {for (final r in await db.getGrowthRingsForSession(sessionId)) r.id};
-    final pending = await (db.select(
-      db.growthMoments,
-    )..where((m) => m.sessionId.equals(sessionId) & m.status.equals('pending'))).get();
+    final pending = await (db.select(db.growthMoments)..where((m) => m.sessionId.equals(sessionId) & m.status.equals('pending'))).get();
     final dropped = <String>[];
     for (final m in pending) {
       if (_deciding.contains(m.id)) continue;
@@ -327,10 +300,7 @@ class GrowthMilestones {
   }
 
   Future<List<GrowthMomentData>> _pending(AppDatabase db, String sessionId, String characterId) =>
-      (db.select(db.growthMoments)..where(
-            (m) => m.sessionId.equals(sessionId) & m.characterId.equals(characterId) & m.status.equals('pending'),
-          ))
-          .get();
+      (db.select(db.growthMoments)..where((m) => m.sessionId.equals(sessionId) & m.characterId.equals(characterId) & m.status.equals('pending'))).get();
 
   Future<void> _close(String id, {required bool accepted}) =>
       _write(id, GrowthMomentsCompanion(status: Value(accepted ? 'accepted' : 'rejected'), seen: const Value(true)));

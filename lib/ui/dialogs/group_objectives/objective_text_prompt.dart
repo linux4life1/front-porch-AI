@@ -18,13 +18,7 @@
 
 import 'package:flutter/material.dart';
 
-Future<String?> promptForObjectiveText(
-  BuildContext context, {
-  required String title,
-  required String confirmLabel,
-  String? hint,
-  String? initial,
-}) async {
+Future<String?> promptForObjectiveText(BuildContext context, {required String title, required String confirmLabel, String? hint, String? initial}) async {
   final ctrl = TextEditingController(text: initial);
   try {
     final text = await showDialog<String>(

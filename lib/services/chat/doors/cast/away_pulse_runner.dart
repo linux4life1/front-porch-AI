@@ -71,9 +71,7 @@ class AwayPulseRunner {
     }
 
     final text = userText.trim().isEmpty ? state.lastUserText : userText;
-    final addressed = fromUserSend
-        ? AwayPulse.addressedAwayMember(roster: _groupCharacters, userText: text, presenceOf: presenceOf)
-        : null;
+    final addressed = fromUserSend ? AwayPulse.addressedAwayMember(roster: _groupCharacters, userText: text, presenceOf: presenceOf) : null;
     final targets = AwayPulse.quietPulseTargets(
       roster: _groupCharacters,
       userText: text,

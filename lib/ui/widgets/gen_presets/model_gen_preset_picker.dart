@@ -57,10 +57,7 @@ class ModelGenPresetPicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Generation preset for this model',
-            style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-          ),
+          Text('Generation preset for this model', style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
           const SizedBox(height: 4),
           DropdownButtonFormField<String>(
             key: ValueKey('model-gen-preset-$key-$linked'),
@@ -90,9 +87,7 @@ class ModelGenPresetPicker extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            names.isEmpty
-                ? 'Save a preset in Settings → Generation to link it here.'
-                : 'Loaded whenever this model is the chat model.',
+            names.isEmpty ? 'Save a preset in Settings → Generation to link it here.' : 'Loaded whenever this model is the chat model.',
             style: TextStyle(color: AppColors.textTertiary(context), fontSize: 11),
           ),
         ],

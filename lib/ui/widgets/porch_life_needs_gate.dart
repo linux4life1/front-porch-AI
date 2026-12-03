@@ -45,8 +45,6 @@ class NeedsOffInPorchLifeNote extends StatelessWidget {
   final String kept;
 
   @override
-  Widget build(BuildContext context) => Text(
-    'Off in Porch Life, so no chat runs Needs. $kept',
-    style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)),
-  );
+  Widget build(BuildContext context) =>
+      Text('Off in Porch Life, so no chat runs Needs. $kept', style: TextStyle(fontSize: 11, color: AppColors.textTertiary(context)));
 }

@@ -36,8 +36,7 @@ class MessageEditor {
   SessionHistoryWindow get _history => _s.history();
 
   String _getCharacterIdFromCard(CharacterCard c) => _d.characterIdFor(c);
-  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) =>
-      resolveGroupSpeakerForMessage(_groupCharacters, msg);
+  CharacterCard? _resolveGroupSpeakerForMessage(ChatMessage msg) => resolveGroupSpeakerForMessage(_groupCharacters, msg);
   Future<void> _saveChat({bool replaceAll = false}) => _d.saveChat(replaceAll: replaceAll);
   void notifyListeners() => _d.notify();
 
@@ -109,12 +108,8 @@ class MessageEditor {
     if (index >= 0 && index < _session.messages.length) {
       final deleted = _session.messages[index];
 
-      final deletedSpeaker = (!deleted.isUser && deleted.sender != 'System')
-          ? _resolveGroupSpeakerForMessage(deleted)
-          : null;
-      final String? deletedSid = (_activeGroup != null && deletedSpeaker != null)
-          ? _getCharacterIdFromCard(deletedSpeaker)
-          : null;
+      final deletedSpeaker = (!deleted.isUser && deleted.sender != 'System') ? _resolveGroupSpeakerForMessage(deleted) : null;
+      final String? deletedSid = (_activeGroup != null && deletedSpeaker != null) ? _getCharacterIdFromCard(deletedSpeaker) : null;
       final needsBeforeDelete = _d.engine().stops.needsBeforeDelete(deletedSid);
       final presentBeforeDelete = _s.graph().needsRewinds.capturePresentBeforeDelete(deleted);
 
@@ -133,9 +128,7 @@ class MessageEditor {
         for (int i = _session.messages.length - 1; i >= 0; i--) {
           final m = _session.messages[i];
           final speaker = _resolveGroupSpeakerForMessage(m);
-          if (speaker != null &&
-              _getCharacterIdFromCard(speaker) == deletedSid &&
-              m.activeMetadata?['realism_state'] is Map) {
+          if (speaker != null && _getCharacterIdFromCard(speaker) == deletedSid && m.activeMetadata?['realism_state'] is Map) {
             _s.graph().restores.keepingLiveSpeaker(() {
               _s.graph().restores.forSpeaker(m, restoreClock: false);
             });
@@ -144,12 +137,7 @@ class MessageEditor {
         }
       }
 
-      _s.graph().needsRewinds.revertForDeletedMessage(
-        deleted,
-        needsBeforeDelete,
-        groupSid: deletedSid,
-        presentBeforeDelete: presentBeforeDelete,
-      );
+      _s.graph().needsRewinds.revertForDeletedMessage(deleted, needsBeforeDelete, groupSid: deletedSid, presentBeforeDelete: presentBeforeDelete);
 
       if (!deleted.isUser && deleted.sender != 'System') {
         _d.engine().stops.rewindPocketsForDeletedMessage(deleted, wasTail: wasTail);
@@ -179,11 +167,7 @@ class MessageEditor {
     if (_session.messages.isEmpty) return;
     final last = _session.messages.last;
     final scoredReplyGone =
-        wasTail &&
-        _activeGroup == null &&
-        last.isUser &&
-        deleted.activeMetadata?['realism_state'] is Map &&
-        !_d.cast.isGuestAuthored(deleted);
+        wasTail && _activeGroup == null && last.isUser && deleted.activeMetadata?['realism_state'] is Map && !_d.cast.isGuestAuthored(deleted);
     if (!scoredReplyGone) {
       _s.graph().restores.forSpeaker(last, restoreClock: false);
       return;

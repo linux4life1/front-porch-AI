@@ -58,8 +58,7 @@ class NewChatOpener {
   bool get _needsSimEnabled => _scope.needsSimEnabled();
   set _needsSimEnabled(bool on) => _s.controls().needsSimEnabled = on;
 
-  String _debugScalars() =>
-      'arousal=${_nsfwService.arousalLevel}, fixation=${_relationshipService.activeFixation}/${_relationshipService.fixationLifespan}';
+  String _debugScalars() => 'arousal=${_nsfwService.arousalLevel}, fixation=${_relationshipService.activeFixation}/${_relationshipService.fixationLifespan}';
 
   Future<void> open({String? personaId}) async {
     if (_session.activeCharacter == null && _activeGroup == null) return;
@@ -86,11 +85,7 @@ class NewChatOpener {
       _realismChatSwitch = extSeed.realismEnabled || _s.storage.realismSettings.realismDefault;
       _bbChatSwitch = extSeed.boonsBogiesChoice ?? true; // ruling 18
       _relationshipService.resetForFreshChat();
-      _relationshipService.seedFromCardV2OrExt(
-        shortTermBond: extSeed.shortTermBond,
-        longTermBond: extSeed.longTermBond,
-        trustLevel: extSeed.trustLevel,
-      );
+      _relationshipService.seedFromCardV2OrExt(shortTermBond: extSeed.shortTermBond, longTermBond: extSeed.longTermBond, trustLevel: extSeed.trustLevel);
       _expressionService.resetForFreshChat();
       _lorebookScanner.resetLorebookTriggerState();
       _timeService.seedFromV2OrExt(
@@ -102,10 +97,7 @@ class NewChatOpener {
       _s.graph().applySeededPassageOfTime();
       _s.mood().seed(extSeed.characterEmotion, extSeed.emotionIntensity);
       _nsfwService.seedFromV2OrExt(nsfwCooldownEnabled: extSeed.afterglowEnabled);
-      _chaosModeService.seedFromGroupOrExt(
-        extSeed.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault,
-        false,
-      );
+      _chaosModeService.seedFromGroupOrExt(extSeed.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault, false);
       _needsSimEnabled = _s.needsPass().seedNeedsSim(extSeed.needsSimChoice);
       _s.controls().setChatPockets(extSeed.pocketsEnabled);
       _s.controls().chatEnjoysLowHygiene = extSeed.enjoysLowHygiene;
@@ -117,9 +109,7 @@ class NewChatOpener {
       _needsSimulation.resetBuffers();
       _s.graph().hostPockets = null;
 
-      debugPrint(
-        '[startNewChat] Resetting runtime arousal/fixation + transients for fresh chat (was: ${_debugScalars()})',
-      );
+      debugPrint('[startNewChat] Resetting runtime arousal/fixation + transients for fresh chat (was: ${_debugScalars()})');
       _nsfwService.resetRuntimeArousalAndCooldown();
       debugPrint('[startNewChat] After reset: ${_debugScalars()}');
 
@@ -174,10 +164,7 @@ class NewChatOpener {
               'comfort': 80,
             });
           }
-          _chaosModeService.seedFromGroupOrExt(
-            _activeGroup!.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault,
-            _activeGroup!.chaosNsfwEnabled,
-          );
+          _chaosModeService.seedFromGroupOrExt(_activeGroup!.chaosModeEnabled || _s.storage.realismSettings.chaosModeDefault, _activeGroup!.chaosNsfwEnabled);
         }
         _s.objectives().resetForChatSwitch();
         _store.summaryPaused = false;
@@ -201,10 +188,7 @@ class NewChatOpener {
 
     _store.themeOverrides = ChatThemeOverrides();
     try {
-      final lastThemeJson = await _db.getLastSessionThemeOverrides(
-        characterId: _session.activeCharacter?.dbId,
-        groupId: _activeGroup?.id,
-      );
+      final lastThemeJson = await _db.getLastSessionThemeOverrides(characterId: _session.activeCharacter?.dbId, groupId: _activeGroup?.id);
       if (lastThemeJson != null) {
         _store.themeOverrides = ChatThemeOverrides.fromJsonString(lastThemeJson);
       }
@@ -217,9 +201,7 @@ class NewChatOpener {
     await _s.graph().growthDesk.refreshCache();
     _d.notify();
 
-    if (_activeGroup == null &&
-        _session.messages.isNotEmpty &&
-        _session.activeCharacter!.frontPorchExtensions == null) {
+    if (_activeGroup == null && _session.messages.isNotEmpty && _session.activeCharacter!.frontPorchExtensions == null) {
       _cast.baseline.greetingEvalPending = true;
       if (_s.controls().realismEnabled) {
         _cast.baseline.runPostGreetingEval();
@@ -235,11 +217,7 @@ class NewChatOpener {
       String? greetingCharId;
 
       if (!greetingFirstMesEmpty(_activeGroup!.firstMessage)) {
-        greetingText = _macroResolver.resolve(
-          _activeGroup!.firstMessage,
-          MacroContext(userName: _s.personas.persona.name),
-          section: 'greeting',
-        );
+        greetingText = _macroResolver.resolve(_activeGroup!.firstMessage, MacroContext(userName: _s.personas.persona.name), section: 'greeting');
         greetingSender = _activeGroup!.name;
         greetingCharId = null;
       } else {
@@ -250,14 +228,9 @@ class NewChatOpener {
       }
 
       if (greetingText.isNotEmpty) {
-        _session.messages.add(
-          ChatMessage(text: greetingText, sender: greetingSender, isUser: false, characterId: greetingCharId),
-        );
+        _session.messages.add(ChatMessage(text: greetingText, sender: greetingSender, isUser: false, characterId: greetingCharId));
         _lorebookScanner.scanLatest();
-        _s.clockWriter().writeSlotClock(
-          _session.messages.isEmpty ? null : _session.messages.first,
-          kind: SlotClockWrite.seed,
-        );
+        _s.clockWriter().writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
         if (!greetingFirstMesEmpty(_activeGroup!.firstMessage)) {
           await greetings.applyGroupCustomGreetingSeed(0);
         } else {
@@ -276,10 +249,7 @@ class NewChatOpener {
           ),
         );
         _lorebookScanner.scanLatest();
-        _s.clockWriter().writeSlotClock(
-          _session.messages.isEmpty ? null : _session.messages.first,
-          kind: SlotClockWrite.seed,
-        );
+        _s.clockWriter().writeSlotClock(_session.messages.isEmpty ? null : _session.messages.first, kind: SlotClockWrite.seed);
         if (_session.activeCharacter!.firstMessage.trim().isEmpty) {
           await greetings.applyGreetingOpeningSeed(card: _session.activeCharacter!, index: 0);
         }

@@ -95,13 +95,7 @@ ScenePlaceLoop? scenePlaceLoopFor(String? presetId) {
   return null;
 }
 
-Map<String, Object> sceneSoundWire({
-  required bool on,
-  required double volume,
-  String? base,
-  String? overlay,
-  String? baseUrl,
-}) => {
+Map<String, Object> sceneSoundWire({required bool on, required double volume, String? base, String? overlay, String? baseUrl}) => {
   'on': on,
   'volume': volume.isNaN ? 0.0 : volume.clamp(0.0, 1.0),
   if (base != null && base.isNotEmpty) 'base': base,
@@ -136,14 +130,10 @@ SceneLoop? sceneLoopFor({required String condition, required String daypart}) =>
   final SceneSoundSource? overlay;
   if (place != null) {
     base = SceneSoundSource.bundled(place.file);
-    overlay = weather == null || weather == SceneLoop.birds || weather == SceneLoop.crickets
-        ? null
-        : SceneSoundSource.bundled(weather.file);
+    overlay = weather == null || weather == SceneLoop.birds || weather == SceneLoop.crickets ? null : SceneSoundSource.bundled(weather.file);
   } else if (customFile != null && customFile.isNotEmpty) {
     base = SceneSoundSource.device(customFile);
-    overlay = weather == null || weather == SceneLoop.birds || weather == SceneLoop.crickets
-        ? null
-        : SceneSoundSource.bundled(weather.file);
+    overlay = weather == null || weather == SceneLoop.birds || weather == SceneLoop.crickets ? null : SceneSoundSource.bundled(weather.file);
   } else {
     base = weather == null ? null : SceneSoundSource.bundled(weather.file);
     overlay = null;

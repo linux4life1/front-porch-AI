@@ -132,15 +132,7 @@ class IdentityFacts {
   }
 }
 
-const _kFactChipKeys = [
-  'ambitions',
-  'plan_lines',
-  'likes',
-  'dislikes',
-  'intimate_into',
-  'intimate_not_into',
-  'work_days',
-];
+const _kFactChipKeys = ['ambitions', 'plan_lines', 'likes', 'dislikes', 'intimate_into', 'intimate_not_into', 'work_days'];
 const _kFactScalarKeys = [
   'birthday_month',
   'birthday_day',
@@ -153,14 +145,7 @@ const _kFactScalarKeys = [
   'creator_notes',
 ];
 
-IdentityFacts parseIdentityFacts(
-  Object? raw, {
-  required bool nsfw,
-  required String age,
-  required String relationship,
-  String name = '',
-  DateTime? today,
-}) {
+IdentityFacts parseIdentityFacts(Object? raw, {required bool nsfw, required String age, required String relationship, String name = '', DateTime? today}) {
   final map = porchLifeJsonMap(raw, chipKeys: _kFactChipKeys, scalarKeys: _kFactScalarKeys);
   if (map == null) return const IdentityFacts();
   String text(String key, int max) {
@@ -175,13 +160,7 @@ IdentityFacts parseIdentityFacts(
   final warmth = hasRelationshipToUser(relationship) ? _warmth(map['relationship_warmth']) : 'strangers';
   final band = _warmthBands[warmth]!;
   return IdentityFacts(
-    birthday: composeBirthday(
-      month: map['birthday_month'],
-      day: map['birthday_day'],
-      birthYear: map['birth_year'],
-      age: age,
-      today: today ?? DateTime.now(),
-    ),
+    birthday: composeBirthday(month: map['birthday_month'], day: map['birthday_day'], birthYear: map['birth_year'], age: age, today: today ?? DateTime.now()),
     occupation: occupation,
     occupationBrief: occupation.isEmpty ? '' : text('occupation_brief', 300),
     hours: occupation.isEmpty || range == null ? '' : formatWorkHoursRange(range.$1, range.$2),
@@ -212,9 +191,7 @@ const _dayNames = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 List<int>? _weekdays(List raw) {
   final out = <int>{};
   for (final v in raw) {
-    final n = v is num
-        ? v.toInt()
-        : int.tryParse('$v') ?? _dayNames.indexWhere((d) => '$v'.trim().toLowerCase().startsWith(d)) + 1;
+    final n = v is num ? v.toInt() : int.tryParse('$v') ?? _dayNames.indexWhere((d) => '$v'.trim().toLowerCase().startsWith(d)) + 1;
     if (n >= 1 && n <= 7) out.add(n);
   }
   return out.isEmpty ? null : (out.toList()..sort());
@@ -233,13 +210,7 @@ int? _int(Object? raw) {
   return m < 0 ? null : m + 1;
 }
 
-String composeBirthday({
-  required Object? month,
-  required Object? day,
-  Object? birthYear,
-  required String age,
-  required DateTime today,
-}) {
+String composeBirthday({required Object? month, required Object? day, Object? birthYear, required String age, required DateTime today}) {
   final m = _int(month);
   var d = _int(day);
   if (m == null || d == null || m < 1 || m > 12 || d < 1) return '';

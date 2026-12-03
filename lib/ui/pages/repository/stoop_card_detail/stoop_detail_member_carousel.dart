@@ -19,20 +19,13 @@ class StoopDetailMemberCarousel extends StatelessWidget {
   final int index;
   final ValueChanged<int> onIndexChanged;
 
-  const StoopDetailMemberCarousel({
-    super.key,
-    required this.members,
-    required this.index,
-    required this.onIndexChanged,
-  });
+  const StoopDetailMemberCarousel({super.key, required this.members, required this.index, required this.onIndexChanged});
 
   @override
   Widget build(BuildContext context) {
     final idx = index.clamp(0, members.length - 1);
     final rawEntry = members[idx];
-    final m = rawEntry is Map
-        ? Map<String, dynamic>.from((rawEntry['data'] is Map ? rawEntry['data'] : rawEntry) as Map)
-        : <String, dynamic>{};
+    final m = rawEntry is Map ? Map<String, dynamic>.from((rawEntry['data'] is Map ? rawEntry['data'] : rawEntry) as Map) : <String, dynamic>{};
     final name = (m['name'] ?? 'Member').toString();
     return Padding(
       padding: const EdgeInsets.only(top: 22),

@@ -58,12 +58,7 @@ class SettingsSnapshot {
 
   final String? root;
 
-  static SettingsSnapshot capture(
-    SharedPreferences prefs, {
-    required bool isNightly,
-    required bool includeSecrets,
-    String? root,
-  }) {
+  static SettingsSnapshot capture(SharedPreferences prefs, {required bool isNightly, required bool includeSecrets, String? root}) {
     final values = <String, Object>{};
     for (final stored in prefs.getKeys()) {
       final name = _ownName(stored, isNightly: isNightly);

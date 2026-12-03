@@ -44,13 +44,7 @@ class ImageStudioReady {
   Future<Map<String, dynamic>> localCatalog({String model = ''}) async {
     final settings = _storage.imageGenSettings;
     if (settings.imageGenBackend != 'drawthings') {
-      return {
-        'models': const <String>[],
-        'loras': const <String>[],
-        'loraFacts': const <Map<String, Object>>[],
-        'diffusionCount': 0,
-        'loraCount': 0,
-      };
+      return {'models': const <String>[], 'loras': const <String>[], 'loraFacts': const <Map<String, Object>>[], 'diffusionCount': 0, 'loraCount': 0};
     }
     final url = '${settings.drawThingsGrpcHost}:${settings.drawThingsGrpcPort}';
     final models = await _image.fetchDrawThingsModels(url);
@@ -58,10 +52,7 @@ class ImageStudioReady {
     final wanted = model.trim();
     final shown = wanted.isEmpty
         ? loras
-        : drawThingsLorasForModel(
-            loras,
-            modelVersion: drawThingsVersionForModel(wanted, await _image.fetchDrawThingsModelVersions(url)),
-          );
+        : drawThingsLorasForModel(loras, modelVersion: drawThingsVersionForModel(wanted, await _image.fetchDrawThingsModelVersions(url)));
     return {
       'models': models,
       'loras': [for (final row in shown) row.name],
@@ -137,25 +128,15 @@ class ImageStudioReady {
           {
             'token': slot.token,
             'label': slot.label,
-            'file':
-                (edit
-                    ? settings.comfyEditModelChoices
-                    : settings.comfyCreateModelChoices)['${report.workflowId}/${slot.token}'] ??
-                '',
+            'file': (edit ? settings.comfyEditModelChoices : settings.comfyCreateModelChoices)['${report.workflowId}/${slot.token}'] ?? '',
           },
       ],
       'uploadedTitle': edit ? settings.comfyEditUploadedTitle : settings.comfyCreateUploadedTitle,
-      'uploadedNodes': workflowNodeCount(
-        edit ? settings.comfyEditUploadedWorkflow : settings.comfyCreateUploadedWorkflow,
-      ),
+      'uploadedNodes': workflowNodeCount(edit ? settings.comfyEditUploadedWorkflow : settings.comfyCreateUploadedWorkflow),
     };
   }
 
-  Future<Map<String, Object?>> installedChoice({
-    required String workflowId,
-    required String file,
-    required bool lora,
-  }) async {
+  Future<Map<String, Object?>> installedChoice({required String workflowId, required String file, required bool lora}) async {
     final settings = _storage.imageGenSettings;
     final backend = settings.imageGenBackend;
     var checkpoints = const <String>[];

@@ -33,21 +33,13 @@ bool hasAcceptAction(ImageGenMode mode) {
   return mode == ImageGenMode.characterPortrait || mode == ImageGenMode.userAvatar;
 }
 
-String reapplyCurrentStyleSuffix(
-  String currentPrompt,
-  String selectedStyle,
-  String paradigm,
-  ImagePromptBuilder builder,
-) {
+String reapplyCurrentStyleSuffix(String currentPrompt, String selectedStyle, String paradigm, ImagePromptBuilder builder) {
   final suffix = builder.getStyleSuffix(selectedStyle, paradigm);
   if (suffix.isEmpty) return currentPrompt;
 
   String base = currentPrompt;
 
-  final allKnown = <String>[
-    ...ImagePromptBuilder.styleModifiers.values,
-    ...ImagePromptBuilder.legacyStyleModifiers.values,
-  ];
+  final allKnown = <String>[...ImagePromptBuilder.styleModifiers.values, ...ImagePromptBuilder.legacyStyleModifiers.values];
   for (final s in allKnown) {
     if (s.isNotEmpty) base = base.replaceAll(s, '');
   }
@@ -61,5 +53,4 @@ String reapplyCurrentStyleSuffix(
   return ImageGenContext.truncate(updated, 1000);
 }
 
-String restorableStyle(String saved, String current) =>
-    ImageGenService.styleLabels.containsKey(saved) ? saved : current;
+String restorableStyle(String saved, String current) => ImageGenService.styleLabels.containsKey(saved) ? saved : current;

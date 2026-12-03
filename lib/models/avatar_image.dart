@@ -26,14 +26,7 @@ class AvatarImage {
   final int displayOrder;
   final DateTime createdAt;
 
-  AvatarImage({
-    required this.id,
-    required this.characterId,
-    required this.filename,
-    this.label,
-    required this.displayOrder,
-    required this.createdAt,
-  });
+  AvatarImage({required this.id, required this.characterId, required this.filename, this.label, required this.displayOrder, required this.createdAt});
 
   static const String lookLabel = '__look__';
 
@@ -49,14 +42,7 @@ class AvatarImage {
     return File('$characterBaseDirPath/$subfolder/$filename');
   }
 
-  AvatarImage copyWith({
-    String? id,
-    String? characterId,
-    String? filename,
-    String? label,
-    int? displayOrder,
-    DateTime? createdAt,
-  }) {
+  AvatarImage copyWith({String? id, String? characterId, String? filename, String? label, int? displayOrder, DateTime? createdAt}) {
     return AvatarImage(
       id: id ?? this.id,
       characterId: characterId ?? this.characterId,

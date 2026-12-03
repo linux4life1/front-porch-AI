@@ -109,9 +109,7 @@ class RealismEvalOneShot {
         callToText: (resp) => realismToolCallToJson(kOneShotTool, resp.calls),
         fireToolEval: evals.fireToolEval,
         fireTightText:
-            evals.fireTightEval ??
-            (prompt, {onChunk, wallClockTimeout}) async =>
-                fusedTextFromRaw(await evals.fireLLMEval(prompt, onChunk: onChunk)),
+            evals.fireTightEval ?? (prompt, {onChunk, wallClockTimeout}) async => fusedTextFromRaw(await evals.fireLLMEval(prompt, onChunk: onChunk)),
         isCancelled: evals.isEvalCancelled,
         onChunk: onChunk,
         toolChoice: kOneShotTool,
@@ -165,10 +163,7 @@ class RealismEvalOneShot {
 
       await support.applyEmotionalResults(textForOneShot, applyArousal: false);
 
-      evals.relationshipService.updateFixationFromEvalResult(
-        evalJsonString(textForOneShot, 'fixation_topic') ?? '',
-        isOneShot: true,
-      );
+      evals.relationshipService.updateFixationFromEvalResult(evalJsonString(textForOneShot, 'fixation_topic') ?? '', isOneShot: true);
 
       final reason = evalJsonString(textForOneShot, 'reason');
       debugPrint(

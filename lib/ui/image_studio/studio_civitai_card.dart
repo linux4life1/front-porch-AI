@@ -17,14 +17,7 @@ String studioDownloadCount(int count) {
 }
 
 class StudioCivitaiCard extends StatelessWidget {
-  const StudioCivitaiCard({
-    super.key,
-    required this.row,
-    required this.busy,
-    required this.onOpen,
-    required this.onDownload,
-    this.installed = false,
-  });
+  const StudioCivitaiCard({super.key, required this.row, required this.busy, required this.onOpen, required this.onDownload, this.installed = false});
 
   final CivitaiModelRow row;
   final bool busy;
@@ -84,10 +77,7 @@ class StudioCivitaiCard extends StatelessWidget {
                               style: TextStyle(color: AppColors.textPrimary(context), fontWeight: FontWeight.w700),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              studioDownloadCount(row.downloads),
-                              style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12),
-                            ),
+                            Text(studioDownloadCount(row.downloads), style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12)),
                             if (row.filename != null)
                               Text(
                                 row.filename!,

@@ -31,13 +31,7 @@ class StoryContinuityLedger extends StatelessWidget {
   final ValueChanged<ContinuityFact> onRetire;
   final ValueChanged<ContinuityFact> onForget;
 
-  const StoryContinuityLedger({
-    super.key,
-    required this.project,
-    required this.onEdit,
-    required this.onRetire,
-    required this.onForget,
-  });
+  const StoryContinuityLedger({super.key, required this.project, required this.onEdit, required this.onRetire, required this.onForget});
 
   @override
   Widget build(BuildContext context) {
@@ -54,9 +48,7 @@ class StoryContinuityLedger extends StatelessWidget {
     }
     final live = p.continuity.where((f) => !f.isRetired).toList();
     final retired = p.continuity.where((f) => f.isRetired).toList();
-    return StoryCard(
-      children: [for (final f in live) _factRow(context, f), for (final f in retired) _factRow(context, f)],
-    );
+    return StoryCard(children: [for (final f in live) _factRow(context, f), for (final f in retired) _factRow(context, f)]);
   }
 
   Widget _factRow(BuildContext context, ContinuityFact f) {
@@ -92,10 +84,7 @@ class StoryContinuityLedger extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          f.isRetired ? '$from → $until' : (from.isEmpty ? 'always' : 'from $from'),
-          style: StudioType.mono(context, size: 11.5),
-        ),
+        Text(f.isRetired ? '$from → $until' : (from.isEmpty ? 'always' : 'from $from'), style: StudioType.mono(context, size: 11.5)),
         StoryMenuButton(
           key: ValueKey('fact-menu-${f.key}'),
           entries: [

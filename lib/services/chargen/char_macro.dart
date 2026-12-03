@@ -46,10 +46,6 @@ void applyCharMacroToCard(CharacterCard card, String name) {
   card.alternateGreetings = card.alternateGreetings.map((g) => applyCharMacro(g, name)).toList();
 }
 
-final RegExp _singleBraceDynamicMacro = RegExp(
-  r'(?<!\{)\{(roll|pick|random|dice)\b([^{}]*)\}(?!\})',
-  caseSensitive: false,
-);
+final RegExp _singleBraceDynamicMacro = RegExp(r'(?<!\{)\{(roll|pick|random|dice)\b([^{}]*)\}(?!\})', caseSensitive: false);
 
-String fixDynamicMacroBraces(String content) =>
-    content.replaceAllMapped(_singleBraceDynamicMacro, (m) => '{{${m[1]!.toLowerCase()}${m[2]}}}');
+String fixDynamicMacroBraces(String content) => content.replaceAllMapped(_singleBraceDynamicMacro, (m) => '{{${m[1]!.toLowerCase()}${m[2]}}}');

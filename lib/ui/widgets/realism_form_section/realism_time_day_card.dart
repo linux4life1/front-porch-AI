@@ -70,13 +70,8 @@ class RealismTimeDayCard extends StatelessWidget {
                     isExpanded: true,
                     dropdownColor: context.creatorPalette?.fieldFill ?? AppColors.surfaceContainerOf(context),
                     underline: const SizedBox(),
-                    style: TextStyle(
-                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
-                    items: _timeOptions
-                        .map((t) => DropdownMenuItem(value: t, child: Text(_formatTimeLabel(t))))
-                        .toList(),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
+                    items: _timeOptions.map((t) => DropdownMenuItem(value: t, child: Text(_formatTimeLabel(t)))).toList(),
                     onChanged: (v) {
                       if (v != null) onTimeOfDayChanged(v);
                     },
@@ -102,18 +97,12 @@ class RealismTimeDayCard extends StatelessWidget {
                     value: dayCount.toString(),
                     keyboardType: TextInputType.number,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: TextStyle(
-                      color: context.creatorPalette?.ink ?? AppColors.textPrimary(context),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: context.creatorPalette?.ink ?? AppColors.textPrimary(context), fontSize: 14),
                     onChanged: (v) {
                       final n = int.tryParse(v);
                       if (n != null && n >= 1) onDayCountChanged(n);
                     },
-                    decoration: const InputDecoration(
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
+                    decoration: const InputDecoration(border: InputBorder.none, contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                   ),
                 ),
               ],

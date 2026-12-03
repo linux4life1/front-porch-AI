@@ -94,12 +94,5 @@ class PocketEvent {
 
   final bool bulk;
 
-  const PocketEvent({
-    required this.kind,
-    required this.item,
-    this.to = '',
-    this.where = '',
-    this.clothing = false,
-    this.bulk = false,
-  });
+  const PocketEvent({required this.kind, required this.item, this.to = '', this.where = '', this.clothing = false, this.bulk = false});
 }

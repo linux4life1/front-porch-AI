@@ -58,10 +58,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
                 : null,
           ),
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [_art(card), if (widget.compact) _compactName(card) else _body(card)],
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_art(card), if (widget.compact) _compactName(card) else _body(card)]),
         ),
       ),
     );
@@ -75,10 +72,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
         children: [
           ColoredBox(
             color: stoopBg1(context),
-            child: StoopAvatar(
-              assetId: card.primaryAssetId,
-              alignment: card.isWorld ? Alignment.center : Alignment.topCenter,
-            ),
+            child: StoopAvatar(assetId: card.primaryAssetId, alignment: card.isWorld ? Alignment.center : Alignment.topCenter),
           ),
           Positioned(
             top: 8,
@@ -127,23 +121,13 @@ class _StoopCardTileState extends State<StoopCardTile> {
                 children: [
                   if (card.creator != null) ...[
                     Flexible(
-                      child: Text(
-                        '@${card.creator!.displayName}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: faint,
-                      ),
+                      child: Text('@${card.creator!.displayName}', maxLines: 1, overflow: TextOverflow.ellipsis, style: faint),
                     ),
                     StoopVerifiedBadge(verification: card.creator!.verification, size: 12),
                   ],
                   if (card.originalCreator != null)
                     Flexible(
-                      child: Text(
-                        '${card.creator != null ? ' · ' : ''}✎ ${card.originalCreator}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: faint,
-                      ),
+                      child: Text('${card.creator != null ? ' · ' : ''}✎ ${card.originalCreator}', maxLines: 1, overflow: TextOverflow.ellipsis, style: faint),
                     ),
                 ],
               ),
@@ -180,8 +164,7 @@ class _StoopCardTileState extends State<StoopCardTile> {
         Text('⬇ ', style: labelStyle),
         Text('${card.downloadCount}', style: numberStyle),
         const Spacer(),
-        if (stoopTokenLabel(card.tokenCount) case final tl?)
-          Text('$tl tok', style: TextStyle(color: stoopFaint(context), fontSize: 11)),
+        if (stoopTokenLabel(card.tokenCount) case final tl?) Text('$tl tok', style: TextStyle(color: stoopFaint(context), fontSize: 11)),
       ],
     );
   }

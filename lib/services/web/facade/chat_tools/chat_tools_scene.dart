@@ -109,20 +109,12 @@ class ChatToolsScene {
         clockMinutes: _chat.timeService.clockMinutes,
         weekday: _chat.timeService.clock.weekday,
         workDays: ext?.workDays,
-        inScene: inSceneForPresence(
-          stance: _chat.relationshipService.spatialStance,
-          withUser: _chat.relationshipService.withUser,
-        ),
+        inScene: inSceneForPresence(stance: _chat.relationshipService.spatialStance, withUser: _chat.relationshipService.withUser),
       ),
     );
   }
 
-  Future<Map<String, dynamic>> toStory({
-    required bool faithful,
-    required String length,
-    required String pov,
-    String? lead,
-  }) async {
+  Future<Map<String, dynamic>> toStory({required bool faithful, required String length, required String pov, String? lead}) async {
     final repo = _storyRepo;
     final sessionId = _chat.currentSessionId;
     if (repo == null) return {'error': 'stories unavailable'};

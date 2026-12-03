@@ -99,15 +99,7 @@ class StoryStudioProse {
       if (project.reviewEnabled) {
         _ctx.setStatus(stage, 'Checking continuity…');
         final check = await _llm.invoke(
-          StudioProsePrompts.continuityReview(
-            project,
-            act,
-            index,
-            beat,
-            previousProse: previousProse,
-            prose: text,
-            settingNow: settingNow,
-          ),
+          StudioProsePrompts.continuityReview(project, act, index, beat, previousProse: previousProse, prose: text, settingNow: settingNow),
           maxLength: 1536,
           project: project,
           role: StoryRole.review,
@@ -120,13 +112,7 @@ class StoryStudioProse {
           ..note = verdict.feedback;
         await _llm.log(project, check.entry);
         if (!verdict.pass && verdict.reasons.isNotEmpty) {
-          final patched = await _fix(
-            project,
-            stage: stage,
-            prose: text,
-            previousProse: previousProse,
-            verdict: verdict,
-          );
+          final patched = await _fix(project, stage: stage, prose: text, previousProse: previousProse, verdict: verdict);
           if (patched != null) {
             fix = patched.fix;
             text = patched.text;
@@ -181,18 +167,12 @@ class StoryStudioProse {
     final ok = report.changed && StoryEdits.changeRatio(prose, report.text) <= StoryEdits.maxChangeRatio;
     call.entry
       ..verdict = ok ? 'PASS' : 'FAIL'
-      ..note = ok
-          ? '${report.applied.length} edit(s) applied.'
-          : 'No usable edit (${report.failed.length} could not be placed).';
+      ..note = ok ? '${report.applied.length} edit(s) applied.' : 'No usable edit (${report.failed.length} could not be placed).';
     await _llm.log(project, call.entry);
     if (!ok) return null;
     return (
       text: report.text,
-      fix: ContinuityFix(
-        reason: (verdict.problems.isNotEmpty ? verdict.problems : verdict.reasons).join(' '),
-        before: prose,
-        edits: report.applied,
-      ),
+      fix: ContinuityFix(reason: (verdict.problems.isNotEmpty ? verdict.problems : verdict.reasons).join(' '), before: prose, edits: report.applied),
     );
   }
 

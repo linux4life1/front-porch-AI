@@ -28,13 +28,7 @@ class TtsReplayCache {
 
   String? get messageId => _messageId;
 
-  File? hit({
-    required String? messageId,
-    required int textHash,
-    required String voice,
-    required String engine,
-    required double speed,
-  }) {
+  File? hit({required String? messageId, required int textHash, required String voice, required String engine, required double speed}) {
     final wav = _wav;
     if (messageId != null &&
         messageId == _messageId &&
@@ -49,14 +43,7 @@ class TtsReplayCache {
     return null;
   }
 
-  void store(
-    File wav, {
-    required String? messageId,
-    required int textHash,
-    required String voice,
-    required String engine,
-    required double speed,
-  }) {
+  void store(File wav, {required String? messageId, required int textHash, required String voice, required String engine, required double speed}) {
     _wav = wav;
     _messageId = messageId;
     _textHash = textHash;
@@ -69,7 +56,9 @@ class TtsReplayCache {
     if (_wav != null) {
       try {
         _wav!.deleteSync();
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
       _wav = null;
     }
     _messageId = null;

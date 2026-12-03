@@ -73,13 +73,7 @@ Future<CivitaiSearchPage?> fetchCivitaiSearchPage({
   required bool Function() current,
 }) async {
   final relay = CivitaiRelay(await CivitaiCredentialStore.open());
-  final plan = await relay.planSearch(
-    accountId: 'local',
-    query: asked.query,
-    adult: asked.adult,
-    lora: lora,
-    baseModel: asked.base,
-  );
+  final plan = await relay.planSearch(accountId: 'local', query: asked.query, adult: asked.adult, lora: lora, baseModel: asked.base);
   if (!current()) return null;
   if (plan.needsCredential || plan.uri == null) {
     return (

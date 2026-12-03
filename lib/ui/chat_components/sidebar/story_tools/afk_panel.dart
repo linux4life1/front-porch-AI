@@ -122,9 +122,7 @@ class _AfkPanelState extends State<AfkPanel> {
                     ],
                   ),
                   SliderTheme(
-                    data: SliderTheme.of(
-                      context,
-                    ).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
+                    data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                     child: Slider(
                       value: _dragInterval ?? interval.toDouble(),
                       min: 30,
@@ -142,10 +140,7 @@ class _AfkPanelState extends State<AfkPanel> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text(
-                        'Messages before stopping',
-                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
-                      ),
+                      Text('Messages before stopping', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                       const Spacer(),
                       Text(
                         '${(_dragMessages ?? maxMessages.toDouble()).round()}',
@@ -154,9 +149,7 @@ class _AfkPanelState extends State<AfkPanel> {
                     ],
                   ),
                   SliderTheme(
-                    data: SliderTheme.of(
-                      context,
-                    ).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
+                    data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                     child: Slider(
                       value: _dragMessages ?? maxMessages.toDouble(),
                       min: 1,
@@ -174,10 +167,7 @@ class _AfkPanelState extends State<AfkPanel> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text(
-                        'Story time per scene',
-                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
-                      ),
+                      Text('Story time per scene', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                       const Spacer(),
                       DropdownButton<int>(
                         value: const [1, 3, 6].contains(storage.generationSettings.dynamicResponsePacePeriods)

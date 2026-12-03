@@ -27,13 +27,7 @@ import 'package:front_porch_ai/ui/widgets/widgets.dart';
 import 'package:front_porch_ai/utils/utils.dart';
 
 class WorkerKoboldModelPicker extends StatelessWidget {
-  const WorkerKoboldModelPicker({
-    super.key,
-    required this.selectedPath,
-    required this.mouthPath,
-    required this.models,
-    required this.onChanged,
-  });
+  const WorkerKoboldModelPicker({super.key, required this.selectedPath, required this.mouthPath, required this.models, required this.onChanged});
 
   final String? selectedPath;
   final String? mouthPath;
@@ -65,8 +59,7 @@ class WorkerKoboldModelPicker extends StatelessWidget {
     if (worker.isNotEmpty) paths.add(p.normalize(worker));
     if (mouth.isNotEmpty) paths.add(p.normalize(mouth));
     final value = inherited ? inheritSentinel : p.normalize(worker);
-    final sameAsMouth =
-        inherited || (mouth.isNotEmpty && normalizeLocalModelPath(worker) == normalizeLocalModelPath(mouth));
+    final sameAsMouth = inherited || (mouth.isNotEmpty && normalizeLocalModelPath(worker) == normalizeLocalModelPath(mouth));
 
     return Column(
       key: const Key('side-jobs-kobold-model'),
@@ -85,10 +78,7 @@ class WorkerKoboldModelPicker extends StatelessWidget {
                 items: [
                   DropdownMenuItem(
                     value: inheritSentinel,
-                    child: Text(
-                      mouth.isEmpty ? 'Same as Models tab' : 'Same as Models tab (${p.basename(mouth)})',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text(mouth.isEmpty ? 'Same as Models tab' : 'Same as Models tab (${p.basename(mouth)})', overflow: TextOverflow.ellipsis),
                   ),
                   for (final path in paths)
                     DropdownMenuItem(
@@ -106,11 +96,7 @@ class WorkerKoboldModelPicker extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            TextButton(
-              key: const Key('side-jobs-kobold-model-browse'),
-              onPressed: () => _browse(context),
-              child: const Text('Browse…'),
-            ),
+            TextButton(key: const Key('side-jobs-kobold-model-browse'), onPressed: () => _browse(context), child: const Text('Browse…')),
           ],
         ),
         const SizedBox(height: 6),

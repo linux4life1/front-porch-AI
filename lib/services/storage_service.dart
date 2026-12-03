@@ -59,11 +59,7 @@ class StorageService extends ChangeNotifier {
   late final LorebookSettings _lorebookSettings = LorebookSettings();
   late final ToolVerdictSettings _toolVerdictSettings = ToolVerdictSettings();
   late final GenPresetSettings _genPresets = GenPresetSettings();
-  late final GenPresetFollower _genPresetFollower = GenPresetFollower(
-    generation: _generationSettings,
-    backend: _backendSettings,
-    presets: _genPresets,
-  );
+  late final GenPresetFollower _genPresetFollower = GenPresetFollower(generation: _generationSettings, backend: _backendSettings, presets: _genPresets);
 
   AppDirectories get directories => AppDirectories(rootPath: _rootPath, customModelsPath: _customModelsPath);
 
@@ -165,17 +161,7 @@ class StorageService extends ChangeNotifier {
     _prefs = null;
     _rootPath = rootPath;
     _binDir = Directory(path.join(rootPath, 'koboldcpp_bin'));
-    for (final dir in [
-      chatsDir,
-      modelsDir,
-      worldsDir,
-      charactersDir,
-      groupsDir,
-      customBackgroundDir,
-      audioDir,
-      toolsDir,
-      skillsDir,
-    ]) {
+    for (final dir in [chatsDir, modelsDir, worldsDir, charactersDir, groupsDir, customBackgroundDir, audioDir, toolsDir, skillsDir]) {
       try {
         dir.createSync(recursive: true);
       } catch (e) {
@@ -238,16 +224,7 @@ class StorageService extends ChangeNotifier {
     }
     _binDir = Directory(path.join(_rootPath!, 'koboldcpp_bin'));
 
-    for (final dir in [
-      chatsDir,
-      modelsDir,
-      worldsDir,
-      toolsDir,
-      skillsDir,
-      charactersDir,
-      groupsDir,
-      customBackgroundDir,
-    ]) {
+    for (final dir in [chatsDir, modelsDir, worldsDir, toolsDir, skillsDir, charactersDir, groupsDir, customBackgroundDir]) {
       try {
         await dir.create(recursive: true);
       } catch (e) {
@@ -327,11 +304,7 @@ class StorageService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<String?> setRootPath(
-    String pathStr, {
-    Future<void> Function()? beforeMove,
-    Future<void> Function()? afterMove,
-  }) => rootRelocation.move(() async {
+  Future<String?> setRootPath(String pathStr, {Future<void> Function()? beforeMove, Future<void> Function()? afterMove}) => rootRelocation.move(() async {
     try {
       await beforeMove?.call();
       return await _relocateRoot(pathStr);

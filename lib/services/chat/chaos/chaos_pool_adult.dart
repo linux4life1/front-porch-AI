@@ -115,6 +115,4 @@ const _desireSpicy = <String>[
   '{{char}} is suddenly, intensely in the mood and it is very hard to hide',
 ];
 
-const _desireNeeds = <String>[
-  'A long dry spell has caught up with {{char}} and they are restless, flustered, and thinking about little else',
-];
+const _desireNeeds = <String>['A long dry spell has caught up with {{char}} and they are restless, flustered, and thinking about little else'];

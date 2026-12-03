@@ -28,11 +28,7 @@ Future<void> convertHomeCharacterToPersona(BuildContext context, CharacterCard c
   final personas = Provider.of<UserPersonaService>(context, listen: false);
   final root = Provider.of<StorageService>(context, listen: false).rootPath;
   final messenger = ScaffoldMessenger.of(context);
-  final swap = await showCharacterToPersonaDialog(
-    context,
-    characterName: character.name,
-    hasMacros: PersonaConversion.characterHasMacros(character),
-  );
+  final swap = await showCharacterToPersonaDialog(context, characterName: character.name, hasMacros: PersonaConversion.characterHasMacros(character));
   if (swap == null) return;
   try {
     final persona = await PersonaConversion.createPersonaFromCharacter(
@@ -41,9 +37,7 @@ Future<void> convertHomeCharacterToPersona(BuildContext context, CharacterCard c
       swapMacros: swap,
       avatarDir: root == null ? null : p.join(root, 'persona_avatars'),
     );
-    messenger.showSnackBar(
-      SnackBar(content: Text('"${persona.name}" is now a persona. Pick it in Personas to play as it.')),
-    );
+    messenger.showSnackBar(SnackBar(content: Text('"${persona.name}" is now a persona. Pick it in Personas to play as it.')));
   } catch (e) {
     debugPrint('[UseAsPersona] Failed: $e');
     messenger.showSnackBar(SnackBar(content: Text('Could not create the persona: $e')));

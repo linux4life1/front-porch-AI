@@ -38,8 +38,7 @@ class CharacterMediaStore {
 
   final Future<void> Function(CharacterCard card) _saveCardSilently;
 
-  Directory _mediaDir(String characterName, String sub) =>
-      Directory(p.join(_storage.charactersDir.path, mediaFolderName(characterName), sub));
+  Directory _mediaDir(String characterName, String sub) => Directory(p.join(_storage.charactersDir.path, mediaFolderName(characterName), sub));
 
   Future<List<AvatarImage>> avatarImages(String characterId) async {
     try {
@@ -51,13 +50,7 @@ class CharacterMediaStore {
     }
   }
 
-  Future<String> addAvatar(
-    String characterId,
-    String characterName,
-    Uint8List imageBytes,
-    String? label, {
-    String? mediaId,
-  }) async {
+  Future<String> addAvatar(String characterId, String characterName, Uint8List imageBytes, String? label, {String? mediaId}) async {
     try {
       if (mediaId != null && await _db().getAvatarById(mediaId) != null) {
         return mediaId;
@@ -75,9 +68,7 @@ class CharacterMediaStore {
 
       final displayOrder = await _db().countAvatarsForCharacter(characterId);
       final avatarId = mediaId ?? const Uuid().v4();
-      debugPrint(
-        '[CharacterRepository] addAvatar: inserting DB record, filename=$filename, displayOrder=$displayOrder',
-      );
+      debugPrint('[CharacterRepository] addAvatar: inserting DB record, filename=$filename, displayOrder=$displayOrder');
       await _db().insertAvatar(
         AvatarImagesCompanion(
           id: Value(avatarId),
@@ -95,23 +86,12 @@ class CharacterMediaStore {
     }
   }
 
-  Future<String> addLook(
-    String characterId,
-    String characterName,
-    Uint8List imageBytes, {
-    bool bootstrapMissingPortrait = true,
-    String? mediaId,
-  }) async {
+  Future<String> addLook(String characterId, String characterName, Uint8List imageBytes, {bool bootstrapMissingPortrait = true, String? mediaId}) async {
     final card = await _cardById(characterId);
     if (card != null && bootstrapMissingPortrait) {
       final needsPortrait = !hasUsablePortrait(card, _storage) || await isPlaceholderPortrait(card, _storage);
       if (needsPortrait) {
-        final wrote = await bootstrapPortraitIfMissing(
-          card: card,
-          storage: _storage,
-          bytes: imageBytes,
-          updateCharacter: _saveCardSilently,
-        );
+        final wrote = await bootstrapPortraitIfMissing(card: card, storage: _storage, bytes: imageBytes, updateCharacter: _saveCardSilently);
         if (wrote) return '';
       }
     }
@@ -196,7 +176,9 @@ class CharacterMediaStore {
         await oldDir.rename(newDir.path);
         debugPrint('[CharacterRepository] Moved media $oldSafe → $newSafe');
         return;
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
 
     var conflicts = 0;
@@ -218,13 +200,17 @@ class CharacterMediaStore {
         if (await from.exists() && await from.list().isEmpty) {
           await from.delete();
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
     try {
       if (await oldDir.exists() && await oldDir.list().isEmpty) {
         await oldDir.delete();
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
     if (conflicts > 0) {
       debugPrint(
         '[CharacterRepository] Merged media $oldSafe → $newSafe with '

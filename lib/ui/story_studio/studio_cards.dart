@@ -138,22 +138,11 @@ class StoryStepDots extends StatelessWidget {
                     ? Icon(Icons.check, size: 12, color: StudioColors.amberInkOf(context))
                     : Text(
                         '${i + 1}',
-                        style: StudioType.mono(
-                          context,
-                          size: 10,
-                          color: i == current ? StudioColors.amberInkOf(context) : StudioColors.mutedOf(context),
-                        ),
+                        style: StudioType.mono(context, size: 10, color: i == current ? StudioColors.amberInkOf(context) : StudioColors.mutedOf(context)),
                       ),
               ),
               const SizedBox(height: 3),
-              Text(
-                steps[i],
-                style: StudioType.ui(
-                  context,
-                  size: 10.5,
-                  color: i == current ? StudioColors.inkOf(context) : StudioColors.mutedOf(context),
-                ),
-              ),
+              Text(steps[i], style: StudioType.ui(context, size: 10.5, color: i == current ? StudioColors.inkOf(context) : StudioColors.mutedOf(context))),
             ],
           ),
         ),
@@ -174,13 +163,7 @@ class StoryAvatar extends StatelessWidget {
     final size = large ? 52.0 : 36.0;
     final radius = BorderRadius.circular(large ? 10 : 9);
     final path = imagePath;
-    final initials = name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
+    final initials = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0].toUpperCase()).join();
     return ClipRRect(
       borderRadius: radius,
       child: SizedBox(
@@ -199,12 +182,7 @@ class StoryAvatar extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   initials,
-                  style: StudioType.ui(
-                    context,
-                    size: large ? 17 : 13,
-                    weight: FontWeight.w700,
-                    color: StudioColors.honeyOf(context),
-                  ),
+                  style: StudioType.ui(context, size: large ? 17 : 13, weight: FontWeight.w700, color: StudioColors.honeyOf(context)),
                 ),
               ),
       ),

@@ -79,10 +79,7 @@ List<Widget> voiceCallSettingsChildren(
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.porchAmberOf(context).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  decoration: BoxDecoration(color: AppColors.porchAmberOf(context).withValues(alpha: 0.15), borderRadius: BorderRadius.circular(4)),
                   child: Text(
                     backend == BackendType.omlx ? 'oMLX' : 'API',
                     style: TextStyle(fontSize: 9, color: AppColors.porchAmberOf(context), fontWeight: FontWeight.bold),
@@ -95,9 +92,7 @@ List<Widget> voiceCallSettingsChildren(
               DropdownButtonFormField<String>(
                 initialValue: storageService.sttSettings.callModelName.isEmpty
                     ? ''
-                    : (callModels.any((m) => m['id'] == storageService.sttSettings.callModelName)
-                          ? storageService.sttSettings.callModelName
-                          : ''),
+                    : (callModels.any((m) => m['id'] == storageService.sttSettings.callModelName) ? storageService.sttSettings.callModelName : ''),
                 isExpanded: true,
                 decoration: InputDecoration(
                   filled: true,
@@ -108,10 +103,7 @@ List<Widget> voiceCallSettingsChildren(
                 items: [
                   DropdownMenuItem<String>(
                     value: '',
-                    child: Text(
-                      'Same as main model',
-                      style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13),
-                    ),
+                    child: Text('Same as main model', style: TextStyle(color: AppColors.textTertiary(context), fontSize: 13)),
                   ),
                   ...callModels.map((m) {
                     final name = m['name']!;
@@ -120,10 +112,7 @@ List<Widget> voiceCallSettingsChildren(
                       value: m['id'],
                       child: Row(
                         children: [
-                          if (isRec) ...[
-                            Icon(Icons.star, size: 12, color: AppColors.dialogue),
-                            const SizedBox(width: 4),
-                          ],
+                          if (isRec) ...[Icon(Icons.star, size: 12, color: AppColors.dialogue), const SizedBox(width: 4)],
                           Expanded(
                             child: Text(
                               name.length > 45 ? '${name.substring(0, 42)}...' : name,
@@ -171,10 +160,7 @@ List<Widget> voiceCallSettingsChildren(
             ),
             if (recommended.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(
-                '⭐ Recommended for voice calls:',
-                style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context)),
-              ),
+              Text('⭐ Recommended for voice calls:', style: TextStyle(fontSize: 10, color: AppColors.textTertiary(context))),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 6,
@@ -187,19 +173,10 @@ List<Widget> voiceCallSettingsChildren(
                     // theme-keep: download-ready status green (reused here
                     label: Text(
                       name.length > 30 ? '${name.substring(0, 27)}...' : name,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: isSelected ? AppColors.logReady : AppColors.textSecondary(context),
-                      ),
+                      style: TextStyle(fontSize: 10, color: isSelected ? AppColors.logReady : AppColors.textSecondary(context)),
                     ),
-                    backgroundColor: isSelected
-                        ? AppColors.logReady.withValues(alpha: 0.15)
-                        : AppColors.textTertiary(context).withValues(alpha: 0.05),
-                    side: BorderSide(
-                      color: isSelected
-                          ? AppColors.logReady.withValues(alpha: 0.4)
-                          : AppColors.borderOf(context).withValues(alpha: 0.3),
-                    ),
+                    backgroundColor: isSelected ? AppColors.logReady.withValues(alpha: 0.15) : AppColors.textTertiary(context).withValues(alpha: 0.05),
+                    side: BorderSide(color: isSelected ? AppColors.logReady.withValues(alpha: 0.4) : AppColors.borderOf(context).withValues(alpha: 0.3)),
                     onPressed: () => storageService.sttSettings.setCallModelName(id),
                   );
                 }).toList(),
@@ -261,19 +238,12 @@ List<Widget> voiceCallSettingsChildren(
               },
               icon: const Icon(Icons.restore, size: 14),
               label: const Text('Reset', style: TextStyle(fontSize: 11)),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.textTertiary(context),
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(0, 24),
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textTertiary(context), padding: EdgeInsets.zero, minimumSize: const Size(0, 24)),
             ),
           ],
         ),
         const SizedBox(height: 4),
-        CallSystemPromptField(
-          value: storageService.sttSettings.callSystemPrompt,
-          onChanged: storageService.sttSettings.setCallSystemPrompt,
-        ),
+        CallSystemPromptField(value: storageService.sttSettings.callSystemPrompt, onChanged: storageService.sttSettings.setCallSystemPrompt),
         const SizedBox(height: 4),
         Text(
           'Appended to the system prompt during voice calls to control response style.',
@@ -292,10 +262,7 @@ List<Widget> voiceCallSettingsChildren(
             const Text('Auto-send transcription', style: TextStyle(fontSize: 13)),
           ],
         ),
-        Switch(
-          value: storageService.sttSettings.autoSendTranscription,
-          onChanged: (val) => storageService.sttSettings.setAutoSendTranscription(val),
-        ),
+        Switch(value: storageService.sttSettings.autoSendTranscription, onChanged: (val) => storageService.sttSettings.setAutoSendTranscription(val)),
       ],
     ),
     Text(

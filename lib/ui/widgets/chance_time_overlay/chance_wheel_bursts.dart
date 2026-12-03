@@ -34,12 +34,7 @@ class ChanceWheelBursts {
 
   double _r() => _rng.next();
 
-  ParticleSystemComponent sparks({
-    required Vector2 centre,
-    required double radius,
-    required int count,
-    required double omega,
-  }) {
+  ParticleSystemComponent sparks({required Vector2 centre, required double radius, required int count, required double omega}) {
     final dir = omega.sign;
     final speed = radius * (0.9 + omega.abs() * 0.045);
     return ParticleSystemComponent(
@@ -55,22 +50,14 @@ class ChanceWheelBursts {
             position: out * radius,
             speed: tangent * speed + out * radius * 0.5,
             acceleration: Vector2(0, radius * 1.2),
-            child: CircleParticle(
-              radius: radius * 0.018,
-              paint: Paint()..color = _r() < 0.5 ? ChanceTimePalette.gold : ChanceTimePalette.goldPale,
-            ),
+            child: CircleParticle(radius: radius * 0.018, paint: Paint()..color = _r() < 0.5 ? ChanceTimePalette.gold : ChanceTimePalette.goldPale),
           );
         },
       ),
     );
   }
 
-  ParticleSystemComponent emojiFlight({
-    required Vector2 centre,
-    required double radius,
-    required Vector2 from,
-    required String emoji,
-  }) {
+  ParticleSystemComponent emojiFlight({required Vector2 centre, required double radius, required Vector2 from, required String emoji}) {
     final painter = TextPainter(
       text: TextSpan(
         text: emoji,
@@ -101,11 +88,7 @@ class ChanceWheelBursts {
     );
   }
 
-  ParticleSystemComponent reveal({
-    required ChanceTimeRevealEffect effect,
-    required Vector2 centre,
-    required double radius,
-  }) => switch (effect) {
+  ParticleSystemComponent reveal({required ChanceTimeRevealEffect effect, required Vector2 centre, required double radius}) => switch (effect) {
     ChanceTimeRevealEffect.fortune => _confetti(centre, radius),
     ChanceTimeRevealEffect.misfortune => _ash(centre, radius),
     ChanceTimeRevealEffect.chaos => _chaosSparks(centre, radius),
@@ -185,10 +168,7 @@ class ChanceWheelBursts {
           return AcceleratedParticle(
             speed: Vector2(cos(a), sin(a)) * s,
             acceleration: Vector2(0, radius * 1.2),
-            child: CircleParticle(
-              radius: radius * 0.02,
-              paint: Paint()..color = i % 3 == 0 ? ChanceTimePalette.goldPale : ChanceTimePalette.gold,
-            ),
+            child: CircleParticle(radius: radius * 0.02, paint: Paint()..color = i % 3 == 0 ? ChanceTimePalette.goldPale : ChanceTimePalette.gold),
           );
         },
       ),

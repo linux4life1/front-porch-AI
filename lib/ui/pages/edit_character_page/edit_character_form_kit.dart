@@ -88,10 +88,7 @@ class EditCharacterFormKit {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [header, const SizedBox(height: 16), ...children],
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [header, const SizedBox(height: 16), ...children]),
       ),
     );
   }
@@ -110,14 +107,7 @@ class EditCharacterFormKit {
           const Text('😉', style: TextStyle(fontSize: 18)),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: AppColors.formAccentOf(context).withValues(alpha: 0.8),
-                fontSize: 12,
-                height: 1.4,
-              ),
-            ),
+            child: Text(text, style: TextStyle(color: AppColors.formAccentOf(context).withValues(alpha: 0.8), fontSize: 12, height: 1.4)),
           ),
         ],
       ),
@@ -141,12 +131,7 @@ class EditCharacterFormKit {
             if (expandable) ...[
               const SizedBox(width: 8),
               InkWell(
-                onTap: () => showExpandedEditorDialog(
-                  context: context,
-                  title: label,
-                  controller: controller,
-                  hintText: 'Enter $label...',
-                ),
+                onTap: () => showExpandedEditorDialog(context: context, title: label, controller: controller, hintText: 'Enter $label...'),
                 borderRadius: BorderRadius.circular(4),
                 child: Padding(
                   padding: const EdgeInsets.all(2),
@@ -164,10 +149,7 @@ class EditCharacterFormKit {
           controller: controller,
           maxLines: maxLines,
           enabled: enabled,
-          style: TextStyle(
-            color: enabled ? AppColors.textPrimary(context) : AppColors.textTertiary(context),
-            fontSize: 14,
-          ),
+          style: TextStyle(color: enabled ? AppColors.textPrimary(context) : AppColors.textTertiary(context), fontSize: 14),
           decoration: inputDecoration(hint ?? 'Enter $label...'),
         ),
       ],
@@ -177,12 +159,7 @@ class EditCharacterFormKit {
   Widget fieldLabel(String text) {
     return Text(
       text,
-      style: TextStyle(
-        color: AppColors.textSecondary(context),
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
-      ),
+      style: TextStyle(color: AppColors.textSecondary(context), fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.5),
     );
   }
 

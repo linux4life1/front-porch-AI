@@ -5,14 +5,7 @@ import 'package:flutter/material.dart';
 import 'studio_widgets.dart';
 
 class StudioCommitField extends StatefulWidget {
-  const StudioCommitField({
-    super.key,
-    required this.value,
-    required this.label,
-    required this.onSubmit,
-    this.hint,
-    this.maxLines = 1,
-  });
+  const StudioCommitField({super.key, required this.value, required this.label, required this.onSubmit, this.hint, this.maxLines = 1});
 
   final String value;
   final String label;

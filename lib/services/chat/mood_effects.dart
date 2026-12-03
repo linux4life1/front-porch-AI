@@ -31,22 +31,10 @@ const Map<MoodTone, (String, String)> kMoodEffectsCopy = {
     'withdrawn: may not engage, answers in fragments, and nothing lands as '
         'good news',
   ),
-  MoodTone.anxious: (
-    'hedges, seeks reassurance, avoids commitments and risk',
-    'fixed on the threat, cannot settle into the scene, may bolt or freeze',
-  ),
-  MoodTone.lifted: (
-    'takes initiative, says yes more readily, playful',
-    'carried away: bold, generous, starts things, laughs off small slights',
-  ),
-  MoodTone.warm: (
-    'attentive, reaches out, small acts of care',
-    'openly tender: closeness before anything else, quick to forgive',
-  ),
-  MoodTone.charged: (
-    'leans in, pushes the scene toward what they want',
-    'single-minded: everything bends toward it and patience is thin',
-  ),
+  MoodTone.anxious: ('hedges, seeks reassurance, avoids commitments and risk', 'fixed on the threat, cannot settle into the scene, may bolt or freeze'),
+  MoodTone.lifted: ('takes initiative, says yes more readily, playful', 'carried away: bold, generous, starts things, laughs off small slights'),
+  MoodTone.warm: ('attentive, reaches out, small acts of care', 'openly tender: closeness before anything else, quick to forgive'),
+  MoodTone.charged: ('leans in, pushes the scene toward what they want', 'single-minded: everything bends toward it and patience is thin'),
 };
 
 String _capitalised(String label) {
@@ -87,9 +75,7 @@ String moodEffectsLine(MoodState mood) {
 
 String moodDisplayLine(MoodState mood) {
   if (mood.isNeutral) return 'Neutral';
-  final parts = <String>[
-    mood.intensity.trim().isEmpty ? _capitalised(mood.label) : '${_capitalised(mood.label)} (${mood.intensity.trim()})',
-  ];
+  final parts = <String>[mood.intensity.trim().isEmpty ? _capitalised(mood.label) : '${_capitalised(mood.label)} (${mood.intensity.trim()})'];
   final cause = cleanMoodCause(mood.cause);
   if (cause.isNotEmpty) parts.add('because $cause');
   final hold = moodHoldWord(mood.held);

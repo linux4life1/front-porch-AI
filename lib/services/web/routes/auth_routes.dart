@@ -108,22 +108,13 @@ class WebAuthRoutes {
           extra: const {'setupTokenRequired': true},
         );
       case SetupStatus.invalidToken:
-        return JsonResponse.error(
-          403,
-          'Invalid setup code — check Settings → Web Server on the desktop',
-          extra: const {'setupTokenRequired': true},
-        );
+        return JsonResponse.error(403, 'Invalid setup code — check Settings → Web Server on the desktop', extra: const {'setupTokenRequired': true});
       case SetupStatus.invalidInput:
         return JsonResponse.badRequest('Username required and password must be at least 8 characters');
       case SetupStatus.success:
         break;
     }
-    final result = await _auth.login(
-      username,
-      password,
-      ip: requestClientIp(request),
-      userAgent: request.headers['user-agent'],
-    );
+    final result = await _auth.login(username, password, ip: requestClientIp(request), userAgent: request.headers['user-agent']);
     if (result.status == LoginStatus.success && result.token != null) {
       return JsonResponse.ok({'ok': true}, extraHeaders: {'Set-Cookie': _setCookie(request, result.token!)});
     }
@@ -151,10 +142,7 @@ class WebAuthRoutes {
         return JsonResponse.error(401, 'Two-factor code required', extra: const {'totpRequired': true});
       case LoginStatus.lockedOut:
       case LoginStatus.rateLimited:
-        return JsonResponse.tooManyRequests(
-          'Too many attempts, try again later',
-          retryAfterSeconds: result.retryAfterSeconds,
-        );
+        return JsonResponse.tooManyRequests('Too many attempts, try again later', retryAfterSeconds: result.retryAfterSeconds);
       case LoginStatus.notSetUp:
         return JsonResponse.error(409, 'Account not configured', extra: const {'setupRequired': true});
       case LoginStatus.invalidCredentials:
@@ -166,10 +154,7 @@ class WebAuthRoutes {
     final token = Cookies.sessionToken(request);
     if (token != null) await _auth.logout(token);
     _deps.stoopFacade?.clearAssetToken(token);
-    return JsonResponse.ok(
-      {'ok': true},
-      extraHeaders: {'Set-Cookie': Cookies.clearSession(secure: _deps.isSecure(request))},
-    );
+    return JsonResponse.ok({'ok': true}, extraHeaders: {'Set-Cookie': Cookies.clearSession(secure: _deps.isSecure(request))});
   }
 
   Future<shelf.Response> _changeCredentials(shelf.Request request) async {
@@ -288,11 +273,7 @@ class WebAuthRoutes {
       case CredentialChangeStatus.notSetUp:
         return JsonResponse.error(409, 'Account not configured');
       case CredentialChangeStatus.alreadyEnabled:
-        return JsonResponse.error(
-          409,
-          'Two-factor authentication is already enabled',
-          extra: const {'alreadyEnabled': true},
-        );
+        return JsonResponse.error(409, 'Two-factor authentication is already enabled', extra: const {'alreadyEnabled': true});
       case CredentialChangeStatus.invalidInput:
         return JsonResponse.badRequest('Provide a new username or a new password of at least 8 characters');
     }
@@ -300,8 +281,7 @@ class WebAuthRoutes {
 
   String _userId(shelf.Request request) => request.context[kAuthUserIdContextKey] as String;
 
-  String _setCookie(shelf.Request request, String token) =>
-      Cookies.setSession(token, secure: _deps.isSecure(request), maxAgeSeconds: _cookieMaxAge);
+  String _setCookie(shelf.Request request, String token) => Cookies.setSession(token, secure: _deps.isSecure(request), maxAgeSeconds: _cookieMaxAge);
 
   bool _isFirstPartyRequest(shelf.Request request) {
     final site = request.headers['sec-fetch-site'];

@@ -38,10 +38,7 @@ class StoryChatHistory {
     }
     final messages = <String>[];
     try {
-      final sessions = await lines.sessionsFor(
-        project,
-        await resolveSessionCharacterIds(project.chatHistoryCharacterIds),
-      );
+      final sessions = await lines.sessionsFor(project, await resolveSessionCharacterIds(project.chatHistoryCharacterIds));
       for (final session in sessions) {
         for (final line in await lines.linesFor(session)) {
           messages.add(line.text);
@@ -140,13 +137,7 @@ class StoryChatHistory {
     final names = {for (final c in await _db.select(_db.characters).get()) c.id: c.name};
     final groups = {for (final g in await _db.getAllGroups()) g.id: g.name};
     final sessions = await _db.select(_db.sessions).get();
-    final mine = sessions
-        .where(
-          (s) =>
-              s.deletedAt == null &&
-              (s.groupId == null ? names.containsKey(s.characterId) : groups.containsKey(s.groupId)),
-        )
-        .toList();
+    final mine = sessions.where((s) => s.deletedAt == null && (s.groupId == null ? names.containsKey(s.characterId) : groups.containsKey(s.groupId))).toList();
     final ids = [for (final s in mine) s.id];
     final rows = <StoryChatSourceRow>[];
     const batch = 400;
@@ -202,9 +193,7 @@ class StoryChatHistory {
       for (final row in rows)
         StoryChatMember.fromGroupMember(
           GroupMember.fromRow(row),
-          imagePath: groupsDir == null || row.avatarFilename == null
-              ? ''
-              : p.join(groupsDir, groupId, 'avatars', row.avatarFilename!),
+          imagePath: groupsDir == null || row.avatarFilename == null ? '' : p.join(groupsDir, groupId, 'avatars', row.avatarFilename!),
         ),
     ];
   }

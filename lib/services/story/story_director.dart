@@ -31,8 +31,7 @@ abstract final class StoryDirector {
 
   static final _detailTag = RegExp(r'<([a-z_]+)>([\s\S]*?)</\1>');
 
-  static String? check(String text) =>
-      StoryXml.all(text, 'action').isEmpty ? 'The plan needs at least one <action> inside <actions>.' : null;
+  static String? check(String text) => StoryXml.all(text, 'action').isEmpty ? 'The plan needs at least one <action> inside <actions>.' : null;
 
   static DirectorPlan parsePlan(StoryProject p, String text, {required String directive}) {
     final plan = DirectorPlan(
@@ -46,9 +45,8 @@ abstract final class StoryDirector {
       if (type == null) continue;
       final detailsBlock = StoryXml.all(block, 'details', limit: 1).firstOrNull ?? '';
       final outer = block.replaceAll(RegExp(r'<details>[\s\S]*?</details>', caseSensitive: false), '');
-      final details = <String, String>{
-        for (final m in _detailTag.allMatches(detailsBlock)) m.group(1)!: StoryXml.decode(m.group(2)!).trim(),
-      }..removeWhere((_, v) => v.isEmpty);
+      final details = <String, String>{for (final m in _detailTag.allMatches(detailsBlock)) m.group(1)!: StoryXml.decode(m.group(2)!).trim()}
+        ..removeWhere((_, v) => v.isEmpty);
 
       final character = StoryXml.tag(outer, 'character');
       if (character.isNotEmpty) {
@@ -88,8 +86,7 @@ abstract final class StoryDirector {
   static void applyProtection(StoryProject p, DirectorPlan plan, bool protect) {
     for (final action in plan.actions) {
       final ref = p.findScene(action.sceneId);
-      action.locked =
-          protect && destructive.contains(action.type) && ref != null && p.sceneHasProse(ref.act, ref.index);
+      action.locked = protect && destructive.contains(action.type) && ref != null && p.sceneHasProse(ref.act, ref.index);
     }
   }
 

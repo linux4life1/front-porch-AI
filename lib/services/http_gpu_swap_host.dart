@@ -26,8 +26,7 @@ import 'package:front_porch_ai/services/capability/capability.dart';
 import 'package:front_porch_ai/services/kobold_admin_swap.dart';
 import 'package:front_porch_ai/services/worker_gpu_swap.dart';
 
-typedef SwapHttpSend =
-    Future<http.Response> Function(String method, Uri uri, Map<String, String> headers, String? body);
+typedef SwapHttpSend = Future<http.Response> Function(String method, Uri uri, Map<String, String> headers, String? body);
 
 class HttpGpuSwapHost implements GpuSwapHost {
   HttpGpuSwapHost({
@@ -186,6 +185,8 @@ String? instanceIdFromLmStudioModels(String body, String wanted) {
       if (id.isEmpty) continue;
       if (key == wanted || id == wanted) return id;
     }
-  } catch (_) { /* no-op */ }
+  } catch (_) {
+    /* no-op */
+  }
   return null;
 }

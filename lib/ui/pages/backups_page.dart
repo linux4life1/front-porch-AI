@@ -48,11 +48,7 @@ class _BackupsPageState extends State<BackupsPage> {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: AppColors.backgroundOf(context),
-      appBar: AppBar(
-        title: const Text('Backups & Restore'),
-        backgroundColor: AppColors.surfaceOf(context),
-        foregroundColor: AppColors.textPrimary(context),
-      ),
+      appBar: AppBar(title: const Text('Backups & Restore'), backgroundColor: AppColors.surfaceOf(context), foregroundColor: AppColors.textPrimary(context)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -72,9 +68,7 @@ class _BackupsPageState extends State<BackupsPage> {
   Widget _sectionHeader(BuildContext context, String title) {
     return Text(
       title,
-      style: Theme.of(
-        context,
-      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
     );
   }
 
@@ -201,8 +195,7 @@ class _BackupsPageState extends State<BackupsPage> {
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx, value: false)),
         Builder(
-          builder: (ctx) =>
-              warmDialogConfirm(ctx, label: 'Delete', destructive: true, onPressed: () => Navigator.of(ctx).pop(true)),
+          builder: (ctx) => warmDialogConfirm(ctx, label: 'Delete', destructive: true, onPressed: () => Navigator.of(ctx).pop(true)),
         ),
       ],
     );
@@ -250,8 +243,7 @@ class _BackupsPageState extends State<BackupsPage> {
       actions: [
         Builder(builder: (ctx) => warmDialogCancel(ctx)),
         Builder(
-          builder: (ctx) =>
-              warmDialogConfirm(ctx, label: 'Restore', onPressed: () => _restore(ctx, backup, withSettings)),
+          builder: (ctx) => warmDialogConfirm(ctx, label: 'Restore', onPressed: () => _restore(ctx, backup, withSettings)),
         ),
       ],
     );

@@ -12,12 +12,7 @@ import 'package:front_porch_ai/services/world_chain.dart';
 import 'package:front_porch_ai/ui/theme/theme.dart';
 import 'package:front_porch_ai/ui/widgets/widgets.dart';
 
-Future<void> movePlacesInto(
-  BuildContext context,
-  WorldRepository repo,
-  Set<String> selected,
-  VoidCallback repaint,
-) async {
+Future<void> movePlacesInto(BuildContext context, WorldRepository repo, Set<String> selected, VoidCallback repaint) async {
   final selectedWorlds = [for (final id in selected) ?repo.worldById(id)];
   if (selectedWorlds.isEmpty) return;
   final all = repo.placeWorlds;
@@ -27,9 +22,7 @@ Future<void> movePlacesInto(
   }).toList();
   if (common.isEmpty) {
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('No place can take all of these (depth cap).')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No place can take all of these (depth cap).')));
     }
     return;
   }
@@ -73,9 +66,7 @@ Future<void> movePlacesInto(
   }
   if (context.mounted) {
     final target = repo.worldById(targetId);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Moved ${selectedWorlds.length} places into ${target?.name ?? 'the parent'}.')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Moved ${selectedWorlds.length} places into ${target?.name ?? 'the parent'}.')));
   }
   selected.clear();
   repaint();

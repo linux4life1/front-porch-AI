@@ -42,11 +42,7 @@ Future<int?> _freePosix(String dir) async {
 Future<int?> _freeWindows(String dir) async {
   final drive = p.rootPrefix(dir);
   if (drive.length < 2 || drive[1] != ':') return null;
-  final result = await Process.run('powershell', [
-    '-NoProfile',
-    '-Command',
-    "([System.IO.DriveInfo]::new('${drive[0]}')).AvailableFreeSpace",
-  ]);
+  final result = await Process.run('powershell', ['-NoProfile', '-Command', "([System.IO.DriveInfo]::new('${drive[0]}')).AvailableFreeSpace"]);
   if (result.exitCode != 0) return null;
   return int.tryParse('${result.stdout}'.trim());
 }

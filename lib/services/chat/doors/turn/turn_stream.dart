@@ -50,8 +50,7 @@ class TurnStream {
   MoodRegisters get _mood => _g.mood;
   Map<String, dynamic>? get _pendingRealismMetadata => _g.registers.pending;
   set _pendingRealismMetadata(Map<String, dynamic>? v) => _g.registers.pending = v;
-  void _stampReplyContext(ChatMessage target, {required bool continuing}) =>
-      _prompts.budget.stampReplyContext(target, continuing: continuing);
+  void _stampReplyContext(ChatMessage target, {required bool continuing}) => _prompts.budget.stampReplyContext(target, continuing: continuing);
   StandingMood get _standingMood => _g.standingMood;
 
   Future<bool> consume(GenTurn t) async {
@@ -121,10 +120,7 @@ class TurnStream {
     stampTurnReceipts(t);
     _stampReplyContext(t.streamTarget, continuing: t.mode == GenerationMode.continue_);
     if (t.mode != GenerationMode.continue_) {
-      _d.doors.cast().memory.stamp(
-        t.streamTarget,
-        speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null,
-      );
+      _d.doors.cast().memory.stamp(t.streamTarget, speaker: t.mode == GenerationMode.normal ? t.speakingCharacter : null);
     }
     final streamTarget = t.streamTarget;
 
@@ -178,10 +174,7 @@ class TurnStream {
       t.accumulatedResponse += token;
       _p.tokensGenerated++;
       _p.tokenTimestamps.add(DateTime.now());
-      final tailStart = (t.accumulatedResponse.length - token.length - (maxStopLen > 8 ? maxStopLen : 8) + 1).clamp(
-        0,
-        t.accumulatedResponse.length,
-      );
+      final tailStart = (t.accumulatedResponse.length - token.length - (maxStopLen > 8 ? maxStopLen : 8) + 1).clamp(0, t.accumulatedResponse.length);
 
       if (_p.tokensGenerated == 1) {
         t.perfPoller?.cancel();
@@ -252,15 +245,11 @@ class TurnStream {
           tpsWindowStart++;
         }
         final recentCount = _p.tokenTimestamps.length - tpsWindowStart;
-        final windowStart = tpsWindowStart < _p.tokenTimestamps.length
-            ? _p.tokenTimestamps[tpsWindowStart]
-            : _p.generationStartTime!;
+        final windowStart = tpsWindowStart < _p.tokenTimestamps.length ? _p.tokenTimestamps[tpsWindowStart] : _p.generationStartTime!;
         final windowElapsed = now.difference(windowStart).inMilliseconds / 1000.0;
         final currentTps = (recentCount >= 2 && windowElapsed > 0)
             ? recentCount / windowElapsed
-            : (_p.tokensGenerated > 0
-                  ? _p.tokensGenerated / (now.difference(_p.generationStartTime!).inMilliseconds / 1000.0)
-                  : 0.0);
+            : (_p.tokensGenerated > 0 ? _p.tokensGenerated / (now.difference(_p.generationStartTime!).inMilliseconds / 1000.0) : 0.0);
 
         if (_p.drainTimer == null && _p.tokensGenerated >= 10) {
           final bufferDuration = _storageService.uiSettings.bufferDurationSeconds;

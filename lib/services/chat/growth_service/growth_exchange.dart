@@ -73,10 +73,7 @@ class GrowthExchange {
     String prompt({required bool toolsMode}) => buildGrowthPrompt(
       ownerName: owner.name,
       userName: getUserName(),
-      basePersonality: [
-        if (owner.description.isNotEmpty) owner.description,
-        if (owner.personality.isNotEmpty) owner.personality,
-      ].join('\n'),
+      basePersonality: [if (owner.description.isNotEmpty) owner.description, if (owner.personality.isNotEmpty) owner.personality].join('\n'),
       recap: getRecap(),
       activeRings: activeRings,
       journalCards: journalCards,
@@ -210,15 +207,7 @@ List<GrowthProposedOp> resolveGrowthOps(
             }
           }
         }
-        resolved.add(
-          GrowthProposedOp(
-            action: op.action,
-            ringId: ring.id,
-            oldContent: ring.content,
-            text: named(op.text),
-            sourcePositions: op.sourcePositions,
-          ),
-        );
+        resolved.add(GrowthProposedOp(action: op.action, ringId: ring.id, oldContent: ring.content, text: named(op.text), sourcePositions: op.sourcePositions));
         break;
     }
   }

@@ -52,8 +52,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
           min: 0.0,
           max: 2.0,
           divisions: 20,
-          tooltip:
-              'Controls randomness. Low = predictable and focused. High = creative and surprising. 0.7 is a good default.',
+          tooltip: 'Controls randomness. Low = predictable and focused. High = creative and surprising. 0.7 is a good default.',
           context: context,
           trailing: _clear(gen.temperature, () => gen.temperature = null),
           onChanged: (val) {
@@ -68,8 +67,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             min: 0.0,
             max: 1.0,
             divisions: 100,
-            tooltip:
-                'Filters out unlikely words. Higher = only the most probable words are kept. Start around 0.05–0.1.',
+            tooltip: 'Filters out unlikely words. Higher = only the most probable words are kept. Start around 0.05–0.1.',
             context: context,
             trailing: _clear(gen.minP, () => gen.minP = null),
             onChanged: (val) {
@@ -83,8 +81,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
           min: 0.1,
           max: 1.0,
           divisions: 90,
-          tooltip:
-              'Keeps only the most probable words up to this cumulative probability. 1.0 = off (let Min-P do the filtering). 0.9 is the classic default.',
+          tooltip: 'Keeps only the most probable words up to this cumulative probability. 1.0 = off (let Min-P do the filtering). 0.9 is the classic default.',
           context: context,
           trailing: _clear(gen.topP, () => gen.topP = null),
           onChanged: (val) {
@@ -115,8 +112,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             min: 1.0,
             max: 3.0,
             divisions: 200,
-            tooltip:
-                'Discourages the AI from repeating the same words. Higher = less repetition. 1.1 is a safe default.',
+            tooltip: 'Discourages the AI from repeating the same words. Higher = less repetition. 1.1 is a safe default.',
             context: context,
             trailing: _clear(gen.repeatPenalty, () => gen.repeatPenalty = null),
             onChanged: (val) {
@@ -132,8 +128,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             max: 2048,
             divisions: 256,
             isInteger: true,
-            tooltip:
-                'How far back the AI checks for repetition (in tokens). Higher = checks more of the conversation history.',
+            tooltip: 'How far back the AI checks for repetition (in tokens). Higher = checks more of the conversation history.',
             context: context,
             trailing: _clear(gen.repeatPenaltyTokens, () => gen.repeatPenaltyTokens = null),
             onChanged: (val) {
@@ -148,8 +143,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             min: 0.0,
             max: 0.5,
             divisions: 50,
-            tooltip:
-                'Exclude Top Choices — removes the most obvious/cliché word choices. Lower = stronger effect. Try 0.1 for more creative writing.',
+            tooltip: 'Exclude Top Choices — removes the most obvious/cliché word choices. Lower = stronger effect. Try 0.1 for more creative writing.',
             context: context,
             trailing: _clear(gen.xtcThreshold, () => gen.xtcThreshold = null),
             onChanged: (val) {
@@ -163,8 +157,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             min: 0.0,
             max: 1.0,
             divisions: 20,
-            tooltip:
-                'How often XTC activates. 0 = never, 1 = always. Try 0.5 for a balance between creativity and coherence.',
+            tooltip: 'How often XTC activates. 0 = never, 1 = always. Try 0.5 for a balance between creativity and coherence.',
             context: context,
             trailing: _clear(gen.xtcProbability, () => gen.xtcProbability = null),
             onChanged: (val) {
@@ -222,10 +215,7 @@ class ChatSettingsGenerationSection extends StatelessWidget {
             },
           ),
         ),
-        ContextSizeWarnings(
-          contextSize: gen.resolveContextSize(storage),
-          maxOutput: hideOutputTokenLimits ? null : gen.resolveMaxLength(storage),
-        ),
+        ContextSizeWarnings(contextSize: gen.resolveContextSize(storage), maxOutput: hideOutputTokenLimits ? null : gen.resolveMaxLength(storage)),
         if (knobs.contains(SamplerKnob.dynamicTemp)) ...[
           const SizedBox(height: 16),
           Row(

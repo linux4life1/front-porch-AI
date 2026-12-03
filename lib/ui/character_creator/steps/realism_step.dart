@@ -27,10 +27,7 @@ class RealismStep extends StatelessWidget {
           children: [
             Icon(Icons.error_outline, size: 64, color: StudioColors.badOf(context)),
             const SizedBox(height: 16),
-            Text(
-              'Generation failed. The LLM did not produce valid output.',
-              style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16),
-            ),
+            Text('Generation failed. The LLM did not produce valid output.', style: TextStyle(color: StudioColors.proseOf(context), fontSize: 16)),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: () {
@@ -39,10 +36,7 @@ class RealismStep extends StatelessWidget {
               },
               icon: const Icon(Icons.arrow_back),
               label: const Text('Try Again'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: StudioColors.amberOf(context),
-                foregroundColor: StudioColors.amberInkOf(context),
-              ),
+              style: ElevatedButton.styleFrom(backgroundColor: StudioColors.amberOf(context), foregroundColor: StudioColors.amberInkOf(context)),
             ),
           ],
         ),
@@ -228,8 +222,7 @@ class RealismStep extends StatelessWidget {
                     ? OutfitHint(
                         reading: state.greetings.rereadingOutfit,
                         error: state.greetings.outfitError,
-                        onReread: () =>
-                            state.rereadOutfit(llmProvider: Provider.of<LLMProvider>(context, listen: false)),
+                        onReread: () => state.rereadOutfit(llmProvider: Provider.of<LLMProvider>(context, listen: false)),
                         onKeep: state.keepOutfit,
                       )
                     : null,

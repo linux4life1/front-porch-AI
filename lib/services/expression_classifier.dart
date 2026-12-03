@@ -34,10 +34,7 @@ class EmotionResult {
     final candidates =
         (json['top_3'] as List<dynamic>?)?.map((e) {
           final m = e as Map<String, dynamic>;
-          return EmotionCandidate(
-            emotion: m['emotion'] as String? ?? 'unknown',
-            confidence: (m['confidence'] as num?)?.toDouble() ?? 0.0,
-          );
+          return EmotionCandidate(emotion: m['emotion'] as String? ?? 'unknown', confidence: (m['confidence'] as num?)?.toDouble() ?? 0.0);
         }).toList() ??
         [];
 
@@ -133,10 +130,7 @@ class ExpressionClassifierService extends ChangeNotifier {
     }
   }
 
-  Future<void> ensureInitialized({
-    required String Function() getCurrentEmotion,
-    required Future<String> Function(String unknownEmotion) reclassify,
-  }) async {
+  Future<void> ensureInitialized({required String Function() getCurrentEmotion, required Future<String> Function(String unknownEmotion) reclassify}) async {
     final mode = _storage.expressionSettings.expressionClassificationMode;
     if (mode == _activeMode && _activeClassifier != null) return;
 

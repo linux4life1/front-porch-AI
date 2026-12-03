@@ -46,11 +46,7 @@ class GenReviewRewrites {
   }) async {
     final epoch = _s.beginCardRun(card, recipe, abortInFlight: abortInFlight);
     final name = card.name;
-    final work = CharacterCard(
-      name: name,
-      description: _expand(card.description, name),
-      scenario: _expand(card.scenario, name),
-    );
+    final work = CharacterCard(name: name, description: _expand(card.description, name), scenario: _expand(card.scenario, name));
     await _s.lore.generateLorebookSeparately(
       card: work,
       name: name,

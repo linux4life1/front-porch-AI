@@ -56,11 +56,7 @@ class SummarySectionState extends State<SummarySection> {
   void _onChatChanged() {
     if (!mounted) return;
     final c = widget.chatService;
-    final changed =
-        c.summary != _lastSummary ||
-        c.isSummaryGenerating != _lastGenerating ||
-        c.summaryPaused != _lastPaused ||
-        c.summaryLastIndex != _lastIndex;
+    final changed = c.summary != _lastSummary || c.isSummaryGenerating != _lastGenerating || c.summaryPaused != _lastPaused || c.summaryLastIndex != _lastIndex;
     if (!changed) return;
     _lastSummary = c.summary;
     _lastGenerating = c.isSummaryGenerating;
@@ -99,11 +95,7 @@ class SummarySectionState extends State<SummarySection> {
               if (enabled && widget.chatService.isSummaryGenerating)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: accent),
-                  ),
+                  child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: accent)),
                 ),
               SizedBox(
                 height: 28,
@@ -164,18 +156,14 @@ class SummarySectionState extends State<SummarySection> {
                         Icon(
                           widget.chatService.summaryPaused ? Icons.play_arrow : Icons.pause,
                           size: 14,
-                          color: widget.chatService.summaryPaused
-                              ? AppColors.taskAccentOf(context)
-                              : AppColors.iconSecondary(context),
+                          color: widget.chatService.summaryPaused ? AppColors.taskAccentOf(context) : AppColors.iconSecondary(context),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           widget.chatService.summaryPaused ? 'Paused' : 'Auto',
                           style: TextStyle(
                             fontSize: 10,
-                            color: widget.chatService.summaryPaused
-                                ? AppColors.taskAccentOf(context)
-                                : AppColors.textSecondary(context),
+                            color: widget.chatService.summaryPaused ? AppColors.taskAccentOf(context) : AppColors.textSecondary(context),
                           ),
                         ),
                       ],
@@ -191,10 +179,7 @@ class SummarySectionState extends State<SummarySection> {
                       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                       child: Text(
                         _editingRecap ? 'Done' : 'Edit',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: _editingRecap ? accent : AppColors.textSecondary(context),
-                        ),
+                        style: TextStyle(fontSize: 10, color: _editingRecap ? accent : AppColors.textSecondary(context)),
                       ),
                     ),
                   ),
@@ -216,19 +201,9 @@ class SummarySectionState extends State<SummarySection> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.refresh,
-                          size: 14,
-                          color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent,
-                        ),
+                        Icon(Icons.refresh, size: 14, color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent),
                         const SizedBox(width: 4),
-                        Text(
-                          'Regen',
-                          style: TextStyle(
-                            fontSize: 10,
-                            color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent,
-                          ),
-                        ),
+                        Text('Regen', style: TextStyle(fontSize: 10, color: widget.chatService.isSummaryGenerating ? AppColors.textTertiary(context) : accent)),
                       ],
                     ),
                   ),
@@ -271,9 +246,7 @@ class SummarySectionState extends State<SummarySection> {
                       ],
                     ),
                     SliderTheme(
-                      data: SliderTheme.of(
-                        context,
-                      ).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
+                      data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6)),
                       child: Slider(
                         value: _dragJournalInterval ?? storage.memorySettings.journalInterval.toDouble(),
                         min: 3,
@@ -292,10 +265,7 @@ class SummarySectionState extends State<SummarySection> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Review updates first',
-                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
-                          ),
+                          child: Text('Review updates first', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                         ),
                         SizedBox(
                           height: 24,
@@ -318,10 +288,7 @@ class SummarySectionState extends State<SummarySection> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            'Import Mafia game nights',
-                            style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context)),
-                          ),
+                          child: Text('Import Mafia game nights', style: TextStyle(fontSize: 11, color: AppColors.textSecondary(context))),
                         ),
                         SizedBox(
                           height: 24,

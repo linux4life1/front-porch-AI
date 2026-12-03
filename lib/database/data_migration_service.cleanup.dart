@@ -56,7 +56,9 @@ Future<void> _cleanupLegacyFilesImpl({Set<String> preserve = const <String>{}}) 
         if (await charDir.list().isEmpty) {
           await charDir.delete();
         }
-      } catch (_) { /* no-op */ }
+      } catch (_) {
+        /* no-op */
+      }
     }
   }
 
@@ -71,7 +73,9 @@ Future<void> _cleanupLegacyFilesImpl({Set<String> preserve = const <String>{}}) 
       if (await groupsDir.list().isEmpty) {
         await groupsDir.delete();
       }
-    } catch (_) { /* no-op */ }
+    } catch (_) {
+      /* no-op */
+    }
   }
 
   final worldsDir = Directory('$basePath/worlds');

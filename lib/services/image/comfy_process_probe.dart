@@ -10,13 +10,7 @@ import 'package:path/path.dart' as p;
 import 'comfy_process_probe_windows.dart';
 
 class PathFacts {
-  const PathFacts({
-    this.owner,
-    this.ownerIsAdmin = false,
-    this.isLink = false,
-    this.othersCanWrite,
-    this.problem,
-  });
+  const PathFacts({this.owner, this.ownerIsAdmin = false, this.isLink = false, this.othersCanWrite, this.problem});
 
   final String? owner;
 
@@ -41,19 +35,11 @@ class ComfyProcessProbe {
       if (viaProc != null) return viaProc;
     }
     if (!tools) return null;
-    final lsof = await _run('lsof', [
-      '-nP',
-      '-iTCP:$port',
-      '-sTCP:LISTEN',
-      '-t',
-    ], emptyOk: true);
+    final lsof = await _run('lsof', ['-nP', '-iTCP:$port', '-sTCP:LISTEN', '-t'], emptyOk: true);
     if (lsof != null) return _numbers(lsof);
     final ss = await _run('ss', ['-H', '-ltnp', 'sport = :$port']);
     if (ss == null) return null;
-    return {
-      for (final m in RegExp(r'pid=(\d+)').allMatches(ss))
-        int.parse(m.group(1)!),
-    };
+    return {for (final m in RegExp(r'pid=(\d+)').allMatches(ss)) int.parse(m.group(1)!)};
   }
 
   Future<String?> currentPrincipal() async {
@@ -72,11 +58,7 @@ class ComfyProcessProbe {
     final me = await currentPrincipal();
     if (me == null) return null;
     if (Platform.isWindows) return windowsProcessIsMine(pid);
-    final uid = Platform.isLinux
-        ? linuxProcessUid(pid)
-        : int.tryParse(
-            (await _run('ps', ['-o', 'uid=', '-p', '$pid']))?.trim() ?? '',
-          );
+    final uid = Platform.isLinux ? linuxProcessUid(pid) : int.tryParse((await _run('ps', ['-o', 'uid=', '-p', '$pid']))?.trim() ?? '');
     return uid == null ? null : '$uid' == me;
   }
 
@@ -117,9 +99,7 @@ class ComfyProcessProbe {
 
   static Future<(int, int)?> _stat(String path) async {
     if (Platform.isWindows) return null;
-    final args = Platform.isMacOS
-        ? ['-f', '%u %Lp', path]
-        : ['-c', '%u %a', path];
+    final args = Platform.isMacOS ? ['-f', '%u %Lp', path] : ['-c', '%u %a', path];
     final out = await _run('stat', args);
     final parts = out?.trim().split(' ');
     if (parts == null || parts.length != 2) return null;
@@ -140,11 +120,7 @@ class ComfyProcessProbe {
       if (int.tryParse(line) != null) int.parse(line),
   };
 
-  static Future<String?> _run(
-    String exe,
-    List<String> args, {
-    bool emptyOk = false,
-  }) async {
+  static Future<String?> _run(String exe, List<String> args, {bool emptyOk = false}) async {
     try {
       final r = await Process.run(exe, args);
       if (r.exitCode == 0) return '${r.stdout}';
@@ -165,8 +141,7 @@ Set<int> parseProcNetTcp(String text, int port) {
     if (f.length < 10 || f[3] != '0A') continue;
     final local = f[1];
     final colon = local.lastIndexOf(':');
-    if (colon < 0 ||
-        int.tryParse(local.substring(colon + 1), radix: 16) != port) {
+    if (colon < 0 || int.tryParse(local.substring(colon + 1), radix: 16) != port) {
       continue;
     }
     final inode = int.tryParse(f[9]);
@@ -178,16 +153,12 @@ Set<int> parseProcNetTcp(String text, int port) {
 Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
   final inodes = <int>{};
   try {
-    inodes.addAll(
-      parseProcNetTcp(File('$proc/net/tcp').readAsStringSync(), port),
-    );
+    inodes.addAll(parseProcNetTcp(File('$proc/net/tcp').readAsStringSync(), port));
   } on FileSystemException {
     return null;
   }
   try {
-    inodes.addAll(
-      parseProcNetTcp(File('$proc/net/tcp6').readAsStringSync(), port),
-    );
+    inodes.addAll(parseProcNetTcp(File('$proc/net/tcp6').readAsStringSync(), port));
   } on FileSystemException {
     /* no-op */
   }
@@ -198,9 +169,7 @@ Set<int>? linuxListeningPids(int port, {String proc = '/proc'}) {
       final pid = int.tryParse(p.basename(entry.path));
       if (pid == null) continue;
       try {
-        for (final fd in Directory(
-          '${entry.path}/fd',
-        ).listSync(followLinks: false)) {
+        for (final fd in Directory('${entry.path}/fd').listSync(followLinks: false)) {
           final target = Link(fd.path).targetSync();
           final m = RegExp(r'^socket:\[(\d+)\]$').firstMatch(target);
           if (m != null && inodes.contains(int.parse(m.group(1)!))) {

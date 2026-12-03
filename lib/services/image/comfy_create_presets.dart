@@ -40,27 +40,12 @@ const ComfyModelSlot kComfyClipSlot = ComfyModelSlot(
   label: 'Text encoder',
   folderHint: 'text_encoders',
 );
-const ComfyModelSlot kComfyVaeSlot = ComfyModelSlot(
-  token: '%MODEL_VAE%',
-  loaderClass: 'VAELoader',
-  inputName: 'vae_name',
-  label: 'VAE',
-  folderHint: 'vae',
-);
+const ComfyModelSlot kComfyVaeSlot = ComfyModelSlot(token: '%MODEL_VAE%', loaderClass: 'VAELoader', inputName: 'vae_name', label: 'VAE', folderHint: 'vae');
 
 const ComfyCreatePreset kSdCreatePreset = ComfyCreatePreset(
   id: 'sd',
   label: 'SD / SDXL / Pony / Illustrious',
-  requiredNodes: [
-    'CheckpointLoaderSimple',
-    'CLIPTextEncode',
-    'EmptyLatentImage',
-    'KSampler',
-    'VAEDecode',
-    'SaveImage',
-    'LoadImage',
-    'VAEEncode',
-  ],
+  requiredNodes: ['CheckpointLoaderSimple', 'CLIPTextEncode', 'EmptyLatentImage', 'KSampler', 'VAEDecode', 'SaveImage', 'LoadImage', 'VAEEncode'],
   modelSlots: [
     ComfyModelSlot(
       token: kComfyCheckpointToken,
@@ -94,16 +79,7 @@ const ComfyCreatePreset kFluxCreatePreset = ComfyCreatePreset(
     ),
     kComfyVaeSlot,
   ],
-  requiredNodes: [
-    'UNETLoader',
-    'DualCLIPLoader',
-    'VAELoader',
-    'CLIPTextEncode',
-    'FluxGuidance',
-    'KSampler',
-    'VAEDecode',
-    'SaveImage',
-  ],
+  requiredNodes: ['UNETLoader', 'DualCLIPLoader', 'VAELoader', 'CLIPTextEncode', 'FluxGuidance', 'KSampler', 'VAEDecode', 'SaveImage'],
 );
 
 const ComfyCreatePreset kQwen21CreatePreset = ComfyCreatePreset(
@@ -111,16 +87,7 @@ const ComfyCreatePreset kQwen21CreatePreset = ComfyCreatePreset(
   label: 'Qwen-Image 2.1',
   comfyTemplateName: '',
   modelSlots: [kComfyDiffusionSlot, kComfyClipSlot, kComfyVaeSlot],
-  requiredNodes: [
-    'UNETLoader',
-    'CLIPLoader',
-    'VAELoader',
-    'TextEncodeQwenImage21',
-    'EmptySD3LatentImage',
-    'KSampler',
-    'VAEDecode',
-    'SaveImage',
-  ],
+  requiredNodes: ['UNETLoader', 'CLIPLoader', 'VAELoader', 'TextEncodeQwenImage21', 'EmptySD3LatentImage', 'KSampler', 'VAEDecode', 'SaveImage'],
 );
 
 const ComfyCreatePreset kQwenCreatePreset = ComfyCreatePreset(
@@ -128,16 +95,7 @@ const ComfyCreatePreset kQwenCreatePreset = ComfyCreatePreset(
   label: 'Qwen-Image',
   comfyTemplateName: 'image_qwen_image',
   modelSlots: [kComfyDiffusionSlot, kComfyClipSlot, kComfyVaeSlot],
-  requiredNodes: [
-    'UNETLoader',
-    'CLIPLoader',
-    'VAELoader',
-    'CLIPTextEncode',
-    'EmptySD3LatentImage',
-    'KSampler',
-    'VAEDecode',
-    'SaveImage',
-  ],
+  requiredNodes: ['UNETLoader', 'CLIPLoader', 'VAELoader', 'CLIPTextEncode', 'EmptySD3LatentImage', 'KSampler', 'VAEDecode', 'SaveImage'],
 );
 
 const ComfyCreatePreset kZitCreatePreset = ComfyCreatePreset(
@@ -145,25 +103,10 @@ const ComfyCreatePreset kZitCreatePreset = ComfyCreatePreset(
   label: 'Z-Image Turbo',
   comfyTemplateName: 'image_z_image_turbo',
   modelSlots: [kComfyDiffusionSlot, kComfyClipSlot, kComfyVaeSlot],
-  requiredNodes: [
-    'UNETLoader',
-    'CLIPLoader',
-    'VAELoader',
-    'CLIPTextEncode',
-    'EmptySD3LatentImage',
-    'KSampler',
-    'VAEDecode',
-    'SaveImage',
-  ],
+  requiredNodes: ['UNETLoader', 'CLIPLoader', 'VAELoader', 'CLIPTextEncode', 'EmptySD3LatentImage', 'KSampler', 'VAEDecode', 'SaveImage'],
 );
 
-const List<ComfyCreatePreset> kComfyCreatePresets = [
-  kSdCreatePreset,
-  kFluxCreatePreset,
-  kQwenCreatePreset,
-  kQwen21CreatePreset,
-  kZitCreatePreset,
-];
+const List<ComfyCreatePreset> kComfyCreatePresets = [kSdCreatePreset, kFluxCreatePreset, kQwenCreatePreset, kQwen21CreatePreset, kZitCreatePreset];
 
 ComfyCreatePreset? comfyCreatePresetById(String id) {
   for (final p in kComfyCreatePresets) {
@@ -188,14 +131,9 @@ String? comfyTemplateNameFor(String workflowId) {
 }
 
 bool comfyTemplatePrefersUserdata(String workflowId) =>
-    workflowId.startsWith('comfy:userdata:') ||
-    (workflowId.startsWith('comfy:') && !workflowId.startsWith('comfy:default:'));
+    workflowId.startsWith('comfy:userdata:') || (workflowId.startsWith('comfy:') && !workflowId.startsWith('comfy:default:'));
 
-Map<String, dynamic>? loadComfyCreateSource({
-  required String workflowId,
-  required String uploadedWorkflowJson,
-  Map<String, dynamic>? liveTemplate,
-}) {
+Map<String, dynamic>? loadComfyCreateSource({required String workflowId, required String uploadedWorkflowJson, Map<String, dynamic>? liveTemplate}) {
   if (workflowId == kComfyUploadedWorkflowId) {
     if (uploadedWorkflowJson.trim().isEmpty) return null;
     try {
@@ -270,21 +208,14 @@ ComfyCreateRequest? resolveComfyCreateRequest({
     scheduler: scheduler,
   );
 
-  final source = loadComfyCreateSource(
-    workflowId: workflowId,
-    uploadedWorkflowJson: uploadedWorkflowJson,
-    liveTemplate: liveTemplate,
-  );
+  final source = loadComfyCreateSource(workflowId: workflowId, uploadedWorkflowJson: uploadedWorkflowJson, liveTemplate: liveTemplate);
   if (source == null) return null;
   final api = ensureComfyApiGraph(source, objectInfo: objectInfo);
   if (api == null) return null;
   final adapted = adaptComfyApiWorkflow(api);
   final own = workflowId == kComfyUploadedWorkflowId ? comfyGraphOwnFiles(api, adapted) : const <String, String>{};
   for (final slot in adapted.slots) {
-    var file =
-        modelChoices['$workflowId/${slot.token}'] ??
-        modelChoices['${comfyTemplateNameFor(workflowId) ?? ''}/${slot.token}'] ??
-        '';
+    var file = modelChoices['$workflowId/${slot.token}'] ?? modelChoices['${comfyTemplateNameFor(workflowId) ?? ''}/${slot.token}'] ?? '';
     if (file.isEmpty) file = own[slot.token] ?? '';
     if (file.isEmpty && slot.token == kComfyCheckpointToken && checkpointFallback.isNotEmpty) {
       file = checkpointFallback;

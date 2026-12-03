@@ -78,12 +78,7 @@ class JournalExchange {
       try {
         resp = await invokeToolEval(
           fireToolEval,
-          ToolEvalSpec(
-            prompt: prompt(toolsMode: true),
-            tools: kJournalTools,
-            maxLength: kProseToolMaxTokens,
-            repeatPenalty: kProseToolRepeatPenalty,
-          ),
+          ToolEvalSpec(prompt: prompt(toolsMode: true), tools: kJournalTools, maxLength: kProseToolMaxTokens, repeatPenalty: kProseToolRepeatPenalty),
         );
       } catch (e) {
         debugPrint('[Journal] Tools attempt failed in transport: $e');
@@ -141,13 +136,7 @@ List<JournalProposedOp> resolveJournalOps(
       case JournalOpAction.add:
         final cites = passAuthoredReceipts(op.sourcePositions, windowStart: windowStart, windowLength: window.length);
         final stamp = _emotionStamp(cites, window, windowStart);
-        final date = _dateStamp(
-          cites,
-          window,
-          windowStart,
-          getCurrentStoryDay: getCurrentStoryDay,
-          getCurrentStoryClockIso: getCurrentStoryClockIso,
-        );
+        final date = _dateStamp(cites, window, windowStart, getCurrentStoryDay: getCurrentStoryDay, getCurrentStoryClockIso: getCurrentStoryClockIso);
         resolved.add(
           JournalProposedOp(
             action: op.action,
@@ -169,15 +158,7 @@ List<JournalProposedOp> resolveJournalOps(
         if (JournalPhysics.isPassLockedCard(card) && op.action != JournalOpAction.pin) {
           continue;
         }
-        resolved.add(
-          JournalProposedOp(
-            action: op.action,
-            cardId: card.id,
-            oldContent: card.content,
-            text: op.text,
-            feeling: op.feeling,
-          ),
-        );
+        resolved.add(JournalProposedOp(action: op.action, cardId: card.id, oldContent: card.content, text: op.text, feeling: op.feeling));
         break;
     }
   }

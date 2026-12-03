@@ -42,8 +42,7 @@ class ChanceReveal {
 
   void consumeChanceTimeTrigger() => _chance.pendingTrigger = false;
 
-  bool get isAwaitingChanceTime =>
-      _chance.webEvent != null || (_chance.completer != null && !_chance.completer!.isCompleted);
+  bool get isAwaitingChanceTime => _chance.webEvent != null || (_chance.completer != null && !_chance.completer!.isCompleted);
 
   bool requestManualChanceTime({String? memberId}) {
     if (_chance.webEvent != null) return false;
@@ -81,9 +80,8 @@ class ChanceReveal {
 
   String get chanceTimeSpeakerName => nextCharacter?.name ?? activeCharacter?.name ?? 'Character';
 
-  String? get webChanceTimeDisplay => _chance.webEvent == null
-      ? null
-      : _chance.resolveChanceTimeEvent(_chance.webEvent!, _chance.webName ?? chanceTimeSpeakerName);
+  String? get webChanceTimeDisplay =>
+      _chance.webEvent == null ? null : _chance.resolveChanceTimeEvent(_chance.webEvent!, _chance.webName ?? chanceTimeSpeakerName);
 
   Future<void> acceptPendingChanceTime() async {
     final raw = _chance.webEvent;

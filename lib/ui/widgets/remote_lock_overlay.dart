@@ -46,12 +46,7 @@ class RemoteLockOverlay extends StatelessWidget {
 
                     Text(
                       'Remote Client Connected',
-                      style: TextStyle(
-                        color: AppColors.textPrimary(context),
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
-                      ),
+                      style: TextStyle(color: AppColors.textPrimary(context), fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: -0.5),
                     ),
                     const SizedBox(height: 12),
 
@@ -71,17 +66,9 @@ class RemoteLockOverlay extends StatelessWidget {
                       ),
                       child: Column(
                         children: [
-                          _InfoRow(
-                            icon: Icons.devices,
-                            label: 'Connected Device',
-                            value: webServer.connectedClientInfo ?? 'Unknown',
-                          ),
+                          _InfoRow(icon: Icons.devices, label: 'Connected Device', value: webServer.connectedClientInfo ?? 'Unknown'),
                           const SizedBox(height: 12),
-                          _InfoRow(
-                            icon: Icons.language,
-                            label: 'Server Address',
-                            value: 'http://${webServer.lanIp ?? "..."}:${webServer.port}',
-                          ),
+                          _InfoRow(icon: Icons.language, label: 'Server Address', value: 'http://${webServer.lanIp ?? "..."}:${webServer.port}'),
                         ],
                       ),
                     ),
@@ -153,10 +140,7 @@ class _PulsingIconState extends State<_PulsingIcon> with SingleTickerProviderSta
   void initState() {
     super.initState();
     _controller = AnimationController(duration: const Duration(milliseconds: 1500), vsync: this)..repeat(reverse: true);
-    _animation = Tween<double>(
-      begin: 0.6,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+    _animation = Tween<double>(begin: 0.6, end: 1.0).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -174,11 +158,7 @@ class _PulsingIconState extends State<_PulsingIcon> with SingleTickerProviderSta
           width: 80,
           height: 80,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.porchAmberLight, AppColors.porchAmber],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            gradient: const LinearGradient(colors: [AppColors.porchAmberLight, AppColors.porchAmber], begin: Alignment.topLeft, end: Alignment.bottomRight),
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(

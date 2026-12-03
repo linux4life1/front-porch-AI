@@ -87,10 +87,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
   bool _importing = false;
   bool _imported = false;
 
-  late final ExpressionPackVisionCheck _vision = ExpressionPackVisionCheck(
-    baseImage: widget.baseImage,
-    update: setState,
-  );
+  late final ExpressionPackVisionCheck _vision = ExpressionPackVisionCheck(baseImage: widget.baseImage, update: setState);
 
   @override
   void dispose() {
@@ -102,12 +99,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
     super.dispose();
   }
 
-  Future<void> _start({
-    required bool fullSet,
-    required double denoise,
-    required bool replaceExisting,
-    required bool skipExisting,
-  }) async {
+  Future<void> _start({required bool fullSet, required double denoise, required bool replaceExisting, required bool skipExisting}) async {
     if (_checkingWorkflow || widget.preparingPrompt || widget.imageGen.isGenerating) {
       return;
     }
@@ -137,9 +129,7 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
         );
         return;
       }
-      final basePrompt = !plan.edit && widget.basePrompt.trim().isEmpty
-          ? await widget.preparePrompt?.call() ?? widget.basePrompt
-          : widget.basePrompt;
+      final basePrompt = !plan.edit && widget.basePrompt.trim().isEmpty ? await widget.preparePrompt?.call() ?? widget.basePrompt : widget.basePrompt;
       if (!mounted) return;
       if (!plan.edit && basePrompt.trim().isEmpty) {
         throw StateError('An image prompt could not be prepared.');
@@ -182,13 +172,9 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
         widget.onSessionChanged?.call(_session != null);
       });
       if (flight.session == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              flight.busy ? kAlreadyGeneratingMessage : (flight.error ?? 'The expression pack could not start.'),
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(flight.busy ? kAlreadyGeneratingMessage : (flight.error ?? 'The expression pack could not start.'))));
       }
     } catch (error) {
       if (!mounted) return;
@@ -283,17 +269,10 @@ class ExpressionPackDialogState extends State<ExpressionPackDialog> {
       context,
       title: 'Discard expression pack?',
       icon: Icons.delete_outline,
-      content: const WarmDialogText(
-        'Stop this pack and discard its results? Imported expressions remain in the library.',
-      ),
+      content: const WarmDialogText('Stop this pack and discard its results? Imported expressions remain in the library.'),
       actions: [
         warmDialogCancel(context, label: 'Keep pack'),
-        warmDialogConfirm(
-          context,
-          label: 'Discard',
-          destructive: true,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
+        warmDialogConfirm(context, label: 'Discard', destructive: true, onPressed: () => Navigator.of(context).pop(true)),
       ],
     );
     if (discard != true || !mounted) return false;

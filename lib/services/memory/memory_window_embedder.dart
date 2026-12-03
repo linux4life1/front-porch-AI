@@ -104,9 +104,7 @@ class MemoryWindowEmbedder {
       return (stored: 0, hasMore: false, aborted: false);
     }
 
-    debugPrint(
-      '[RAG:Memory] ── Embedding session $sessionId (char: $characterId, ${formattedMessages.length} msgs, total: $totalMessageCount) ──',
-    );
+    debugPrint('[RAG:Memory] ── Embedding session $sessionId (char: $characterId, ${formattedMessages.length} msgs, total: $totalMessageCount) ──');
 
     _isEmbedding = true;
     _pendingEmbeddings++;

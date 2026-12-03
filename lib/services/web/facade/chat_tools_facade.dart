@@ -67,10 +67,7 @@ class ChatToolsFacade {
     final mem = _ctx.storage.memorySettings;
     final inGroup = _ctx.chat.isGroupMode;
     await ifBool('ragEnabled', inGroup ? (v) async => _ctx.chat.setGroupRAGEnabled(v) : mem.setRagEnabled);
-    await ifInt(
-      'ragRetrievalCount',
-      inGroup ? (v) async => _ctx.chat.setGroupRetrievalCount(v) : mem.setRagRetrievalCount,
-    );
+    await ifInt('ragRetrievalCount', inGroup ? (v) async => _ctx.chat.setGroupRetrievalCount(v) : mem.setRagRetrievalCount);
     await ifInt('ragWindowSize', mem.setRagWindowSize);
     await ifBool('journalEnabled', mem.setJournalEnabled);
     await ifInt('journalInterval', mem.setJournalInterval);
@@ -88,13 +85,11 @@ class ChatToolsFacade {
 
   bool get journalEnabled => _ctx.storage.memorySettings.journalEnabled;
 
-  JournalWebSurface get journalWeb =>
-      JournalWebSurface(chat: _ctx.chat, storage: _ctx.storage, notify: _ctx.notify, resolveOwner: _ctx.growthOwner);
+  JournalWebSurface get journalWeb => JournalWebSurface(chat: _ctx.chat, storage: _ctx.storage, notify: _ctx.notify, resolveOwner: _ctx.growthOwner);
 
   Map<String, dynamic> growth(String? participantId) => _memory.growth(participantId);
 
-  Future<void> growthAction(String? participantId, String action, Map<String, dynamic> body) =>
-      _memory.growthAction(participantId, action, body);
+  Future<void> growthAction(String? participantId, String action, Map<String, dynamic> body) => _memory.growthAction(participantId, action, body);
 
   String? get lastMilestoneOutcome => _memory.lastMilestoneOutcome;
 
@@ -102,8 +97,7 @@ class ChatToolsFacade {
 
   Map<String, dynamic> growthReviewBatch() => _memory.growthReviewBatch();
 
-  Future<void> settleGrowthReview({required bool apply, List<String> rejected = const []}) =>
-      _memory.settleGrowthReview(apply: apply, rejected: rejected);
+  Future<void> settleGrowthReview({required bool apply, List<String> rejected = const []}) => _memory.settleGrowthReview(apply: apply, rejected: rejected);
 
   Future<void> regenerateSummary() => _memory.regenerateSummary();
 
@@ -126,12 +120,8 @@ class ChatToolsFacade {
 
   Future<void> nudgeTime(int delta) => _scene.nudgeTime(delta);
 
-  Future<Map<String, dynamic>> toStory({
-    required bool faithful,
-    required String length,
-    required String pov,
-    String? lead,
-  }) => _scene.toStory(faithful: faithful, length: length, pov: pov, lead: lead);
+  Future<Map<String, dynamic>> toStory({required bool faithful, required String length, required String pov, String? lead}) =>
+      _scene.toStory(faithful: faithful, length: length, pov: pov, lead: lead);
 
   Future<void> setRealismEnabled(bool v) => _switches.setRealismEnabled(v);
 
@@ -171,15 +161,13 @@ class ChatToolsFacade {
   Future<void> setObjective(String goal, {bool isPrimary = true, String? participantId}) =>
       _objectives.setObjective(goal, isPrimary: isPrimary, participantId: participantId);
 
-  Future<bool> generateTasks(String id, {int taskCount = 5, bool nsfw = false}) =>
-      _objectives.generateTasks(id, taskCount: taskCount, nsfw: nsfw);
+  Future<bool> generateTasks(String id, {int taskCount = 5, bool nsfw = false}) => _objectives.generateTasks(id, taskCount: taskCount, nsfw: nsfw);
 
   Future<bool> addTask(String id, String description) => _objectives.addTask(id, description);
 
   Future<bool> toggleTask(String id, int taskIndex) => _objectives.toggleTask(id, taskIndex);
 
-  Future<bool> updateTask(String id, int taskIndex, String description) =>
-      _objectives.updateTask(id, taskIndex, description);
+  Future<bool> updateTask(String id, int taskIndex, String description) => _objectives.updateTask(id, taskIndex, description);
 
   Future<bool> removeTask(String id, int taskIndex) => _objectives.removeTask(id, taskIndex);
 
@@ -196,19 +184,8 @@ class ChatToolsFacade {
   Future<void> removePocketItem({String? participantId, required String section, required int index}) =>
       _pockets.removePocketItem(participantId: participantId, section: section, index: index);
 
-  Future<void> addPocketItem({
-    String? participantId,
-    required String section,
-    required String name,
-    bool gift = false,
-    bool correction = false,
-  }) => _pockets.addPocketItem(
-    participantId: participantId,
-    section: section,
-    name: name,
-    gift: gift,
-    correction: correction,
-  );
+  Future<void> addPocketItem({String? participantId, required String section, required String name, bool gift = false, bool correction = false}) =>
+      _pockets.addPocketItem(participantId: participantId, section: section, name: name, gift: gift, correction: correction);
 
   Future<Map<String, dynamic>> belongings(String? ownerId) => _pockets.belongings(ownerId);
 }

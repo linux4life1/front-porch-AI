@@ -67,10 +67,7 @@ class GeneratingImageBubble extends StatelessWidget {
                       height: 120,
                       width: 200,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceContainerOf(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      decoration: BoxDecoration(color: AppColors.surfaceContainerOf(context), borderRadius: BorderRadius.circular(8)),
                       child: Icon(Icons.brush_outlined, size: 32, color: AppColors.iconSecondary(context)),
                     ),
                   const SizedBox(height: 8),
@@ -86,11 +83,7 @@ class GeneratingImageBubble extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     label,
-                    style: TextStyle(
-                      color: AppColors.textSecondary(context),
-                      fontSize: 11,
-                      fontStyle: FontStyle.italic,
-                    ),
+                    style: TextStyle(color: AppColors.textSecondary(context), fontSize: 11, fontStyle: FontStyle.italic),
                   ),
                 ],
               ),

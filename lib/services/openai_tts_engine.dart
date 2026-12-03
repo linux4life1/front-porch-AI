@@ -43,12 +43,7 @@ class OpenAiTtsEngine implements TtsEngine {
   Future<bool> ensureModelReady({void Function(double)? onProgress}) async => true;
 
   @override
-  Future<File?> generateAudio(
-    String text,
-    String voice,
-    double speed, {
-    void Function(double progress)? onProgress,
-  }) async {
+  Future<File?> generateAudio(String text, String voice, double speed, {void Function(double progress)? onProgress}) async {
     if (apiKey.isEmpty) {
       print('OpenAI TTS: no API key configured');
       return null;
@@ -69,9 +64,7 @@ class OpenAiTtsEngine implements TtsEngine {
 
       final tempDir = Directory.systemTemp;
       _fileCounter++;
-      final outputFile = File(
-        p.join(tempDir.path, 'openai_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav'),
-      );
+      final outputFile = File(p.join(tempDir.path, 'openai_tts_${DateTime.now().millisecondsSinceEpoch}_$_fileCounter.wav'));
       await outputFile.writeAsBytes(response.bodyBytes);
 
       return outputFile;

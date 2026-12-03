@@ -42,12 +42,7 @@ class PorchFacade {
       );
     }
     final out = await PorchExporter(repo: _repo, chat: _chat, storage: _storage).exportCards(cards);
-    return (
-      fileName: out.fileName,
-      bytes: out.bytes,
-      count: cards.length,
-      groupsLeftOut: wanted.where((id) => id.startsWith('group_')).length,
-    );
+    return (fileName: out.fileName, bytes: out.bytes, count: cards.length, groupsLeftOut: wanted.where((id) => id.startsWith('group_')).length);
   }
 
   Future<PorchImportReport> import(String fileName, Uint8List bytes) async {
