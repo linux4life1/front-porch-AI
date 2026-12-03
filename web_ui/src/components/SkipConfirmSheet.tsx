@@ -51,7 +51,6 @@ export function SkipConfirmSheet({
   /** The server's word on a bad "Other…" answer. */
   error?: string | null;
 }) {
-  // Pick B: with no reading there is no guess to preselect.
   const [picked, setPicked] = useState<number | null>(
     pending.reason !== 'noReading' && pending.choices.length > 0 ? 0 : null,
   );

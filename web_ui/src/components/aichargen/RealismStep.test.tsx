@@ -107,7 +107,6 @@ it("shows the card's own engine value (the creator saved it at Porch Life's defa
   detail.realismEnabled = false;
   await mount();
   expect(engine().checked).toBe(false);
-  // With the engine off the bond and Needs rows wait, as on the desktop.
   expect(host.textContent).not.toContain('Needs Simulation');
 });
 
@@ -139,7 +138,6 @@ it('saves a change once typing pauses: the Realism values only, then holds the w
   const body = saved().at(-1)!;
   expect(body.realismEnabled).toBe(false);
   expect(body.occupation).toBe('lighthouse keeper');
-  // Not the greetings, the profile, or the greeting starting states.
   for (const k of ['firstMessage', 'alternateGreetings', 'description', 'name', 'greetingSeeds']) {
     expect(body, k).not.toHaveProperty(k);
   }
@@ -155,7 +153,6 @@ it('flush writes a waiting change at once (leaving the wizard)', async () => {
     await ref.current!.flush();
   });
   expect(saved()).toHaveLength(1);
-  // Nothing left to write: a second flush sends nothing.
   await act(async () => {
     await ref.current!.flush();
   });
@@ -179,7 +176,6 @@ it('keeps a change that failed to save, and says so', async () => {
   expect(saved()[1].realismEnabled).toBe(false);
 });
 
-// ── The outfit hint (#370) ─────────────────────────────────────────────
 
 const hint = () => host.querySelector('[data-testid="outfit-hint"]');
 const button = (label: string) =>
@@ -205,7 +201,6 @@ it('a changed first message raises the hint above Pockets & Wardrobe; Re-read ho
   await mount((w) => writing.push(w));
   expect(hint()?.textContent).toContain('The first message changed');
   expect(hint()?.textContent).toContain('The outfit below was set from the old first message. Nothing was changed for you.');
-  // Right above the wardrobe, as the desktop draws it.
   const heads = [...host.querySelectorAll('h4')].map((h) => h.textContent);
   const after = hint()!.nextElementSibling as HTMLElement;
   expect(after.textContent).toBe('Pockets & Wardrobe');

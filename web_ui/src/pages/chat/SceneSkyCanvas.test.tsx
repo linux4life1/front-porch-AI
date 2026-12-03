@@ -85,7 +85,6 @@ it('one player draws both canvases, hears a new minute, and goes with the page',
   expect(host.querySelector('canvas.scene-sky-discs')).not.toBeNull();
   expect(host.querySelector('.chat-view')?.classList.contains('has-scene-sky')).toBe(true);
   expect(players[0].attached).toEqual({ under: true, over: true });
-  // The same scene again is a new object every poll; the player hears nothing.
   render(scene(870));
   expect(players[0].minutes).toEqual([870]);
   render(scene(1380));

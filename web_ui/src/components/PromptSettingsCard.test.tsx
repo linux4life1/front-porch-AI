@@ -54,7 +54,6 @@ describe('PromptSettingsCard', () => {
     expect(groupCard).not.toBeNull();
     expect(globalAdditions).not.toBeNull();
 
-    // Verify ordering: Fallback first, Group second, Global additions third
     const allCards = Array.from(host.querySelectorAll('[data-testid]'));
     const testIds = allCards.map((el) => el.getAttribute('data-testid'));
     const fallbackIdx = testIds.indexOf('fallback-system-prompt');
@@ -64,11 +63,9 @@ describe('PromptSettingsCard', () => {
     expect(fallbackIdx).toBeLessThan(groupIdx);
     expect(groupIdx).toBeLessThan(globalIdx);
 
-    // Desktop parity: Fallback and Group slots have NO macro chips
     expect(fallbackCard?.querySelectorAll('.macro-chip').length).toBe(0);
     expect(groupCard?.querySelectorAll('.macro-chip').length).toBe(0);
 
-    // Global additions has macro chips
     const globalChips = globalAdditions?.querySelectorAll('.macro-chip');
     expect(globalChips?.length).toBeGreaterThanOrEqual(2);
   });
@@ -103,7 +100,6 @@ describe('PromptSettingsCard', () => {
       charBtn?.click();
     });
 
-    // Exact string assertion: "Be concise {{char}}" (not "{{char}}Be concise")
     expect(patch).toHaveBeenCalledWith({
       additionalSystemPrompt: 'Be concise {{char}}',
     });
@@ -163,7 +159,6 @@ describe('PromptSettingsCard', () => {
     const textarea = host.querySelector<HTMLTextAreaElement>('#add-system-instructions');
     expect(textarea).not.toBeNull();
     textarea?.focus();
-    // Caret right between the two spaces (index 16)
     textarea?.setSelectionRange(16, 16);
 
     const userBtns = host.querySelectorAll<HTMLButtonElement>('button[title*="user"]');

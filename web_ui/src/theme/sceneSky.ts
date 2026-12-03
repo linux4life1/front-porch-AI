@@ -112,8 +112,6 @@ export function parseSceneSky(raw: unknown, mode: ThemeMode): SceneSkyWire | nul
   if (!s || typeof s !== 'object') return null;
   if (!finite(s.minute, 0, 1439) || !Number.isInteger(s.minute)) return null;
   if (!finite(s.moonPhase, 0, 1) || !finite(s.disc, 0, 1) || !finite(s.stars, 0, 1)) return null;
-  // The sky's colours for each brightness ride on the sky itself, not on
-  // the mode maps, which keep the keys they shipped with.
   const paints = parsePaints(s[mode]);
   if (!paints) return null;
   return {

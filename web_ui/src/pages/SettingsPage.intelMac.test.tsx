@@ -20,7 +20,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
-// The rest of the page has its own tests; here it is only in the way.
 vi.mock('../components/PersonaManager', () => ({ PersonaManager: () => null }));
 vi.mock('../components/ModelPicker', () => ({ ModelPicker: () => null }));
 vi.mock('../components/ChatColorsSettings', () => ({ ChatColorsSettings: () => null }));
@@ -74,8 +73,6 @@ async function open() {
   await act(async () => {
     root.render(createElement(SettingsPage));
   });
-  // The page shows one tab at a time (PR 7a, the desktop's layout); chat
-  // speech and the local-model lifecycle rows live under Backend.
   await act(async () => {
     container
       .querySelector<HTMLButtonElement>('button[role="tab"][data-tab="backend"]')!
@@ -135,9 +132,6 @@ describe('the chat backend picker on an Intel Mac host', () => {
     expect(sentence()).toBeNull();
   });
 
-  // KoboldCpp is the app's first backend, so an Intel Mac that never changed
-  // it has it saved. Its KoboldCpp-only parts of the page give way to the
-  // sentence, as the Models page's cards do.
   it('a saved KoboldCpp stays shown, with the sentence instead of its Models tab pointer and idle unload card', async () => {
     backend = 'kobold';
     unsupported = true;

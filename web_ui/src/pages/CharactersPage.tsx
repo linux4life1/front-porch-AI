@@ -67,10 +67,7 @@ type Dialog =
   | { kind: 'deleteSelected'; ids: string[] }
   | { kind: 'extractGroup'; group: LibGroup }
   | { kind: 'move'; ids: string[] }
-  // Step 2 of "Start new chat": persona choice for a fresh session.
   | { kind: 'newChat'; subject: string; target: { characterId?: string; groupId?: string } }
-  // AI Enhance: pre-flight (chat pick + field checklist + progress), then the
-  // old-vs-new review once the proposal arrives over the socket.
   | { kind: 'aiEnhance'; char: LibChar }
   | { kind: 'avatarGallery'; char: LibChar }
   | { kind: 'enhanceReview'; char: LibChar; proposal: EnhanceProposal; selection: EnhanceSelection }
@@ -86,8 +83,6 @@ export function CharactersPage() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [personaNotice, setPersonaNotice] = useState('');
   const [draggedId, setDraggedId] = useState<string | null>(null);
-  // Personas for "Start new chat" step 2. Fetched once when the dialog is
-  // first opened (not on page load — most visits never need it).
   const [personas, setPersonas] = useState<PickerPersona[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -99,8 +94,6 @@ export function CharactersPage() {
     cancelSelecting: lib.cancelSelecting,
   });
 
-  // `webkitdirectory` (whole-folder import) isn't a typed JSX attribute, so set
-  // it on the element directly once it mounts.
   useEffect(() => {
     const el = folderInputRef.current;
     if (el) {
@@ -112,12 +105,6 @@ export function CharactersPage() {
   const openMenu = (e: MouseEvent, items: CardMenuItem[]) =>
     setMenu({ x: e.clientX, y: e.clientY, items });
 
-  // Refresh the persona list whenever the new-chat dialog opens, so a persona
-  // added on the desktop (or another tab) shows up without a reload.
-  // Depend on the stable `loadPersonas` callback, NEVER on `lib` — useLibrary
-  // returns a fresh object literal every render, and setPersonas re-renders
-  // this page, so `lib` as a dep re-fires the effect forever while the picker
-  // is open (one GET /api/personas per round trip).
   const { loadPersonas } = lib;
   const importPickOpen = lib.personaPick !== null;
   useEffect(() => {
@@ -125,7 +112,6 @@ export function CharactersPage() {
     void loadPersonas().then(setPersonas);
   }, [dialog?.kind, importPickOpen, loadPersonas]);
 
-  // ── Menu item builders (one CardMenu serves every surface) ───────────────
   const charMenu = (c: LibChar) =>
     characterCardMenu(c, {
       inFolder: Boolean(lib.folderId),
@@ -174,9 +160,7 @@ export function CharactersPage() {
       onImportPorch: () => porchRef.current?.click(),
     });
 
-  // ── Drag-and-drop (desktop/tablet only; phone uses the menu's Move action) ─
   const dropOnFolder = (folderId: string | null) => {
-    // A picked card carries every pick, as on the desktop.
     if (draggedId) {
       const carried = lib.selecting && lib.selectedIds.has(draggedId) ? Array.from(lib.selectedIds) : [draggedId];
       lib.moveToFolder(carried, folderId);
@@ -186,9 +170,6 @@ export function CharactersPage() {
 
   const gridStyle = { ['--lib-card-min']: `${lib.gridMin}px` } as CSSProperties;
 
-  // Groups follow the folder hierarchy exactly like characters (desktop grid
-  // parity): browse shows the current folder's groups ('' folderId = root);
-  // searching matches by name — folder-scoped (recursive) unless scope=All.
   const subtreeFolderIds = useMemo(() => {
     const ids = new Set<string>();
     if (!lib.folderId) return ids;
@@ -219,8 +200,6 @@ export function CharactersPage() {
   const showGroups = visibleGroups.length > 0;
   const showSubfolders = !lib.searching && lib.subfolders.length > 0;
 
-  // Reveal the character grid in chunks so a large library doesn't mount
-  // thousands of card nodes at once (folders/groups are bounded, so unwindowed).
   const { visible: visibleChars, sentinelRef, hasMore } = useProgressiveList(lib.chars);
 
   return (

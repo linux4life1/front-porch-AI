@@ -83,13 +83,11 @@ it('shows the host colours and writes a pick', async () => {
   expect(input('AI Bubble').value).toBe('#101010');
 
   await act(async () => {
-    // React's value tracker only sees a change through the native setter.
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
     setter.call(input('User Bubble'), '#123456');
     input('User Bubble').dispatchEvent(new Event('input', { bubbles: true }));
   });
   expect(post).toHaveBeenCalledWith('/api/settings', { chatColors: { userBubble: '#123456' } });
-  // Optimistic: the preview shows the pick before the host answers.
   expect(input('User Bubble').value).toBe('#123456');
 });
 

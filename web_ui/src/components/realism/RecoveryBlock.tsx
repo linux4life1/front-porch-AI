@@ -43,10 +43,6 @@ export function RecoveryBlock({
   const r = recovery ?? { recoveryMode: 'auto' as const, recoveryMinutes: null };
   const set = (patch: { recovery: RecoveryProfileValue }) => onChange(patch.recovery);
   const presetKey = recoveryPresetKey(r);
-  // The soft gate has no length (decision 4) — its slider parked at a
-  // misleading 90 and dragging it flipped the card to a hard lock.
-  // Maintainer ruling 2026-10-18: hide it for 'none' (mirror of desktop
-  // RecoveryBlock); a plain-English line takes its place.
   const softGate = presetKey === 'none';
   const sliderValue = r.recoveryMinutes ?? NEUTRAL_RECOVERY_MINUTES;
   const suggestion =

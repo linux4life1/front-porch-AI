@@ -65,7 +65,6 @@ describe('Porch Life hierarchy, collapsibility, and desktop parity', () => {
     expect(passageToggle?.getAttribute('role')).toBe('switch');
     expect(passageToggle?.className).toContain('switch');
 
-    // Clicking the row title/subtitle button collapses and restores that row's details.
     const growthBtn = [...container.querySelectorAll('button.pl-row-toggle')].find(
       (b) => b.textContent?.includes('Growth Rings'),
     ) as HTMLButtonElement;

@@ -83,12 +83,10 @@ describe('desktop message row', () => {
     expect(rows).toHaveLength(2);
     const row = rows[1] as HTMLElement;
 
-    // Left avatar column: initial circle + the number under it.
     const col = row.querySelector('.msg-avatar-col') as HTMLElement;
     expect(col.querySelector('.msg-avatar')?.textContent).toBe('M');
     expect(col.querySelector('.msg-number')?.textContent).toBe('#12');
 
-    // Bubble's top row: the speaker's name plus the tools, INSIDE the bubble.
     const bubble = row.querySelector('.bubble.ai') as HTMLElement;
     const top = bubble.querySelector('.bubble-actions') as HTMLElement;
     expect(top.querySelector('.msg-speaker')?.textContent).toContain('Mara');
@@ -96,8 +94,6 @@ describe('desktop message row', () => {
     expect(top.querySelector('button[title="Edit"]')).not.toBeNull();
     expect(top.querySelector('button[title="Delete"]')).not.toBeNull();
 
-    // The newest reply's controls sit INSIDE the bubble at its bottom-right
-    // (pass 4), ordered regenerate → continue → swipe → pick version.
     const under = row.querySelector('.msg-actions.reply-actions') as HTMLElement;
     expect(under).not.toBeNull();
     expect(bubble.contains(under)).toBe(true);
@@ -107,9 +103,6 @@ describe('desktop message row', () => {
   });
 
   it('shows every reply variant control in the window order', () => {
-    // Swipe arrows sit with the controls on any row that has variants and
-    // on the newest reply in the window's order (regenerate, continue,
-    // ‹ n/m ›, pick version).
     const withSwipes: Message = { ...reply, swipeCount: 3, swipeIndex: 0 };
     renderList([userLine, withSwipes], true);
     const row = container.querySelectorAll('.msg-row-desktop')[1] as HTMLElement;
@@ -123,15 +116,12 @@ describe('desktop message row', () => {
 
   it('shows both containers even without hovering (no hover-hide on wide)', () => {
     renderList([userLine, reply], true);
-    // These carry msg-actions but the wide layout never starts them at opacity:0.
     const rows = container.querySelectorAll('.msg-row-desktop');
     const row = rows[1] as HTMLElement;
     const top = row.querySelector('.bubble-actions') as HTMLElement;
     const under = row.querySelector('.reply-actions') as HTMLElement;
     expect(top).not.toBeNull();
     expect(under).not.toBeNull();
-    // Regenerate/Continue render regardless of hover state (they're gated on
-    // isLast/busy only).
     expect(under.querySelector('button[title="Regenerate"]')).not.toBeNull();
   });
 
@@ -139,8 +129,6 @@ describe('desktop message row', () => {
     renderList([userLine, reply], false);
     expect(container.querySelector('.msg-row-desktop')).toBeNull();
     expect(container.querySelector('.msg-avatar-col')).toBeNull();
-    // The phone path keeps a single .msg-actions row that holds both the tools
-    // and the reply controls — the shape every other list test pins.
     const rows = container.querySelectorAll('.msg-row');
     const actions = rows[1].querySelector('.msg-actions') as HTMLElement;
     expect(actions.querySelector('button[title="Edit"]')).not.toBeNull();
@@ -148,10 +136,6 @@ describe('desktop message row', () => {
   });
 });
 
-// Issue #772: "My messages on the right" did nothing on the web, because the
-// row every width uses never mirrored. The desktop lays the user's row out
-// right to left (message_bubble.dart); the web must do the same, from the
-// real stylesheet and the root attribute the setting writes.
 describe('"My messages on the right" mirrors the user row', () => {
   let sheet: HTMLStyleElement;
   beforeEach(() => {

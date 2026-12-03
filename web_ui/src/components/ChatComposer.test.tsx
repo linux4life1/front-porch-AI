@@ -8,8 +8,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChatComposer } from './ChatComposer';
 import { api } from '../api/client';
 
-// A trimmed stand-in for the host catalog (GET /api/chat/slash-commands,
-// which serves kSlashCommands). The commands the hand-copy used to drop.
 const CATALOG = [
   { command: 'skip', example: '/skip <8h | 2d | morning | 07:30>', description: 'Skip story time' },
   { command: 'afk', example: '/afk [off] [--messages N]', description: 'Keep the scene alive while you step away' },
@@ -42,7 +40,6 @@ describe('ChatComposer placeholder', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    // The slash sheet is host-served; every mount fetches the catalog.
     vi.spyOn(api, 'get').mockImplementation(async (path: string) =>
       path === '/api/chat/slash-commands' ? CATALOG : {},
     );

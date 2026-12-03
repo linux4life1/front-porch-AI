@@ -28,7 +28,6 @@ const SLACK_MS = 2;
 export type SkyLayer = 'under' | 'over';
 
 const tint = (c: Rgb, a: number): string =>
-  // theme-keep: the wire's own channels at an alpha, never a colour of this file's
   `rgba(${Math.round(c[0])}, ${Math.round(c[1])}, ${Math.round(c[2])}, ${Math.max(0, Math.min(1, a)).toFixed(4)})`;
 
 /** A disc fades in over the first third of its climb from the horizon. */
@@ -105,9 +104,6 @@ export function paintSkyOver(ctx: CanvasRenderingContext2D, w: number, h: number
     glow.addColorStop(1, tint(paints.moonGlow, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
-    // The lit face: the disc less a second disc slid across it, centred on
-    // the moon at new and two radii off at full; waxing lights the right
-    // edge. Even-odd of the two circles, clipped to the disc.
     const lit = 1 - Math.abs(wire.moonPhase - 0.5) * 2;
     const off = (wire.moonPhase < 0.5 ? -1 : 1) * lit * r * 2.05;
     ctx.save();

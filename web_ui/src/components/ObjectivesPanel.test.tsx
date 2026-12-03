@@ -142,8 +142,6 @@ describe('ObjectivesPanel', () => {
     });
   });
 
-  // 2026-10-16, objectives that keep up: a goal the story moved away from
-  // is set aside, not deleted, and the phone shows it the way desktop does.
   it('a set-aside side quest is tagged and dimmed', () => {
     act(() => {
       root.render(
@@ -174,8 +172,6 @@ describe('ObjectivesPanel', () => {
     expect(dimmed[0].textContent).toContain('set aside');
   });
 
-  // 2026-10-16, objectives that keep up part 6: the character's own goals
-  // won and let go, the same line the desktop panel shows.
   it('shows the tally line, and nothing before a goal has ended', () => {
     const show = (tally: string) =>
       act(() => {

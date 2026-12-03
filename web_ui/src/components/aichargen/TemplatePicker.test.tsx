@@ -259,7 +259,6 @@ describe('TemplatePicker', () => {
     expect(container.textContent).toContain('Loading templates…');
     await render(390, { templates: null, error: 'The templates could not be loaded. Check the connection, then try again.' });
     expect(tiles()).toHaveLength(0);
-    // Grok, 2026-10-14: a failed reload after a good list hid the tiles.
     await render(1280, { error: 'The templates could not be loaded. Check the connection, then try again.' });
     expect(container.querySelector('.cg-tpl-error')).not.toBeNull();
     expect(tiles().length).toBeGreaterThan(0);
@@ -309,7 +308,6 @@ describe('on the creator page', () => {
     await settle();
     expect(pill()!.textContent).toBe('Started from: Harbor town, slow burn');
 
-    // Saved: the mark is gone when the form is looked at again.
     await act(async () => {
       for (const s of sockets) s({ event: 'chargen_done', id: 7 });
     });

@@ -58,9 +58,7 @@ describe('the local server\'s address', () => {
     await settle();
 
     expect(p.save).toHaveBeenCalledWith({ comfyUrl: 'http://192.168.1.20:8188', currentPassword: 'hunter2' });
-    // The password is not kept once it has been used.
     expect(field<HTMLInputElement>('input[type="password"]').value).toBe('');
-    // What Ready says is asked again for the new address.
     expect(gets('/api/image/studio/ready').length).toBeGreaterThan(1);
   });
 

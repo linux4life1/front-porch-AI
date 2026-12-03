@@ -64,7 +64,6 @@ async function show() {
       createElement(MemoryRouter, null, createElement(WorldFromWikiPage, { source: 'character' })),
     );
   });
-  // The library and the chats arrive after the first paint.
   await act(async () => {
     await Promise.resolve();
   });
@@ -99,7 +98,6 @@ describe('World from Character on the phone', () => {
     expect(byId('world-character-pick-c1')?.textContent).toContain('3 chats');
     expect(byId('world-character-pick-c2')?.textContent).toContain('1 chat');
     expect(next().disabled).toBe(true);
-    // No wiki tiles on this source.
     expect(container.textContent).not.toContain('The wiki');
   });
 
@@ -115,7 +113,6 @@ describe('World from Character on the phone', () => {
     expect(byId('world-character-chat-s-tomas')).toBeNull();
     expect(next().textContent).toContain('Scout card');
     expect(next().disabled).toBe(false);
-    // Card only defaults to Creative; the tiles say so.
     expect(byId('world-character-mode-creative')?.getAttribute('aria-checked')).toBe('true');
   });
 
@@ -131,7 +128,6 @@ describe('World from Character on the phone', () => {
     expect(byId('world-character-length-warning')?.textContent).toContain('Facts only will give a thin shelf');
     expect(byId('world-character-mode-factsOnly')?.getAttribute('aria-checked')).toBe('true');
     expect(next().textContent).toContain('Skim chat');
-    // Deep is not offered for a chat.
     expect(byId('world-wiki-depth-2')).toBeNull();
     expect(byId('world-wiki-depth-0')).not.toBeNull();
   });

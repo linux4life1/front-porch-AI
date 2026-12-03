@@ -133,7 +133,6 @@ describe('MessageEditModal dismiss', () => {
     });
     await flushHistory();
 
-    // history.back() moves the index; it does not shrink history.length.
     expect(back).toHaveBeenCalledTimes(1);
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(window.history.state?.fpMessageEdit).not.toBe('open');

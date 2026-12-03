@@ -61,8 +61,6 @@ export function MemberRealismCard({
   const kitLine = kitGroupLine(kit);
   const patch = (p: Partial<MemberRealism>) => setSeed({ ...seed, ...p });
   const longTerm = seed.longTermScore ?? seed.affection;
-  // NeedsFormSection speaks the character form's values; the needs keys
-  // are the same names in both.
   const needsValues: RealismValues = { ...REALISM_DEFAULTS, needsSimEnabled: needsEnabled };
   for (const k of NEEDS_KEYS) (needsValues as unknown as Record<string, unknown>)[k] = seed[k];
   const setNeeds = (p: Partial<RealismValues>) => {

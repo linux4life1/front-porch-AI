@@ -22,8 +22,6 @@ const growth = {
   name: 'Mira Vale',
   ownerId: 'mira',
   passRunning: false,
-  // An ordinary ring: the web Growth timeline shows only those, since boons
-  // and bogies moved to the Character State line (maintainer, 2026-11-23).
   rings: [
     {
       id: 'g1',

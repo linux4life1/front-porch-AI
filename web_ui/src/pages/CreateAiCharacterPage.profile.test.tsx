@@ -169,8 +169,6 @@ it('Stop while the rest is written goes back to the profile', async () => {
   await act(async () => {
     buttonNamed(/^Next: Greetings/).click();
   });
-  // The Generate screen again: the status, the bar, and one button, Stop,
-  // in the panel (no disabled "Generating…" button beside it).
   const panel = container.querySelector('[data-testid="generating-panel"]')!;
   expect(panel.textContent).toContain('Generating…');
   expect(panel.querySelector('[role="progressbar"]')).not.toBeNull();

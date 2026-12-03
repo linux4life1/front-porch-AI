@@ -229,7 +229,6 @@ export function paintWheel(
   ctx.save();
   ctx.translate(cx + sx, cy + sy);
 
-  // Glow: breathes with speed, red and dim under a Misfortune.
   const glowA = (0.18 + d.glow * 0.45) * (1 - d.dread * 0.6);
   const gc = `${Math.round(255 - d.dread * 25)},${Math.round(209 - d.dread * 152)},${Math.round(102 - d.dread * 32)}`;
   const gr = ctx.createRadialGradient(0, 0, R * 0.85, 0, 0, R * (1.22 + d.glow * 0.12));
@@ -241,7 +240,6 @@ export function paintWheel(
   ctx.arc(0, 0, R * 1.35, 0, Math.PI * 2);
   ctx.fill();
 
-  // Bulbs chase at wheel speed; they die under a Misfortune.
   const nb = 24;
   const step = (Math.PI * 2) / nb;
   const lit = Math.floor(d.bulb / step);
@@ -257,7 +255,6 @@ export function paintWheel(
   }
   ctx.shadowBlur = 0;
 
-  // The wheel, turned.
   ctx.save();
   ctx.rotate(angle);
   for (let i = 0; i < CHANCE_WHEEL_SLOTS; i++) {
@@ -276,7 +273,6 @@ export function paintWheel(
     const a = i * CHANCE_SLOT_ANGLE - Math.PI / 2 + CHANCE_SLOT_ANGLE / 2;
     ctx.fillText(SLOT_EMOJIS[i % SLOT_EMOJIS.length], Math.cos(a) * R * 0.6, Math.sin(a) * R * 0.6 + R * 0.01);
   }
-  // The landed slot pops and flashes.
   if (sim && sim.landed && (d.pop > 0 || d.flash > 0)) {
     roundedSlice(ctx, R * 0.96 * (1 + d.pop * 0.06), sim.plan.slot * CHANCE_SLOT_ANGLE - Math.PI / 2);
     ctx.globalAlpha = d.pop * 0.9;
@@ -289,7 +285,6 @@ export function paintWheel(
   }
   ctx.restore();
 
-  // Rim and hub.
   ctx.beginPath();
   ctx.arc(0, 0, R * 0.98, 0, Math.PI * 2);
   ctx.strokeStyle = WHEEL.gold;
@@ -306,7 +301,6 @@ export function paintWheel(
   ctx.lineWidth = R * 0.015;
   ctx.stroke();
 
-  // The pointer pivots at its top and bends back against the spin.
   ctx.save();
   ctx.translate(0, -R * 1.07);
   if (sim) ctx.rotate(sim.pointer * (sim.omega < 0 ? -1 : 1));
@@ -322,7 +316,6 @@ export function paintWheel(
   ctx.stroke();
   ctx.restore();
 
-  // Particles, in wheel units.
   for (const p of d.parts) {
     const fade = 1 - p.age / p.life;
     if (p.kind === 'spark') {

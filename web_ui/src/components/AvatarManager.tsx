@@ -57,11 +57,9 @@ export function AvatarManager({ characterId }: { characterId: string }) {
       .finally(() => setBusy(false));
   };
 
-  // Looks: any image, uploaded as-is (a full outfit/scene shouldn't be square-cropped).
   const uploadLook = (file: File) =>
     run(api.upload<Resp>(`${base}/looks`, file));
 
-  // Expressions: face-cropped (ImageCropModal) then uploaded with the emotion label.
   const uploadExpression = async (blob: Blob) => {
     setPending(null);
     const label = (labelRef.current?.value ?? '').trim();
@@ -81,10 +79,6 @@ export function AvatarManager({ characterId }: { characterId: string }) {
   const looks = avatars.filter((a) => a.isLook);
   const expressions = avatars.filter((a) => !a.isLook);
 
-  // Desktop parity: the portrait ✕ is a SWAP — the ★ (else first) look
-  // promotes into the portrait slot and the old portrait demotes into the
-  // gallery (2026-08-14: nothing is destroyed any more). The confirm shows
-  // the actual image that takes over, same as the desktop dialog.
   const [confirmSwap, setConfirmSwap] = useState<AvatarItem | null>(null);
   const requestSwapPortrait = () => {
     const candidate = looks.find((l) => l.isFavorite) ?? looks[0];

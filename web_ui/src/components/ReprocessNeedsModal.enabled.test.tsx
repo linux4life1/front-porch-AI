@@ -46,7 +46,6 @@ function render(enabledNeeds: string[], onSubmit = vi.fn(async () => {})) {
   return onSubmit;
 }
 
-// AMENDMENT 2 items 4-5: ONE string, no {name}; exactly one button, Close.
 function expectNullState() {
   expect(text()).toContain(NULL_STATE);
   expect(text()).not.toContain('Mara');

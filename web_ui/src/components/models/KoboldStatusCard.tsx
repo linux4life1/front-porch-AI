@@ -49,8 +49,6 @@ export type LocalModel = {
 
 const tokens = (n: number) => n.toLocaleString('en-US');
 
-// The desktop card's pill for each phase (unloaded: the model is out of
-// memory for being idle; the next request loads it back).
 const PILLS: Record<KoboldPhase, { cls: string; label: string }> = {
   ready: { cls: 'ready', label: 'Ready' },
   unloaded: { cls: 'unloaded', label: 'Unloaded' },
@@ -65,14 +63,9 @@ function message(e: unknown) {
 
 export function KoboldStatusCard({ onError }: { onError: (m: string) => void }) {
   const [card, setCard] = useState<LocalModel | null>(null);
-  // A context too big for the host, waiting for "keep anyway".
   const [pending, setPending] = useState<number | null>(null);
   const [asking, setAsking] = useState(false);
-  // Why the preset just picked was refused, shown beside the picker.
   const [presetProblem, setPresetProblem] = useState('');
-  // When the card on screen was asked for, and the newest ask: an older
-  // answer that lands after a newer one is dropped, and the speed test
-  // weighs the card against the hub's events by it.
   const [cardAt, setCardAt] = useState(0);
   const newest = useRef(0);
 
@@ -92,7 +85,6 @@ export function KoboldStatusCard({ onError }: { onError: (m: string) => void }) 
   }, [onError]);
   useEffect(() => {
     void load();
-    // Running and ready change on the host; a slow refresh is enough.
     const t = setInterval(() => void load(), 10000);
     return () => clearInterval(t);
   }, [load]);

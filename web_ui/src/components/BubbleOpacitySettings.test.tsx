@@ -93,7 +93,6 @@ it('follows the Ambient scene default when it changes elsewhere', async () => {
   expect(slider().value).toBe('1');
   expect(get).toHaveBeenCalledTimes(1);
 
-  // The desktop sends the value with the event: no second fetch.
   desktop = 0.25;
   await act(async () => {
     listener?.({ event: 'settings_changed', bubbleOpacity: 0.25 });
@@ -102,7 +101,6 @@ it('follows the Ambient scene default when it changes elsewhere', async () => {
   expect(alpha()).toBe('0.25');
   expect(get).toHaveBeenCalledTimes(1);
 
-  // An older desktop sends the event bare: one re-read.
   desktop = 0.6;
   await act(async () => {
     listener?.({ event: 'settings_changed' });

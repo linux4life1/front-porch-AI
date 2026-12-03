@@ -27,7 +27,6 @@ let container: HTMLDivElement;
 let root: Root;
 let actions!: { del: (index: number) => void; fork: (index: number) => void };
 
-// The page's real wiring: useChatSend's pending confirm rendered by ChatOverlays.
 function Page() {
   const send = useChatSend(async () => {});
   useEffect(() => {

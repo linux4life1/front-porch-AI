@@ -195,7 +195,6 @@ describe('ReviewStep', () => {
       keep.click();
     });
     expect(keep.checked).toBe(false);
-    // The rewrite lands with the same count and new content.
     detail = {
       ...BASE_DETAIL,
       lorebook: {
@@ -212,7 +211,6 @@ describe('ReviewStep', () => {
     const fresh = $('[data-testid="review-lorebook"]').querySelector(
       'input[aria-label="Keep New Rock"]',
     ) as HTMLInputElement;
-    // The old unchecked state was about old content; the new entry starts kept.
     expect(fresh.checked).toBe(true);
     await act(async () => {
       fresh.click();
@@ -251,7 +249,6 @@ describe('ReviewStep', () => {
     expect(dialogue.textContent).toContain('Writing…');
     act(() => emit({ event: 'chargen_rewrite_done', characterId: '7', field: 'mesExample', text: 'stale' }));
     expect(dialogue.textContent).not.toContain('Writing…');
-    // A lorebook rewrite starts; a late dialogue end must not clear it.
     await click(button(lore, /Rewrite the lorebook/));
     act(() => emit({ event: 'chargen_rewrite_done', characterId: '7', field: 'mesExample', text: 'stale again' }));
     expect(lore.textContent).toContain('Writing…');

@@ -47,12 +47,7 @@ describe('scene effects render recipe', () => {
     expect(sceneBolt(42, 5.25, 800, 600).trunk).toEqual(bolt.trunk);
   });
 
-  // Changed with the fog: it was soft blobs over a striped ground band,
-  // which read as a flat grey background, so this pinned the band's
-  // stripes and breath. The fog is now two streaming layers of seeded mist
-  // (sceneFogMist.ts); the band and its stripes are gone.
   it('builds the desktop\'s fog mist number for number and streams it', () => {
-    // The Dart twin (scene_effects_render_test.dart) pins the same numbers.
     const far = sceneMist(1234, 0);
     const near = sceneMist(1234, 1);
     const sum = (m: Float64Array) => m.reduce((a, v) => a + v, 0);

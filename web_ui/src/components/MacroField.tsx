@@ -12,8 +12,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode, UIEvent } from 'react';
 
-// Curly-brace macros like {{char}}, {{user}}, {{random:a,b}}. Non-greedy and
-// brace-free inside so adjacent macros don't merge into one match.
 const MACRO_RE = /\{\{[^{}]*\}\}/g;
 
 /** Render text with {{macro}} spans wrapped in an accent <mark>. A trailing
@@ -115,7 +113,6 @@ export function MacroField({
     [fullProp, onFullChange],
   );
 
-  // Close the fullscreen editor on Escape.
   useEffect(() => {
     if (!full) return;
     const onKey = (e: KeyboardEvent) => {

@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Overview (sketch M): where the story is and what is next, then the bible with
-// inline edits, the cast strip, the chat card, the engine card and the story so
-// far. Web twin of the desktop StoryDashboardPage's Overview section.
 
 import { useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -25,7 +22,6 @@ export function StoryDashboardPage() {
   const lenses = useLenses();
   const { ask, dialog } = useConfirm();
   const world = useStoryWorld(p?.world_id);
-  // Building the bible first distills the chat; the second stage waits here until the first has finished.
   const queued = useRef<string | null>(null);
 
   useEffect(() => { if (error) queued.current = null; }, [error]);
@@ -61,7 +57,6 @@ export function StoryDashboardPage() {
   };
 
   const redistill = () => ask(redistillCopy, async () => {
-    // The old timeline goes first so the distiller starts from the chat again.
     if (await save({ distilled_timeline: '' })) void run('chat-distiller');
   });
 

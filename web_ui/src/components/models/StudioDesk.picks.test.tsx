@@ -68,7 +68,6 @@ describe('Change model', () => {
     ]);
     expect(p.onConfig).toHaveBeenCalledWith(next);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
-    // The Ready line is read again for what was chosen.
     expect(gets('/api/image/studio/ready').length).toBeGreaterThan(1);
   });
 

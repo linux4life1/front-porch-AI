@@ -73,7 +73,6 @@ describe('appearance wire', () => {
     expect(parseAppearanceWire(null)).toBeNull();
     expect(parseAppearanceWire({})).toBeNull();
     expect(parseAppearanceWire(block({ gallery: 'nope' }))).toBeNull();
-    // A colour role missing means the card cannot paint; fall back whole.
     expect(parseAppearanceWire(block({ chatColors: { userBubble: '#000000' } }))).toBeNull();
   });
 
@@ -81,7 +80,6 @@ describe('appearance wire', () => {
     applyAppearance(parseAppearanceWire(block())!);
     expect(root().style.getPropertyValue('--ui-font')).toContain("'Inter'");
     expect(root().style.getPropertyValue('--radius-scale')).toBe('1');
-    // The chat colour equals the theme default, so it stays unpinned.
     expect(root().style.getPropertyValue('--chat-user-bubble')).toBe('');
   });
 
@@ -125,11 +123,9 @@ describe('appearance wire', () => {
 
   it('ignores a malformed block instead of half-painting it', () => {
     expect(receiveAppearanceWire({ themeId: 3 })).toBeNull();
-    // Nothing painted from the bad block: the root keeps its blank state.
     expect(root().style.getPropertyValue('--ui-font')).toBe('');
   });
 });
 
-// Type guard: the interface stays the contract the components read.
 const _typed: AppearanceWire['themeId'] = 'porch';
 void _typed;

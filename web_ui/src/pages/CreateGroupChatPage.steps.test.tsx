@@ -165,10 +165,6 @@ it("posts each member's Voice from Details, the global voice included", async ()
   }
 });
 
-// Starts Away parity with the desktop Members step (docs/design/
-// group-initial-presence.md): an untouched pick shows the card's own switch,
-// a touched one rides the create body whether it says Away or present, and
-// a card that never finishes loading keeps the member present.
 it("posts each member's Starts Away pick from Members, the card's own included", async () => {
   const { api } = await import('../api/client');
   const original = api.get;
@@ -180,8 +176,6 @@ it("posts each member's Starts Away pick from Members, the card's own included",
   try {
     click('Juniper');
     click('Marlow');
-    // The picks ride beside the voices on the step after the members grid
-    // (the web twin puts them where the desktop's roster rows live).
     click('Next');
     await act(async () => {});
     expect(
@@ -193,9 +187,6 @@ it("posts each member's Starts Away pick from Members, the card's own included",
       'Juniper stays present',
     ).toBe(false);
 
-    // Each pick row is the tool-toggle idiom (the checkbox rides beside the
-    // member's name, the way Auto-Advance and Director Mode do above it),
-    // and the state text says where the value came from.
     const rowFor = (id: string) =>
       container.querySelector(`[data-testid="starts-away-row-${id}"]`)!;
     const valueOf = (id: string) =>
@@ -206,8 +197,6 @@ it("posts each member's Starts Away pick from Members, the card's own included",
     ).toBe(true);
     expect(valueOf('m'), 'an untouched pick reads the card').toBe("their card's own");
 
-    // Separate steps: each click hands the next one the fresh picks, the
-    // way clicking them in turn does.
     await act(async () => {
       container.querySelector<HTMLInputElement>('[data-testid="starts-away-check-j"]')!.click();
     });
@@ -231,10 +220,6 @@ it("posts each member's Starts Away pick from Members, the card's own included",
   }
 });
 
-/// The Realism step drew every member at the neutral seed and Create posted
-// that seed for each, over their cards. It now reads each picked card,
-// posts only what the wizard changed, and keeps a member closed until
-// their card has loaded, with a retry when it fails.
 const summary = (id: string) =>
   container.querySelector(`[data-testid="group-realism-member-${id}"] summary`)?.textContent ?? '';
 const pending = (id: string) => container.querySelector(`[data-testid="group-realism-member-${id}-pending"]`);

@@ -117,7 +117,6 @@ const realComplete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   (Element.prototype as unknown as { scrollTo: () => void }).scrollTo = () => {};
-  // jsdom never loads a picture; only the error event below decides.
   Object.defineProperty(HTMLImageElement.prototype, 'complete', {
     configurable: true,
     get: () => false,

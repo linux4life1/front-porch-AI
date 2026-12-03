@@ -38,8 +38,6 @@ export function upNextFor(
     autopilot: p.acts.length > 0 || p.cast.length > 0,
     autopilotIdle: next === undefined && p.acts.length > 0 && !hasUnoutlined(p),
   };
-  // While the bible is building, the interviews fill the cast long before the
-  // arc and its review land — the card must not flip to "Bible ready" mid-run.
   if (p.acts.length === 0 && (p.cast.length === 0 || running)) {
     return {
       ...common,
@@ -62,7 +60,6 @@ export function upNextFor(
     return {
       ...common,
       title: orderedScenes(p).length === 0 ? 'Acts ready' : 'Next part not outlined yet',
-      // The acts land before the sequences are planned; while that runs the card carries the engine's status line.
       detail: running ? statusMessage : 'Continue writing outlines what comes next and writes its first scene.',
       action: 'continue',
       label: 'Continue writing',

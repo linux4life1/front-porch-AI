@@ -203,9 +203,6 @@ describe('Boons & Bogies line', () => {
     expect(container.textContent).toContain('Off in Porch Life');
   });
 
-  // The desktop line's chips have been tappable since the Growth panel gave
-  // them the jump; the web line printed the same pills inert until the page
-  // callback was threaded through (maintainer, 2026-11-30).
   it('hands both kinds\' receipt pills the page jump', async () => {
     bb = {
       rings: [

@@ -40,7 +40,6 @@ function toolsState(): ToolsState {
   };
 }
 
-// The tools snapshot answers; the panels' own loads never settle.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: {

@@ -34,7 +34,6 @@ describe('scene wire', () => {
     const { dark: _d, ...noDark } = wire;
     expect(parseSceneWire(noLight)).toBeNull();
     expect(parseSceneWire(noDark)).toBeNull();
-    // The single-mode shape an earlier build sent is not a scene either.
     expect(parseSceneWire({ daypart: 'night', condition: 'fog', temp: 'cold', ...dark })).toBeNull();
   });
 
@@ -59,7 +58,6 @@ describe('scene wire', () => {
 describe('scene in the mode this page paints', () => {
   beforeEach(() => {
     localStorage.clear();
-    // The desktop is dark; this device may choose otherwise.
     receiveThemeWire({ mode: 'dark', dark: { bg: '#1b1611' }, light: { bg: '#f8f4ed' } });
   });
 

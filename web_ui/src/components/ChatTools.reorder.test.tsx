@@ -47,8 +47,6 @@ function toolsState(): ToolsState {
   };
 }
 
-// Exact-URL answers (Error Book: a prefix mock once answered a sibling
-// request); the panels' own loads never settle.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: {
@@ -111,10 +109,6 @@ const grip = (id: string) =>
 
 describe('ChatTools reorder', () => {
   it('a grip drag trades sections live and POSTs the new order', async () => {
-    // P40: this state (no journal, no group) shows 14 sections; each is 50
-    // tall at 60 apart, so section i has top i*60 and middle i*60 + 25.
-    // nsfw is last (index 13, middle 805); the pointer moves to y=20, below
-    // section 0's middle (25) — the rule walks it straight to index 0.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -131,7 +125,6 @@ describe('ChatTools reorder', () => {
     const list = container.querySelector('.chat-tools')!;
     pointer(grip('nsfw'), 'pointerdown', 805);
     pointer(list, 'pointermove', 20);
-    // Live: traded before the pointer lifts.
     expect(sections()[0]).toBe('nsfw');
     pointer(list, 'pointerup', 20);
 
@@ -158,9 +151,6 @@ describe('ChatTools reorder', () => {
   it('paints the remembered order and keeps hidden ids out of the paint', async () => {
     saved.order = ['scene_time', 'group_settings', 'nsfw', 'wiki'];
     await renderTools();
-    // group_settings is not visible here (no group id) and simply stays in
-    // the host's stored list; the rest paint in the remembered sequence and
-    // the unknown ones append per the default.
     expect(sections().slice(0, 3)).toEqual(['scene_time', 'nsfw', 'wiki']);
     expect(sections()).not.toContain('group_settings');
   });

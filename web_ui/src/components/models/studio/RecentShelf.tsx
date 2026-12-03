@@ -42,7 +42,6 @@ function storeSource(v: SourceKey | '') {
   try {
     localStorage.setItem(SOURCE_KEY, v);
   } catch {
-    // A private window: the chip is simply not remembered.
   }
 }
 
@@ -103,7 +102,6 @@ export function RecentShelf(props: {
   const { onChanged, onError } = props;
 
   const show = useCallback((next: RecentView | undefined) => {
-    // An older computer has no shelf to read.
     if (!live.current || !next || !Array.isArray(next.entries)) return;
     setView(next);
     onChanged?.(next.entries);
@@ -119,7 +117,6 @@ export function RecentShelf(props: {
     return () => { live.current = false; };
   }, []);
   useEffect(() => { load(); }, [load, props.refreshKey]);
-  // A picture made on the desktop shows when the phone comes back.
   useEffect(() => {
     const back = () => { if (!document.hidden) load(); };
     window.addEventListener('focus', back);

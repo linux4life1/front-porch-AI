@@ -72,8 +72,6 @@ describe('stale open after Needs is switched off (F7)', () => {
   });
 
   it('F7 chips lost enabledNeeds/needsSpeaker: the modal shows the one null string and only Close', () => {
-    // After Needs is switched off the facade drops needsReprocessable,
-    // enabledNeeds and needsSpeaker; the modal is still open on that index.
     const stale = [msg({ needsDeltas: { hunger: { delta: -5, reason: '' } } })];
     const props = useReprocessNeeds(0, stale);
     act(() => {

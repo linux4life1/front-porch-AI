@@ -51,8 +51,6 @@ vi.mock('../api/client', () => ({
   ApiError: FakeApiError,
 }));
 
-// The socket handlers ChatPage and the sidebar order hook register — tests
-// drive `token` through all of them (the panels keep their own sockets now).
 let eventHandlers: ((e: Record<string, unknown>) => void)[] = [];
 vi.mock('../api/ws', () => ({
   ChatSocket: class {
@@ -71,8 +69,6 @@ const emit = (e: Record<string, unknown>) => {
   for (const h of [...eventHandlers]) h(e);
 };
 
-// Stable identity, like the real useState setter (a fresh function each render
-// would re-run the socket effect forever).
 const authCalls: boolean[] = [];
 const auth = { setAuthenticated: (v: boolean) => authCalls.push(v) };
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }));
@@ -169,8 +165,6 @@ describe('ChatPage conversation switch', () => {
     act(() => emit({ event: 'token', data: 'half a rep' }));
     expect(container.querySelector('.bubble.ai.streaming')).not.toBeNull();
 
-    // PR 1a: at wide, Conversations ▾ sits one click deeper — behind the
-    // composer's Chat Management folder. Same button, one lookup added.
     click('.chat-mgmt-btn');
     await flush();
     click('.conversations-btn');
@@ -186,8 +180,6 @@ describe('ChatPage conversation switch', () => {
     act(() => emit({ event: 'token', data: 'half a rep' }));
     expect(container.querySelector('.bubble.ai.streaming')).not.toBeNull();
 
-    // PR 1a: at wide, Conversations ▾ sits one click deeper — behind the
-    // composer's Chat Management folder. Same button, one lookup added.
     click('.chat-mgmt-btn');
     await flush();
     click('.conversations-btn');

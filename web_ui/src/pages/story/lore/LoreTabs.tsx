@@ -43,7 +43,6 @@ export function FactsTab({ p, onEdit, onRetire, onForget }: {
               <span className="s-mono">{factWhen(p, f)}</span>
               <MenuButton label={`More for ${f.key}`} testid={`fact-menu-${f.key}`} entries={[
                 { label: 'Edit…', onSelect: () => onEdit(index) },
-                // Only a live fact can be retired.
                 ...(retired ? [] : [{ label: 'Retire from scene…', onSelect: () => onRetire(index) }]),
                 { label: 'Forget…', danger: true, divider: true, onSelect: () => onForget(index) },
               ]} />

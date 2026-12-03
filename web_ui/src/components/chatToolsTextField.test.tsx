@@ -59,7 +59,6 @@ describe('ChatTools recap field', () => {
     const commits: string[] = [];
     render('saved recap', (v) => commits.push(v));
     type('half-written new recap');
-    // A chat refresh: same server text, brand-new snapshot object.
     render('saved recap', (v) => commits.push(v));
     expect(area().value).toBe('half-written new recap');
     expect(commits).toEqual([]);
@@ -70,7 +69,6 @@ describe('ChatTools recap field', () => {
     render('saved recap', (v) => commits.push(v));
     type('rewritten');
     act(() => {
-      // React maps onBlur onto the bubbling focusout event.
       area().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });
     expect(commits).toEqual(['rewritten']);

@@ -48,7 +48,6 @@ const button = (label: string) =>
     (b) => b.textContent?.trim() === label,
   )!;
 
-// A world's places are rows in a panel under its card, closed until opened.
 const openPlaces = async () =>
   act(async () =>
     (container.querySelector('[data-testid="world-places-toggle"]') as HTMLButtonElement).click(),
@@ -144,7 +143,6 @@ describe('the Part of picker', () => {
   it('a new place inside a parent defaults to INHERIT, and saves the parent', async () => {
     await act(async () => button('＋ New place').click());
     setValue(partOfSelect(), 'earth-1');
-    // Name it so Save is live (blank-name law), then save.
     const nameInput = container.querySelector(
       '.world-edit label input',
     ) as HTMLInputElement;
@@ -163,7 +161,6 @@ describe('the Part of picker', () => {
       expect.objectContaining({
         name: 'The Lighthouse',
         parentWorldId: 'earth-1',
-        // §7: inheritance is the default the moment a parent is named.
         climateEnabled: false,
       }),
     );
@@ -184,7 +181,6 @@ describe('the Part of picker', () => {
       setter?.call(nameInput, 'Detached');
       nameInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    // Detached, it is a new top-level world: it must name where chats start.
     const startInput = container.querySelector(
       'input[aria-label="Starting place"]',
     ) as HTMLInputElement;
@@ -205,7 +201,6 @@ describe('the Part of picker', () => {
   });
 
   it('shows a dangling parent honestly instead of blanking', async () => {
-    // Editing the town whose parent Earth vanished from candidates.
     get.mockImplementation((url: string) => {
       if (url === '/api/worlds/climates') return Promise.resolve({ climates: [] });
       if (url.startsWith('/api/worlds/parent-candidates'))
@@ -246,7 +241,6 @@ describe('the editor wording follows Part of', () => {
     expect(button('Save place')).toBeDefined();
 
     setValue(partOfSelect(), 'earth-1');
-    // Let the parent's detail fetch land: the count must agree either way.
     await act(async () => {});
     expect(heading()).toBe('Add a place to Earth');
     expect(container.textContent).toContain("It shares Earth's lore and climate");
@@ -254,11 +248,9 @@ describe('the editor wording follows Part of', () => {
     expect(labelTexts().some((t) => t?.startsWith('Description (place prose)'))).toBe(false);
     expect(button('Add place')).toBeDefined();
     expect(button('Save place')).toBeUndefined();
-    // The place's own book, plus the lore its parent chain brings in.
     expect(loreProps.current?.title).toBe("This place's lore");
     expect(loreProps.current?.note).toContain('Also active here: 1 lore entry from Earth.');
 
-    // Own climate opens the climate editor under the Inherit / Own pair.
     const radios = container.querySelector('.wsg-climate-radios')!;
     const ownRadio = radios.querySelectorAll('input[type="radio"]')[1] as HTMLInputElement;
     act(() => ownRadio.click());
@@ -276,8 +268,6 @@ describe('the editor wording follows Part of', () => {
 
 describe('the inherited-lore count', () => {
   it('trusts the fresh list row over a lagging parent detail', async () => {
-    // The detail still lists both entries as on (fetched before the parent
-    // was edited); the list row, refreshed by that save, says one is on.
     const base = get.getMockImplementation()!;
     get.mockImplementation((url: string) =>
       url.includes('/detail')
@@ -306,7 +296,6 @@ describe('the library: worlds get cards, places are rows', () => {
       (n) => n.textContent,
     );
     expect(cardNames).toEqual(['Earth']);
-    // Closed until the world's toggle opens it.
     expect(container.querySelector('.wsg-places-panel')).toBeNull();
     const toggle = container.querySelector('[data-testid="world-places-toggle"]')!;
     expect(toggle.textContent).toContain('1 place');
@@ -323,7 +312,6 @@ describe('the library: worlds get cards, places are rows', () => {
     const row = placeRow('Bletchfield')!;
     expect(row.querySelector('.wsg-weather-tag--inherit')?.textContent).toBe('Inherits weather');
     expect(row.textContent).not.toContain('inside');
-    // A place never exports alone: the world's card exports the whole tree.
     expect(row.querySelector('[title^="Export"]')).toBeNull();
     expect(
       container.querySelector('.wsg-world-card [title="Export .fpworld"]'),
@@ -405,13 +393,11 @@ describe('a world with weather off', () => {
       root.render(createElement(MemoryRouter, null, createElement(WorldsPage)));
     });
 
-    // The library: an owned climate under a weather-off world is paused.
     await openPlaces();
     const card = placeRow('The Greenhouse')!;
     expect(card.textContent).toContain('Own climate · paused');
     expect(card.querySelector('.wsg-weather-tag--own')).toBeNull();
 
-    // The place creator says the world's weather is off.
     await act(async () => button('＋ New place').click());
     setValue(partOfSelect(), 'earth-1');
     await act(async () => {});
@@ -425,7 +411,6 @@ describe('a world with weather off', () => {
     expect(container.querySelector('[data-testid="climate-paused"]')).not.toBeNull();
     expect(radios.textContent).toContain("Paused while Earth's weather is off");
 
-    // The world's own editor lists the place its switch pauses.
     const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
     act(() => button('Cancel')!.click());
     const editEarth = container.querySelector(

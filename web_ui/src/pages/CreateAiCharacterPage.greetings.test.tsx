@@ -89,7 +89,6 @@ it('a saved character opens on its greetings, never on "Generate a character fir
   const flashed = added.some((n) => (n.textContent ?? '').includes('Generate a character first'));
   expect(flashed, 'no render showed the step without its character').toBe(false);
   expect(container.querySelector('[data-testid="greetings-step"]')).not.toBeNull();
-  // Greetings is no longer the last step: Porch Life (Realism) follows.
   expect(container.textContent).toContain('Next: Realism');
 });
 
@@ -122,7 +121,6 @@ it('a paused create opens on its profile; Next writes the rest, then the greetin
   await act(async () => {
     next.click();
   });
-  // The Generate screen again while the rest is written.
   expect(container.textContent).toContain('Generating…');
   expect(container.querySelector('[data-testid="profile-step"]')).toBeNull();
 
@@ -158,7 +156,6 @@ it('Greetings leads on to Realism, and Realism to Review, as on the desktop', as
   });
   expect(container.querySelector('[data-testid="realism-step"]')).not.toBeNull();
   expect(container.querySelector('[data-testid="greetings-step"]')).toBeNull();
-  // Realism is no longer the last step: it leads on to Review.
   const realismNav = Array.from(container.querySelectorAll('nav button')).map((b) => b.textContent ?? '');
   expect(realismNav.some((t) => t.includes('Next: Review'))).toBe(true);
   const toReview = Array.from(container.querySelectorAll('button')).find((b) =>
@@ -170,7 +167,6 @@ it('Greetings leads on to Realism, and Realism to Review, as on the desktop', as
   await act(async () => {
     await new Promise((r) => setTimeout(r, 0));
   });
-  // Review is the last step: Save & Finish (and Back), no editor button.
   const reviewNav = Array.from(container.querySelectorAll('nav button')).map((b) => b.textContent ?? '');
   expect(reviewNav.some((t) => t.includes('Save & Finish'))).toBe(true);
   expect(reviewNav.some((t) => t.includes('Back'))).toBe(true);

@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Lore & continuity (sketch T): the facts the story must keep straight (add,
-// edit, retire, forget by hand), the lore behind it (bible entries and
-// dropped-in files, with a search tester) and the story so far. Web twin of the
-// desktop LoreSection.
 
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useParams } from 'react-router-dom';

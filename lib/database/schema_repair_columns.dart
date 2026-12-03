@@ -16,6 +16,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with Front Porch AI. If not, see <https://www.gnu.org/licenses/>.
 
+// dart format off
 const Map<String, List<String>> kSchemaRepairColumns = {
   'characters': [
     "memory_sources TEXT NOT NULL DEFAULT '[]'", // v5
@@ -161,6 +162,7 @@ const Map<String, List<String>> kSchemaRepairColumns = {
     'created_at INTEGER NOT NULL DEFAULT 0',
   ],
 };
+// dart format on
 
 const kGrowthBogeyColumnsV68 = [
   'advance_count INTEGER NOT NULL DEFAULT 0',

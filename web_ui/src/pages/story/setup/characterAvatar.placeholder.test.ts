@@ -18,7 +18,6 @@ it('skips the flat placeholder picture, keeps a real one', () => {
   expect(characterAvatar({ id: 'c2', name: 'Marlow', hasAvatar: true, placeholderPortrait: false })).toBe(
     '/api/characters/c2/avatar',
   );
-  // An older app sends no flag.
   expect(characterAvatar({ id: 'c3', name: 'Rowan', hasAvatar: true })).toBe('/api/characters/c3/avatar');
   expect(characterAvatar({ id: 'c4', name: 'Ivy', hasAvatar: false })).toBeUndefined();
 });

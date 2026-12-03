@@ -45,11 +45,9 @@ describe('GreyedOut', () => {
     const custom = container.querySelector('[role="slider"]') as HTMLElement;
     expect(custom.getAttribute('tabindex')).toBe('-1');
     expect(custom.getAttribute('aria-disabled')).toBe('true');
-    // Nothing is laid over the controls.
     for (const el of Array.from(container.querySelectorAll('*'))) {
       expect((el as HTMLElement).style.pointerEvents).not.toBe('none');
     }
-    // Keyboard and pointer input never reach the control.
     const input = container.querySelector('input') as HTMLInputElement;
     act(() => {
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true }));

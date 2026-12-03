@@ -19,8 +19,6 @@ const { post, saved } = vi.hoisted(() => ({
   saved: { order: [] as string[] },
 }));
 
-// Exact-URL answers (Error Book: a prefix mock once answered a sibling
-// request); the panels' other loads never settle.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: {
@@ -128,11 +126,6 @@ const grip = (id: string) =>
 
 describe('ChatInsight reorder', () => {
   it('a grip drag trades sections live and POSTs the new order', async () => {
-    // P40: the numbers this test derives from the product's midpoint rule.
-    // 1:1 insight shows 8 sections; each is 50 tall at 60 apart, so section
-    // i has top i*60 and middle i*60 + 25. Lorebook (index 7) starts at
-    // middle 445; the pointer moves to y=20, below section 0's middle (25)
-    // and above nothing else's — so the rule walks it straight to index 0.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -148,7 +141,6 @@ describe('ChatInsight reorder', () => {
     const list = container.querySelector('.realism-panel')!;
     pointer(grip('lorebook'), 'pointerdown', 445);
     pointer(list, 'pointermove', 20);
-    // Live: traded before the pointer lifts.
     expect(sections()[0]).toBe('lorebook');
     pointer(list, 'pointerup', 20);
 
@@ -167,9 +159,6 @@ describe('ChatInsight reorder', () => {
   });
 
   it('paints the remembered order and appends ids it does not know per the default', async () => {
-    // The host's stored list puts places first and still hides the cast
-    // chips id from a group chat; wiki is new to it and appends per default
-    // (the default puts it after author_note).
     saved.order = ['places', 'one_shot_eval', 'portrait', 'cast_chips', 'places_extra'];
     await renderInsight();
     expect(sections()).toEqual([
@@ -206,7 +195,6 @@ describe('ChatInsight reorder', () => {
   });
 
   it('a touch drag waits for a still hold; an early move is a scroll', async () => {
-    // Same midpoint table as the mouse test above.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
       this: HTMLElement,
     ) {
@@ -216,13 +204,11 @@ describe('ChatInsight reorder', () => {
         left: 0, right: 0, width: 0, x: 0, y: i * 60, toJSON() {},
       };
     });
-    // Render before faking timers: the mount's own tick is real.
     await renderInsight();
     vi.useFakeTimers();
     try {
       const list = container.querySelector('.realism-panel')!;
 
-      // A finger that moves before the hold never becomes a drag.
       touch(grip('lorebook'), 'pointerdown', 445);
       touch(list, 'pointermove', 20);
       act(() => {
@@ -231,7 +217,6 @@ describe('ChatInsight reorder', () => {
       expect(sections()[0]).toBe('one_shot_eval');
       expect(container.querySelector('.insight-section.dragging')).toBeNull();
 
-      // A finger held still for the hold starts the drag, and then trades.
       touch(grip('lorebook'), 'pointerdown', 445);
       act(() => {
         vi.advanceTimersByTime(450);

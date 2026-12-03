@@ -12,7 +12,6 @@ import { Chip } from '../setup/primitives';
 
 export function QualityChips({ text, banned }: { text: string; banned: string[] }) {
   const [chips, setChips] = useState<QualityChip[]>([]);
-  // The phrase list is a new array every render; its text is what changes the score.
   const bannedText = banned.join('\n');
 
   useEffect(() => {

@@ -77,9 +77,6 @@ describe('ChatMessageList message numbers', () => {
   });
 });
 
-// PR 1b: the real stylesheets, cascaded. The user's #N sits centred under
-// its avatar like every other row (a user-side rule in chat.css used to win
-// and push it left), and the rows keep their 14px gap below 1024 px too.
 describe('message rows in the real stylesheets (PR 1b)', () => {
   let style: HTMLStyleElement;
   beforeEach(() => {

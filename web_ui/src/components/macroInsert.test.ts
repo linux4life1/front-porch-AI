@@ -27,7 +27,6 @@ describe('insertPromptMacro', () => {
     const textarea = document.createElement('textarea');
     textarea.value = 'Be concise';
     document.body.appendChild(textarea);
-    // Ensure textarea is not active element
     textarea.blur();
 
     const onChange = vi.fn();
@@ -70,7 +69,6 @@ describe('insertPromptMacro', () => {
     textarea.value = 'Hello world';
     document.body.appendChild(textarea);
     textarea.focus();
-    // Select "world" (indices 6 to 11)
     textarea.setSelectionRange(6, 11);
 
     const onChange = vi.fn();

@@ -91,7 +91,6 @@ describe('ChatMessageList prompt reading', () => {
   });
 
   it('shows only confirmed counts, with the estimate as a lighter fill and time left', () => {
-    // KoboldCpp printed 16,384 as batch two started; 8,192 is what is read.
     const genStatus: GenStatus = {
       phase: 'prefill',
       elapsed: 330,

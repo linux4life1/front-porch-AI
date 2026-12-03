@@ -98,7 +98,6 @@ export function ChatInsight({
   toolSupport?: ToolSupport;
 }) {
   const [note, setNote] = useState(authorNote);
-  // "Would trigger next": mutation-free dry-run against the draft, debounced.
   const [wouldTrigger, setWouldTrigger] = useState<string[]>([]);
   useEffect(() => {
     const text = (draft ?? '').trim();
@@ -115,17 +114,11 @@ export function ChatInsight({
     return () => clearTimeout(t);
   }, [draft]);
   const [showChatBook, setShowChatBook] = useState(false);
-  // Import Lorebook wizard entry (desktop "This Chat" sidebar download icon
-  // parity — the Worlds tab no longer hosts this).
   const [showImportBook, setShowImportBook] = useState(false);
   const [importMsg, setImportMsg] = useState('');
   useEffect(() => setNote(authorNote), [authorNote]);
-  // Author's Note strength (injection depth/weight, 1–10) — desktop parity.
   const [strength, setStrength] = useState(authorNoteDepth);
   useEffect(() => setStrength(authorNoteDepth), [authorNoteDepth]);
-  // Mood on the character: the portrait's ring, halo and need rim, and the
-  // needs bars' throb, from this character's own Realism state. Off while
-  // the setting is off, the desktop sent no colours, or Realism is off here.
   const moodOn = (moodLook?.level ?? 'off') !== 'off' && !!moodPaints && realism.realismEnabled !== false;
   const enjoysLowHygiene = realism.enjoysLowHygiene === true;
   const needHue = moodOn && realism.needsEnabled
@@ -137,9 +130,6 @@ export function ChatInsight({
     ? `mood-portrait on${atmosphere.tone ? ` tone-${atmosphere.tone}` : ''}${needHue ? ' need' : ''}`
     : 'mood-portrait';
 
-  // The remembered order: read from the host snapshot, kept live across
-  // `settings_changed`, and POSTed on a drag. The host merges ids hidden
-  // right now back into their stored slots.
   const { stored, locked, commit, setLocked } = useSidebarOrder('insight');
   const visible = [
     'one_shot_eval',

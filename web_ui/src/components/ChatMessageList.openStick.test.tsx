@@ -190,8 +190,6 @@ describe('ChatMessageList gen-status bubble', () => {
     vi.unstubAllGlobals();
   });
 
-  // The bubble mounts after the user's line pinned, outside the observed
-  // message column, and hung under the composer for the whole prompt read.
   it('keeps a reader at the bottom when the Reading prompt bubble appears', () => {
     const watching: { cb: ResizeObserverCallback; targets: Element[] }[] = [];
     vi.stubGlobal(

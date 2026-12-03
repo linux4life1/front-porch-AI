@@ -65,7 +65,6 @@ describe('the Recent shelf', () => {
     await settle();
     expect(text()).toContain('Recent · 1 of 50 · 1 starred');
     expect(container.querySelectorAll('.fp-recent-star')).toHaveLength(1);
-    // An edit is marked in the corner now, not in the caption.
     expect(container.querySelector('[aria-label="From Edits"]')).not.toBeNull();
 
     act(() => thumb('rec_1.png').click());
@@ -151,7 +150,6 @@ describe('Recent shelf words', () => {
   });
 });
 
-// Recent sorted by where each picture came from, as on the desktop.
 describe('Recent shelf sources', () => {
   afterEach(() => localStorage.clear());
 

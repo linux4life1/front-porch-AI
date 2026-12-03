@@ -30,7 +30,6 @@ export function parseGroupValues(raw: unknown): GroupValues | null {
     systemPrompt: typeof r.systemPrompt === 'string' ? r.systemPrompt : '',
     note: typeof r.note === 'string' ? r.note : '',
     strength: typeof r.strength === 'number' ? r.strength : 4,
-    // An older desktop sends no switch: its notes are all on.
     noteEnabled: r.noteEnabled !== false,
     feelings,
   };

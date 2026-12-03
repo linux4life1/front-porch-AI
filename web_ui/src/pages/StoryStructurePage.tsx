@@ -1,10 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Structure (sketch N): the act / sequence / scene board inside the studio.
-// Continue writing and Autopilot on top, then each act with its sequences and
-// scene rows; every scene has a ⋯ menu for what used to be scattered. Web twin
-// of the desktop StoryStructurePage.
 
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -62,7 +58,6 @@ export function StoryStructurePage() {
     edit: () => setEditing({ kind: 'scene', act, index }),
     insertAfter: () => setEditing({ kind: 'insert', act, index }),
     rewrite: () => ask(rewriteSceneCopy(p, act, index), async () => {
-      // The prose goes first; the run then writes it again from the same beats.
       if (await save(clearSceneProse(p, act, index))) void run('regenerate-scene', { actIndex: act, sceneIndex: index });
     }),
     remove: () => ask(deleteSceneCopy(p, act, index), () => { void save(removeScene(p, act, index)); }),

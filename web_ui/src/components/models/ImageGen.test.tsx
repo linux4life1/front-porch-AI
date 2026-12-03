@@ -370,7 +370,6 @@ describe('the Recent shelf on the card', () => {
   });
 });
 
-// The picture on show says where it came from, along its bottom edge.
 describe('the line on the picture', () => {
   const made = {
     name: 'rec_1.png', prompt: 'a draft', style: '', mode: 'create', model: 'm',

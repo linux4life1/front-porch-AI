@@ -99,7 +99,6 @@ it('the portrait wears the tone in the desktop hue, and a low need throbs', () =
   expect(energy.className).toBe('stat need-low');
   expect((energy as HTMLElement).style.getPropertyValue('--need-hue')).toBe('#ffd740');
   expect(energy.querySelector('.need-badge')?.textContent).toBe('!');
-  // Hygiene at 92 is fine for a character who does not enjoy it low.
   expect(statOf('Hygiene')!.className).toBe('stat');
 });
 

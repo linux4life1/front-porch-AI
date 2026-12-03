@@ -56,8 +56,6 @@ describe('fitting the length to a faithful chat', () => {
   });
 });
 
-// Stories from group chats (docs/design/stories-from-group-chats.md §5): a
-// group row is found by a member's name and becomes a source with its roster.
 describe('group chats in the picker', () => {
   const crew: ChatSourceRow = {
     character_id: 'm-mira', character_name: 'The Crew', session_id: 's-crew', session_name: '',

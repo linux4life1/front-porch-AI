@@ -78,8 +78,6 @@ const on = {
   needsEnabled: true,
   needs: { hunger: 12 },
 };
-// What the host sends for a group member while the chat's Realism is off:
-// no scores at all.
 const off = { realismEnabled: false, realismAllowed: true };
 
 async function render(realism: object, opts: { lite?: boolean } = {}) {
@@ -131,7 +129,6 @@ describe('Character State in a group', () => {
     expect(body()).toContain('flip the switch');
     expect(body()).not.toContain('Short-Term Bond');
     expect(body()).not.toContain('Needs');
-    // Pockets and time are not Realism's, so they stay.
     expect(container.querySelector('.state-time-line')).not.toBeNull();
   });
 
@@ -146,7 +143,6 @@ describe('Character State in a group', () => {
     await render(on);
     expect(body()).toContain('Needs');
     expect(container.querySelector('input[aria-label="Needs"]')).toBeNull();
-    // The bars still follow the member's needs.
     expect(body()).toContain('Hunger');
 
     inGroup = false;

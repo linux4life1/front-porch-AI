@@ -55,17 +55,12 @@ export function ChatTools({
   cast?: { id: string; dbId: string | null; name: string }[];
 }) {
   const [t, setT] = useState<ToolsState | null>(null);
-  // Living Time §4: feedback line for "turn this chat into a story".
   const [storyMsg, setStoryMsg] = useState<string | null>(null);
-  // Stories from group chats: who leads. '' is the first member, the
-  // relay's default (docs/design/stories-from-group-chats.md §1).
   const [storyLead, setStoryLead] = useState('');
   const roster = (cast ?? []).filter((c) => c.dbId);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showBudget, setShowBudget] = useState(false);
 
-  // Scope every tools call to the focused cast participant so objectives/arousal
-  // (and the snapshot returned by mutations) follow the focus.
   const q = focusedId ? `?participant=${encodeURIComponent(focusedId)}` : '';
 
   const load = useCallback(async () => {
@@ -80,8 +75,6 @@ export function ChatTools({
     void load();
   }, [load, reloadKey]);
 
-  // While the host is downloading the embedding model, poll tools state so the
-  // progress bar moves (desktop listens to EmbeddingService; web only has GET).
   const embeddingBusy = Boolean(t?.memory?.ragEnabled && t?.memory?.embedding?.settingUp);
   useEffect(() => {
     if (!embeddingBusy) return;
@@ -91,7 +84,6 @@ export function ChatTools({
     return () => window.clearInterval(id);
   }, [embeddingBusy, load]);
 
-  // Every mutation endpoint returns the fresh (focus-scoped) tools state.
   const apply = (p: Promise<unknown>) => {
     void (p as Promise<ToolsState>).then(setT).catch(() => {});
   };
@@ -99,21 +91,11 @@ export function ChatTools({
     apply(api.post<ToolsState>(`/api/chat/tools/settings${q}`, fields));
   const toggle = (name: string, value: boolean, extra?: Record<string, unknown>) =>
     apply(api.post<ToolsState>(`/api/chat/tools/toggle${q}`, { name, value, ...extra }));
-  // The eraser: strike one wardrobe entry by hand — the same ✕ the desktop
-  // chips have (a wrong entry must be one tap from corrected on every
-  // surface). The endpoint answers with the fresh snapshot.
   const pocketRemove = (section: string, index: number) =>
     apply(api.post<ToolsState>(`/api/chat/tools/pocket-remove${q}`, { section, index }));
-  // The other half of the eraser: hand-add an item (desktop dialog parity,
-  // 2026-08-13). gift=true is handed over in-scene (they know it came from
-  // you); correction=true is a wardrobe record fix (worn, no intro);
-  // otherwise the Easter egg (they're surprised to find it).
   const pocketAdd = (section: string, name: string, gift: boolean, correction = false) =>
     apply(api.post<ToolsState>(`/api/chat/tools/pocket-add${q}`, { section, name, gift, correction }));
 
-  // The remembered order: read from the host snapshot, kept live across
-  // `settings_changed`, and POSTed on a drag. The host merges ids hidden
-  // right now back into their stored slots.
   const { stored, locked, commit } = useSidebarOrder('tools');
   const visible = t
     ? [

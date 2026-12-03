@@ -172,7 +172,6 @@ export function Dialog({ title, onClose, dirty, actions, children, sheet, wide, 
     const me = token.current;
     openDialogs.push(me);
     const onKey = (e: KeyboardEvent) => {
-      // Only the topmost dialog answers Esc (a picker opens over the sheet).
       if (e.key !== 'Escape' || openDialogs[openDialogs.length - 1] !== me) return;
       e.stopPropagation();
       if (confirmDiscard(!!dirtyRef.current)) onClose();

@@ -135,8 +135,6 @@ describe('Where does it happen?', () => {
     expect(text('story-world-detail')).toBe('no longer in the library');
   });
 
-  // Found in the live review of 2026-10-28: a world with no places starts at itself,
-  // and its picker row wore a "starts at <itself>" chip. Only a place inside earns one.
   it('a world with no places gets no "starts at" chip', async () => {
     worlds.push({ id: 'bare', name: 'Bleach (TYBW)', description: 'The war.', entryCount: 34, enabledEntryCount: 34, climateEnabled: false, defaultPlaceId: 'bare' });
     try {

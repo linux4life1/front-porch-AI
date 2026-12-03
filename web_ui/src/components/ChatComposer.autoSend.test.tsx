@@ -11,8 +11,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The real MicButton records from a microphone; this stand-in hands the
-// composer a transcript the way the real one does after the upload.
 vi.mock('./VoiceControls', async () => {
   const { createElement: h } = await import('react');
   return {

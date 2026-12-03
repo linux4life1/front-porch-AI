@@ -15,7 +15,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
-// The rest of the page has its own tests; here it is only in the way.
 vi.mock('../components/models/HardwarePanel', () => ({ HardwarePanel: () => null }));
 vi.mock('../components/models/LocalModels', () => ({ LocalModels: () => null }));
 vi.mock('../components/models/ModelDownloads', () => ({ ModelDownloads: () => null }));

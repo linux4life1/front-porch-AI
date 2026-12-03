@@ -1,16 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The milestone celebration, as plain maths — the web twin of
-// lib/services/chat/milestone_burst.dart (docs/design/boons-and-bogies.md
-// §7, ruling 12 as amended). Both are pinned to
-// test/fixtures/growth/milestone_burst_vectors.json; a canvas paints this on
-// web, Flame paints the Dart one on desktop.
-//
-// Keep it a line-for-line twin: every random draw happens in the Dart
-// file's order (including zero-width ranges, which still draw), motion is
-// fixed 1/60 s steps of + − × ÷ only, units are card widths with the origin
-// at the card's centre and y down.
 
 import { fnv1a32 } from './chanceSpin';
 import { mulberry32 } from './sceneEffects';
@@ -169,7 +159,6 @@ export function planMilestoneBurst(kind: BurstKind, seed: number): MilestoneBurs
       const speed = r(o.speedLo, o.speedHi);
       const c = Math.cos(a);
       const s = Math.sin(a);
-      // Dart's named-argument order: color, size, rot, vrot, delay, life.
       const color = pick(colors);
       const size = r(o.sizeLo ?? 0.012, o.sizeHi ?? 0.022);
       const rot = r(0, 2 * Math.PI);

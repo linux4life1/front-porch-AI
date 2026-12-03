@@ -4,7 +4,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatRelativeTime } from './relativeTime';
 
-// Local-time dates, like the desktop helper (DateTime.now()).
 const now = new Date(2026, 9, 2, 15, 0, 0); // Oct 2 2026, 15:00
 
 const ago = (ms: number) => new Date(now.getTime() - ms);
@@ -39,7 +38,6 @@ describe('formatRelativeTime', () => {
 
   it('reads ISO strings the relay sends', () => {
     expect(formatRelativeTime(new Date(now.getTime() - 5 * MIN).toISOString(), now)).toBe('5m ago');
-    // Dart's toIso8601String() carries microseconds and no zone for local times.
     const local = new Date(now.getTime() - 3 * HOUR);
     const pad = (n: number) => String(n).padStart(2, '0');
     const dartLocal = `${local.getFullYear()}-${pad(local.getMonth() + 1)}-${pad(local.getDate())}T${pad(local.getHours())}:${pad(local.getMinutes())}:${pad(local.getSeconds())}.000456`;

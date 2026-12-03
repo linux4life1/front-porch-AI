@@ -13,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
-// The climate and lore editors have their own tests; here they are in the way.
 vi.mock('../components/ClimateSeasonEditor', () => ({ ClimateSeasonEditor: () => null }));
 vi.mock('../components/LoreEntriesEditor', () => ({ LoreEntriesEditor: () => null }));
 vi.mock('../components/ImportCharacterLoreButton', () => ({
@@ -44,7 +43,6 @@ function typeName(value: string) {
   });
 }
 
-// A new top-level world must also name where chats start (starting place).
 function typeStart(value: string) {
   const input = container.querySelector(
     'input[aria-label="Starting place"]',

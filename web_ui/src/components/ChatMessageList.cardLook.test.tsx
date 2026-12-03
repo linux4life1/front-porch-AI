@@ -80,7 +80,6 @@ it('paints a reply in its card font and colours', () => {
   expect(reply.style.getPropertyValue('--chat-ai-bubble')).toBe('#224466');
   expect(reply.style.getPropertyValue('--chat-ai-text')).toBe('#FFEEDD');
   expect(reply.style.getPropertyValue('--dialogue')).toBe('#AA3300');
-  // The user's colours are not the reply's business.
   expect(reply.style.getPropertyValue('--chat-user-bubble')).toBe('');
 });
 
@@ -90,7 +89,6 @@ it("paints the user's bubble with the card's user side, quotes kept readable", (
   expect(user.style.fontFamily).toContain('Lora');
   expect(user.style.getPropertyValue('--chat-user-bubble')).toBe('#FFD740');
   expect(user.style.getPropertyValue('--chat-ai-bubble')).toBe('');
-  // A dialogue colour the card picked is kept as it is.
   expect(user.style.getPropertyValue('--chat-user-dialogue')).toBe('#AA3300');
 });
 

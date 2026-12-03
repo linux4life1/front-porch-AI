@@ -79,7 +79,6 @@ describe('PersonaManager card grid (desktop parity)', () => {
     const hero = host.querySelector('.persona-hero')!;
     expect(hero.textContent).toContain('Ada');
     expect(hero.textContent).toContain('Default');
-    // The desktop's people chip: "2 personas".
     expect(host.querySelector('.persona-chip')?.textContent).toContain('2 personas');
     expect(host.querySelector('.persona-section')?.textContent).toContain('All Personas (2)');
   });
@@ -125,7 +124,6 @@ describe('PersonaManager card grid (desktop parity)', () => {
     });
     expect([...host.querySelectorAll('.card-menu-item')].some((b) => b.textContent?.includes('Delete')))
       .toBe(true);
-    // Remount with one persona: the desktop hides Delete at the last card.
     get.mockResolvedValue({ personas: [personas[0]] });
     act(() => root.unmount());
     root = createRoot(host);
@@ -151,9 +149,6 @@ describe('PersonaManager card grid (desktop parity)', () => {
   });
 
   it('a menu item on a non-default card does not ride the card tap into set-default', async () => {
-    // The desktop's PopupMenuButton claims its taps; a menu click here must
-    // not fire select() on the way out of the card (it silently moved the
-    // default, and raced Delete against a select of a doomed id).
     post.mockResolvedValue({ personas });
     get.mockImplementation(async (path: string) =>
       path === '/api/personas/p2/detail'
@@ -173,7 +168,6 @@ describe('PersonaManager card grid (desktop parity)', () => {
       await Promise.resolve();
     });
     expect(post.mock.calls.some((c) => c[0] === '/api/personas/select')).toBe(false);
-    // And the edit actually opened.
     expect(host.querySelector('.persona-edit')).toBeTruthy();
   });
 });

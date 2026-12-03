@@ -36,8 +36,6 @@ it('uses local wording once, then lets the next pack use global defaults', async
   });
   mount(createElement(PackPanel, { initialPrompt: 'portrait', initialPicture: null }));
   await settle();
-  // The workspace picks no target on its own; the pack is built from the
-  // card's portrait once a character is chosen.
   pickOption('select[aria-label="Character"]', 'c1');
   await until(() => !button('Start pack')!.disabled);
   click('Prompt rules...');
@@ -48,7 +46,6 @@ it('uses local wording once, then lets the next pack use global defaults', async
   click('Start pack');
   await settle();
   expect(posts('/api/image/expression-pack')[0].body).toHaveProperty('promptRules', rules);
-  // A started pack holds its target; Reset pack discards it before another start.
   click('Reset pack');
   await until(() => [...container.querySelectorAll('button')].filter((b) => b.textContent === 'Reset pack').length === 2);
   act(() => { [...container.querySelectorAll('button')].filter((b) => b.textContent === 'Reset pack').at(-1)!.click(); });

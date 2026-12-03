@@ -78,7 +78,6 @@ describe('ChatMessageList reveal hold', () => {
       if (opts && typeof opts.top === 'number') el.scrollTop = opts.top;
     };
     expect(rows()).toBe(24);
-    // Re-render so the list records the measured height as its baseline.
     renderList([...messages], scrollRef);
 
     act(() => {

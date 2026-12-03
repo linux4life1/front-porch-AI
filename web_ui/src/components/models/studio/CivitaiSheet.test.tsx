@@ -169,9 +169,6 @@ describe('a download', () => {
     };
   };
 
-  // Answers [running] until the test calls finish(), then [done]. A
-  // counted sequence at a 5 ms poll let a slow runner read past the
-  // running percent before the test ever saw it.
   const held = (running: unknown, done: unknown) => {
     let over = false;
     return {

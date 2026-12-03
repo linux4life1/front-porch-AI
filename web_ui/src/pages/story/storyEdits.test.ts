@@ -60,7 +60,6 @@ describe('insertScene', () => {
     expect(next.prose['0-2-1'].final).toBe('charlie');
     expect(next.prose['0-3-0'].final).toBe('delta');
     expect(next.prose['1-0-0'].final).toBe('echo');
-    // The project the caller holds is untouched until the patch is saved.
     expect(p.scenes['0']).toHaveLength(3);
   });
 });

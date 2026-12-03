@@ -81,7 +81,6 @@ describe('PersonaManager JSON import/export', () => {
 
     expect(upload).toHaveBeenCalledWith('/api/personas/import', file);
     expect(host.textContent).toContain('Imported "New" successfully');
-    // The input resets so re-picking the same file fires change again.
     expect(input.value).toBe('');
   });
 
@@ -127,7 +126,6 @@ describe('PersonaManager JSON import/export', () => {
         blob: new Blob(['{}']),
         fileName: 'Ada_Lovelace_FPAIpersona.json',
       });
-      // Export lives in the card's kebab menu, like the desktop's.
       await act(async () => {
         host
           .querySelector<HTMLButtonElement>('button[aria-label="More actions for Ada"]')!

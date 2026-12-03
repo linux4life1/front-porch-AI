@@ -1,11 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// The web milestone card and Moments (docs/design/boons-and-bogies.md §7) —
-// the same words and answers as the desktop card
-// (test/ui/widgets/milestone_card_test.dart): the card's words, group
-// naming, replay, the answer body the host's growth route expects, the
-// bogey-cap line, and the Moments rows.
 
 import { act } from 'react-dom/test-utils';
 import { createRoot, type Root } from 'react-dom/client';
@@ -71,7 +66,6 @@ const button = (label: string) =>
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  // Reduce motion: no canvas loop in jsdom.
   window.matchMedia = ((q: string) => ({
     matches: q.includes('reduced-motion'),
     media: q,

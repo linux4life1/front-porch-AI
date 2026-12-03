@@ -36,7 +36,6 @@ describe('shouldWipeStoopSessionAfterRestoreError', () => {
   });
 
   it('keeps tokens when a 401 still has a session (refresh hiccuped)', () => {
-    // call() already ran tryRefresh; a 502 on refresh leaves tokens in place.
     expect(shouldWipeStoopSessionAfterRestoreError(new StoopError(401, 'invalid_token'))).toBe(
       false,
     );

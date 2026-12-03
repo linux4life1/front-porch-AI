@@ -28,7 +28,6 @@ export function ChatSidebarDrawer({
   onClose: () => void;
   children: ReactNode;
 }) {
-  // Mount on the first open; keep it after that for the scroll position.
   const [mounted, setMounted] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {

@@ -12,7 +12,6 @@ import { type RealismValues } from './realismTypes';
 
 type Patch = (patch: Partial<RealismValues>) => void;
 
-// [label, baseline key] for the seven needs.
 const NEEDS: [string, keyof RealismValues][] = [
   ['Hunger', 'needsBaselineHunger'],
   ['Bladder', 'needsBaselineBladder'],
@@ -56,8 +55,6 @@ export function NeedsFormSection({
               const on = !(v.needsOff ?? []).includes(key);
               const value = v[baseKey] as number;
               return (
-                // The switch comes after the slider in the DOM (a slider's
-                // first input is its range) and is placed at the row's right.
                 <div className={`needs-row${on ? '' : ' off'}`} key={label}>
                   <div className="realism-slider rl-need">
                     <div className="realism-slider-head">

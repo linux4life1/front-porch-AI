@@ -65,16 +65,11 @@ afterEach(() => {
 
 describe('single-flight refresh latch', () => {
   it('a 401 with no refresh token does not disable refresh for later calls', async () => {
-    // Phase 1 — the poisoning event: the shell still thinks the user is signed
-    // in (StoopContext keeps `user` set), but localStorage holds no refresh
-    // token, so this call 401s with nothing to refresh.
     localStorage.setItem('stoop_access_token', 'orphan');
     mockFetch(() => jsonResponse(401, { error: 'stoop_not_signed_in' }));
     await expect(stoop.me()).rejects.toMatchObject({ status: 401 });
     expect(paths).toEqual(['/api/stoop/me']); // no refresh attempted — correct
 
-    // Phase 2 — the user signs in again in place (no page reload), then the
-    // new access token expires. Refresh-and-retry MUST still happen.
     vi.unstubAllGlobals();
     paths = [];
     reSignIn();
@@ -91,9 +86,6 @@ describe('single-flight refresh latch', () => {
   });
 
   it('recovers after a dead refresh token, a token-less 401, and re-login', async () => {
-    // The full chain from the field report: dead refresh token clears the
-    // session, a later call 401s with no token at all, then the user signs
-    // back in inside the same page.
     localStorage.setItem('stoop_access_token', 'stale');
     localStorage.setItem('stoop_refresh_token', 'ref-dead');
     mockFetch(() => jsonResponse(401, { error: 'invalid_token' }));

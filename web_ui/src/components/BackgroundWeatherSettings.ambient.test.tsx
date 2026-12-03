@@ -79,7 +79,6 @@ it('follows a change made on the desktop while the card is open', async () => {
   });
   expect(select.value).toBe('tint');
 
-  // Unmounting closes the socket; nothing re-reads after that.
   act(() => root.unmount());
   expect(listener).toBeNull();
   root = createRoot(host);
@@ -97,9 +96,6 @@ it('stays disabled and harmless when the desktop cannot be read', async () => {
   expect(warn).toHaveBeenCalled();
 });
 
-// The gating the Appearance card used to hold (PR 7a split): the weather
-// section rides Story Weather, exactly as the desktop hides it with the
-// clock's weather off.
 it('is not shown while Porch Life has Story Weather off', async () => {
   vi.spyOn(api, 'get').mockResolvedValue({ ambientScene: 'tint', realism: { weatherEnabled: false } });
   await act(async () => {

@@ -9,7 +9,6 @@ import { studioStory } from './storyFixture';
 
 describe('confirm copy (sketch V)', () => {
   it('Autopilot writes what is left and promises not to touch the rest', () => {
-    // 1.1 is written; two scenes are left.
     expect(autopilotCopy(studioStory())).toEqual({
       title: 'Write the whole story?',
       body: "Autopilot writes the 2 scenes that are left, one after another, with reviews on. It will not touch the 1 already written or the bible. You can stop at any time and keep what's done.",

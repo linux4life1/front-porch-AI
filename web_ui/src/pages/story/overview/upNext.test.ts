@@ -36,7 +36,6 @@ describe('upNextFor', () => {
 
   it('points at the next unfinished scene: its label, how far it is, its lens and who is in it', () => {
     const up = upNextFor(studioStory(), false, '', lens);
-    // 1.1 is written; 1.2 has four planned beats and none written.
     expect(up).toMatchObject({
       title: '1.2 · The knock',
       detail: '4 beats planned · Reflection · Mara',
@@ -83,7 +82,6 @@ describe('upNextFor', () => {
       label: 'Continue writing',
       autopilotIdle: false,
     });
-    // A later sequence still to outline is the same case with a different title.
     const partly = studioStory({
       sequences: [
         { number: 1, act: 1, title: 'The Ledger', dramatic_question: '', summary: '' },

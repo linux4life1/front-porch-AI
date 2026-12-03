@@ -6,8 +6,6 @@ import {
   clearLogCopy, discardPlanCopy, forgetFactCopy, interviewAgainCopy, removeFromCastCopy, removeLoreCopy, removePairCopy,
 } from './confirmCopy';
 
-// The words of the desktop's director / cast / relationships / lore / run-log
-// confirms (sketch V). A change here is a change to both surfaces.
 describe('confirm copy for the world screens', () => {
   it('Director: discarding says nothing in the story changes', () => {
     expect(discardPlanCopy).toEqual({

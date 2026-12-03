@@ -92,8 +92,6 @@ const on = {
   needsEnabled: true,
   needs: { hunger: 12 },
 };
-// What the host sends for a group member while the chat's Realism is off:
-// no scores at all.
 const off = { realismEnabled: false, realismAllowed: true };
 
 async function render(realism: object) {

@@ -126,7 +126,6 @@ describe('Voice & Media settings', () => {
     expect(control('Burst emoji size')).toBeNull();
     expect(text()).not.toContain('Adds the ✨ Image Studio button');
     expect(text()).toContain('Disabled');
-    // Burst size shows only while the burst itself is on.
     act(() => root.unmount());
     root = createRoot(host);
     vi.restoreAllMocks();
@@ -198,7 +197,6 @@ describe('Voice & Media settings', () => {
     const remove = [...host.querySelectorAll('button')].find((b) => b.textContent?.includes('Remove'))!;
     await act(async () => remove.click());
     expect(post).toHaveBeenCalledWith('/api/voice/photo/remove', {});
-    // The host answered "absent": the whole section goes again.
     expect(text()).not.toContain('Photo Understanding');
   });
 
@@ -241,11 +239,9 @@ describe('Voice & Media settings', () => {
     const manifest = JSON.parse(
       readFileSync('../docs/design/settings-parity-manifest.json', 'utf8'),
     ) as { controls: Record<string, { section: string; webMarker: string }> };
-    // Text plus accessible names: the ONNX button is an icon with a label.
     const labels = [...host.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label'));
     const seen = `${text()} ${labels.join(' ')}`;
     const pinned = Object.entries(manifest.controls).filter(
-      // The Reclaim card lives on the page itself, not in this component.
       ([key, c]) => c.section === 'voice-media' && key !== 'reclaimDiskSpace',
     );
     expect(pinned.length).toBeGreaterThan(10);

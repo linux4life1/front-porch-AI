@@ -66,7 +66,6 @@ it('sets the bubble alpha from the settings snapshot and each settings_changed',
   });
   expect(alpha()).toBe('1');
 
-  // An older desktop sends no opacity: the page keeps what it has.
   await act(async () => {
     listener?.({ event: 'settings_changed' });
   });

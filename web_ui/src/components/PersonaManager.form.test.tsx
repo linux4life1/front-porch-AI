@@ -93,7 +93,6 @@ describe('PersonaManager form and failures', () => {
     await render();
     expect(host.querySelector('.persona-grid')).toBeTruthy();
     await act(async () => button('+ New Persona').click());
-    // The form is the page now: no grid, no hero, no page actions to scroll past.
     expect(host.querySelector('.persona-edit')).toBeTruthy();
     expect(host.querySelector('.persona-grid')).toBeNull();
     expect(host.querySelector('.persona-hero')).toBeNull();
@@ -132,7 +131,6 @@ describe('PersonaManager form and failures', () => {
       title: '', name: 'Wren', persona: 'Tall, quiet, reads a lot.', birthday: '',
     }, { timeoutMs: 20_000 });
     expect(host.querySelector('.error')?.textContent).toContain('did not answer within 20 seconds');
-    // Not stuck on "Saving…", and nothing typed was thrown away.
     expect(button('Save Persona').disabled).toBe(false);
     expect(host.querySelector<HTMLTextAreaElement>('.persona-edit textarea')!.value)
       .toBe('Tall, quiet, reads a lot.');
@@ -143,7 +141,6 @@ describe('PersonaManager form and failures', () => {
     await render();
     await fillNew('Wren', 'Tall, quiet, reads a lot.');
     post.mockRejectedValueOnce(timeout());
-    // The re-read after the timeout finds the persona the host finished late.
     const wren = {
       id: 'p3', label: 'Wren', name: 'Wren', title: '', description: 'Tall, quiet, reads a lot.',
       hasAvatar: false, active: true, default: true,

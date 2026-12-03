@@ -18,7 +18,6 @@ import { ModelDownloads } from './ModelDownloads';
 const MODELS = [
   { id: 'ReadyArt/Dark-Scarlett-27B-v3.0-GGUF', name: 'Dark-Scarlett-27B-v3.0-GGUF', author: 'ReadyArt', likes: 40, downloads: 9000, description: null, roleplay: true },
   { id: 'bartowski/gemma-3-27b-it-GGUF', name: 'gemma-3-27b-it-GGUF', author: 'bartowski', likes: 90, downloads: 80000, description: null, roleplay: false },
-  // An older host sends no flag at all.
   { id: 'TheBloke/Scarlett-7B-GGUF', name: 'Scarlett-7B-GGUF', author: 'TheBloke', likes: 5, downloads: 700, description: null },
 ];
 
@@ -75,7 +74,6 @@ describe('ModelDownloads search filters and stale replies', () => {
         return Promise.resolve({ downloads: [], overallProgress: 0, overallSpeed: 0, activeCount: 0 });
       }
       replies.push(path);
-      // The first search hangs until released; later ones answer at once.
       if (replies.length === 1) return new Promise((res) => (releaseFirst = res));
       return Promise.resolve({ models: [MODELS[1]] });
     });
@@ -94,7 +92,6 @@ describe('ModelDownloads search filters and stale replies', () => {
     await act(async () => {
       releaseFirst({ models: MODELS });
     });
-    // Only the newer answer (gemma) is on screen; the late first answer was dropped.
     expect(container.querySelectorAll('.hf-row')).toHaveLength(1);
     expect(rowFor('gemma-3-27b-it')).toBeTruthy();
   });

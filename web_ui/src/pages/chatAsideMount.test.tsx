@@ -18,8 +18,6 @@ const gets: string[] = [];
 
 vi.mock('../api/client', () => ({
   api: {
-    // `/api/chat/state` resolves so the page renders; everything else parks,
-    // which is enough — we only care that the request was ISSUED.
     get: (path: string) => {
       gets.push(path);
       if (path === '/api/chat/state') return Promise.resolve(chatState);
@@ -38,9 +36,6 @@ vi.mock('../api/ws', () => ({
   },
 }));
 
-// `setAuthenticated` must keep a STABLE identity, exactly as the real
-// useState setter does — `refresh` is a useCallback over it, and a fresh
-// function each render would re-run the socket effect forever.
 const auth = { setAuthenticated: () => {} };
 vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth }));
 
@@ -82,7 +77,6 @@ async function renderAt(width: number) {
   act(() => {
     root.render(wrap(createElement(ChatPage)));
   });
-  // Let the resolved /api/chat/state land and the tree re-render.
   await act(async () => {
     await Promise.resolve();
   });
@@ -95,7 +89,6 @@ function sidebarGets() {
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  // jsdom has no Element.scrollTo; the transcript auto-scroll effect calls it.
   (Element.prototype as unknown as { scrollTo: () => void }).scrollTo = () => {};
   gets.length = 0;
 });

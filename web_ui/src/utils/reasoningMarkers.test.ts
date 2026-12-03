@@ -23,10 +23,6 @@ describe('canonicalizeReasoning', () => {
   })
 })
 
-// Nano-GPT hides Kimi K2.6's think channel server-side and, after a long
-// think, leaves the tail of the closing tag at the head of the content
-// (`hink> To impress…`). The Dart host strips it on ingest; this is the
-// floor for text stored before the fix and for the live streaming view.
 describe('stripped close-tag tail at the head of a reply', () => {
   it('drops the tail and keeps the reply', () => {
     expect(canonicalizeReasoning('hink> To impress, I stand.')).toBe(

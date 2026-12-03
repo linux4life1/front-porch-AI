@@ -103,7 +103,6 @@ describe('the speed test button on the Local model card', () => {
     const button = speedButton()!;
     expect(button.textContent).toBe(LABEL);
     expect(button.disabled).toBe(false);
-    // In the auto section, under the context.
     expect($('local-model-card')!.contains(button)).toBe(true);
     expect(sockets.filter((s) => !s.closed)).toHaveLength(1);
   });
@@ -189,7 +188,6 @@ describe('the speed test button on the Local model card', () => {
         left: 'about 2 minutes',
         doing: 'Loading the model with other settings, then timing it…',
         line: 'Replies now come about 17% sooner.',
-        // The host's reason not to start another: the button opens this one.
         unavailable: 'A speed test is already running.',
       },
     });

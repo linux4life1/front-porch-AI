@@ -168,7 +168,6 @@ describe('AvatarRail', () => {
     const dialog = container.querySelector('[role="dialog"][aria-label="What is this image?"]');
     expect(dialog).not.toBeNull();
 
-    // Hold the upload open: the chip answers, the dialog must not vanish.
     let release!: () => void;
     holdUpload = () => new Promise<void>((r) => (release = r));
     await act(async () => {
@@ -177,7 +176,6 @@ describe('AvatarRail', () => {
     expect(container.querySelector('[role="dialog"][aria-label="What is this image?"]')).not.toBeNull();
     expect(button(dialog as Element, /Cancel/).disabled).toBe(true);
 
-    // The backdrop cannot dismiss a started upload either.
     const backdrop = container.querySelector('.drawer-backdrop') as HTMLElement;
     await act(async () => {
       backdrop.click();

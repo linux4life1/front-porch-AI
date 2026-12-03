@@ -13,7 +13,6 @@ import { presetOwnsContext } from './presetOwnsContext';
 describe('who sets the context', () => {
   it.each([
     ['kobold', '/p/Long chats.kcpps', true],
-    // The old stored name of the local backend runs KoboldCpp too.
     ['pseudoRemote', '/p/Long chats.kcpps', true],
     ['kobold', undefined, false],
     ['kobold', null, false],

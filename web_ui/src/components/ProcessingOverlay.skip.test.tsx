@@ -127,7 +127,6 @@ describe('ProcessingOverlay and a slow state refresh', () => {
     await act(async () => {
       root.render(createElement(MemoryRouter, null, createElement(Probe)));
     });
-    // A reload's refresh asks for state just before a goal check starts…
     let answer!: (s: typeof idle) => void;
     get.mockImplementation((url: string) =>
       url === '/api/chat/state' ? new Promise((r) => { answer = r; }) : Promise.resolve(idle),
@@ -136,7 +135,6 @@ describe('ProcessingOverlay and a slow state refresh', () => {
     await act(async () =>
       TestSocket.last.emit({ event: 'processing', active: true, realism: false, objective: true }),
     );
-    // …and the idle answer lands after the check's frame.
     await act(async () => answer(idle));
     expect(session.processing.active).toBe(true);
     get.mockReset();

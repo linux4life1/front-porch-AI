@@ -186,7 +186,6 @@ describe('ChatModelSwitcher worker lane', () => {
     clickTestId(
       '[data-testid="side-jobs-host"] [data-testid="provider-chip-nanogpt"]',
     );
-    // Credential-grade (helper URL changed): nothing posted yet, step-up shown.
     expect(lastSettingsPost()).toBeNull();
     expect(pwInput()).toBeTruthy();
     await typePassword('hunter2');
@@ -196,16 +195,12 @@ describe('ChatModelSwitcher worker lane', () => {
       workerRemoteApiUrl: 'https://nano-gpt.com/api/v1',
       currentPassword: 'hunter2',
     });
-    // Worker keys only: the chat lane fields stay out of the POST.
     expect(body && 'remoteModelName' in body).toBe(false);
     expect(body && 'remoteApiUrl' in body).toBe(false);
-    // The sheet stays open for the model pick.
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   it('types the password key by key and posts once, with the whole password', async () => {
-    // The login limiter doubles on every failed password: a POST per
-    // keystroke would lock the account out mid-typing (review of PR 6).
     vi.useFakeTimers();
     const later = async (ms = 80) => {
       await act(async () => {
@@ -244,7 +239,6 @@ describe('ChatModelSwitcher worker lane', () => {
     await openSheet();
     clickTestId('[data-testid="side-jobs-different-host"]');
     clickTestId('[data-testid="side-jobs-host"] [data-testid="provider-chip-nanogpt"]');
-    // Hold the first settings POST open, like a slow server.
     let resolveFirst: ((v: unknown) => void) | undefined;
     const base = post.getMockImplementation()!;
     let hold = true;
@@ -259,7 +253,6 @@ describe('ChatModelSwitcher worker lane', () => {
     });
     await typePassword('hunter2'); // the held POST is now in flight
     expect(resolveFirst).toBeTruthy();
-    // Switch the helper host while that save is in flight.
     clickTestId('[data-testid="side-jobs-host"] [data-testid="provider-chip-xai"]');
     await act(async () => {
       resolveFirst?.(
@@ -271,15 +264,11 @@ describe('ChatModelSwitcher worker lane', () => {
       );
     });
     await settle();
-    // The xAI pick is credential-grade and the password was consumed by the
-    // first save: step-up asks again, and the pick survived the flight.
     expect(pwInput()).toBeTruthy();
     await typePassword('hunter3');
     const xaiPost = settingsBodies().find(
       (b) => b.workerRemoteApiUrl === 'https://api.x.ai/v1',
     );
-    // Only the delta needs re-sending: workerBackend was persisted by the
-    // first save, so the second POST carries the URL change and password.
     expect(xaiPost).toMatchObject({
       workerRemoteApiUrl: 'https://api.x.ai/v1',
       currentPassword: 'hunter3',
@@ -287,8 +276,6 @@ describe('ChatModelSwitcher worker lane', () => {
   });
 
   it('a failed save stops: the same payload never re-sends itself unasked', async () => {
-    // The login limiter counts every failed step-up; a retry loop over the
-    // same wrong password would lock the account out in seconds.
     post.mockImplementation(async (path: string, body?: unknown) => {
       if (path === '/api/backend/remote-models') {
         return { models: [{ id: 'glm-5', name: 'GLM 5', pricing: '', free: true }] };
@@ -300,14 +287,12 @@ describe('ChatModelSwitcher worker lane', () => {
     clickTestId('[data-testid="side-jobs-different-host"]');
     clickTestId('[data-testid="side-jobs-host"] [data-testid="provider-chip-nanogpt"]');
     await typePassword('wrong1');
-    // Well past the debounce: a retry loop would have fired several by now.
     await settle(900);
     const bodies = settingsBodies();
     expect(bodies).toHaveLength(1);
     expect(bodies[0]).toMatchObject({ currentPassword: 'wrong1' });
     expect(container.textContent).toContain('Current password is incorrect');
     expect(container.textContent).toContain('Retry');
-    // An edit moves it again: the corrected password posts once more.
     await typeInto(pwInput()!, 'right1');
     await settle();
     const after = settingsBodies();
@@ -332,8 +317,6 @@ describe('ChatModelSwitcher worker lane', () => {
     clickTestId('[data-testid="side-jobs-different-host"]');
     clickTestId('[data-testid="side-jobs-host"] [data-testid="provider-chip-nanogpt"]');
     await typePassword('hunter2');
-    // The 401 asks for the code; typing it must arm a send (it is part of
-    // the payload the scheduler compares against the failed one).
     const totp = container.querySelector('input[inputmode="numeric"]') as HTMLInputElement;
     expect(totp).toBeTruthy();
     await typeInto(totp, '123456');

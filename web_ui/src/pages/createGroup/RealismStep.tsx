@@ -49,8 +49,6 @@ export function RealismStep({
 }) {
   const { adult, afterglow: afterglowAllowed } = useAdultFlags();
   const clockOn = usePassageOfTime();
-  // Keeps only what this edit changed against the seed shown, so a default
-  // the member never saw is never posted over their card.
   const setMember = (id: string, next: MemberRealism) =>
     set({
       members: {
@@ -59,13 +57,10 @@ export function RealismStep({
       },
     });
   const allLoaded = members.every((m) => cards[m.id] !== undefined);
-  // The desktop's Neutral, High Bond and Reset replace the member's whole
-  // seed, its Group Dynamics row included.
   const preset = (p: MemberRealism) => {
     const ids = members.map((m) => m.id);
     set({ members: membersAtPreset(ids, p), relationships: withoutFeelingsOf(draft.relationships, ids) });
   };
-  // Back to the card: the member has no entry, so they start from it.
   const reset = (id: string) =>
     set({
       members: Object.fromEntries(Object.entries(draft.members).filter(([k]) => k !== id)),

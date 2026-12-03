@@ -7,7 +7,6 @@ import { createRoot, type Root } from "react-dom/client";
 import { PromptRulesEditor } from "./PromptRulesEditor";
 import type { PromptRules, PromptPreview } from "./packApi";
 
-// This exercises the form callbacks, not the network adapter.
 Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
   configurable: true,
   value() {

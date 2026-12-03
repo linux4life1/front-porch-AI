@@ -19,7 +19,6 @@ export interface ChatColors {
   action: string;
 }
 
-// Defaults mirror the desktop dark-theme defaults (ui_settings.dart).
 export const DEFAULT_CHAT_COLORS: ChatColors = {
   userBubble: '#3b82f6', // theme-keep: the picker's dark default; unpinned, the theme wins
   userText: '#ffffff', // theme-keep: the picker's dark default; unpinned, the theme wins
@@ -60,8 +59,6 @@ export function saveChatColors(c: ChatColors): void {
 /** Push the colors onto :root as CSS custom properties (overrides styles.css). */
 export function applyChatColors(c: ChatColors, defaults: ChatColors = DEFAULT_CHAT_COLORS): void {
   const root = document.documentElement;
-  // A colour equal to the theme's own is not pinned, so the desktop's theme
-  // (appTheme.ts) supplies it and light mode gets its own bubble and inks.
   (Object.keys(VARS) as (keyof ChatColors)[]).forEach((k) => {
     if (c[k].toLowerCase() === defaults[k].toLowerCase()) root.style.removeProperty(VARS[k]);
     else root.style.setProperty(VARS[k], c[k]);
@@ -75,8 +72,6 @@ export function applyChatColors(c: ChatColors, defaults: ChatColors = DEFAULT_CH
       c.dialogue.toLowerCase() !== defaults.dialogue.toLowerCase(),
     ),
   );
-  // *Actions* get the same treatment: the default blue all but vanishes on
-  // the blue user bubble (desktop userBubbleActionColorFor).
   root.style.setProperty(
     '--chat-user-action',
     userBubbleDialogueColor(
@@ -88,11 +83,6 @@ export function applyChatColors(c: ChatColors, defaults: ChatColors = DEFAULT_CH
   );
 }
 
-// ── Quoted speech and actions on the user's own bubble ──────────────────────
-// Mirror of lib/utils/readable_dialogue_tint.dart: the dialogue tint is shared
-// by both bubbles, so on a recoloured user bubble (orange quotes on green)
-// it can all but vanish. Inside the user bubble the default tint keeps its hue
-// and is lightened or darkened toward the user's text until it reads.
 
 /** WCAG floor and target contrast for quoted speech on the user bubble. */
 export const MIN_USER_DIALOGUE_CONTRAST = 3.0;

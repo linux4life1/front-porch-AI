@@ -21,7 +21,6 @@ import type { PendingConfirm } from './useChatSend';
 import { MilestoneModal } from '../../components/milestone/MilestoneModal';
 import type { MilestoneShowing } from '../../components/milestone/milestoneTypes';
 
-// The desktop bubble's Delete Message / Fork Conversation confirms, same words.
 function confirmCopy({ kind, index }: PendingConfirm) {
   return kind === 'delete'
     ? {
@@ -191,8 +190,6 @@ export function ChatOverlays(props: {
   );
 }
 
-/// The sheet posts its answer; a bad "Other…" keeps it open with the
-/// server's reason. Keyed by the question so a new one starts fresh.
 function SkipConfirmOverlay({ pending }: { pending: PendingSkip }) {
   const [error, setError] = useState<string | null>(null);
   return (
@@ -202,8 +199,6 @@ function SkipConfirmOverlay({ pending }: { pending: PendingSkip }) {
       error={error}
       onAnswer={(answer) => {
         setError(null);
-        // A 409 means it was answered elsewhere; the next snapshot closes
-        // the sheet. Any other failure stays open and says why.
         api.post('/api/chat/skip-confirm', answer).catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 409) return;
           setError(e instanceof Error ? e.message : String(e));
@@ -213,8 +208,6 @@ function SkipConfirmOverlay({ pending }: { pending: PendingSkip }) {
   );
 }
 
-/// Slice 6: the web twin of the desktop PlaceMoveDialog — same question,
-/// same two answers, straight from the snapshot flag.
 export function PlaceMoveModal(props: {
   move: { id: string; name: string };
   onAnswer: (accept: boolean) => void;
@@ -235,8 +228,6 @@ export function PlaceMoveModal(props: {
   );
 }
 
-/// Slice 7: the web twin of the desktop mint dialog. Same question,
-/// the same three honest answers, straight from the snapshot flag.
 export function PlaceMintModal(props: {
   mint: { name: string; descriptor: string; settingName?: string };
   onAnswer: (action: 'add_move' | 'add' | 'ignore') => void;

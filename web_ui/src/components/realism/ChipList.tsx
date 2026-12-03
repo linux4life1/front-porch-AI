@@ -41,8 +41,6 @@ export function ChipList({
       setAdding(false);
       return;
     }
-    // Case-insensitive dedup — two spellings of the same ambition would be
-    // injected into the prompt twice.
     const exists = values.some((v) => v.toLowerCase() === raw.toLowerCase());
     if (!exists && !full) onChange([...values, raw]);
     setDraft('');
@@ -85,7 +83,6 @@ export function ChipList({
                 e.preventDefault();
                 commit();
               } else if (e.key === 'Escape') {
-                // Abandon the half-written phrase rather than commit it.
                 setDraft('');
                 setAdding(false);
               }

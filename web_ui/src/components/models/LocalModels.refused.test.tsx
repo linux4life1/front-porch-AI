@@ -100,7 +100,6 @@ describe('switching model while KoboldCpp runs', () => {
     await use('fine.gguf');
     expect(container.querySelector('[data-testid="switch-refused"]')).toBeNull();
 
-    // An older app answers with the status alone.
     const { refused: _unused, ...older } = status(null);
     void _unused;
     post.mockResolvedValue(older);

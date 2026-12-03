@@ -14,7 +14,6 @@ import { UNSAVED_QUESTION } from '../hooks/useUnsavedChanges';
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
 vi.mock('../components/realism/usePassageOfTime', () => ({ usePassageOfTime: () => true }));
-// Their own fetches and tests; not what this pins.
 vi.mock('../components/CharacterStatsCard', () => ({ CharacterStatsCard: () => null }));
 vi.mock('../components/AvatarManager', () => ({ AvatarManager: () => null }));
 
@@ -106,7 +105,6 @@ describe('Edit character with unsaved edits', () => {
     expect(heading()).toBe('Edit Juniper');
     expect(nameBox().value).toBe('Juniper Vale');
 
-    // The page's own Cancel (browser back) asks the same way.
     confirm.mockClear().mockReturnValue(true);
     await click('Cancel');
     expect(confirm).toHaveBeenCalledTimes(1);

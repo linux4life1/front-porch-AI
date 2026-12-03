@@ -85,10 +85,6 @@ describe('Work identity chrome', () => {
   });
 });
 
-// The card's Afterglow switch: how new chats with this character start Lust
-// and recovery. It shows only while Porch Life (with 18+) allows Afterglow,
-// and the Recovery block shows while it is on. Red proof: dropping the row
-// fails the first case.
 describe("RealismFormSection's Afterglow switch", () => {
   it('shows while Porch Life allows it, sets the card, and hides Recovery when off', () => {
     const on: RealismValues = { ...REALISM_DEFAULTS, realismEnabled: true };

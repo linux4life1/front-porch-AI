@@ -106,8 +106,6 @@ it('the tile line is the DIRECT count — the recursive one is the delete '
     directGroupCount: 0,
     preview: [member('c1', 'Ann')],
   });
-  // folder_grid_card.dart:91-92 reads the folder's own lists; a nested
-  // library would drift the moment the tile showed the swept count.
   expect(container.querySelector('.lib-sub')?.textContent).toBe('1 character');
 });
 

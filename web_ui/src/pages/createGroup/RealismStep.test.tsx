@@ -39,8 +39,6 @@ function Host() {
     draft: d,
     set: (p: Partial<GroupDraft>) => setD((prev) => ({ ...prev, ...p })),
     members: MEMBERS,
-    // Changed: a member is editable once their card has loaded. These two
-    // cards say what the neutral seed says, so the checks below hold.
     cards: { j: NEUTRAL_MEMBER, m: NEUTRAL_MEMBER },
   });
 }
@@ -120,8 +118,6 @@ it('High Bond and Neutral set every member, as the desktop presets do', async ()
     });
   }
   button('Neutral');
-  // Changed: a preset sets Long-Term Bond to its Short-Term Bond, as the
-  // desktop's does, so the slider shows what saves.
   for (const m of MEMBERS) expect(memberRealism(draft, m.id)).toEqual({ ...NEUTRAL_MEMBER, longTermScore: 35 });
 });
 
@@ -200,10 +196,6 @@ it("Neutral, High Bond and Reset clear the member's Group Dynamics, as on the de
   expect(draft.relationships, "only Juniper's own feelings go").toEqual({ m: { j: -40 } });
 });
 
-// Each member's card starts them: the step shows the card's bonds and
-// mood, Reset goes back to the card, the presets keep its Needs, and an
-// edit keeps only what it changed. The step used to show, reset to and
-// preset from the neutral seed, and posted all of it.
 const JUNIPER_CARD: MemberRealism = {
   ...NEUTRAL_MEMBER,
   affection: -60,

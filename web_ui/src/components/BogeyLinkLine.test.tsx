@@ -132,7 +132,6 @@ describe('the boon link on the ring card', () => {
     expect(act$).toHaveBeenLastCalledWith('link', { ringId: 'g1', boonId: 'b1' });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
 
-    // "No boon" on an already-unlinked bogey is no change: nothing is sent.
     await open();
     await act(async () => option(/No boon/).click());
     expect(act$).toHaveBeenCalledTimes(1);

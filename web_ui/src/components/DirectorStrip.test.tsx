@@ -170,10 +170,6 @@ describe('Director Mode on the web', () => {
     expect(onDelay).toHaveBeenCalledWith(4.5);
   });
 
-  // The strip is the desktop's (cast_roster_chip.dart): faces, names, honest
-  // status words, the Next pill and Promote. The GUEST label is gone — the
-  // wider chip with a Promote button is the guest's own sign. Removing a
-  // member is Edit group's Cast; the old web-only ✕ left with it.
   it('draws the desktop faces: no remove, speak or add control on the strip', () => {
     render(
       createElement(CastBar, {
@@ -221,7 +217,6 @@ describe('Director Mode on the web', () => {
         onSetAway,
       }),
     );
-    // The word row describes; it no longer acts.
     const words = [...container.querySelectorAll('.cast-word')].map((w) => w.textContent);
     expect(words).toEqual(['With you', 'Away', 'At work']);
 
@@ -233,7 +228,6 @@ describe('Director Mode on the web', () => {
     expect(onSetAway).toHaveBeenLastCalledWith('Bram', false);
     expect(onSetAway).toHaveBeenCalledTimes(2);
 
-    // At work belongs to the clock's shift: no toggle in the menu.
     openMenu('Cleo');
     expect(button('Send away')).toBeUndefined();
     expect(button('Bring back')).toBeUndefined();
@@ -326,15 +320,11 @@ describe('Director Mode on the web', () => {
       vi.advanceTimersByTime(500);
     });
     expect(container.querySelector('.cast-menu')).not.toBeNull();
-    // The release-click after a hold must not also focus the member.
     act(() => button('Ayla')!.click());
     expect(onFocus).not.toHaveBeenCalled();
   });
 
   it('a hold with a clickless release does not dead-tap the next chip', () => {
-    // iOS long-press on the avatar eats the release click; the next real
-    // touch (another chip) must arrive live, not get swallowed by a
-    // stale suppression flag.
     const onFocus = vi.fn();
     render(
       createElement(CastBar, {
@@ -462,7 +452,6 @@ describe('Director Mode on the web', () => {
     act(() => button('Time skip')!.click());
     expect(onCommand).toHaveBeenLastCalledWith('Time skip: jump ahead.');
 
-    // No queue wiring (older server): the old command text still fires.
     render(strip('', false));
     act(() => button('Bram')!.click());
     expect(onCommand).toHaveBeenLastCalledWith('/speak Bram');
@@ -502,7 +491,6 @@ describe('Director Mode on the web', () => {
     act(() => vi.advanceTimersByTime(9000));
     expect(container.textContent).not.toContain('You stepped out to direct');
 
-    // A reload mounts the bar afresh while the app still has the UNDO open.
     act(() => root.unmount());
     root = createRoot(container);
     render(createElement(ExitUndoBar, { undo, onUndo: () => {} }));

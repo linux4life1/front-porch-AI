@@ -112,14 +112,12 @@ describe('useLibrary search', () => {
     const narrow = lastCharRequest();
     expect(narrow.path).toContain('search=ann');
 
-    // The narrow (current) answer arrives first…
     await act(async () => {
       narrow.resolve([{ id: 'ann', name: 'Ann', tags: [], hasAvatar: false, messageCount: 0, folderId: '' }]);
     });
     expect(latest!.chars.map((c) => c.id)).toEqual(['ann']);
     expect(latest!.loading).toBe(false);
 
-    // …then the abandoned broad one finally lands. It must change nothing.
     await act(async () => {
       broad.resolve([
         { id: 'ann', name: 'Ann', tags: [], hasAvatar: false, messageCount: 0, folderId: '' },

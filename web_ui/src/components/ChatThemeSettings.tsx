@@ -12,7 +12,6 @@ import { ReadingSizeSlider } from './ReadingSizeSettings';
 import { BubbleOpacitySlider } from './BubbleOpacitySettings';
 import { userBubbleDialogueColor } from '../chatColors';
 
-// Mirror of the 10 desktop presets (ChatThemePreset.presets).
 const PRESETS: ChatThemePreset[] = [
   { id: 'fantasy', displayName: 'Fantasy', description: 'Rich purples and soft gold', defaultUserBubbleColor: 0xFF332054, defaultUserTextColor: 0xFFF5E7C4, defaultAiBubbleColor: 0xFF332054, defaultAiTextColor: 0xFFF5E7C4, defaultDialogueColor: 0xFFFFD54F, defaultActionColor: 0xFFCBB4EC, defaultBorderColor: 0xFFD4AF37, defaultFontFamily: 'serif', defaultBackgroundKey: 'fantasy', defaultBorderStyle: 'vine' },
   { id: 'galactic', displayName: 'Galactic', description: 'Deep space blues and cyan', defaultUserBubbleColor: 0xFF0D1B2A, defaultUserTextColor: 0xFF00D4FF, defaultAiBubbleColor: 0xFF0D1B2A, defaultAiTextColor: 0xFFE0E0FF, defaultDialogueColor: 0xFF80DEEA, defaultActionColor: 0xFF7C4DFF, defaultBorderColor: 0xFF00D4FF, defaultFontFamily: 'sans-serif', defaultBackgroundKey: 'space_station', defaultBorderStyle: 'dualLine' },
@@ -40,16 +39,11 @@ const COLOR_LABELS: { key: keyof ChatThemeOverrides; label: string; defaultKey?:
   { key: 'borderColor', label: 'Border', defaultKey: 'defaultBorderColor' },
 ];
 
-// Convert a Dart int color (0xAARRGGBB or 0xRRGGBB) to a CSS hex string.
 function dartColorToCss(color: number): string {
   const hex = color.toString(16).padStart(8, '0');
   return '#' + hex.substring(2);
 }
 
-// Desktop paints decorative bubble borders (vine/gear/greekKey/glitch/…) with
-// CustomPainters that CSS can't reproduce pixel-for-pixel. On web we approximate
-// each with the theme's border color + a per-style CSS treatment. Returns
-// [border, boxShadow]. `${color}NN` appends an alpha byte (color is #RRGGBB).
 function webBorderCss(style: string, color: string): [string, string] {
   switch (style) {
     case 'dualLine':
@@ -109,8 +103,6 @@ export function resolveThemeColors(
     '--chat-ai-bubble': aiBubble,
     '--chat-ai-text': aiText,
     '--chat-dialogue': dialogue,
-    // Quotes inside the user's own bubble: readable on that bubble unless
-    // the user picked the dialogue colour for this chat.
     '--chat-user-dialogue': userBubbleDialogueColor(
       dialogue,
       userBubble,
@@ -119,7 +111,6 @@ export function resolveThemeColors(
     ),
     '--chat-action': action,
     '--chat-user-action': userBubbleDialogueColor(action, userBubble, userText, !!overrides.actionColor),
-    // Also set the base vars that the CSS .dlg/.act rules consume.
     '--dialogue': dialogue,
     '--action': action,
     '--chat-border': border,
@@ -127,15 +118,10 @@ export function resolveThemeColors(
   if (overrides.fontFamily || preset.defaultFontFamily) {
     vars['--chat-font'] = overrides.fontFamily ?? preset.defaultFontFamily;
   }
-  // Per-chat background scene (parity with desktop). The app's web server serves
-  // these from the shared assets/backgrounds dir as /backgrounds/<key>.png; the
-  // CSS layers a dark veil over it (matching the desktop 0.45 black overlay) so
-  // message text stays readable.
   const bgKey = overrides.backgroundKey ?? preset.defaultBackgroundKey;
   if (bgKey) {
     vars['--chat-bg-image'] = `url('/backgrounds/${bgKey}.png')`;
   }
-  // Decorative bubble border (approximated from the desktop painters).
   const borderStyle = overrides.borderStyle ?? preset.defaultBorderStyle;
   const [bubbleBorder, bubbleShadow] = webBorderCss(borderStyle, border);
   vars['--chat-bubble-border'] = bubbleBorder;

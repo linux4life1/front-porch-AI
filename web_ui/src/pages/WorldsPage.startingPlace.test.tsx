@@ -63,7 +63,6 @@ const starOf = (name: string) =>
     `button[aria-label="Start chats at ${name}"], button[aria-label="Chats start at ${name}"]`,
   ) as HTMLButtonElement | null;
 
-// A world's places sit in a panel under its card, closed until opened.
 const openPlaces = async () =>
   act(async () =>
     (container.querySelector('[data-testid="world-places-toggle"]') as HTMLButtonElement).click(),

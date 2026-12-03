@@ -119,10 +119,6 @@ describe('ChatToolsNsfw refractory', () => {
   });
 });
 
-// This chat's own Afterglow switch, back on the phone: it shows while Porch
-// Life (with 18+) allows Afterglow, even with the chat switched off, and posts
-// the route name it had before October. Red proof: rendering the section only
-// while Afterglow runs hides the switch in the first case.
 describe('ChatToolsNsfw Afterglow switch', () => {
   it("shows this chat's own switch while Porch Life allows it, even off", () => {
     const calls: Array<[string, boolean]> = [];

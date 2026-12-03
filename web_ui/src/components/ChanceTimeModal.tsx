@@ -39,8 +39,6 @@ export function ChanceTimeModal({
   onReveal: () => void;
   onAccept: () => void;
 }) {
-  // The spin is a function of the event: the same event spins the same
-  // way on every device that shows it, and a reconnect replays it.
   const seed = useMemo(() => fnv1a32(event), [event]);
   const slot = seed % CHANCE_WHEEL_SLOTS;
   const effect = chanceRevealEffectFor(kind);

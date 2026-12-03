@@ -7,8 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { settingsPersistNeedsStepUp } from './StepUpFields';
 
-// Imported symbol is added with the product fix. The cases below are the
-// stolen-session contract.
 
 const base = {
   remoteApiUrl: 'https://openrouter.ai/api/v1',

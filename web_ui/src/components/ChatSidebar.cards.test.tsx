@@ -137,8 +137,6 @@ describe('wide sidebar cards', () => {
     expect(sectionIds()[0]).toBe('portrait');
     expect(container.textContent).toContain('Reset to default');
     expect(container.textContent).toMatch(/Lock layout|Layout locked/);
-    // The expression picture is attempted; when it fails, the window's
-    // initial square shows (a placeholder card picture never shows flat).
     const img = container.querySelector('.portrait-wrap img.portrait') as HTMLImageElement | null;
     if (img) act(() => img.dispatchEvent(new Event('error')));
     expect(container.querySelector('.portrait-initial')?.textContent).toBe('M');
@@ -162,10 +160,7 @@ describe('wide sidebar cards', () => {
     expect(summary).not.toBeNull();
     const header = summary!.querySelector('input[aria-label="Realism engine"]');
     expect(header).not.toBeNull();
-    // The switch lives in the header, not in the body, and never toggles the
-    // card (its click is stopped there).
     expect(container.querySelector('.state-card > .tool-body input[aria-label="Realism engine"]')).toBeNull();
-    // The window's body order: bonds first, then the Needs line, then time.
     const body = container.querySelector('.state-card > .tool-body') as HTMLElement;
     const text = body.textContent ?? '';
     expect(text.indexOf('Short-Term Bond')).toBeLessThan(text.indexOf('Needs'));
@@ -202,8 +197,6 @@ describe('wide sidebar grips follow the layout lock', () => {
     await act(async () => {
       pill('Lock layout')!.click();
     });
-    // Every grip is still the section's first child, hidden and inert, so
-    // its box (and every row around it) stays exactly where it was.
     sections.forEach((s) => {
       const g = gripOf(s)!;
       expect(s.firstElementChild).toBe(g);
@@ -268,11 +261,9 @@ describe("the Author's Note switch (issue #743)", () => {
     expect(onSave).toHaveBeenCalledWith('more evening light', 4, false);
     const body = q('[data-testid="author-note-body"]')!;
     expect(body.classList.contains('note-off')).toBe(true);
-    // Greyed, not hidden: the note and its Strength are still drawn.
     expect(q<HTMLTextAreaElement>('.note-input')!.value).toBe('more evening light');
     expect(q<HTMLInputElement>('.note-strength input[type="range"]')!.disabled).toBe(true);
     expect(q('[data-testid="author-note-sub"]')!.textContent).toBe('off');
-    // Save note stays outside the grey: it still saves the kept text.
     expect(body.querySelector('.note-save')).toBeNull();
   });
 

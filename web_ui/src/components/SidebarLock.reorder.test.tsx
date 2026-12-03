@@ -18,8 +18,6 @@ const { post, saved } = vi.hoisted(() => ({
   saved: { order: [] as string[], locked: false },
 }));
 
-// Exact-URL answers (Error Book: a prefix mock once answered a sibling
-// request); the panels' other loads never settle.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: {
@@ -118,7 +116,6 @@ describe('ChatInsight layout lock', () => {
   it('locks the grips, keeps Reset working while locked, and unlocks again', async () => {
     await renderInsight();
     const sectionCount = sections().length;
-    // Unlocked: every section leads with the desktop's grab bars.
     const shownGrips = () => container.querySelectorAll('button.sidebar-grip:not(.sidebar-grip-off)');
     const hiddenGrips = () => container.querySelectorAll('button.sidebar-grip.sidebar-grip-off');
     expect(shownGrips()).toHaveLength(sectionCount);
@@ -126,8 +123,6 @@ describe('ChatInsight layout lock', () => {
       expect(g.querySelector('path')?.getAttribute('d')).toBe('M20 9H4v2h16V9zM4 15h16v-2H4v2z'),
     );
 
-    // Lock: the pill posts the switch and every grip hides in place (it keeps
-    // its box, so no row moves) — no lock icon anywhere.
     const lockPill = buttonWithText('Lock layout');
     expect(lockPill).toBeTruthy();
     await act(async () => {
@@ -138,7 +133,6 @@ describe('ChatInsight layout lock', () => {
     expect(hiddenGrips()).toHaveLength(sectionCount);
     expect(buttonWithText('Layout locked').getAttribute('aria-pressed')).toBe('true');
 
-    // A pointer drag on a hidden grip moves nothing.
     const list = container.querySelector('.realism-panel')!;
     const lorebook = container.querySelector<HTMLElement>(
       '.insight-section[data-id="lorebook"] .sidebar-grip',
@@ -151,7 +145,6 @@ describe('ChatInsight layout lock', () => {
       webSidebarOrder: expect.anything(),
     }));
 
-    // Reset to default still POSTs while locked, and the lock stays on.
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     await act(async () => {
       buttonWithText('Reset to default').click();
@@ -160,7 +153,6 @@ describe('ChatInsight layout lock', () => {
     expect(buttonWithText('Layout locked')).toBeTruthy();
     expect(shownGrips()).toHaveLength(0);
 
-    // Unlock: the grab bars come back.
     await act(async () => {
       buttonWithText('Layout locked').click();
     });

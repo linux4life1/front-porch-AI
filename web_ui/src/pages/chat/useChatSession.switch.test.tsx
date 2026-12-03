@@ -136,9 +136,6 @@ describe('useChatSession gen-status after a send from this page', () => {
     vi.unstubAllGlobals();
   });
 
-  // send()'s own refresh lands before the server flips isGenerating, and the
-  // page shows gen_status only while state says generating. Without a
-  // refresh on the first live frame, "Reading prompt" stayed hidden all turn.
   it('the first live frame brings state up to generating', async () => {
     expect(session.state?.isGenerating).toBe(false);
     get.mockResolvedValue(chatState('chat-a', true));
@@ -179,9 +176,6 @@ describe('useChatSession overlapping refreshes', () => {
     vi.unstubAllGlobals();
   });
 
-  // The Director whisper journey: a refresh asked before the clear answered
-  // after the clear's own refresh, and its stale snapshot pinned the cleared
-  // whisper back on screen.
   it('an older answer never overwrites a newer one', async () => {
     let answerOld: (s: unknown) => void = () => {};
     get.mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)));

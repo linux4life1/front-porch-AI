@@ -85,11 +85,6 @@ describe('ChipsRow reprocess pills on a touch screen (PR 1b)', () => {
   });
 });
 
-// The tap area grows; the drawing does not. A pill or icon button that gets
-// `min-height: 44px` is DRAWN 44px (Reset/Lock became square boxes, One-Shot's
-// pills became circles, the cast chip grew and pushed the + onto its own
-// line). The coarse-pointer block must keep the control's mouse box and put
-// the 44px area on a transparent ::after instead.
 describe('touch tap areas keep the mouse drawing (PR 1b)', () => {
   const css = readFileSync(join(__dirname, '..', 'styles', 'touch.css'), 'utf8');
   const coarse = /@media\s*\(pointer:\s*coarse\)\s*\{([\s\S]*)\}\s*$/.exec(css)?.[1] ?? '';
@@ -99,10 +94,8 @@ describe('touch tap areas keep the mouse drawing (PR 1b)', () => {
   });
 
   it('a pill is not drawn at 44px; its hit area is', () => {
-    // No min-height on the drawn pill itself.
     expect(coarse).not.toMatch(/\.sidebar-reset-pill[^{]*\{[^}]*min-height/);
     expect(coarse).not.toMatch(/\.sidebar-lock-pill[^{]*\{[^}]*min-height/);
-    // The 44px area is the transparent pseudo-element.
     expect(coarse).toMatch(/\.sidebar-reset-pill::after[^{]*\{[^}]*height:\s*max\(100%,\s*44px\)/);
     expect(coarse).toMatch(/\.sidebar-reset-pill::after[^{]*\{[^}]*width:\s*max\(100%,\s*44px\)/);
   });

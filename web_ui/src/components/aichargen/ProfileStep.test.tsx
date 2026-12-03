@@ -136,7 +136,6 @@ describe('ProfileStep', () => {
     expect(container.textContent).toContain('Profile');
     expect(container.textContent).toContain('9 questions, read only');
 
-    // The author edits a box, then steers a rewrite.
     type(card('description').querySelector('textarea') as HTMLTextAreaElement, '{{char}} keeps the light, edited.');
     type($<HTMLTextAreaElement>('#cg-profile-steer'), 'Does not follow the Tsundere personality type');
     await click(button(container, /Rewrite the profile/));
@@ -156,7 +155,6 @@ describe('ProfileStep', () => {
     );
     expect(card('description').textContent).toContain('Writing…');
     expect($('[data-testid="profile-stream-description"]').textContent).toContain('ZZNEW tall');
-    // Streamed text keeps the finished box's macro colouring.
     act(() =>
       emit({ event: 'chargen_profile_progress', field: 'description', description: '{{char}} ZZNEW tall', personality: '' }),
     );
@@ -180,7 +178,6 @@ describe('ProfileStep', () => {
     expect($('[data-testid="profile-stream-personality"]').textContent).toContain('ZZNEW blunt');
     expect($('[data-testid="profile-stream-description"]').textContent).toContain('ZZNEW tall and windburnt.');
 
-    // A generated scenario is written third.
     act(() =>
       emit({
         event: 'chargen_profile_progress',
@@ -214,7 +211,6 @@ describe('ProfileStep', () => {
       'ZZNEW the storm closes the harbor.',
     );
 
-    // Stop leaves the text it had.
     await click(button(container, /Rewrite the profile/));
     act(() => emit({ event: 'chargen_profile_progress', field: 'description', description: 'never kept' }));
     await click(button(container, /^Stop$/));
@@ -225,7 +221,6 @@ describe('ProfileStep', () => {
     );
     expect(busy.at(-1)).toBe(false);
 
-    // Re-read: the facts card dims, then shows what came back.
     await click(button(container, /Re-read from the profile/));
     expect(posts.at(-1)?.path).toBe('/api/chargen/profile/facts');
     expect($('[data-testid="facts-card"]').className).toContain('dim');
@@ -234,7 +229,6 @@ describe('ProfileStep', () => {
     expect(($('[data-testid="facts-card"]').querySelectorAll('input')[1] as HTMLInputElement).value).toBe(
       'net mender',
     );
-    // A saved character's events are not the pending run's.
     act(() => emit({ event: 'chargen_facts_done', characterId: '9', facts: { occupation: 'not ours' } }));
     expect(container.innerHTML).not.toContain('not ours');
   });
@@ -287,7 +281,6 @@ describe('ProfileStep', () => {
     expect(container.textContent).toContain('Stop');
     act(() => emit({ event: 'chargen_profile_progress', field: 'description', description: 'ZZNEW after reload' }));
     expect($('[data-testid="profile-stream-description"]').textContent).toContain('ZZNEW after reload');
-    // The chip field waits too: Enter during the rewrite changes nothing.
     expect(button($('[data-testid="facts-card"]'), /Add to warms to/).disabled).toBe(true);
   });
 

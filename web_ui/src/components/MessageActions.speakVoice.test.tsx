@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Speak sends the message's index so the host picks the voice of whoever said
-// that line (in a group, the member stamped on the message, not the first one
-// with that name). Sending the text alone read every line in the global voice.
 
 import { act } from 'react-dom/test-utils';
 import { createRoot, type Root } from 'react-dom/client';

@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// ⌘F marks paint the server's ranges. The ranges here stand in for what
-// the Dart engine sends: one pass of the pattern over the WHOLE message
-// text, so they cross colored runs and stripped `*` markers like real hits.
 
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';

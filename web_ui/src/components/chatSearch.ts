@@ -1,13 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Client side of ⌘F find-in-chat. Counts, navigation AND the highlighted
-// ranges all come from the server scan (`GET /api/chat/search`, the Dart
-// engine in lib/services/chat/chat_search_engine.dart). Leaves never
-// re-match the query: each one paints the slice of the engine's ranges that
-// falls inside it, by its offset into the message text. Re-matching per
-// leaf lit `^.` at the start of every colored run and could not light a hit
-// that crosses from *action* into "dialogue".
 
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 

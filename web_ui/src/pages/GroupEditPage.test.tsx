@@ -185,7 +185,6 @@ describe('Edit group', () => {
     expect(css).toMatch(/\.page-head\.editor-head button \{[^}]*white-space: nowrap/);
     expect(css).toMatch(/\.page-head\.editor-head \.row-actions \{[^}]*flex-wrap: nowrap/);
     expect(css).toMatch(/\.page-head\.editor-head > h2 \{[^}]*min-width: 0/);
-    // Other page heads (Worlds' toolbar) must still wrap on a phone.
     expect(css).not.toMatch(/(^|\n)\.page-head (button|\.row-actions) \{[^}]*nowrap/);
     await mount();
     expect(container.querySelector('.page-head.editor-head')).not.toBeNull();

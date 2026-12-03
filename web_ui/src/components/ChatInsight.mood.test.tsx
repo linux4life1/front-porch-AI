@@ -5,9 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// The mood moved off the insight panel: the Mood chip under each reply says
-// what they feel and why (ChipsRow), so the panel no longer repeats it, the
-// same as the desktop sidebar. The realism payload keeps its mood fields.
 describe('ChatInsight mood row', () => {
   const src = readFileSync(join(__dirname, 'ChatInsight.tsx'), 'utf8');
   const types = readFileSync(join(__dirname, 'chatTypes.ts'), 'utf8');

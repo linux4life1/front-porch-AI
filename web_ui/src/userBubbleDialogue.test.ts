@@ -45,19 +45,15 @@ describe('--chat-user-dialogue', () => {
   it('Chat colors publish a readable user-bubble tint for the default dialogue', () => {
     applyChatColors({ ...DEFAULT_CHAT_COLORS, userBubble: EMERALD, userText: DARK_INK, dialogue: ORANGE });
     const v = document.documentElement.style.getPropertyValue('--chat-user-dialogue');
-    // ORANGE is not the web default, so it counts as the user's pick: kept.
     expect(v).toBe(ORANGE);
 
     applyChatColors({ ...DEFAULT_CHAT_COLORS, userBubble: EMERALD, userText: DARK_INK });
     const d = document.documentElement.style.getPropertyValue('--chat-user-dialogue');
     expect(contrastRatio(d, EMERALD)).toBeGreaterThanOrEqual(MIN_USER_DIALOGUE_CONTRAST);
-    // The AI bubble's tint is untouched: still at its default, so it is left
-    // to the theme the desktop sends rather than pinned to the dark yellow.
     expect(document.documentElement.style.getPropertyValue('--dialogue')).toBe('');
   });
 
   it('a chat theme with a recoloured user bubble re-tints the preset dialogue', () => {
-    // Sakura's preset dialogue (#ad1457) on a user bubble recoloured dark.
     const vars = resolveThemeColors({ themeId: 'sakura', userBubbleColor: '4a0e2a', userTextColor: 'ffffff' });
     expect(vars['--dialogue']).toBe('#ad1457');
     expect(contrastRatio(vars['--chat-user-dialogue'], '#4a0e2a')).toBeGreaterThanOrEqual(MIN_USER_DIALOGUE_CONTRAST);

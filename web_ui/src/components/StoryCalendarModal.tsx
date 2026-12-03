@@ -36,7 +36,6 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 const DAY_MS = 86400000;
 
 function parseUtcDate(iso: string): Date {
-  // Date-only strings parse as UTC midnight already; full ISO keeps its zone.
   return new Date(iso.length <= 10 ? `${iso}T00:00:00Z` : iso);
 }
 

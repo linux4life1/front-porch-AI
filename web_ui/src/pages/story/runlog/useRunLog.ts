@@ -28,7 +28,6 @@ export function useRunLog(
         setEntries([...(r.entries ?? [])].reverse());
         setError('');
       })
-      // The list keeps what it had; the next change asks again.
       .catch((e) => { if (live) setError(e instanceof ApiError ? e.message : 'The run log could not be loaded'); });
     return () => { live = false; };
   }, [id, project, running, step, message, nonce]);

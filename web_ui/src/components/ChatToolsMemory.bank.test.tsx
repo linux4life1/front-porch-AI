@@ -177,7 +177,6 @@ describe('a group\'s Memory switch', () => {
     expect(sw.disabled).toBe(true);
     expect(container.textContent).toContain(MEMORY_OFF_EVERYWHERE);
     expect(container.querySelector('.memory-link')).toBeNull();
-    // A disabled checkbox that is on still looks live, so the label is muted.
     expect(sw.closest('.tool-toggle')!.classList.contains('is-locked')).toBe(true);
   });
 

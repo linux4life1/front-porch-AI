@@ -117,10 +117,6 @@ describe('the Places panel tree twin', () => {
   });
 
   it('two quick moves compose on the live slots — no place vanishes (M7)', async () => {
-    // The first POST stays in flight: the panel's rendered state (and any
-    // render-captured list) is still pre-move. The second write must be
-    // built from what the first write JUST committed, not from the stale
-    // capture — the desktop bug this web twin must not inherit.
     let resolveFirst: (v: unknown) => void = () => {};
     post.mockImplementationOnce(
       () =>
@@ -133,7 +129,6 @@ describe('the Places panel tree twin', () => {
     await act(async () => {
       choose(moveSelect(), 'bp-1'); // Lighthouse → lore, Bletchport = setting
     });
-    // Still no response landed; UI still shows the Lighthouse as setting.
     await act(async () => {
       choose(moveSelect(), 'lh-1'); // straight back to the Lighthouse
       resolveFirst(placesResponse(BP, [LH]));
@@ -144,8 +139,6 @@ describe('the Places panel tree twin', () => {
     expect(second[0]).toBe('/api/chat/places');
     const body = second[1] as { primaryId: string; loreIds: string[] };
     expect(body.primaryId).toBe('lh-1');
-    // With the stale-capture bug this is [] (or ['lh-1']) — Bletchport
-    // would be off both slots. It must be the current setting demoted.
     expect(body.loreIds).toContain('bp-1');
     expect(body.loreIds).not.toContain('lh-1');
   });

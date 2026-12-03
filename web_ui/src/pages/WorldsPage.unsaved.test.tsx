@@ -13,7 +13,6 @@ import { UNSAVED_QUESTION } from '../hooks/useUnsavedChanges';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
-// The climate and lore editors have their own tests; here they are in the way.
 vi.mock('../components/ClimateSeasonEditor', () => ({ ClimateSeasonEditor: () => null }));
 vi.mock('../components/LoreEntriesEditor', () => ({ LoreEntriesEditor: () => null }));
 vi.mock('../components/ImportCharacterLoreButton', () => ({

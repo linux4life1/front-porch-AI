@@ -14,8 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Realism } from './chatTypes';
 
-// The panel's own requests (tools, places) never settle: nothing they would
-// load is part of this pin, and nothing lands after the test.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: { get: () => new Promise(() => {}), post: () => new Promise(() => {}) },

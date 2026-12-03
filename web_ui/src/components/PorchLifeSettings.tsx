@@ -147,10 +147,6 @@ export function PorchLifeSettings({
   const highlightTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    // Live: the 18+ master switch now lives in General (AdultThemesCard)
-    // and any surface can write the realism keys; the server broadcasts
-    // `settings_changed` on every write, so this card re-reads instead of
-    // showing an After Dark group whose master switch just went off.
     let alive = true;
     const read = () => {
       void api
@@ -248,8 +244,6 @@ export function PorchLifeSettings({
   const objectivesOn = st.objectivesEnabled;
   const pocketsOn = st.pocketsEnabled;
   const growthOn = st.characterEvolutionEnabled;
-  // Boons & Bogies genuinely cannot function without Growth — nothing can
-  // advance or be proposed (docs/design/boons-and-bogies.md §8).
   const boonsBogiesOn = growthOn && st.boonsBogiesEnabled;
   const adultOn =
     adultThemesOverride !== undefined

@@ -15,7 +15,6 @@ import { useAppearanceWire } from './useAppearanceWire';
 export function ThemeGallerySettings() {
   const wire = useAppearanceWire();
   const [mode, setMode] = useState<ThemeMode>(currentThemeMode);
-  // The card just tapped, shown selected before the host's answer lands.
   const [pick, setPick] = useState<string | undefined>(undefined);
   const [error, setError] = useState('');
 
@@ -25,7 +24,6 @@ export function ThemeGallerySettings() {
     return () => window.removeEventListener(THEME_EVENT, onTheme);
   }, []);
 
-  // The host's answer arrived (or another tab changed it): stop shadowing.
   useEffect(() => setPick(undefined), [wire?.themeId]);
 
   const choose = (themeId: string) => {

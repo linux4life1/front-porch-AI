@@ -19,10 +19,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('../api/client', () => ({ api: { get, post }, ApiError: class extends Error {} }));
 
-// Each sub-panel is a stub carrying the marker text its real component
-// renders (and its testid). The panels have their own tests; here only the
-// page's wiring is under test. PromptSettingsCard stays real — its markers
-// are the point of the Phase 2 move.
 vi.mock('../components/PersonaManager', async () => {
   const { createElement: h } = await import('react');
   return { PersonaManager: () => h('div', { 'data-testid': 'persona-manager' }, 'User personas') };
@@ -124,9 +120,6 @@ vi.mock('../components/ModelTransportCard', async () => {
 });
 vi.mock('../components/VoiceMediaSettings', async () => {
   const { createElement: h } = await import('react');
-  // The groups the real component renders (VoiceMediaSettings.test.tsx pins
-  // them) with every sub-control showing: the switches on, the photo helper
-  // installed, the ONNX button's label.
   return {
     VoiceMediaSettings: () =>
       h('div', { 'data-testid': 'voice-media-card' },
@@ -156,7 +149,6 @@ interface ManifestControl {
   webMarker: string;
 }
 const manifest = JSON.parse(
-  // Vitest runs with web_ui/ as cwd; the manifest lives at the repo root.
   readFileSync('../docs/design/settings-parity-manifest.json', 'utf8'),
 ) as { sections: string[]; controls: Record<string, ManifestControl> };
 
@@ -216,8 +208,6 @@ async function visitTabs() {
   for (const id of manifest.sections) {
     await clickTab(id);
     sections.set(id, textOf(section(id)));
-    // Exactly one section mounts: the tab I just opened. (The desktop shows
-    // one tab at a time; a second [data-section] here means a leaked panel.)
     const mounted = [...container.querySelectorAll('[data-section]')].map((el) =>
       el.getAttribute('data-section'),
     );
@@ -252,8 +242,6 @@ describe('Settings sections mirror the desktop tabs', () => {
       el.getAttribute('data-tab'),
     );
     expect(tabs).toEqual(manifest.sections);
-    // The page opens on General; nothing else is mounted until its tab is
-    // clicked — the desktop shows one tab at a time, not a scroll of all.
     expect(section('general')).not.toBeNull();
     expect(section('appearance')).toBeNull();
     expect(textOf(section('general'))).not.toBe('');
@@ -291,9 +279,6 @@ describe('Settings sections mirror the desktop tabs', () => {
     expect(general).toContain(manifest.controls.userMessagesOnRight.webMarker);
     expect(general).toContain(manifest.controls.followStreamingReplies.webMarker);
     expect(general).toContain(manifest.controls.spellCheckLanguage.webMarker);
-    // Appearance must not repeat them, and while Appearance is the visible
-    // tab General is unmounted entirely — the desktop shows one tab at a
-    // time, so a control lives on exactly one tab.
     const appearance = sections.get('appearance') ?? '';
     expect(appearance).not.toContain(manifest.controls.userMessagesOnRight.webMarker);
     expect(appearance).toContain(manifest.controls.darkMode.webMarker);

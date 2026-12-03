@@ -15,7 +15,6 @@ import type { Realism } from './chatTypes';
 const { post } = vi.hoisted(() => ({ post: vi.fn() }));
 let hostMode = 'off';
 
-// The tools snapshot answers; the panel's other loads never settle.
 vi.mock('../api/client', () => ({
   ApiError: class ApiError extends Error {},
   api: {
@@ -26,9 +25,7 @@ vi.mock('../api/client', () => ({
     post,
   },
 }));
-// The tools list reads the same snapshot in full; it is not part of this pin.
 vi.mock('./ChatTools', () => ({ ChatTools: () => null }));
-// The order read rides a socket the panel keeps live; here it never speaks.
 vi.mock('../api/ws', () => ({
   ChatSocket: class {
     connect() {}
@@ -99,8 +96,6 @@ describe('One-Shot Eval above the tool-calling pill', () => {
     await renderInsight();
     const row = container.querySelector('.one-shot-row');
     expect(row).not.toBeNull();
-    // The reorderable body wraps each section in its own div; the two sit
-    // adjacent in the shipped default order.
     const evalSection = container.querySelector('.insight-section[data-id="one_shot_eval"]');
     const pillSection = container.querySelector('.insight-section[data-id="tool_calling_pill"]');
     expect(evalSection).not.toBeNull();

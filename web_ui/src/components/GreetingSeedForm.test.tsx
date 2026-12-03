@@ -49,8 +49,6 @@ function clickToggle(on: boolean) {
     throw new Error('Custom opening state toggle not found');
   }
   if (toggle.checked === on) return;
-  // React 18 wires checkbox onChange to the click path. Setting checked +
-  // dispatching a synthetic change does not emit (lastOf was undefined).
   act(() => {
     toggle.click();
   });

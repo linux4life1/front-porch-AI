@@ -21,7 +21,6 @@ vi.mock('../api/client', () => ({
 
 const TITLE = 'Regenerate main character (removes the NPC’s reply)';
 
-// The buried host: not last (a guest spoke after it), index 1.
 const buriedHost: Message = {
   index: 1,
   text: 'She sets the mug down.',
@@ -175,8 +174,6 @@ for (const [name, Comp] of [
     });
 
     it('a plain regen after a cancelled main-character dialog sends no target', () => {
-      // Both ⟳ on one row (a contraption the state makes possible) so the
-      // submit states meet: main first, then plain must clear the target.
       const onRegenerate = render(Comp, vi.fn(), {
         regenerableHostBelowGuests: 1,
         isLast: true,
@@ -194,8 +191,6 @@ for (const [name, Comp] of [
       act(() => {
         form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       });
-      // The plain path's exact original shape — two trailing undefineds must
-      // not appear, that is the arity contract older tests pin.
       expect(onRegenerate).toHaveBeenCalledWith('');
     });
   });

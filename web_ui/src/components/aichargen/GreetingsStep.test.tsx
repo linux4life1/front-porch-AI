@@ -112,7 +112,6 @@ describe('GreetingsStep', () => {
     expect(container.querySelector('[data-testid="greeting-count"]')?.textContent).toBe('2 of 5');
     expect(box(0).value).toContain('You came.');
 
-    // A steered Regenerate of alternate 1.
     type(card(1).querySelector('input.cg-g-steer') as HTMLInputElement, 'make it a calm morning');
     await click(button(card(1), /Regenerate/));
     expect(posts.at(-1)).toEqual({
@@ -127,7 +126,6 @@ describe('GreetingsStep', () => {
     expect(button(card(2), /Delete alternate 2/).disabled).toBe(true);
     expect(button(container, /Add another greeting/).disabled).toBe(true);
 
-    // Typed into alternate 2 meanwhile: held, not saved over the one being written.
     type(box(2), 'ALT TWO, edited');
     await flushAll();
     expect(posts.filter((p) => p.path === '/api/characters/7')).toHaveLength(0);
@@ -146,7 +144,6 @@ describe('GreetingsStep', () => {
       },
     });
 
-    // Stop leaves the old text.
     await click(button(card(0), /Regenerate/));
     act(() => emit({ event: 'chargen_greeting_progress', characterId: '7', index: 0, text: 'never kept' }));
     await click(button(card(0), /Stop/));
@@ -156,7 +153,6 @@ describe('GreetingsStep', () => {
     expect(container.textContent).not.toContain('never kept');
     expect(busy.at(-1)).toBe(false);
 
-    // Delete takes alternate 1 and its (empty) start state; the wistful one stays with ALT TWO.
     await click(button(card(1), /Delete alternate 1/));
     expect(posts.at(-1)).toEqual({ path: '/api/chargen/greeting/delete', body: { characterId: '7', index: 1 } });
     expect(container.querySelector('[data-testid="greeting-count"]')?.textContent).toBe('1 of 5');
@@ -167,7 +163,6 @@ describe('GreetingsStep', () => {
       greetingSeeds: [{ characterEmotion: 'wistful' }],
     });
 
-    // Add writes until 5, then waits.
     for (let n = 2; n <= 5; n++) {
       await click(button(container, /Add another greeting/));
       expect(posts.at(-1)).toEqual({ path: '/api/chargen/greeting/add', body: { characterId: '7' } });
@@ -178,7 +173,6 @@ describe('GreetingsStep', () => {
     }
     expect(container.querySelector('[data-testid="greeting-count"]')?.textContent).toBe('5 of 5');
     expect(button(container, /Add another greeting/).disabled).toBe(true);
-    // Another character's events are not this step's.
     act(() => emit({ event: 'chargen_greeting_done', characterId: '8', index: 1, text: 'not ours' }));
     expect(container.textContent).not.toContain('not ours');
   });

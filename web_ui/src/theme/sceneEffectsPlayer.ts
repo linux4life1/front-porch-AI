@@ -33,15 +33,8 @@ import {
 
 export const STEP_MS = 1000 / 30;
 
-// A frame's timestamp jitters around the display's period, so two 60 Hz
-// frames can sum to a hair under STEP_MS; this slack keeps a 60 Hz display
-// painting every other frame instead of every third.
 const SLACK_MS = 2;
 
-// Each mist layer as a canvas tinted with the fog colour, built once per
-// scatter and colour (sceneFogMist.ts), so a frame only draws images. Keyed
-// by the sim, so a new scatter drops the old ones with it; null where the
-// page cannot build a canvas, and then there is no mist.
 const fogMist = new WeakMap<SceneEffectsSim, { fog: string; layers: HTMLCanvasElement[] | null }>();
 
 function fogMistFor(sim: SceneEffectsSim, fog: string): HTMLCanvasElement[] | null {
@@ -63,7 +56,6 @@ function fogMistFor(sim: SceneEffectsSim, fog: string): HTMLCanvasElement[] | nu
       img.data[i * 4 + 3] = Math.round(density[i] * 255);
     }
     g.putImageData(img, 0, 0);
-    // The density is the alpha; source-in keeps that shape in the fog colour.
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = fog;
     g.fillRect(0, 0, MIST_WIDTH, MIST_HEIGHT);
@@ -162,11 +154,8 @@ function streakSpritesFor(sim: SceneEffectsSim, colour: string): HTMLCanvasEleme
     const g = c.getContext('2d');
     if (!g) { sprites = null; break; }
     const grad = g.createLinearGradient(0, 0, 0, c.height);
-    // theme-keep: an alpha mask cut into the tinted streak, never a colour on screen
     grad.addColorStop(0, 'rgba(0,0,0,0)');
-    // theme-keep: alpha mask
     grad.addColorStop(0.55, 'rgba(0,0,0,0.4)');
-    // theme-keep: alpha mask
     grad.addColorStop(1, 'rgba(0,0,0,1)');
     g.fillStyle = colour;
     g.beginPath();
@@ -201,7 +190,6 @@ function paintRain(ctx: CanvasRenderingContext2D, sim: SceneEffectsSim, colour: 
       const sp = sprites[band];
       const k = len / STREAK_SPRITE_HEIGHT;
       const sw = STREAK_SPRITE_WIDTH[band];
-      // Rotate about the head, scale by the length, then place the head at the drop.
       ctx.setTransform(cos * k, sin * k, -sin * k, cos * k, x, y);
       ctx.globalAlpha = alpha(share);
       ctx.drawImage(sp, -sw / 2, -STREAK_SPRITE_HEIGHT, sw, STREAK_SPRITE_HEIGHT);
@@ -420,11 +408,6 @@ export class SceneEffectsPlayer {
     this.acc += elapsed;
     this.sincePaint += elapsed;
     if (this.acc < STEP_MS - SLACK_MS) return;
-    // Keep the remainder, so a 60 Hz display lands on every other frame
-    // (30 fps) rather than every third, but bank no more than the slack:
-    // after a stall the next frame never paints again 16 ms later. (A 45,
-    // 50 or 75 Hz display settles a little under 30 fps; that is fine for
-    // a cap whose job is to leave the GPU to the model.)
     this.acc = Math.min(SLACK_MS, this.acc - STEP_MS);
     const dt = Math.min(0.1, this.sincePaint / 1000);
     this.sincePaint = 0;

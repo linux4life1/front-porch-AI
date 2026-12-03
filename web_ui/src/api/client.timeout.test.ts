@@ -4,9 +4,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api, isTimeout } from './client';
 
-// A POST that opts into a bound gives up as a timeout instead of hanging
-// (persona saves); POSTs that do not (journal regen, growth passes) keep
-// waiting as before.
 describe('api.post timeoutMs', () => {
   const stalledFetch = () =>
     vi.fn((_path: string, init?: RequestInit) =>

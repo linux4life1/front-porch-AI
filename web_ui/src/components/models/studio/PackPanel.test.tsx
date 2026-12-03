@@ -172,7 +172,6 @@ describe('starting a pack', () => {
     click('Start pack');
     await settle();
 
-    // Right beside the button, not in the desk's note far below.
     expect(button('Start pack')!.nextElementSibling?.textContent).toBe(why);
     expect(button('Start pack')!.nextElementSibling?.getAttribute('role')).toBe('alert');
     expect(container.querySelector('[data-region="pack-status"]')).toBeNull();

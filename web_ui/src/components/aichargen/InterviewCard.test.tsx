@@ -152,7 +152,6 @@ describe('InterviewCard', () => {
     expect(container.textContent).toContain('Follows Narrative voice above.');
     const pills = Array.from(container.querySelectorAll('.cg-iv-cond')).map((p) => p.textContent);
     expect(pills).toEqual(['Asked only when a relationship is set', 'Asked only when 18+ is on']);
-    // Conditional rows carry a spacer, not a remove button.
     expect(container.querySelectorAll('button.cg-iv-remove')).toHaveLength(9);
     expect(rowsShown()[3].querySelector('button.cg-iv-remove')).toBeNull();
     expect(button(/^Add a question$/).disabled).toBe(false);
@@ -170,7 +169,6 @@ describe('InterviewCard', () => {
     expect(rowsShown()[1].textContent).toContain('Edited · kept as written');
     expect(form.interviewQuestions![1]).toMatchObject({ key: 'wants', text: 'What does she want from the sea?', condition: null });
 
-    // An edited conditional row keeps its condition.
     type(rowsShown()[3].querySelector('textarea')!, 'Who is {{user}} to her?');
     expect(form.interviewQuestions![3]).toMatchObject({ key: 'relationship', condition: 'relationship' });
 
@@ -250,8 +248,6 @@ describe('InterviewCard', () => {
   });
 
   it('the count caption says no interview once only the conditional rows are left', async () => {
-    // Grok, 2026-10-14: the conditional rows cannot be removed, so the hint
-    // to remove them all would be a lie once nothing else is left.
     await render(1280);
     await answerLast();
     for (let i = 0; i < 3; i++) await click(button(/^Remove question 1$/));
@@ -263,8 +259,6 @@ describe('InterviewCard', () => {
   });
 
   it('a new voice locks the rows until the matching set arrives', async () => {
-    // Grok, 2026-10-14: the pill followed the form at once while the rows
-    // kept the old wording and stayed editable until the fetch returned.
     await render(1280);
     await answerLast();
     expect(rowsShown()[0].querySelector('textarea')!.disabled).toBe(false);
@@ -290,7 +284,6 @@ describe('InterviewCard', () => {
 
     await click(skip);
     expect(form.interviewSkipped).toBe(true);
-    // The rows stay on screen and editable, dimmed, exactly as they were.
     expect(rowsShown()).toHaveLength(11);
     expect(container.querySelector('.cg-iv-rows.dimmed')).not.toBeNull();
     expect(rowsShown()[0].querySelector('textarea')!.disabled).toBe(false);
@@ -298,7 +291,6 @@ describe('InterviewCard', () => {
       '11 of 12 · no interview: the profile comes straight from your settings',
     );
 
-    // A typed row means the user wants the answer: the switch flips back.
     type(rowsShown()[1].querySelector('textarea')!, 'What does she want from the sea?');
     expect(form.interviewSkipped).toBe(false);
     expect(container.querySelector('.cg-iv-rows.dimmed')).toBeNull();
@@ -308,7 +300,6 @@ describe('InterviewCard', () => {
     await click(button(/^Add a question$/));
     expect(form.interviewSkipped).toBe(false); // an added row gets asked
 
-    // Reset is a working interview again: rows and switch both back.
     await click(skip);
     await click(button(/^Reset to the standard questions$/));
     expect(form.interviewSkipped).toBe(false);
@@ -325,7 +316,6 @@ describe('InterviewCard', () => {
   });
 
   it('a drag on the handle reorders the rows as the pointer passes them', async () => {
-    // Each row 50px tall, 60px apart, in the order the page shows them.
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const i = Array.from(this.parentElement?.children ?? []).indexOf(this);
       return { top: i * 60, height: 50, bottom: i * 60 + 50, left: 0, right: 0, width: 0, x: 0, y: i * 60, toJSON() {} };
@@ -335,9 +325,7 @@ describe('InterviewCard', () => {
     const list = container.querySelector('[data-testid="interview-rows"]')!;
     const handle = (i: number) => rowsShown()[i].querySelector('.cg-iv-handle')!;
 
-    // Appearance (the last row) to the top, live, before the pointer lifts.
     pointer(handle(10), 'pointerdown', 625);
-    // 400 is above row 7's middle (445), below row 6's (385).
     pointer(list, 'pointermove', 400);
     expect(keys().indexOf('appearance')).toBe(7);
     pointer(list, 'pointermove', 5);
@@ -345,13 +333,11 @@ describe('InterviewCard', () => {
     pointer(list, 'pointerup', 5);
     expect(textOf(0)).toBe('appearance in first present');
 
-    // Back where it was: the untouched set, so the form holds nothing.
     pointer(handle(0), 'pointerdown', 25);
     pointer(list, 'pointermove', 640);
     pointer(list, 'pointerup', 640);
     expect(form.interviewQuestions).toBeNull();
 
-    // A move after the pointer lifted changes nothing.
     pointer(list, 'pointermove', 5);
     expect(form.interviewQuestions).toBeNull();
   });

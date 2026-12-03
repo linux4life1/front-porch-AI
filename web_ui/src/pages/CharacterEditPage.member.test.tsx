@@ -99,8 +99,6 @@ describe('the group member editor', () => {
       "You're editing Mara in Pair only.",
     );
     expect(text()).toContain('In Pair');
-    // PR 5b: Chaos Mode left the locked pile — a member's card carries
-    // their own new-chat default, editable here like the 1:1 editor's.
     expect(greyed()).toEqual(
       expect.arrayContaining([
         'Time & Day is set per group, not per character.',
@@ -113,7 +111,6 @@ describe('the group member editor', () => {
     expect(worlds.getAttribute('title')).toBe('Worlds are set per group, not per character.');
     await act(async () => (worlds as HTMLElement).click());
     expect(container.querySelector('[data-testid="character-worlds-section"]')).toBeNull();
-    // The old banner and the read-only group lines are gone; Save is Save.
     expect(container.querySelector('[data-testid="group-member-editor-banner"]')).toBeNull();
     expect(text()).not.toContain('Group Settings');
     expect([...container.querySelectorAll('button')].some((b) => b.textContent === 'Save')).toBe(true);
@@ -122,7 +119,6 @@ describe('the group member editor', () => {
   it("a greyed control takes no input", async () => {
     await mountAt('/groups/g1/members/mem-mara/edit');
     const body = container.querySelector('.greyed-out-body') as HTMLElement;
-    // Really disabled (a fieldset), not inert: nothing is drawn over the controls.
     expect((body as HTMLFieldSetElement).disabled).toBe(true);
   });
 
@@ -149,10 +145,6 @@ describe('the group member editor', () => {
     expect(url).not.toContain('/api/characters/');
   });
 
-  // Starts Away (docs/design/group-initial-presence.md): a member's hold the
-  // group's chats seed from. It is not an 18+ feature, so the row shows even
-  // though this fixture lights Porch Life off, and it rides the flat save
-  // like every other extension field.
   it('the member can start Away in every chat the group creates', async () => {
     await mountAt('/groups/g1/members/mem-mara/edit');
     const row = [...container.querySelectorAll('label.realism-toggle')].find(
@@ -168,9 +160,6 @@ describe('the group member editor', () => {
     expect(body.startsAway).toBe(true);
   });
 
-  // R6: Starts Away is a door fact, not an engine feature - the row shows
-  // with the Realism Engine off too, matching the desktop member row
-  // (lib/ui/widgets/realism_form_section/member_starts_away_row.dart).
   it('shows and saves Starts away with the Realism Engine off', async () => {
     character = { ...MEMBER, realism: { realismEnabled: false, afterglowEnabled: false } };
     await mountAt('/groups/g1/members/mem-mara/edit');
@@ -207,8 +196,6 @@ describe('the 1:1 editor', () => {
 });
 
 describe('leaving the editor when it was the first page opened', () => {
-  // A deep link or a fresh tab has nothing behind it; going "back" left the
-  // app for about:blank. Save and Cancel go to the group (or Home) instead.
   async function mountFirst(path: string) {
     const router = createMemoryRouter(
       [

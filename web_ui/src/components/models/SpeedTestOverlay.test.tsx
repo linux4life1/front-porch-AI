@@ -182,7 +182,6 @@ describe('the speed test overlay', () => {
     const asked = deferred<{ ask: string | null; refused: string | null }>();
     get.mockImplementationOnce(() => asked.promise);
     await tap('speed-test-button');
-    // Not greyed meanwhile: a greyed button would drop the focus it gets back.
     expect(($('speed-test-button') as HTMLButtonElement).disabled).toBe(false);
     await tap('speed-test-button');
     expect(get.mock.calls.filter(([p]) => p === '/api/backend/local-model/speed-test')).toHaveLength(1);
@@ -249,7 +248,6 @@ describe('the speed test overlay', () => {
     expect($('speed-test-doing')!.textContent).toBe('Loading the model with other settings, then timing it…');
     const bar = $('speed-test-progress')!;
     expect(bar.getAttribute('role')).toBe('progressbar');
-    // As the desktop's bar: the steps finished, one before the one under way.
     expect(bar.getAttribute('aria-valuemin')).toBe('0');
     expect(bar.getAttribute('aria-valuemax')).toBe('6');
     expect(bar.getAttribute('aria-valuenow')).toBe('1');
@@ -257,7 +255,6 @@ describe('the speed test overlay', () => {
     expect((bar.firstElementChild as HTMLElement).style.width).toMatch(/^16\.66/);
     expect(labels(overlay()!)).toEqual(['Cancel']);
 
-    // It stays up while the test runs.
     await tapOutside();
     await escape();
     expect(overlay()).not.toBeNull();
@@ -306,7 +303,6 @@ describe('the speed test overlay', () => {
     await show(AUTO);
     await runIt();
     await progress(RUNNING);
-    // What Chromium's fetch throws when the computer cannot be reached.
     post.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await tap('speed-test-cancel');
 
@@ -323,13 +319,11 @@ describe('the speed test overlay', () => {
 
   it('when the computer cannot be reached at the question or at Run it, it says so in plain words, not the browser’s', async () => {
     await show(AUTO);
-    // WebKit's words for the same failure.
     get.mockRejectedValueOnce(new TypeError('Load failed'));
     await tap('speed-test-button');
     expect($('speed-test-refused')!.textContent).toBe(unreachable('open the speed test'));
     expect(labels(overlay()!)).toEqual(['Close']);
 
-    // Close, and the button asks again.
     await tap('speed-test-close');
     await tap('speed-test-button');
     expect($('speed-test-ask')!.textContent).toBe(ASK);

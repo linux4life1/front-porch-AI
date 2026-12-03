@@ -58,11 +58,6 @@ const REVIEW = STEPS.indexOf('Review');
 export function CreateAiCharacterPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  // The character this run saved; its greetings are the last step. Held in
-  // state and set with the step on chargen_done: the router applies the URL
-  // as a transition, after the step change, so reading the id only from the
-  // URL let one render show the step without it. The URL keeps the id across
-  // a reload, and a different id arriving there is followed.
   const urlId = params.get('greetings');
   const [createdId, setCreatedId] = useState<string | null>(urlId);
   useEffect(() => {
@@ -71,19 +66,12 @@ export function CreateAiCharacterPage() {
   const [form, setForm] = useState<ChargenForm>(DEFAULT_FORM);
   const set = (p: Partial<ChargenForm>) => setForm((f) => ({ ...f, ...p }));
   const { isPhone } = useLayout();
-  // Templates: the form was loaded from [startedFrom] (page state only, so a
-  // fresh visit starts clean); it clears once the character is saved.
   const templates = useTemplates();
   const [startedFrom, setStartedFrom] = useState<TemplateStart | null>(null);
   const loadTemplate = (t: CreatorTemplate) => {
     setForm((f) => templateToForm(t.form, f));
     setStartedFrom({ slug: t.slug, name: t.name, builtIn: t.builtIn });
   };
-  // A create pauses after the profile; the run waits on the relay (which
-  // keeps it in a file), so ?profile=pending finds it again after a reload.
-  // Held in state and set with the step on chargen_profile, as the id is.
-  // Read once, at mount: the URL this page sets itself later is not a
-  // reload to restore from.
   const [restoring, setRestoring] = useState(() => !createdId && params.get('profile') === 'pending');
   const [pending, setPending] = useState<ProfileView | null>(null);
   const [step, setStep] = useState(() => (createdId ? GREETINGS : restoring ? PROFILE : 0));
@@ -96,7 +84,6 @@ export function CreateAiCharacterPage() {
   const [busy, setBusy] = useState(false);
   const [steps, setSteps] = useState<string[]>([]);
   const [error, setError] = useState('');
-  // "Make a Character" → AI Assist: the persona is Quick mode's brief.
   const { seed: personaSeed, error: seedError } = usePersonaSeed(params);
   const withSeed = (base: ChargenForm): ChargenForm =>
     personaSeed
@@ -113,9 +100,6 @@ export function CreateAiCharacterPage() {
     setForm(withSeed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [personaSeed]);
-  // Until a character exists the typed setup lives only here. After that the
-  // Greetings step saves as it goes. A persona's seed is the start, not an
-  // edit.
   const { prompt, leaveWithoutAsking } = useUnsavedChanges(
     !createdId && !pending && JSON.stringify(form) !== JSON.stringify(withSeed(DEFAULT_FORM)),
   );
@@ -126,8 +110,6 @@ export function CreateAiCharacterPage() {
       .catch(() => setAvailable(false));
   }, []);
 
-  // A reload on the Profile step: the waiting run, or the create still
-  // writing it, or nothing (then the wizard starts over).
   useEffect(() => {
     if (!restoring) return;
     let alive = true;
@@ -176,15 +158,11 @@ export function CreateAiCharacterPage() {
         setStartedFrom(null);
         setStep(GREETINGS);
         leaveWithoutAsking();
-        // Replace, so the browser's Back leaves the creator instead of
-        // landing on it with no character.
         navigate(`/create-ai?greetings=${encodeURIComponent(id)}`, { replace: true });
       } else if (e.event === 'chargen_error') {
         setBusy(false);
-        // As received: a refusing backend's own words come through here.
         setError(e.error || e.message || 'Generation failed');
       } else if (e.event === 'chargen_profile_stopped' && e.phase === 'complete') {
-        // Stop while the rest was written: the profile waits as it was.
         setBusy(false);
         setStep(PROFILE);
       }
@@ -196,7 +174,6 @@ export function CreateAiCharacterPage() {
   const generate = async () => {
     if (!form.name.trim() || busy) return;
     setBusy(true);
-    // A new run replaces the one waiting on the relay.
     setPending(null);
     setSteps([]);
     setError('');
@@ -212,8 +189,6 @@ export function CreateAiCharacterPage() {
     }
   };
 
-  // Stop while the rest is written: the relay keeps the profile as it was
-  // and says so (chargen_profile_stopped, phase complete).
   const stopRest = async () => {
     try {
       const r = await stopProfile();
@@ -233,9 +208,6 @@ export function CreateAiCharacterPage() {
     (step !== GREETINGS || !!createdId) &&
     (step !== REVIEW || !!createdId);
 
-  // Next on Profile: a pending run writes the rest (the Generate screen
-  // again, then chargen_done lands on Greetings); a saved character saves
-  // its profile and goes on.
   const nextFromProfile = async () => {
     const cur = profile.current?.current();
     if (!cur) return;
@@ -262,14 +234,10 @@ export function CreateAiCharacterPage() {
   };
   const held = busy || writing;
 
-  // Greetings → Realism: what was typed is saved before the step changes.
   const toRealism = async () => {
     await greetings.current?.flush();
     setStep(REALISM);
   };
-  // Save & Finish: everything typed in Review goes first (the text cards,
-  // the greetings' seeds, the lorebook keep list), then Home, as the desktop
-  // closes the creator with its created snackbar.
   const saveAndFinish = async () => {
     try {
       await review.current?.flush();
@@ -280,8 +248,6 @@ export function CreateAiCharacterPage() {
     setStartedFrom(null);
     navigate('/');
   };
-  // The saved character's steps wait for a save or a write; the others for
-  // the create.
   const savedStep = step === GREETINGS || step === REALISM || step === REVIEW;
 
   return (
@@ -371,8 +337,6 @@ export function CreateAiCharacterPage() {
             {step === GENERATE && (
               <div className="cg-config">
                 {busy ? (
-                  // Writing: the desktop's Generate screen. Only the rest
-                  // after the Profile step can be stopped.
                   <GeneratingPanel steps={steps} onStop={pending ? () => void stopRest() : undefined} />
                 ) : (
                   <>

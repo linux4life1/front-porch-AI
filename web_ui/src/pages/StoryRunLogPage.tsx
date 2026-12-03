@@ -1,9 +1,6 @@
 // Copyright (C) 2026 Front Porch AI
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Run log (sketch U): every model call this story has made, newest first and
-// live while a run is on. A row opens the prompt and the reply; Clear asks
-// first. Web twin of the desktop RunLogSection.
 
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';

@@ -46,7 +46,6 @@ it('copied entries say which world and which room; story lore and files keep the
   expect(chips.filter((c) => c === 'from Greenhollow Estate')).toHaveLength(2);
   expect(chips).toContain('The Conservatory');
   expect(chips).toContain('ledger.txt');
-  // The house's own entry names no room, and the story's entry has no world chip.
   const rows = Array.from(container.querySelectorAll('.s-fact'));
   expect(rows[0].textContent).not.toContain('The Conservatory');
   expect(rows[2].querySelectorAll('.s-chip')).toHaveLength(0);
@@ -68,7 +67,6 @@ it('a new-place scene keeps its chip outside the clipped detail line, so a phone
   })));
   const chip = Array.from(container.querySelectorAll('.s-chip')).find((c) => c.textContent === 'new place');
   expect(chip).toBeTruthy();
-  // `.d` is the one-line ellipsised detail; a chip inside it is cut off on a narrow row.
   expect(chip!.closest('.d')).toBeNull();
   expect(container.querySelector('.d')?.textContent).toBe('Hilde · the Gatehouse — dusk');
 });

@@ -125,7 +125,6 @@ describe('phone chat header', () => {
     expect(header().querySelector('button[aria-label="Back"]')).not.toBeNull();
     expect(header().querySelector('button[aria-label="Toggle sidebar"]')).not.toBeNull();
     expect(header().textContent).toContain('Ann');
-    // The old phone row: model chip, Stats, Conversations, ⋯.
     expect(header().querySelector('button[aria-haspopup="menu"]')).toBeNull();
     expect(header().textContent).not.toContain('Stats');
     expect(header().textContent).not.toContain('Conversations');
@@ -141,7 +140,6 @@ describe('phone chat header', () => {
     const drawer = container.querySelector('.chat-sidebar-drawer')!;
     expect(drawer).not.toBeNull();
     expect(drawer.className).toContain('full');
-    // The same card tree as wide, not the old flat panel.
     expect(drawer.querySelector('.chat-sidebar')).not.toBeNull();
     expect(drawer.textContent).toContain('Main Settings');
     expect(drawer.textContent).toContain('Reset to default');
@@ -152,7 +150,6 @@ describe('phone chat header', () => {
     tap(close);
     expect(container.querySelector('.chat-sidebar-backdrop')?.getAttribute('aria-hidden')).toBe('true');
 
-    // Reopening keeps the card tree's scroll position.
     const body = drawer.querySelector('.chat-sidebar-drawer-body') as HTMLElement;
     body.scrollTop = 140;
     openSidebar();
@@ -195,7 +192,6 @@ describe('tablet chat header', () => {
     expect(container.querySelector('.chat-sidebar-drawer')?.className).toContain('slide');
     expect(backdrop.getAttribute('aria-hidden')).toBeNull();
 
-    // The dimmed chat is the backdrop itself.
     tap(backdrop);
     expect(backdrop.getAttribute('aria-hidden')).toBe('true');
   });
@@ -214,8 +210,6 @@ describe('wide chat header', () => {
   it('keeps every control reachable and has no ⋯', async () => {
     await render(1280);
     expect(header().querySelector('button[aria-haspopup="menu"]')).toBeNull();
-    // Persona sits in the composer icon row, Conversations ▾ behind the
-    // folder, and Chat settings behind Main Settings.
     expect(
       container.querySelector('.composer-icon-row button[aria-label="Persona"]'),
     ).not.toBeNull();
@@ -228,8 +222,6 @@ describe('wide chat header', () => {
   });
 });
 
-// In a group, Edit opens the focused member's editor: the group's own copy
-// of the character, never the library card (that route had no Edit at all).
 function MemberEditorStandIn() {
   const { groupId, memberId } = useParams();
   return createElement('div', { className: 'member-editor-stand-in' }, `${groupId}/${memberId}`);
@@ -269,8 +261,6 @@ describe('chat header in a group', () => {
       await act(async () => {
         await Promise.resolve();
       });
-      // Edit lives behind the sidebar's Main Settings menu; the editor it
-      // opens is the check that stays.
       tap(container.querySelector('.sidebar-main-settings'));
       tap(menuItems().find((b) => b.textContent?.includes('Edit Character')));
       expect(container.querySelector('.member-editor-stand-in')?.textContent).toBe('g1/mem-mara');
